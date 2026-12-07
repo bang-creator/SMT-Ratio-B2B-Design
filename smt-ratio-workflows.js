@@ -1293,7 +1293,257 @@ export function initSmtWorkflows(bridge) {
       { id: 'log-4', caseId: 'CASE-2026-0145', type: 'NEGO', actor: 'Adjuster', action: 'Settled negotiation at 60:40 (Mutual settlement)', time: 'Yesterday 16:45:10' },
       { id: 'log-5', caseId: 'CASE-2026-0141', type: 'OTHER', actor: 'Adjuster', action: 'Closed case (Mutual settlement) · Read-only enabled', time: '2026-11-13 17:10' },
     ],
+    activeAgentSessionId: null,
+    agentHistoryExpanded: false,
+    agentScopeDetached: false,
+    agentDraftBySession: {},
+    agentSessions: [
+      {
+        id: 'chat-c148-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Green entry check',
+        messages: [
+          { role: 'user', text: 'Explain why this accident scenario fits' },
+          { role: 'assistant', text: 'Scenario 205 (20 : 80) matches CASE-2026-0148: Cam 1 confirms solid green entry at 00:09.8 and Cam 4 verifies cross-traffic red breach (+0.8s) before the 00:12.4 broadside contact.' },
+        ],
+      },
+      {
+        id: 'chat-c148-2',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Red breach timing (+0.8s)',
+        messages: [
+          { role: 'user', text: 'Confirm exact red-light clearance offset on Cam 4' },
+          { role: 'assistant', text: 'Cam 4 overhead timestamp confirms counterparty front axle crossed the stop line 0.8s after solid red locked.' },
+        ],
+      },
+      {
+        id: 'chat-c148-3',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Scenario 205 vs 203',
+        messages: [
+          { role: 'user', text: 'Compare Scenario 205 and 203 applicability here' },
+          { role: 'assistant', text: 'Scenario 205 uses 20 : 80 for standard red breach; Scenario 203 applies 10 : 90 when all-red exceeds 1.2s with no avoidance distance.' },
+        ],
+      },
+      {
+        id: 'chat-c148-4',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Cam 1 approach speed',
+        messages: [
+          { role: 'user', text: 'Check whether insured speed stayed within limit' },
+          { role: 'assistant', text: 'Optical flow estimates 42 km/h in a 50 km/h arterial zone across frames 560–744, so no speeding modifier applies.' },
+        ],
+      },
+      {
+        id: 'chat-c148-5',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Pillar sightline note',
+        messages: [
+          { role: 'user', text: 'How should we address the pillar occlusion claim?' },
+          { role: 'assistant', text: 'Reference Cam 1 green corridor continuity at 00:09.8 and Cam 4 timestamp proving late red entry by counterparty.' },
+        ],
+      },
+      {
+        id: 'chat-c148-6',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0148',
+        title: 'CASE-2026-0148 · Report export readiness',
+        messages: [
+          { role: 'user', text: 'Are all keyframes attached for PDF report v1?' },
+          { role: 'assistant', text: 'Yes, 3 primary key moments (00:09.8, 00:11.6, 00:12.4) and 4 camera feeds are synchronized and ready to export.' },
+        ],
+      },
+      {
+        id: 'chat-c147-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0147',
+        title: 'CASE-2026-0147 · Lane cut-in modifier',
+        messages: [
+          { role: 'user', text: 'Summarize the key negotiation evidence for CASE-2026-0147' },
+          { role: 'assistant', text: 'Cam 1 tracks zero turn-signal activation for 18 frames before lane encroachment on Banpo Merge, supporting the Scenario 252 baseline and +10% counterparty conduct modifier.' },
+        ],
+      },
+      {
+        id: 'chat-c147-2',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0147',
+        title: 'CASE-2026-0147 · Merge taper clearance',
+        messages: [
+          { role: 'user', text: 'Check insured blind-spot gap allegations' },
+          { role: 'assistant', text: 'IMU acceleration trace remains flat (-0.02G) prior to contact, refuting any intentional blocking claim.' },
+        ],
+      },
+      {
+        id: 'chat-c146-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0146',
+        title: 'CASE-2026-0146 · Tunnel glare halt',
+        messages: [
+          { role: 'user', text: 'Resolve paused analysis using impact timestamp 00:12.4' },
+          { role: 'assistant', text: 'Cam 2 tunnel glare occluded the lane divider near 00:12.4. Confirm impact at 00:12.4 or switch focus to Cam 1/Cam 4 to resume Scenario 203 vs 205 matching.' },
+        ],
+      },
+      {
+        id: 'chat-c146-2',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0146',
+        title: 'CASE-2026-0146 · Cam 4 visibility backup',
+        messages: [
+          { role: 'user', text: 'Compare Cam 1 and Cam 4 clarity around tunnel exit' },
+          { role: 'assistant', text: 'Cam 1 maintains clean lane-line contrast after 00:11.8 while Cam 2 saturates from oncoming headlights.' },
+        ],
+      },
+      {
+        id: 'chat-c145-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0145',
+        title: 'CASE-2026-0145 · Left-turn yield basis',
+        messages: [
+          { role: 'user', text: 'Does through-traffic speed affect the 40:60 baseline?' },
+          { role: 'assistant', text: 'Optical flow confirms approach speed within the 50 km/h urban limit, keeping standard permissive-green straight priority at 40:60.' },
+        ],
+      },
+      {
+        id: 'chat-c142-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0142',
+        title: 'CASE-2026-0142 · Scenario 246 upgrade',
+        messages: [
+          { role: 'user', text: 'Compare v1 and v2 basis changes for CASE-2026-0142' },
+          { role: 'assistant', text: 'Uploading Cam 4 CCTV revealed a 2-lane U-turn encroachment sweep, upgrading the baseline from Scenario 252 (30:70) in v1 to Scenario 246 (20:80) in v2.' },
+        ],
+      },
+      {
+        id: 'chat-c141-1',
+        navId: 'case-detail',
+        caseId: 'CASE-2026-0141',
+        title: 'CASE-2026-0141 · Parking bay settlement',
+        messages: [
+          { role: 'user', text: 'Confirm final signed ratio for closure' },
+          { role: 'assistant', text: 'Mutual settlement closed under Chart 504 (reverse bay egress) at 70:30 with aisle speed modifier resolved prior to read-only lock.' },
+        ],
+      },
+      {
+        id: 'chat-home-1',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Open cases triage',
+        messages: [
+          { role: 'user', text: 'Summarize open cases needing attention' },
+          { role: 'assistant', text: 'Open queue attention: Paused/needs input (CASE-2026-0146), Scenario selection (CASE-2026-0148), Negotiating (CASE-2026-0147, CASE-2026-0142).' },
+        ],
+      },
+      {
+        id: 'chat-home-2',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Paused analysis blockers',
+        messages: [
+          { role: 'user', text: 'List cases paused in undetermined analysis' },
+          { role: 'assistant', text: 'CASE-2026-0146 (12가 3456) is paused at Unclear lane marking due to tunnel glare near 00:12.4.' },
+        ],
+      },
+      {
+        id: 'chat-home-3',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Scenario 205 vs 203 splits',
+        messages: [
+          { role: 'user', text: 'Compare Scenario 205 and 203 baseline splits' },
+          { role: 'assistant', text: 'Scenario 205 assigns 20 : 80 for late-red intersection hits, whereas Scenario 203 assigns 10 : 90 when all-red exceeds 1.2s.' },
+        ],
+      },
+      {
+        id: 'chat-home-4',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Active negotiation queue',
+        messages: [
+          { role: 'user', text: 'Which cases are awaiting counterparty sign-off?' },
+          { role: 'assistant', text: 'CASE-2026-0147 (30 : 70) and CASE-2026-0142 (20 : 80 v2) are currently in Negotiating stage.' },
+        ],
+      },
+      {
+        id: 'chat-home-5',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Validate evidence backlog',
+        messages: [
+          { role: 'user', text: 'Check cases ready in Validate evidence step' },
+          { role: 'assistant', text: 'CASE-2026-0143 (Scenario 263, 50 : 50) is awaiting keyframe corroboration in Validate evidence.' },
+        ],
+      },
+      {
+        id: 'chat-home-6',
+        navId: 'home',
+        caseId: null,
+        title: 'Home · Daily intake throughput',
+        messages: [
+          { role: 'user', text: 'Review active case distribution across stages' },
+          { role: 'assistant', text: 'Across 8 active cases: 1 queued/analysing, 1 paused input, 2 scenario/evidence validation, 2 negotiating, 1 settled, 1 closed.' },
+        ],
+      },
+      {
+        id: 'chat-hist-1',
+        navId: 'history',
+        caseId: null,
+        title: 'History · Recent AI VLM events',
+        messages: [
+          { role: 'user', text: 'Summarize AI VLM analysis logs today' },
+          { role: 'assistant', text: 'AI VLM queued 4-cam review for CASE-2026-0148 at 09:12 and flagged glare pause on CASE-2026-0146 at 08:25.' },
+        ],
+      },
+      {
+        id: 'chat-hist-2',
+        navId: 'history',
+        caseId: null,
+        title: 'History · Report & settlement log',
+        messages: [
+          { role: 'user', text: 'Show recent Adjuster report confirmations' },
+          { role: 'assistant', text: 'Adjuster issued Report v1 for CASE-2026-0147 (08:50) and settled CASE-2026-0145 at 60:40 yesterday.' },
+        ],
+      },
+      {
+        id: 'chat-arch-1',
+        navId: 'archived',
+        caseId: null,
+        title: 'Archived · Settled closure audit',
+        messages: [
+          { role: 'user', text: 'Review archived cases eligible for reopen' },
+          { role: 'assistant', text: 'All archived cases can be opened read-only or restored back to the active queue whenever supplemental CCTV arrives.' },
+        ],
+      },
+      {
+        id: 'chat-rule-1',
+        navId: 'rule-management',
+        caseId: null,
+        title: 'Rules · KNIA 205 & 203 divergence',
+        messages: [
+          { role: 'user', text: 'Compare KNIA rule boundaries for red clearance' },
+          { role: 'assistant', text: 'KNIA-205 governs early late-red overlaps (<1.2s, 20:80 baseline), while KNIA-203 covers explicit all-red breaches (>=1.2s, 10:90 baseline).' },
+        ],
+      },
+      {
+        id: 'chat-rule-2',
+        navId: 'rule-management',
+        caseId: null,
+        title: 'Rules · Modifier governance guide',
+        messages: [
+          { role: 'user', text: 'When does speed excess shift baseline fault?' },
+          { role: 'assistant', text: 'Exceeding posted corridor speed by +20 km/h triggers a +10% contributory conduct modifier unless signal clearance reaction is <0.6s.' },
+        ],
+      },
+    ],
   };
+
+  let openCaseEditModal = null;
+  let closeAgentHistoryMenu = () => {};
+  let syncAgentContextForView = () => {};
 
   window.SMT_STORE = store;
 
@@ -1323,7 +1573,21 @@ export function initSmtWorkflows(bridge) {
   const ICON_CLOSE_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 10.2623L18.0123 4.25L19.75 5.98775L13.7377 12L19.75 18.0123L18.0123 19.75L12 13.7377L5.98775 19.75L4.25 18.0123L10.2623 12L4.25 5.98775L5.98775 4.25L12 10.2623Z" fill="currentColor"/></svg>';
   const ICON_DETAILS = '<svg class="ux-mcard__note-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.75 21.7727C2.75 22.3125 3.18593 22.75 3.72368 22.75H13.8638L21.25 15.3366V2.22727C21.25 1.68754 20.8141 1.25 20.2763 1.25H2.75V21.7727ZM12.4869 20.7954H4.69747V3.2045H19.3027V13.9545H12.4869L12.4869 20.7954Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M16 8H8V6H16V8ZM12 12H8V10H12V12Z" fill="currentColor"/></svg>';
   const ICON_EDIT_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 22L13 22L13 20L22 20L22 22Z" fill="currentColor"/><path d="M18.5298 11.4693L21.9991 8L15.9991 2L12.5302 5.46912L18.5298 11.4693Z" fill="currentColor"/><path d="M17.4691 12.53L11.4696 6.52981L2 16V22H7.99908L17.4691 12.53Z" fill="currentColor"/></svg>';
+  const ICON_EDIT_CASE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 22L13 22L13 20L22 20L22 22Z" fill="currentColor"/><path d="M18.5298 11.4693L21.9991 8L15.9991 2L12.5302 5.46912L18.5298 11.4693Z" fill="currentColor"/><path d="M17.4691 12.53L11.4696 6.52981L2 16V22H7.99908L17.4691 12.53Z" fill="currentColor"/></svg>';
+  const ICON_EYE_VIEW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const ICON_CHAT_ALIGN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M21 4H3V2H21V4Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M11 10H3V8H11V10Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M21 16H3V14H21V16Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M11 22H3V20H11V22Z" fill="currentColor"/></svg>';
+  const ICON_MORE_HORIZ = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.4917 10.5H13.5007V13.5H10.4917V10.5Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M16.4912 10.5H19.5002V13.5H16.4912V10.5Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M4.5 10.5H7.50898V13.5H4.5V10.5Z" fill="currentColor"/></svg>';
   const ICON_TRASH_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.58085 1.85608C8.73843 1.4884 9.09997 1.25 9.5 1.25H14.5C14.9 1.25 15.2616 1.4884 15.4191 1.85608L16.6594 4.75H22V6.75H2V4.75H7.3406L8.58085 1.85608ZM9.51654 4.75H14.4835L13.8406 3.25H10.1594L9.51654 4.75Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19.2492 22.0449L20.2492 5.54492H3.75195L4.75195 22.0449C4.77595 22.4408 5.10399 22.7495 5.50058 22.7495H18.5006C18.8972 22.7495 19.2252 22.4408 19.2492 22.0449ZM10.501 16.9995V10.9995H8.50098L8.50098 16.9995H10.501ZM15.501 16.9995V10.9995H13.501V16.9995H15.501Z" fill="currentColor"/></svg>';
+  const ICON_COPY_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const ICON_RETRY_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12A9 9 0 1 1 18.36 5.64" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M21 4V9H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_STOP_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>';
+  const ICON_TOOL_DB_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 5.5V12C4 13.6569 7.58172 15 12 15C16.4183 15 20 13.6569 20 12V5.5" stroke="currentColor" stroke-width="1.5"/><path d="M4 12V18.5C4 20.1569 7.58172 21.5 12 21.5C16.4183 21.5 20 20.1569 20 18.5V12" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const ICON_CHEVRON_LEFT_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_Q_CIRCLE_SM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.6 9.5C9.8 8.3 10.8 7.5 12 7.5C13.3 7.5 14.3 8.4 14.3 9.6C14.3 10.6 13.7 11.2 12.7 11.7C12.2 12 12 12.4 12 13.1V13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="currentColor"/></svg>';
+  const ICON_Q_DOC_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.8 9.6C10 8.5 10.9 7.8 12 7.8C13.2 7.8 14.1 8.6 14.1 9.7C14.1 10.6 13.5 11.1 12.6 11.6C12.2 11.9 12 12.2 12 12.8V13.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1" fill="currentColor"/></svg>';
+  const ICON_CHEVRON_DOWN_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_RETURN_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 6V12C19 13.6569 17.6569 15 16 15H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11L6 15L10 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ASK_AI_BUTTON_HTML = '<button type="button" class="ds-button ds-button--secondary ds-button--pill ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></button>';
 
   const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb }) => {
     if (error) return `<span class="ux-video-slot__meta ux-video-slot__meta--error">${esc(error)}</span>`;
@@ -1511,6 +1775,13 @@ export function initSmtWorkflows(bridge) {
     return topObj?.code || c?.selectedChart || null;
   };
 
+  const getSelectedChart = (c) => {
+    if (!c || !c.selectedChart) return null;
+    return getChartsForCase(c).find((ch) => ch.code === c.selectedChart)
+      || KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart)
+      || null;
+  };
+
   const fitTier = (fit) => {
     if (fit >= 70) return { label: `${fit}%`, cls: 'ds-badge--green', meterCls: '' };
     if (fit >= 40) return { label: `${fit}%`, cls: 'ds-badge--yellow', meterCls: 'ux-fit-meter--med' };
@@ -1619,10 +1890,13 @@ export function initSmtWorkflows(bridge) {
     const pendingOurAdd = sumAbsDelta(pendingItems.filter((f) => !isCounterpartyMod(f)));
 
     const netOppShift = agreedOppAdd - agreedOurAdd;
-    const finalOpp = Math.max(0, Math.min(100, baseOpp + netOppShift));
-    const finalOur = 100 - finalOpp;
-    const maxOpp = Math.max(0, Math.min(100, finalOpp + pendingOppAdd));
-    const minOpp = Math.max(0, Math.min(100, finalOpp - pendingOurAdd));
+    const calcOpp = Math.max(0, Math.min(100, baseOpp + netOppShift));
+    const calcOur = 100 - calcOpp;
+    const hasOverride = Number.isFinite(c?.finalOverrideInsuredPct);
+    const finalOur = hasOverride ? Math.max(0, Math.min(100, Math.round(Number(c.finalOverrideInsuredPct)))) : calcOur;
+    const finalOpp = 100 - finalOur;
+    const maxOpp = Math.max(0, Math.min(100, calcOpp + pendingOppAdd));
+    const minOpp = Math.max(0, Math.min(100, calcOpp - pendingOurAdd));
     const minOur = 100 - maxOpp;
     const maxOur = 100 - minOpp;
 
@@ -1634,6 +1908,11 @@ export function initSmtWorkflows(bridge) {
       pendingOppAdd,
       pendingOurAdd,
       netOppShift,
+      calcOpp,
+      calcOur,
+      calcText: `${calcOur} : ${calcOpp}`,
+      isOverride: hasOverride,
+      overrideReason: c?.finalOverrideReason || '',
       finalOpp,
       finalOur,
       minOpp,
@@ -2087,15 +2366,25 @@ export function initSmtWorkflows(bridge) {
       const scenarioTitle = getCaseScenarioTitle(c);
       const chartCode = c.selectedChart || 'pending';
       const faultBias = getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct);
-      const archiveActionHtml = `
-        <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="archive-case" aria-label="Archive ${esc(c.id)}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
-        </button>
+      const rowActionsHtml = `
+        <div class="ux-case-row-actions">
+          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
+            ${ICON_EDIT_CASE}
+          </button>
+          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
+          </button>
+        </div>
       `;
-      const cardArchiveActionHtml = `
-        <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
-        </button>
+      const cardActionsHtml = `
+        <div class="ux-case-grid-card__actions">
+          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
+            ${ICON_EDIT_CASE}
+          </button>
+          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
+          </button>
+        </div>
       `;
 
       const tr = document.createElement('tr');
@@ -2136,7 +2425,7 @@ export function initSmtWorkflows(bridge) {
             <span class="ds-ratio-cell__value">${esc(c.baseRatio)}</span>
           </div>
         </td>
-        <td class="ds-table__col-actions">${archiveActionHtml}</td>
+        <td class="ds-table__col-actions">${rowActionsHtml}</td>
       `;
       tr.querySelector('.ux-ratio-bar')?.style.setProperty('--ratio-a', String(clampRatioUnit(c.baseInsuredPct)));
       if (emptyRow) tableBody.insertBefore(tr, emptyRow);
@@ -2146,7 +2435,7 @@ export function initSmtWorkflows(bridge) {
         c,
         thumbSrc,
         stageInfo,
-        actionBtnHtml: cardArchiveActionHtml,
+        actionBtnHtml: cardActionsHtml,
       }));
     });
 
@@ -2432,6 +2721,12 @@ export function initSmtWorkflows(bridge) {
     if (navId === 'history') renderGlobalHistoryView();
     if (navId === 'archived') renderArchivedView();
     if (navId === 'rule-management') renderRuleManagementView();
+    store.agentScopeDetached = false;
+    closeAgentHistoryMenu();
+    syncAgentContextBar();
+    syncAgentContextForView();
+    syncAgentWelcomePrompts(navId);
+    bridge.syncAgentTriggers?.();
   };
 
   document.querySelector('.ds-sidebar .ds-nav')?.addEventListener('click', (e) => {
@@ -2446,6 +2741,123 @@ export function initSmtWorkflows(bridge) {
     renderCaseQueueRows();
   });
 
+  const getAgentScreenContextLabel = (navId = store.activeNav || 'home', stepNum = store.activeStep || 1, c = getCase()) => {
+    if (navId === 'history') return 'Sharing “History · Activity log”';
+    if (navId === 'archived') return 'Sharing “Archived cases”';
+    if (navId === 'rule-management') return 'Sharing “Rule Management”';
+    if (navId === 'case-detail' && c?.id) {
+      const stepTitles = { 1: 'Accident scenario', 2: 'Validate evidence', 3: 'Negotiation', 4: 'Export' };
+      return `Sharing “${c.id} · ${stepTitles[stepNum] || 'Case workbench'}”`;
+    }
+    return 'Sharing “Home · Accident cases”';
+  };
+
+  const syncAgentContextBar = () => {
+    const bar = bridge.agentContextBarEl;
+    if (!bar) return;
+    const detached = Boolean(store.agentScopeDetached);
+    bar.dataset.detached = String(detached);
+    bar.hidden = detached;
+    if (!detached && bridge.agentContextLabelEl) {
+      bridge.agentContextLabelEl.textContent = getAgentScreenContextLabel(store.activeNav, store.activeStep, getCase());
+    }
+  };
+
+  bridge.agentContextDismissBtn?.addEventListener('click', () => {
+    store.agentScopeDetached = true;
+    syncAgentContextBar();
+    syncAgentWelcomePrompts(store.activeNav);
+  });
+
+  const getContextualAgentConfig = (navId = store.activeNav || 'home', stepNum = store.activeStep || 1, c = getCase()) => {
+    if (store.agentScopeDetached) {
+      return {
+        welcome: [
+          ['Create new case', 'Create new case'],
+          ['Edit case info', 'Edit case info'],
+        ],
+      };
+    }
+
+    const isDetail = navId === 'case-detail';
+    if (!isDetail) {
+      if (navId === 'home') {
+        return {
+          welcome: [
+            ['Create new case', 'Create new case'],
+            ['Edit case info', 'Edit case info'],
+          ],
+        };
+      }
+      return {
+        welcome: [
+          ['Create new case', 'Create new case'],
+        ],
+      };
+    }
+
+    if (c?.isClosed) {
+      return { welcome: [] };
+    }
+
+    if (stepNum === 1) {
+      if (c?.stage === 'undetermined') {
+        return {
+          welcome: [
+            ['Select scenario', 'Select scenario'],
+            ['Edit case info', 'Edit case info'],
+          ],
+        };
+      }
+      return {
+        welcome: [
+          ['Switch scenario', 'Switch scenario'],
+          ['Edit case info', 'Edit case info'],
+        ],
+      };
+    }
+
+    if (stepNum === 2) {
+      return {
+        welcome: [
+          ['Add evidence', 'Add evidence'],
+          ['Manage evidence', 'Manage evidence'],
+          ['Switch scenario', 'Switch scenario'],
+        ],
+      };
+    }
+
+    if (stepNum === 3) {
+      const pendingCnt = (c?.factors || []).filter((f) => !f.archivedUnder && f.status === 'negotiating').length;
+      const curCh3 = getSelectedChart(c);
+      const evSelectedCnt = curCh3 ? getSelectedEvidenceList(c, curCh3).length : 0;
+      const welcome = [];
+      if (pendingCnt > 0) welcome.push(['Agree all pending modifiers', 'Agree all pending modifiers']);
+      welcome.push(['Add modifier', 'Add modifier']);
+      if (evSelectedCnt > 0) welcome.push(['Confirm fault ratio', 'Confirm fault ratio']);
+      return { welcome };
+    }
+
+    const curCh4 = getSelectedChart(c);
+    const evSelectedCnt = curCh4 ? getSelectedEvidenceList(c, curCh4).length : 0;
+    const welcome = [];
+    if (c?.stage !== 'agreed' && evSelectedCnt > 0) {
+      welcome.push(['Confirm fault ratio', 'Confirm fault ratio']);
+    }
+    welcome.push(['Edit case info', 'Edit case info']);
+    return { welcome };
+  };
+
+  const syncAgentWelcomePrompts = (navId = store.activeNav) => {
+    syncAgentContextBar();
+    const cfg = getContextualAgentConfig(navId, store.activeStep, getCase());
+    const listEl = bridge.agentWelcome?.querySelector('.ds-agent-panel__suggestions');
+    if (listEl) {
+      listEl.innerHTML = (cfg.welcome || []).map(([prompt, label]) => (
+        `<button type="button" class="ds-agent-panel__suggestion" data-agent-prompt="${esc(prompt)}">${esc(label)}</button>`
+      )).join('');
+    }
+  };
   // ── Left Video Panel Unified Timeline & Lightbox ──
   const videoJumpImpactBtn = document.querySelector('[data-action="video-jump-impact"]');
   const gridTimelineEl = document.querySelector('[data-ux-grid-timeline]');
@@ -5638,6 +6050,9 @@ export function initSmtWorkflows(bridge) {
       c.baseOpponentPct = ch.counterpartyFault;
       c.evidenceAnalysedChart = null;
       c.step3AnalysedKey = null;
+      c.finalOverrideInsuredPct = null;
+      c.finalOverrideReason = '';
+      c.confirmedRatioSnapshot = null;
       delete store.expandedRefByCase[c.id];
       delete store.expandedModByCase[c.id];
       if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
@@ -7933,7 +8348,10 @@ export function initSmtWorkflows(bridge) {
 
       if (shiftEl) {
         const netOurShift = next.finalOur - next.baseOur;
-        if (netOurShift === 0) {
+        if (next.isOverride) {
+          shiftEl.textContent = `Override · ${next.text}`;
+          shiftEl.dataset.tone = 'blue';
+        } else if (netOurShift === 0) {
           shiftEl.textContent = 'At base';
           shiftEl.dataset.tone = 'neutral';
         } else if (netOurShift > 0) {
@@ -9042,6 +9460,8 @@ export function initSmtWorkflows(bridge) {
       if (primaryScrollEl) primaryScrollEl.scrollTop = 0;
     }
     renderCurrentStepContent(stepNum);
+    if (prevStep !== stepNum) store.agentScopeDetached = false;
+    syncAgentWelcomePrompts(store.activeNav);
   };
 
   const isStepElDisabled = (rootEl, stepEl) => Boolean(
@@ -9144,6 +9564,8 @@ export function initSmtWorkflows(bridge) {
   const wireAllModals = () => {
     const createDlg = dialogs.createCase;
     const newCaseState = {
+      mode: 'create',
+      editingCaseId: null,
       slots: [
         { slot: 1, label: 'Front dashcam', file: null, valid: true, error: '' },
         { slot: 2, label: 'Rear camera', file: null, valid: true, error: '' },
@@ -9159,6 +9581,14 @@ export function initSmtWorkflows(bridge) {
       draftAccidentMinute: '30',
       summaryState: 'idle',
       summaryTimer: null,
+    };
+
+    const createTitleEl = createDlg?.querySelector('#dlg-create-title');
+    const createSubmitBtn = createDlg?.querySelector('[data-ux-create-submit]');
+    const setCreateModalMode = (mode) => {
+      newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
+      if (createTitleEl) createTitleEl.textContent = newCaseState.mode === 'edit' ? 'Edit case' : 'Create new case';
+      if (createSubmitBtn) createSubmitBtn.textContent = newCaseState.mode === 'edit' ? 'Update' : 'Create case';
     };
 
     const summaryBoxEl = createDlg?.querySelector('[data-ux-cc-summary-box]');
@@ -9740,23 +10170,92 @@ export function initSmtWorkflows(bridge) {
       closeCcDateTimePicker();
       resetNewCaseSlots();
       resetPolicyVerify({ immediate: true });
+      newCaseState.editingCaseId = null;
+      setCreateModalMode('create');
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
     });
+
+    openCaseEditModal = (caseId) => {
+      if (!createDlg) return;
+      const c = getCase(caseId);
+      if (!c) return;
+      closeCcDateTimePicker();
+      resetNewCaseSlots();
+      newCaseState.editingCaseId = c.id;
+      setCreateModalMode('edit');
+
+      const idEl = createDlg.querySelector('#ux-cc-id');
+      const policyEl = createDlg.querySelector('#ux-cc-policy');
+      const customerEl = createDlg.querySelector('#ux-cc-customer');
+      const plateEl = createDlg.querySelector('#ux-cc-plate');
+      const locationEl = createDlg.querySelector('#ux-cc-location');
+
+      if (idEl) idEl.value = c.id;
+      if (policyEl) policyEl.value = c.policyNo || '';
+      if (customerEl) customerEl.value = c.customerName || '';
+      if (plateEl) plateEl.value = c.plate || '';
+      if (locationEl) locationEl.value = c.location || '';
+
+      newCaseState.policyVerified = Boolean(c.policyNo && c.customerName && c.plate);
+      setPolicyButtonState(newCaseState.policyVerified ? 'verified' : 'idle', { immediate: true });
+
+      const timeMatch = String(c.accidentTime || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2})/);
+      newCaseState.accidentDate = timeMatch?.[1] || '2026-11-18';
+      newCaseState.accidentHour = timeMatch?.[2] || '09';
+      newCaseState.accidentMinute = timeMatch?.[3] || '30';
+      newCaseState.draftAccidentDate = newCaseState.accidentDate;
+      newCaseState.draftAccidentHour = newCaseState.accidentHour;
+      newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
+      syncCcCalendarSelection(newCaseState.accidentDate);
+      syncCreateDateTimeUI();
+      syncDraftDateTimeUI();
+
+      newCaseState.slots.forEach((s) => {
+        const matchVid = (c.videos || []).find((v) => Number(v.slot) === s.slot);
+        if (matchVid && matchVid.present && matchVid.name && matchVid.name !== 'Empty slot') {
+          s.file = {
+            name: matchVid.name,
+            durationSec: Number(matchVid.durationSec) || 24,
+            sizeMb: Number(matchVid.sizeMb) || 35,
+          };
+        } else {
+          s.file = null;
+        }
+        s.valid = true;
+        s.error = '';
+      });
+
+      if (summaryInputEl) {
+        summaryInputEl.value = c.summary || '';
+        delete summaryInputEl.dataset.justGenerated;
+        autoSizeSummaryTextarea();
+      }
+      renderSummaryState(c.summary ? 'done' : 'idle');
+
+      const errBox = createDlg.querySelector('[data-ux-create-error]');
+      if (errBox) errBox.textContent = '';
+      renderCreateSlots();
+      openDialogSmooth(createDlg);
+    };
 
     document.querySelector('[data-action="create-case"]')?.addEventListener('click', () => {
       if (!createDlg) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
+      newCaseState.editingCaseId = null;
+      setCreateModalMode('create');
       const nextNum = 149 + store.cases.length - 8;
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
       const customerEl = createDlg.querySelector('#ux-cc-customer');
       const plateEl = createDlg.querySelector('#ux-cc-plate');
+      const locationEl = createDlg.querySelector('#ux-cc-location');
       if (idEl) idEl.value = `CASE-2026-0${nextNum}`;
       if (policyEl) policyEl.value = '';
       if (customerEl) customerEl.value = '';
       if (plateEl) plateEl.value = '';
+      if (locationEl) locationEl.value = 'Gangnam-daero 310 Junction, Seoul';
       newCaseState.policyVerified = false;
       resetPolicyVerify({ immediate: true });
       newCaseState.accidentDate = '2026-11-18';
@@ -9818,6 +10317,53 @@ export function initSmtWorkflows(bridge) {
       const location = createDlg.querySelector('#ux-cc-location').value.trim() || 'Seoul Arterial Junction';
       const rawSummary = createDlg.querySelector('#ux-cc-summary').value.trim();
       const summary = rawSummary || buildAiSummaryFromSlots(validFiles) || 'Intersection T-bone';
+
+      if (newCaseState.mode === 'edit' && newCaseState.editingCaseId) {
+        const targetCase = getCase(newCaseState.editingCaseId);
+        if (targetCase) {
+          targetCase.policyNo = policyNo;
+          targetCase.customerName = customerName;
+          targetCase.plate = plate;
+          targetCase.accidentTime = accidentTime;
+          targetCase.location = location;
+          targetCase.summary = summary;
+          const prevVideos = Array.isArray(targetCase.videos) ? targetCase.videos : [];
+          targetCase.videos = newCaseState.slots.map((s) => {
+            const oldVid = prevVideos.find((v) => Number(v.slot) === s.slot) || {};
+            return {
+              ...oldVid,
+              slot: s.slot,
+              label: s.label,
+              name: s.file?.name || 'Empty slot',
+              durationSec: s.file?.durationSec || oldVid.durationSec || 24,
+              sizeMb: s.file?.sizeMb || 0,
+              present: Boolean(s.file),
+            };
+          });
+          if (Array.isArray(targetCase.pdfSections) && targetCase.pdfSections[0]) {
+            targetCase.pdfSections[0].body = `${targetCase.id} | Plate ${plate} | ${location}`;
+          }
+          if (Array.isArray(targetCase.step1Contexts)) {
+            const sumCtx = targetCase.step1Contexts.find((ctx) => ctx.id === 'case-summary');
+            if (sumCtx) sumCtx.text = summary;
+            else if (summary) targetCase.step1Contexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: summary });
+          }
+          logActivity(targetCase.id, 'OTHER', 'Updated case details', 'Adjuster');
+        }
+        closeCcDateTimePicker();
+        resetNewCaseSlots();
+        newCaseState.editingCaseId = null;
+        setCreateModalMode('create');
+        closeDialogSmooth(createDlg);
+        renderCaseQueueRows();
+        if (targetCase && store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+          renderBanners(targetCase);
+          renderVideoTimeline(targetCase);
+          selectStep(store.activeStep || 1);
+        }
+        if (targetCase) showUxToast(`Updated ${esc(targetCase.id)}`);
+        return;
+      }
 
       store.cases.unshift({
         id,
@@ -10257,24 +10803,3641 @@ export function initSmtWorkflows(bridge) {
     openDialogSmooth(dlg);
   };
 
-  // ── Docked Ask AI Agent (SMT Case Agent Actions) ──
-  const appendCustomAgentMsg = (userText, c = getCase()) => {
-    const trimmed = (userText || '').trim();
-    if (!trimmed || !bridge.agentMessages || !bridge.agentWelcome) return;
+  // ── Docked Ask AI Agent (SMT Case Agent Actions & Case Chat History) ──
+  const agentHistoryMenuEl = bridge.agentHistoryMenu;
+  const agentHistoryBtnEl = bridge.agentHistoryBtn;
+  const agentTitleEl = bridge.agentTitleEl;
+
+  const syncAgentHeaderTitle = (title) => {
+    if (agentTitleEl) agentTitleEl.textContent = title || 'SMT Case Agent';
+  };
+
+  const makeAgentMsgId = () => `amsg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const renderCardDsSelectHtml = ({ selectAttr, value, options, ariaLabel }) => {
+    const selectedOpt = (options || []).find((o) => String(o.value) === String(value)) || options?.[0];
+    return `
+      <div class="ds-select" data-card-select data-ds-open="false" ${selectAttr}>
+        <button type="button" class="ds-select__trigger" data-card-select-trigger aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(ariaLabel)}">
+          <span class="ds-select__value">${esc(selectedOpt?.label || '')}</span>
+          <span class="ds-select__chevron" aria-hidden="true">${ICON_CHEVRON_DOWN_SM}</span>
+        </button>
+        <div class="ds-select__menu ds-scrollbar" role="listbox" hidden>
+          ${(options || []).map((opt) => {
+            const isSel = String(opt.value) === String(value);
+            return `
+              <button type="button" class="ds-select__option" role="option" data-card-select-opt data-value="${esc(opt.value)}" aria-selected="${isSel}">
+                <span>${esc(opt.label)}</span>
+                ${isSel ? `<span aria-hidden="true">${ICON_CHECK}</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  };
+
+  const renderCardRowControlHtml = (card, row) => {
+    const edit = row.edit;
+    if (!edit) return '';
+    if (edit.kind === 'text') {
+      return `<input type="text" class="ds-input" data-card-field="${esc(edit.field)}" value="${esc(edit.rawValue ?? '')}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}" />`;
+    }
+    if (edit.kind === 'textarea') {
+      return `<textarea class="ds-textarea" rows="2" data-card-field="${esc(edit.field)}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}">${esc(edit.rawValue ?? '')}</textarea>`;
+    }
+    if (edit.kind === 'select') {
+      return renderCardDsSelectHtml({
+        selectAttr: `data-card-field-select="${esc(edit.field)}"`,
+        value: edit.rawValue,
+        options: edit.options || [],
+        ariaLabel: row.label,
+      });
+    }
+    if (edit.kind === 'clips') {
+      const clips = Array.isArray(card.payload?.clips) ? card.payload.clips : [];
+      return `
+        <div class="ux-agent-card__file-list" data-card-clip-list>
+          ${clips.map((cl, idx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx })).join('')}
+        </div>
+        <div class="ux-agent-card__upload-bar">
+          <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-card-clip-upload-btn>Upload clip</button>
+          <span class="ux-agent-card__sublabel">.mp4, .mov, .avi, .mkv</span>
+          <input type="file" data-card-clip-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
+        </div>
+      `;
+    }
+    if (edit.kind === 'evidence') {
+      const camOptions = SLOT_PRESETS.map((sp) => ({ value: String(sp.slot), label: sp.label }));
+      return `
+        <div class="ux-agent-card__stack">
+          <span class="ux-agent-card__sublabel">Camera source</span>
+          ${renderCardDsSelectHtml({
+            selectAttr: `data-card-ev-cam-select="${edit.opIdx}"`,
+            value: String(edit.cam),
+            options: camOptions,
+            ariaLabel: 'Camera source',
+          })}
+          <span class="ux-agent-card__sublabel">Timestamp (moment or range)</span>
+          <input type="text" class="ds-input" data-card-ev-cue="${edit.opIdx}" value="${esc(edit.cueText || '')}" placeholder="00:11.6 or 00:09.6-00:11.2" aria-label="Timestamp" />
+          ${edit.showRationale ? `
+            <span class="ux-agent-card__sublabel">Description</span>
+            <textarea class="ds-textarea" rows="2" data-card-ev-rationale="${edit.opIdx}" placeholder="Describe supporting observation...">${esc(edit.supportText || '')}</textarea>
+          ` : ''}
+        </div>
+      `;
+    }
+    if (edit.kind === 'modifier-add') {
+      return `
+        <div class="ux-agent-card__stack">
+          <input type="text" class="ds-input" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Modifier title..." aria-label="Modifier title" />
+          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Party" data-card-mod-seg="mod-side" data-op-idx="${edit.opIdx}">
+            <button type="button" role="radio" data-value="counterparty" aria-checked="${edit.side === 'counterparty'}" aria-pressed="${edit.side === 'counterparty'}">Counterparty (-)</button>
+            <button type="button" role="radio" data-value="insured" aria-checked="${edit.side === 'insured'}" aria-pressed="${edit.side === 'insured'}">Insured (+)</button>
+          </div>
+          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Adjustment percentage" data-card-mod-seg="mod-delta" data-op-idx="${edit.opIdx}">
+            ${[5, 10, 15, 20].map((n) => `<button type="button" role="radio" data-value="${n}" aria-checked="${Number(edit.delta) === n}" aria-pressed="${Number(edit.delta) === n}">${n}%</button>`).join('')}
+          </div>
+          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}">
+            <button type="button" role="radio" data-value="negotiating" aria-checked="${edit.nextStatus === 'negotiating'}" aria-pressed="${edit.nextStatus === 'negotiating'}">Pending</button>
+            <button type="button" role="radio" data-value="agreed" aria-checked="${edit.nextStatus === 'agreed'}" aria-pressed="${edit.nextStatus === 'agreed'}">Agreed</button>
+          </div>
+        </div>
+      `;
+    }
+    if (edit.kind === 'modifier-status') {
+      return `
+        <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}">
+          <button type="button" role="radio" data-value="agreed" aria-checked="${edit.nextStatus === 'agreed'}" aria-pressed="${edit.nextStatus === 'agreed'}">Agreed</button>
+          <button type="button" role="radio" data-value="negotiating" aria-checked="${edit.nextStatus === 'negotiating'}" aria-pressed="${edit.nextStatus === 'negotiating'}">Pending</button>
+          <button type="button" role="radio" data-value="excluded" aria-checked="${edit.nextStatus === 'excluded'}" aria-pressed="${edit.nextStatus === 'excluded'}">Excluded</button>
+        </div>
+      `;
+    }
+    if (edit.kind === 'ratio') {
+      const oppVal = 100 - Math.max(0, Math.min(100, Number(edit.rawValue) || 0));
+      return `
+        <div class="ux-agent-card__ratio-edit">
+          <input type="number" min="0" max="100" step="1" class="ds-input ux-agent-card__ratio-input" data-card-field="finalOur" value="${esc(edit.rawValue ?? '')}" aria-label="Insured fault percentage" />
+          <span class="ux-agent-card__ratio-opp" data-card-dyn="ratio-opp">% : ${oppVal}%</span>
+        </div>
+      `;
+    }
+    return '';
+  };
+
+  const renderAgentCardCuesInnerHtml = (card) => (card.cues || []).map((cue, idx) => `
+    <button type="button" class="ux-ev-tag" data-agent-preview-cue="${esc(card.id)}" data-cue-idx="${idx}" aria-label="Preview ${esc(cue.label)}">${ICON_CLOCK_SM}<span>${esc(cue.label)}</span></button>
+  `).join('');
+
+  const renderAgentCardHtml = (card) => {
+    if (!card) return '';
+    const status = card.status || 'pending';
+    const isPending = status === 'pending';
+    const badgeClass = status === 'applied'
+      ? 'ds-badge--green'
+      : status === 'superseded' || status === 'canceled'
+        ? 'ds-badge--default'
+        : 'ds-badge--yellow';
+    const statusLabel = status === 'applied'
+      ? 'Applied'
+      : status === 'superseded'
+        ? 'Superseded'
+        : status === 'canceled'
+          ? 'Canceled'
+          : 'Unconfirmed';
+    const rowsHtml = (card.rows || []).map((row) => {
+      const hideRow = row.dynKey === 'override-reason-row' && (isPending ? Boolean(row.hidden) : !card.payload?.isOverride);
+      const isEditable = isPending && Boolean(row.edit);
+      const dynAttr = row.dynKey ? ` data-card-dyn="${esc(row.dynKey)}"` : '';
+      const rowDynAttr = row.dynKey === 'override-reason-row' ? ' data-card-dyn-row="override-reason"' : '';
+      if (isEditable) {
+        return `
+          <div class="ux-agent-card__field" data-editable="true"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+            <div class="ux-agent-card__field-head">
+              <span class="ds-label">${esc(row.label)}</span>
+            </div>
+            ${row.oldValue !== undefined ? `
+              <div class="ux-agent-card__old-line">
+                <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
+                <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+              </div>
+            ` : ''}
+            ${renderCardRowControlHtml(card, row)}
+            ${row.errorKey ? `<div class="ux-agent-card__error" data-card-error="${esc(row.errorKey)}">${esc(card.errors?.[row.errorKey] || '')}</div>` : ''}
+          </div>
+        `;
+      }
+      return `
+        <div class="ux-agent-card__row"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+          <div class="ux-agent-card__row-top">
+            <span class="ux-agent-card__label">${esc(row.label)}</span>
+          </div>
+          ${row.oldValue !== undefined ? `
+            <div class="ux-agent-card__diff">
+              <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
+              <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+              <span class="ux-agent-card__new"${dynAttr}>${esc(row.value)}</span>
+            </div>
+          ` : `<div class="ux-agent-card__val"${dynAttr}>${esc(row.value)}</div>`}
+        </div>
+      `;
+    }).join('');
+    const cuesInner = renderAgentCardCuesInnerHtml(card);
+    const hasCuesSlot = card.uc === 'uc53' && (cuesInner || (card.cues || []).length);
+    const cuesHtml = hasCuesSlot ? `<div class="ux-agent-card__cues" data-card-cues>${cuesInner}</div>` : '';
+    const footHtml = isPending ? `
+      <div class="ux-agent-card__foot">
+        <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-agent-card-cancel="${esc(card.id)}">Cancel</button>
+        <button type="button" class="ds-button ds-button--primary ds-button--sm" data-agent-card-confirm="${esc(card.id)}"${card.hasErrors ? ' disabled' : ''}>${esc(card.confirmLabel || 'Confirm')}</button>
+      </div>
+    ` : '';
+    return `
+      <div class="ux-agent-card" data-agent-card="${esc(card.id)}" data-status="${esc(status)}">
+        <div class="ux-agent-card__head">
+          <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
+          <span class="ds-badge ds-badge--pill ${badgeClass}">${statusLabel}</span>
+        </div>
+        ${card.subtitle ? `<p class="ux-agent-card__subtitle" data-card-subtitle>${esc(card.subtitle)}</p>` : ''}
+        <div class="ux-agent-card__warn" data-card-warn role="status"${card.warning ? '' : ' hidden'}>
+          ${ICON_ALERT_TRIANGLE}
+          <span data-card-warn-text>${esc(card.warning || '')}</span>
+        </div>
+        ${rowsHtml ? `<div class="ux-agent-card__rows">${rowsHtml}</div>` : ''}
+        ${cuesHtml}
+        ${footHtml}
+      </div>
+    `;
+  };
+
+  const isAgentReducedMotion = () => Boolean(
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    || document.documentElement.dataset.reducedMotion === 'true'
+  );
+
+  const formatAgentInlineHtml = (raw) => {
+    let html = esc(raw || '');
+    html = html.replace(/`([^`]+)`/g, '<code class="ux-agent-inline-code">$1</code>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="ux-agent-strong">$1</strong>');
+    html = html.replace(/\b(CASE-\d{4}-\d{3,4}|POL-\d{4}-\d{4}|KNIA-\d{3}|Scenario\s+\d{3}|\d{2}:\d{2}(?:\.\d+)?)\b/g, (m) => `<code class="ux-agent-inline-code">${m}</code>`);
+    html = html.replace(/\n/g, '<br>');
+    return html;
+  };
+
+  let activeAgentStream = null;
+  let agentAutoFollow = true;
+  let agentScrollLerpId = 0;
+  let agentProgrammaticScrollUntil = 0;
+
+  const updateJumpToBottomState = () => {
+    const sc = bridge.agentScroll;
+    const btn = bridge.agentJumpBottomBtn;
+    if (!sc || !btn) return;
+    const msgOpen = Boolean(bridge.agentMessages && !bridge.agentMessages.hidden);
+    const distFromBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
+    const shouldShow = msgOpen && !agentAutoFollow && distFromBottom > 36;
+    btn.dataset.visible = String(shouldShow);
+    btn.tabIndex = shouldShow ? 0 : -1;
+  };
+
+  const scrollAgentToBottom = ({ immediate = false } = {}) => {
+    const sc = bridge.agentScroll;
+    if (!sc) return;
+    agentProgrammaticScrollUntil = performance.now() + 260;
+    if (immediate || isAgentReducedMotion()) {
+      cancelAnimationFrame(agentScrollLerpId);
+      agentScrollLerpId = 0;
+      sc.scrollTop = sc.scrollHeight;
+      updateJumpToBottomState();
+      return;
+    }
+    if (agentScrollLerpId) return;
+    const tick = () => {
+      if (!agentAutoFollow || !bridge.agentScroll) {
+        agentScrollLerpId = 0;
+        return;
+      }
+      agentProgrammaticScrollUntil = performance.now() + 80;
+      const target = Math.max(0, sc.scrollHeight - sc.clientHeight);
+      const diff = target - sc.scrollTop;
+      if (diff <= 1.2) {
+        sc.scrollTop = target;
+        agentScrollLerpId = 0;
+        updateJumpToBottomState();
+        return;
+      }
+      sc.scrollTop += diff * 0.28;
+      agentScrollLerpId = requestAnimationFrame(tick);
+    };
+    agentScrollLerpId = requestAnimationFrame(tick);
+  };
+
+  bridge.agentScroll?.addEventListener('scroll', () => {
+    const sc = bridge.agentScroll;
+    if (!sc) return;
+    const dist = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
+    if (dist > 36 && performance.now() > agentProgrammaticScrollUntil) {
+      agentAutoFollow = false;
+    } else if (dist <= 12) {
+      agentAutoFollow = true;
+    }
+    updateJumpToBottomState();
+  }, { passive: true });
+
+  bridge.agentJumpBottomBtn?.addEventListener('click', () => {
+    const sc = bridge.agentScroll;
+    if (!sc) return;
+    agentAutoFollow = true;
+    if (isAgentReducedMotion()) {
+      sc.scrollTop = sc.scrollHeight;
+    } else {
+      sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
+    }
+    updateJumpToBottomState();
+  });
+
+  const setAgentStreamingUi = (streaming) => {
+    const btn = bridge.agentSendBtn;
+    if (!btn) return;
+    btn.dataset.streaming = String(Boolean(streaming));
+    btn.setAttribute('aria-label', streaming ? 'Stop response' : 'Send message');
+    btn.setAttribute('title', streaming ? 'Stop response (Esc)' : 'Send message');
+    bridge.syncAgentComposerState?.();
+  };
+
+  const agentOrbRegistry = new Map();
+
+  const cleanupDetachedAgentOrbs = () => {
+    agentOrbRegistry.forEach((entry, canvas) => {
+      if (!canvas?.isConnected) {
+        entry.handle?.destroy?.();
+        agentOrbRegistry.delete(canvas);
+      }
+    });
+  };
+
+  const mountThoughtOrb = (containerEl, { running = false } = {}) => {
+    cleanupDetachedAgentOrbs();
+    const canvas = containerEl?.querySelector('.ux-agent-thought__orb-canvas');
+    if (!canvas) return null;
+    const prev = agentOrbRegistry.get(canvas);
+    if (prev) prev.handle?.destroy?.();
+    const handle = bridge.mountSolvingOrb?.(canvas, {
+      size: 20,
+      running,
+      isReducedMotion: isAgentReducedMotion,
+    }) || null;
+    agentOrbRegistry.set(canvas, { canvas, handle });
+    return handle;
+  };
+
+  const settleThoughtElementInPlace = (thoughtSlotEl, msg) => {
+    if (!thoughtSlotEl || !msg) return;
+    const thEl = thoughtSlotEl.querySelector('.ux-agent-thought');
+    if (!thEl) {
+      if (msg.thoughtText) {
+        thoughtSlotEl.innerHTML = renderThoughtHtml(msg, false);
+        mountThoughtOrb(thoughtSlotEl, { running: false });
+      }
+      return;
+    }
+    const sec = Math.max(1, Math.round(msg.thoughtSec || 1));
+    thEl.dataset.phase = 'done';
+    const labelEl = thEl.querySelector('.ux-agent-thought__label');
+    if (labelEl) labelEl.textContent = `Thought for ${sec}s`;
+    const canvas = thEl.querySelector('.ux-agent-thought__orb-canvas');
+    const orbEntry = canvas ? agentOrbRegistry.get(canvas) : null;
+    orbEntry?.handle?.setRunning?.(false);
+  };
+
+  const renderThoughtHtml = (m, isStreamingThought = false) => {
+    if (!m.thoughtText && !isStreamingThought) return '';
+    const sec = Math.max(1, Math.round(m.thoughtSec || 1));
+    const phase = isStreamingThought ? 'thinking' : 'done';
+    const label = isStreamingThought ? 'Thinking' : `Thought for ${sec}s`;
+    const expanded = Boolean(m.thoughtOpen);
+    return `
+      <div class="ux-agent-thought" data-phase="${phase}">
+        <button type="button" class="ux-agent-thought__trigger" data-agent-thought-toggle="${esc(m.id)}" aria-expanded="${expanded}">
+          <span class="ux-agent-thought__mark" aria-hidden="true"><canvas class="ux-agent-thought__orb-canvas"></canvas></span>
+          <span class="ux-agent-thought__label">${esc(label)}</span>
+          <span class="ux-agent-thought__chev" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+        </button>
+        <div class="ux-agent-thought__collapse" data-open="${expanded}">
+          <div class="ux-agent-thought__body">
+            <p class="ux-agent-thought__text">${esc(m.thoughtText || 'Analyzing case context, policy records, and KNIA rules…')}</p>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const renderToolHtml = (tool, msgId) => {
+    if (!tool) return '';
+    const status = tool.status || 'done';
+    const open = Boolean(tool.open);
+    const label = status === 'running' ? (tool.labelRunning || 'Checking workspace') : (tool.labelDone || 'Checked workspace');
+    return `
+      <div class="ux-agent-tool" data-status="${esc(status)}">
+        <button type="button" class="ux-agent-tool__pill" data-agent-tool-toggle="${esc(msgId)}" aria-expanded="${open}">
+          <span class="ux-agent-tool__icon" aria-hidden="true">${ICON_TOOL_DB_SM}</span>
+          <span class="ux-agent-tool__label">${esc(label)}</span>
+          ${status !== 'running' && tool.summary ? `<span class="ux-agent-tool__summary">${esc(tool.summary)}</span>` : ''}
+        </button>
+        <div class="ux-agent-tool__collapse" data-open="${open}">
+          <div class="ux-agent-tool__collapse-inner">
+            <div class="ux-agent-tool__detail">
+              ${tool.query ? `<div class="ux-agent-tool__query">${esc(tool.query)}</div>` : ''}
+              ${tool.result ? `<div class="ux-agent-tool__result">${esc(tool.result)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const renderAssistantActionsHtml = (m) => {
+    const versions = Array.isArray(m.versions) && m.versions.length ? m.versions : null;
+    const total = versions ? versions.length : 1;
+    const curIdx = versions ? Math.max(0, Math.min(total - 1, Number(m.activeVersionIdx ?? total - 1))) : 0;
+    return `
+      <div class="ux-agent-actions">
+        ${total > 1 ? `
+          <span class="ux-agent-ver-nav" aria-label="Response version">
+            <button type="button" class="ux-agent-action-btn" data-agent-ver-prev="${esc(m.id)}" aria-label="Previous version" title="Previous version"${curIdx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</button>
+            <span class="ux-agent-ver-nav__label">${curIdx + 1} / ${total}</span>
+            <button type="button" class="ux-agent-action-btn" data-agent-ver-next="${esc(m.id)}" aria-label="Next version" title="Next version"${curIdx >= total - 1 ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</button>
+          </span>
+        ` : ''}
+        <button type="button" class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy response" title="Copy">${ICON_COPY_SM}</button>
+        <button type="button" class="ux-agent-action-btn" data-agent-retry-msg="${esc(m.id)}" aria-label="Retry response" title="Retry">${ICON_RETRY_SM}</button>
+      </div>
+    `;
+  };
+
+  const renderUserTurnEl = (m, { enter = false } = {}) => {
+    const turn = document.createElement('div');
+    turn.className = `ux-agent-turn ux-agent-turn--user${enter ? ' ux-agent-turn--enter' : ''}`;
+    turn.dataset.msgId = m.id;
+    turn.innerHTML = `
+      <div class="ux-agent-user-row">
+        <div class="ux-agent-user-actions">
+          <button type="button" class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy message" title="Copy">${ICON_COPY_SM}</button>
+          <button type="button" class="ux-agent-action-btn" data-agent-edit-user="${esc(m.id)}" aria-label="Edit message" title="Edit">${ICON_EDIT_SM}</button>
+        </div>
+        <div class="ds-agent-msg ds-agent-msg--user">${formatAgentInlineHtml(m.text)}</div>
+      </div>
+    `;
+    return turn;
+  };
+
+  const renderAssistantTurnEl = (m, { isLatest = false, enter = false, streaming = false } = {}) => {
+    const turn = document.createElement('div');
+    turn.className = `ux-agent-turn ux-agent-turn--assistant${isLatest ? ' ux-agent-turn--latest' : ''}${enter ? ' ux-agent-turn--enter' : ''}`;
+    turn.dataset.msgId = m.id;
+    if (streaming) turn.setAttribute('aria-busy', 'true');
+
+    const thoughtSlot = document.createElement('div');
+    thoughtSlot.dataset.agentSlot = 'thought';
+    if (m.thoughtText) {
+      thoughtSlot.innerHTML = renderThoughtHtml(m, false);
+      mountThoughtOrb(thoughtSlot, { running: false });
+    }
+
+    const toolSlot = document.createElement('div');
+    toolSlot.dataset.agentSlot = 'tool';
+    if (m.tool) toolSlot.innerHTML = renderToolHtml(m.tool, m.id);
+
+    const proseEl = document.createElement('div');
+    proseEl.className = 'ux-agent-prose';
+    proseEl.dataset.agentSlot = 'prose';
+    if (!streaming && m.text) proseEl.innerHTML = formatAgentInlineHtml(m.text);
+
+    const stoppedSlot = document.createElement('div');
+    stoppedSlot.dataset.agentSlot = 'stopped';
+    if (m.stopped && m.stoppedBeforeAnswer) {
+      stoppedSlot.innerHTML = `<div class="ux-agent-stopped">${ICON_STOP_SM}<span>Stopped before answering</span></div>`;
+    } else if (m.stopped) {
+      stoppedSlot.innerHTML = `<div class="ux-agent-stopped">${ICON_STOP_SM}<span>Stopped</span></div>`;
+    }
+
+    const cardSlot = document.createElement('div');
+    cardSlot.dataset.agentSlot = 'card';
+    if (!streaming && m.card) cardSlot.innerHTML = renderAgentCardHtml(m.card);
+
+    const repliesSlot = document.createElement('div');
+    repliesSlot.dataset.agentSlot = 'replies';
+
+    const actionsSlot = document.createElement('div');
+    actionsSlot.dataset.agentSlot = 'actions';
+    if (!streaming) actionsSlot.innerHTML = renderAssistantActionsHtml(m);
+
+    turn.append(thoughtSlot, toolSlot, proseEl, stoppedSlot, cardSlot, repliesSlot, actionsSlot);
+    return turn;
+  };
+
+  const renderQaSummaryTurnEl = (m, { enter = false } = {}) => {
+    const turn = document.createElement('div');
+    turn.className = `ux-agent-turn ux-agent-turn--assistant${enter ? ' ux-agent-turn--enter' : ''}`;
+    turn.dataset.msgId = m.id;
+    const answered = (Array.isArray(m.questions) ? m.questions : []).filter((item) => !item.skipped);
+    turn.innerHTML = `
+      <div class="ux-agent-qa-summary">
+        <div class="ux-agent-qa-summary__list">
+          ${answered.map((item) => `
+            <div class="ux-agent-qa-summary__item">
+              <span class="ux-agent-qa-summary__q">${esc(item.shortLabel || item.text)}</span>
+              <span class="ux-agent-qa-summary__a">${esc(item.answerLabel)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return turn;
+  };
+
+  let activeAgentQuestion = null;
+
+  const dismissAgentQuestion = () => {
+    const wasOpen = Boolean(activeAgentQuestion);
+    activeAgentQuestion = null;
+    const el = bridge.agentQuestionPopoverEl;
+    if (el) {
+      el.innerHTML = '';
+      el.hidden = true;
+      el.dataset.collapsed = 'false';
+    }
+    return wasOpen;
+  };
+
+  const resolveQuestionDef = (rawQ, answers = []) => {
+    if (!rawQ) return { mode: 'input', text: '', options: [] };
+    const merged = typeof rawQ.resolve === 'function' ? { ...rawQ, ...rawQ.resolve(answers) } : { ...rawQ };
+    const hasOpts = Array.isArray(merged.options) && merged.options.length > 0;
+    merged.mode = merged.mode || (hasOpts ? 'options' : 'input');
+    return merged;
+  };
+
+  const normalizeReplyQuestionPrompt = (replyObj) => {
+    if (!replyObj) return null;
+    if (replyObj.questionPrompt?.questions?.length) return replyObj.questionPrompt;
+    if (Array.isArray(replyObj.quickReplies) && replyObj.quickReplies.length && !replyObj.card) {
+      return {
+        questions: [{
+          mode: 'options',
+          text: replyObj.text || 'Choose an option:',
+          options: replyObj.quickReplies.map((qr) => ({
+            label: qr.label,
+            value: qr.prompt || qr.label,
+            action: qr.action,
+            caseId: qr.caseId,
+          })),
+        }],
+      };
+    }
+    return null;
+  };
+
+  const renderAgentClipItemHtml = (clip, { removeAttr = '', idx = 0 } = {}) => `
+    <div class="ux-agent-clip-item" data-agent-clip-slot="${esc(clip.slot)}">
+      <span class="ux-agent-clip-item__icon" aria-hidden="true">${ICON_FILE_VIDEO}</span>
+      <div class="ux-agent-clip-item__info">
+        <div class="ux-agent-clip-item__name">${esc(clip.name)}</div>
+        <div class="ux-agent-clip-item__meta">${esc(clip.label)} · ${esc(clip.durationSec || 24)}s · ${esc(clip.sizeMb || 12)}MB</div>
+      </div>
+      ${removeAttr ? `<button type="button" class="ux-agent-clip-item__del" ${removeAttr}="${idx}" aria-label="Remove ${esc(clip.name)}" title="Remove">${ICON_CLOSE_SM}</button>` : ''}
+    </div>
+  `;
+
+  const makeBlankQuestionAnswer = () => ({
+    selectedIdx: null,
+    selectedIndices: [],
+    customText: '',
+    clips: [],
+    skipped: false,
+    error: '',
+    okHint: '',
+  });
+
+  const isQuestionAnswered = (q, a) => {
+    if (!a) return false;
+    const opts = Array.isArray(q?.options) ? q.options : [];
+    if (q?.mode === 'clips') return Array.isArray(a.clips) && a.clips.length > 0;
+    if (q?.mode === 'input') return Boolean((a.customText || '').trim());
+    if (q?.multi) {
+      const hasMulti = Array.isArray(a.selectedIndices) && a.selectedIndices.some((i) => Boolean(opts[i]));
+      return hasMulti || (q.mode === 'options-or-input' && Boolean((a.customText || '').trim()));
+    }
+    if (q?.mode === 'options') return typeof a.selectedIdx === 'number' && Boolean(opts[a.selectedIdx]);
+    return (typeof a.selectedIdx === 'number' && Boolean(opts[a.selectedIdx]))
+      || Boolean((a.customText || '').trim());
+  };
+
+  const syncExpandedFollowUps = (aq) => {
+    if (!aq) return;
+    const baseQ = aq.baseQuestions?.[0] || aq.prompt?.questions?.[0];
+    if (!baseQ || typeof baseQ.expandFollowUps !== 'function') return;
+    aq.answerCache = aq.answerCache || {};
+    (aq.prompt.questions || []).slice(1).forEach((oldQ, i) => {
+      if (oldQ?.answerKey && aq.answers[i + 1]) {
+        aq.answerCache[oldQ.answerKey] = aq.answers[i + 1];
+      }
+    });
+    const sel = Array.isArray(aq.answers[0]?.selectedIndices) ? aq.answers[0].selectedIndices : [];
+    const followUps = baseQ.expandFollowUps(sel) || [];
+    aq.prompt.questions = [baseQ, ...followUps];
+    aq.answers = [
+      aq.answers[0],
+      ...followUps.map((fq) => aq.answerCache[fq.answerKey] || makeBlankQuestionAnswer()),
+    ];
+    const popEl = bridge.agentQuestionPopoverEl;
+    if (!popEl) return;
+    const total = aq.prompt.questions.length;
+    const idx = aq.currentIdx || 0;
+    const isLast = idx >= total - 1;
+    const pagerEl = popEl.querySelector('[data-qpop-pager]');
+    const pagerTextEl = popEl.querySelector('[data-qpop-pager-text]');
+    const nextBtnEl = popEl.querySelector('[data-qpop-next]');
+    const submitBtnEl = popEl.querySelector('[data-qpop-submit]');
+    if (pagerEl) pagerEl.hidden = total <= 1;
+    if (pagerTextEl) pagerTextEl.textContent = `${idx + 1} / ${total}`;
+    if (nextBtnEl) nextBtnEl.disabled = isLast;
+    if (submitBtnEl) {
+      submitBtnEl.innerHTML = `<span>${isLast ? 'Submit' : 'Next'}</span>${isLast ? ICON_RETURN_SM : ICON_ARROW_RIGHT}`;
+    }
+  };
+
+  const runQuestionStepValidation = (aq, idx, { showError = true } = {}) => {
+    if (!aq) return true;
+    const qs = aq.prompt?.questions || [];
+    const q = resolveQuestionDef(qs[idx], aq.answers);
+    const ans = aq.answers[idx];
+    if (!ans) return true;
+    let res = null;
+    if (typeof q.validate === 'function') {
+      res = q.validate(ans, aq.answers) || {};
+    } else if (!q.optional && !isQuestionAnswered(q, ans)) {
+      res = { error: q.mode === 'options' ? 'Select an option to continue.' : 'This field is required.' };
+    }
+    const errText = res?.error || '';
+    const okText = res?.okHint || '';
+    ans.okHint = okText;
+    if (showError || !errText) {
+      ans.error = errText;
+    }
+    const popEl = bridge.agentQuestionPopoverEl;
+    if (popEl && idx === aq.currentIdx) {
+      const errEl = popEl.querySelector('[data-qpop-error]');
+      const okEl = popEl.querySelector('[data-qpop-ok]');
+      if (errEl) errEl.textContent = ans.error || '';
+      if (okEl) okEl.textContent = (!ans.error && ans.okHint) ? ans.okHint : '';
+    }
+    return !errText;
+  };
+
+  const syncQuestionSubmitState = (aq) => {
+    const popEl = bridge.agentQuestionPopoverEl;
+    if (!popEl || !aq) return;
+    const qs = aq.prompt?.questions || [];
+    const q = resolveQuestionDef(qs[aq.currentIdx], aq.answers);
+    const ans = aq.answers[aq.currentIdx];
+    const submitBtn = popEl.querySelector('[data-qpop-submit]');
+    if (!submitBtn) return;
+    const isLast = aq.currentIdx >= qs.length - 1;
+    const hasCurrentAnswer = isQuestionAnswered(q, ans);
+    const hasAnyAnswer = qs.some((rawQ, i) => isQuestionAnswered(resolveQuestionDef(rawQ, aq.answers), aq.answers[i]));
+    const canProceed = !isLast
+      ? (hasCurrentAnswer || Boolean(q.optional))
+      : (hasCurrentAnswer || (Boolean(q.optional) && hasAnyAnswer));
+    submitBtn.disabled = !canProceed;
+  };
+
+  const handleQuestionUploadFiles = (files) => {
+    const aq = activeAgentQuestion;
+    if (!aq || !files?.length) return;
+    const ans = aq.answers[aq.currentIdx];
+    if (!ans) return;
+    ans.clips = Array.isArray(ans.clips) ? [...ans.clips] : [];
+    let firstErr = '';
+    Array.from(files).forEach((f) => {
+      const check = validateVideoUploadFile(f);
+      if (!check.ok) {
+        if (!firstErr) firstErr = check.error;
+        return;
+      }
+      const clipObj = assignClipSlotFromFile(check, ans.clips);
+      const existingSlotIdx = ans.clips.findIndex((x) => x.slot === clipObj.slot);
+      if (existingSlotIdx >= 0) ans.clips[existingSlotIdx] = clipObj;
+      else ans.clips.push(clipObj);
+    });
+    ans.clips.sort((a, b) => a.slot - b.slot);
+    ans.skipped = false;
+    ans.error = firstErr;
+    renderAgentQuestionPopover();
+    if (firstErr) {
+      const errEl = bridge.agentQuestionPopoverEl?.querySelector('[data-qpop-error]');
+      if (errEl) errEl.textContent = firstErr;
+    }
+  };
+
+  const renderAgentQuestionPopover = () => {
+    const el = bridge.agentQuestionPopoverEl;
+    const aq = activeAgentQuestion;
+    if (!el || !aq || !aq.prompt?.questions?.length) {
+      if (el) el.hidden = true;
+      return;
+    }
+    const qs = aq.prompt.questions;
+    const total = qs.length;
+    const idx = Math.max(0, Math.min(total - 1, aq.currentIdx || 0));
+    aq.currentIdx = idx;
+    const q = resolveQuestionDef(qs[idx], aq.answers);
+    const mode = q.mode;
+    const ans = aq.answers[idx] || { selectedIdx: null, customText: '', clips: [], skipped: false, error: '', okHint: '' };
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const customNum = opts.length + 1;
+    const isCustomSelected = ans.selectedIdx === 'custom' && Boolean((ans.customText || '').trim());
+    const hasCurrentAnswer = isQuestionAnswered(q, ans);
+    const isLast = idx >= total - 1;
+    const hasAnyAnswer = qs.some((rawQ, i) => isQuestionAnswered(resolveQuestionDef(rawQ, aq.answers), aq.answers[i]));
+    const canProceed = !isLast
+      ? (hasCurrentAnswer || Boolean(q.optional))
+      : (hasCurrentAnswer || (Boolean(q.optional) && hasAnyAnswer));
+
+    el.dataset.collapsed = String(Boolean(aq.collapsed));
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="ux-agent-qpop__head">
+        <span class="ux-agent-qpop__qicon" aria-hidden="true">${ICON_Q_CIRCLE_SM}</span>
+        <h4 class="ux-agent-qpop__title">${esc(q.text)}</h4>
+        <div class="ux-agent-qpop__head-btns">
+          <button type="button" class="ux-agent-qpop__hbtn" data-qpop-collapse aria-expanded="${!aq.collapsed}" aria-label="${aq.collapsed ? 'Expand question' : 'Collapse question'}" title="${aq.collapsed ? 'Expand' : 'Collapse'}">${ICON_CHEVRON_DOWN_SM}</button>
+          <button type="button" class="ux-agent-qpop__hbtn" data-qpop-close aria-label="Dismiss question" title="Dismiss">${ICON_CLOSE_SM}</button>
+        </div>
+      </div>
+      <div class="ux-agent-qpop__body">
+        ${mode === 'clips' ? `
+          <div class="ux-agent-qpop__upload-zone" data-qpop-upload-zone role="button" tabindex="0" aria-label="Upload camera video files">
+            <span class="ux-agent-qpop__upload-title">${ICON_FILE_VIDEO}<span>Upload camera clips</span></span>
+            <span class="ux-agent-qpop__upload-sub">.mp4, .mov, .avi, .mkv · max 200MB</span>
+            <input type="file" data-qpop-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
+          </div>
+          ${(ans.clips || []).length ? `
+            <div class="ux-agent-qpop__file-list">
+              ${ans.clips.map((cl, cIdx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-qpop-clip-del', idx: cIdx })).join('')}
+            </div>
+          ` : ''}
+          ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
+        ` : ''}
+        ${mode !== 'input' && mode !== 'clips' && opts.length ? `
+          <div class="ux-agent-qpop__opts">
+            ${q.multi ? opts.map((opt, oIdx) => {
+              const isChecked = Array.isArray(ans.selectedIndices) && ans.selectedIndices.includes(oIdx);
+              return `
+                <label class="ds-checkbox ux-agent-qpop__opt ux-agent-qpop__opt--multi" data-qpop-multi-opt="${oIdx}" data-selected="${isChecked}">
+                  <input type="checkbox" data-qpop-check="${oIdx}" ${isChecked ? 'checked' : ''} />
+                  <span class="ds-checkbox__control">
+                    <svg class="ds-checkbox__check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8.25L6.5 11L12.25 5.25"></path></svg>
+                  </span>
+                  <span class="ux-agent-qpop__opt-label">${esc(opt.label)}</span>
+                </label>
+              `;
+            }).join('') : opts.map((opt, oIdx) => `
+              <button type="button" class="ux-agent-qpop__opt" data-qpop-opt="${oIdx}" data-selected="${ans.selectedIdx === oIdx}">
+                <span class="ux-agent-qpop__num">${oIdx + 1}</span>
+                <span>${esc(opt.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+        ${mode === 'input' ? `
+          <div class="ux-agent-qpop__field">
+            <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Enter value...')}" aria-label="${esc(q.text)}" />
+          </div>
+          ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
+        ` : (mode === 'options-or-input' ? `
+          <div class="ux-agent-qpop__custom" data-qpop-custom-wrap data-selected="${isCustomSelected}">
+            <span class="ux-agent-qpop__num">${customNum}</span>
+            <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Type your own answer...')}" aria-label="${esc(q.placeholder || 'Type your own answer')}" />
+          </div>
+          ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
+        ` : (mode !== 'clips' && q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''))}
+        <div class="ux-agent-qpop__ok" data-qpop-ok>${(!ans.error && ans.okHint) ? esc(ans.okHint) : ''}</div>
+        <div class="ux-agent-qpop__error" data-qpop-error role="alert">${esc(ans.error || '')}</div>
+        <div class="ux-agent-qpop__foot">
+          <span class="ux-agent-qpop__pager" data-qpop-pager${total > 1 ? '' : ' hidden'}>
+            <button type="button" class="ux-agent-qpop__hbtn" data-qpop-prev aria-label="Previous question"${idx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</button>
+            <span data-qpop-pager-text>${idx + 1} / ${total}</span>
+            <button type="button" class="ux-agent-qpop__hbtn" data-qpop-next aria-label="Next question"${isLast ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</button>
+          </span>
+          <div class="ux-agent-qpop__foot-actions">
+            ${q.optional ? '<button type="button" class="ds-button ds-button--ghost ds-button--sm" data-qpop-skip>Skip</button>' : ''}
+            <button type="button" class="ds-button ds-button--primary ds-button--sm ds-button--pill ux-agent-qpop__submit" data-qpop-submit${canProceed ? '' : ' disabled'}>
+              <span>${isLast ? 'Submit' : 'Next'}</span>
+              ${isLast ? ICON_RETURN_SM : ICON_ARROW_RIGHT}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    if (mode === 'input' && !aq.collapsed) {
+      const inp = el.querySelector('[data-qpop-custom]');
+      if (inp) {
+        inp.focus({ preventScroll: true });
+        const len = inp.value.length;
+        try { inp.setSelectionRange(len, len); } catch {}
+      }
+    }
+  };
+
+  const openAgentQuestionPopover = (sess, msg, questionPrompt) => {
+    if (!sess || !questionPrompt?.questions?.length || !bridge.agentQuestionPopoverEl) return;
+    activeAgentQuestion = {
+      sessId: sess.id,
+      msgId: msg?.id || null,
+      prompt: { ...questionPrompt, questions: [...questionPrompt.questions] },
+      baseQuestions: [...questionPrompt.questions],
+      answerCache: {},
+      currentIdx: 0,
+      collapsed: false,
+      answers: questionPrompt.questions.map(() => makeBlankQuestionAnswer()),
+    };
+    renderAgentQuestionPopover();
+    scrollAgentToBottom();
+  };
+
+  const submitAgentQuestionPopover = () => {
+    const aq = activeAgentQuestion;
+    if (!aq) return;
+    const sess = (store.agentSessions || []).find((s) => s.id === aq.sessId);
+    const qs = aq.prompt.questions || [];
+    let uploadedClipsPayload = null;
+    const qaItems = qs.map((rawQ, i) => {
+      const q = resolveQuestionDef(rawQ, aq.answers);
+      const a = aq.answers[i] || {};
+      const opts = q.options || [];
+      if (q.mode === 'clips' && Array.isArray(a.clips) && a.clips.length) {
+        uploadedClipsPayload = a.clips.map((x) => ({ ...x }));
+        return {
+          text: q.text,
+          shortLabel: q.shortLabel || q.text,
+          answerLabel: `${a.clips.length} clip${a.clips.length === 1 ? '' : 's'} (${a.clips.map((x) => x.name).join(', ')})`,
+          value: a.clips.map((x) => x.label).join(', '),
+          omitFromPrompt: Boolean(q.omitFromPrompt),
+          skipped: false,
+        };
+      }
+      if (q.mode !== 'input' && q.mode !== 'clips' && q.multi) {
+        const indices = Array.isArray(a.selectedIndices) ? a.selectedIndices : [];
+        const selOpts = indices.map((idx) => opts[idx]).filter(Boolean);
+        if (selOpts.length) {
+          return {
+            text: q.text,
+            shortLabel: q.shortLabel || q.text,
+            answerLabel: selOpts.map((o) => o.label).join(', '),
+            value: selOpts.map((o) => o.value || o.label).join('; '),
+            omitFromPrompt: Boolean(q.omitFromPrompt),
+            skipped: false,
+          };
+        }
+      }
+      if (q.mode !== 'input' && q.mode !== 'clips' && typeof a.selectedIdx === 'number' && opts[a.selectedIdx]) {
+        const opt = opts[a.selectedIdx];
+        return {
+          text: q.text,
+          shortLabel: q.shortLabel || q.text,
+          answerLabel: opt.label,
+          value: opt.value || opt.label,
+          action: opt.action,
+          caseId: opt.caseId,
+          omitFromPrompt: Boolean(q.omitFromPrompt),
+          skipped: false,
+        };
+      }
+      const typed = (a.customText || '').trim();
+      if (typed && (q.mode === 'input' || a.selectedIdx === 'custom')) {
+        return {
+          text: q.text,
+          shortLabel: q.shortLabel || q.text,
+          answerLabel: typed,
+          value: `${q.valuePrefix || ''}${typed}`,
+          omitFromPrompt: Boolean(q.omitFromPrompt),
+          skipped: false,
+        };
+      }
+      return { text: q.text, shortLabel: q.shortLabel || q.text, answerLabel: 'Skipped', value: '', omitFromPrompt: Boolean(q.omitFromPrompt), skipped: true };
+    });
+
+    dismissAgentQuestion();
+    const answered = qaItems.filter((x) => !x.skipped && (x.value || x.action));
+    if (!answered.length || !sess) return;
+
+    const qaMsg = {
+      id: makeAgentMsgId(),
+      role: 'qa-summary',
+      questions: qaItems,
+    };
+    sess.messages.push(qaMsg);
+    if (bridge.agentMessages && !bridge.agentMessages.hidden) {
+      bridge.agentMessages.appendChild(renderQaSummaryTurnEl(qaMsg, { enter: !isAgentReducedMotion() }));
+      scrollAgentToBottom();
+    }
+
+    const firstAction = answered.find((x) => x.action);
+    if (firstAction?.action === 'rerun-step1') {
+      const target = getCase(firstAction.caseId);
+      if (target && !target.isClosed) {
+        if (store.activeNav !== 'case-detail' || store.activeCaseId !== target.id) {
+          openCaseWorkbench(target.id, false);
+        }
+        selectStep(1);
+        renderStep1(target, true);
+        const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+        sess.messages.push(echoMsg);
+        startAgentStreamTurn({
+          sess,
+          msg: echoMsg,
+          replyObj: { text: `Re-running analysis for ${target.id}.` },
+          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', target, null, { fast: true }),
+          fast: true,
+        });
+      }
+      return;
+    }
+    if (firstAction?.action === 'dismiss-rerun') {
+      const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+      sess.messages.push(echoMsg);
+      startAgentStreamTurn({
+        sess,
+        msg: echoMsg,
+        replyObj: { text: 'Kept without re-running.' },
+        meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true }),
+        fast: true,
+      });
+      return;
+    }
+
+    if (uploadedClipsPayload?.length) {
+      store.agentSubmittedUploadClips = uploadedClipsPayload;
+    }
+    const combinedPrompt = answered.filter((x) => !x.omitFromPrompt).map((x) => x.value).filter(Boolean).join('; ');
+    if (combinedPrompt) {
+      appendCustomAgentMsg(combinedPrompt, getCase(), { skipUserBubble: true });
+    }
+  };
+
+  bridge.agentQuestionPopoverEl?.addEventListener('click', (e) => {
+    const aq = activeAgentQuestion;
+    if (!aq) return;
+    if (e.target.closest('[data-qpop-close]')) {
+      dismissAgentQuestion();
+      return;
+    }
+    if (e.target.closest('[data-qpop-collapse]')) {
+      aq.collapsed = !aq.collapsed;
+      renderAgentQuestionPopover();
+      return;
+    }
+    if (e.target.closest('[data-qpop-prev]')) {
+      aq.currentIdx = Math.max(0, aq.currentIdx - 1);
+      renderAgentQuestionPopover();
+      return;
+    }
+    const clipDelBtn = e.target.closest('[data-qpop-clip-del]');
+    if (clipDelBtn) {
+      const cIdx = Number(clipDelBtn.dataset.qpopClipDel);
+      const ans = aq.answers[aq.currentIdx];
+      if (ans && Array.isArray(ans.clips)) {
+        ans.clips.splice(cIdx, 1);
+        ans.error = '';
+      }
+      renderAgentQuestionPopover();
+      return;
+    }
+    const uploadZone = e.target.closest('[data-qpop-upload-zone]');
+    if (uploadZone && !e.target.closest('[data-qpop-file-input]')) {
+      uploadZone.querySelector('[data-qpop-file-input]')?.click();
+      return;
+    }
+    if (e.target.closest('[data-qpop-next]')) {
+      if (!runQuestionStepValidation(aq, aq.currentIdx, { showError: true })) return;
+      aq.currentIdx = Math.min(aq.prompt.questions.length - 1, aq.currentIdx + 1);
+      renderAgentQuestionPopover();
+      return;
+    }
+    const optBtn = e.target.closest('[data-qpop-opt]');
+    if (optBtn) {
+      const oIdx = Number(optBtn.dataset.qpopOpt);
+      const ans = aq.answers[aq.currentIdx];
+      if (ans) {
+        ans.selectedIdx = oIdx;
+        ans.skipped = false;
+        ans.error = '';
+      }
+      (aq.prompt.questions || []).forEach((rq, rIdx) => {
+        if (rq?.dependsOn === aq.currentIdx && aq.answers[rIdx]) {
+          aq.answers[rIdx] = makeBlankQuestionAnswer();
+        }
+      });
+      renderAgentQuestionPopover();
+      return;
+    }
+    if (e.target.closest('[data-qpop-skip]')) {
+      const ans = aq.answers[aq.currentIdx];
+      if (ans) {
+        ans.selectedIdx = null;
+        ans.customText = '';
+        ans.clips = [];
+        ans.error = '';
+        ans.skipped = true;
+      }
+      if (aq.currentIdx < aq.prompt.questions.length - 1) {
+        aq.currentIdx += 1;
+        renderAgentQuestionPopover();
+      } else {
+        submitAgentQuestionPopover();
+      }
+      return;
+    }
+    if (e.target.closest('[data-qpop-submit]')) {
+      if (!runQuestionStepValidation(aq, aq.currentIdx, { showError: true })) return;
+      if (aq.currentIdx < aq.prompt.questions.length - 1) {
+        aq.currentIdx += 1;
+        renderAgentQuestionPopover();
+      } else {
+        submitAgentQuestionPopover();
+      }
+    }
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('change', (e) => {
+    const chk = e.target.closest?.('[data-qpop-check]');
+    if (chk && activeAgentQuestion) {
+      const aq = activeAgentQuestion;
+      const qs = aq.prompt?.questions || [];
+      const q = resolveQuestionDef(qs[aq.currentIdx], aq.answers);
+      const ans = aq.answers[aq.currentIdx];
+      const oIdx = Number(chk.dataset.qpopCheck);
+      if (ans && Number.isFinite(oIdx)) {
+        const cur = new Set(Array.isArray(ans.selectedIndices) ? ans.selectedIndices : []);
+        if (chk.checked) cur.add(oIdx);
+        else cur.delete(oIdx);
+        ans.selectedIndices = Array.from(cur).sort((a, b) => a - b);
+        ans.skipped = false;
+        ans.error = '';
+        const labelEl = chk.closest('[data-qpop-multi-opt]');
+        if (labelEl) labelEl.dataset.selected = String(chk.checked);
+        if (typeof q.expandFollowUps === 'function') syncExpandedFollowUps(aq);
+        const errEl = bridge.agentQuestionPopoverEl?.querySelector('[data-qpop-error]');
+        if (errEl) errEl.textContent = '';
+        syncQuestionSubmitState(aq);
+      }
+      return;
+    }
+    const fileInp = e.target.closest?.('[data-qpop-file-input]');
+    if (!fileInp || !activeAgentQuestion) return;
+    handleQuestionUploadFiles(fileInp.files);
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('dragover', (e) => {
+    const zone = e.target.closest?.('[data-qpop-upload-zone]');
+    if (!zone) return;
+    e.preventDefault();
+    zone.dataset.dragover = 'true';
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('dragleave', (e) => {
+    const zone = e.target.closest?.('[data-qpop-upload-zone]');
+    if (!zone || zone.contains(e.relatedTarget)) return;
+    delete zone.dataset.dragover;
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('drop', (e) => {
+    const zone = e.target.closest?.('[data-qpop-upload-zone]');
+    if (!zone) return;
+    e.preventDefault();
+    delete zone.dataset.dragover;
+    handleQuestionUploadFiles(e.dataTransfer?.files);
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('input', (e) => {
+    const inputEl = e.target.closest?.('[data-qpop-custom]');
+    if (!inputEl || !activeAgentQuestion) return;
+    const aq = activeAgentQuestion;
+    const ans = aq.answers[aq.currentIdx];
+    if (!ans) return;
+    ans.customText = inputEl.value;
+    ans.selectedIdx = inputEl.value ? 'custom' : null;
+    ans.skipped = false;
+    const popEl = bridge.agentQuestionPopoverEl;
+    popEl.querySelectorAll('[data-qpop-opt]').forEach((b) => { b.dataset.selected = 'false'; });
+    const wrap = popEl.querySelector('[data-qpop-custom-wrap]');
+    if (wrap) wrap.dataset.selected = String(Boolean(inputEl.value.trim()));
+    const shouldShowErrNow = Boolean(ans.error) || /^POL-\d{4}-\d{4}$/i.test(inputEl.value.trim());
+    runQuestionStepValidation(aq, aq.currentIdx, { showError: shouldShowErrNow });
+    syncQuestionSubmitState(aq);
+  });
+
+  bridge.agentQuestionPopoverEl?.addEventListener('keydown', (e) => {
+    if (!activeAgentQuestion) return;
+    const zone = e.target.closest?.('[data-qpop-upload-zone]');
+    if (zone && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      zone.querySelector('[data-qpop-file-input]')?.click();
+      return;
+    }
+    if (e.key === 'Enter' && !e.isComposing) {
+      const submitBtn = bridge.agentQuestionPopoverEl.querySelector('[data-qpop-submit]');
+      if (submitBtn && !submitBtn.disabled) {
+        e.preventDefault();
+        submitBtn.click();
+      }
+    }
+  });
+
+  const buildAgentStreamMeta = (trimmed, activeView, c, replyObj, { fast = false } = {}) => {
+    const reduced = isAgentReducedMotion();
+    const card = replyObj?.card;
+    if (fast || card?.uc === undefined && (trimmed || '').startsWith('__confirm')) {
+      return {
+        thinkMs: reduced ? 50 : 180,
+        thoughtSec: 1,
+        reasoning: `Synced ${c?.id || activeView}.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (card?.uc === 'uc50') {
+      return {
+        thinkMs: reduced ? 50 : 650,
+        thoughtSec: 1,
+        reasoning: `Checked ${card.payload?.policyNo || 'policy'} and ${card.payload?.clips?.length || 1} clip(s).`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (card?.uc === 'uc51') {
+      return {
+        thinkMs: reduced ? 50 : 600,
+        thoughtSec: 1,
+        reasoning: `Prepared ${card.payload?.caseId || c?.id || 'case'} field updates.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (card?.uc === 'uc52') {
+      return {
+        thinkMs: reduced ? 50 : 650,
+        thoughtSec: 1,
+        reasoning: `Matched ${card.payload?.chartCode || 'KNIA'} baseline rules.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (card?.uc === 'uc53') {
+      return {
+        thinkMs: reduced ? 50 : 600,
+        thoughtSec: 1,
+        reasoning: `Mapped ${c?.id || 'case'} timeline cues.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (card?.uc === 'uc54' || card?.uc === 'uc55') {
+      return {
+        thinkMs: reduced ? 50 : 650,
+        thoughtSec: 1,
+        reasoning: `Calculated Step 3 split for ${c?.id || 'case'}.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    return {
+      thinkMs: reduced ? 50 : 600,
+      thoughtSec: 1,
+      reasoning: activeView === 'case-detail' && c?.id
+        ? `Checked ${c.id} telemetry and ${c.selectedChart || 'baseline'}.`
+        : `Checked ${store.cases.filter((x) => !x.archived).length} active cases.`,
+      tool: null,
+      toolMs: 0,
+    };
+  };
+
+  const refreshLatestAssistantClass = () => {
+    if (!bridge.agentMessages) return;
+    const turns = bridge.agentMessages.querySelectorAll('.ux-agent-turn--assistant');
+    turns.forEach((el, idx) => {
+      el.classList.toggle('ux-agent-turn--latest', idx === turns.length - 1);
+    });
+  };
+
+  const stopAgentStream = ({ silent = false } = {}) => {
+    const st = activeAgentStream;
+    if (!st) {
+      setAgentStreamingUi(false);
+      return;
+    }
+    activeAgentStream = null;
+    st.aborted = true;
+    (st.timers || []).forEach((tid) => clearTimeout(tid));
+    if (st.rafId) cancelAnimationFrame(st.rafId);
+
+    const { sess, msg, turnEl, cardShown, draftRestored } = st;
+    if (!cardShown && draftRestored !== undefined && sess) {
+      if (draftRestored) store.agentDraftBySession[sess.id] = draftRestored;
+      else delete store.agentDraftBySession[sess.id];
+    }
+
+    if (!silent && msg) {
+      const streamedText = (st.revealedText || '').trim();
+      msg.text = streamedText;
+      msg.stopped = true;
+      msg.stoppedBeforeAnswer = !streamedText;
+      if (!cardShown) {
+        delete msg.card;
+        delete msg.quickReplies;
+      }
+      if (msg.versions && msg.versions[msg.activeVersionIdx]) {
+        const curV = msg.versions[msg.activeVersionIdx];
+        curV.text = msg.text;
+        curV.stopped = true;
+        curV.stoppedBeforeAnswer = msg.stoppedBeforeAnswer;
+        if (!cardShown) {
+          delete curV.card;
+          delete curV.quickReplies;
+        }
+      }
+      if (msg.tool && msg.tool.status === 'running') {
+        msg.tool.status = 'done';
+      }
+      if (turnEl && turnEl.isConnected) {
+        turnEl.removeAttribute('aria-busy');
+        const thoughtSlot = turnEl.querySelector('[data-agent-slot="thought"]');
+        if (thoughtSlot && msg.thoughtText) settleThoughtElementInPlace(thoughtSlot, msg);
+        const toolSlot = turnEl.querySelector('[data-agent-slot="tool"]');
+        if (toolSlot && msg.tool) toolSlot.innerHTML = renderToolHtml(msg.tool, msg.id);
+        const proseEl = turnEl.querySelector('[data-agent-slot="prose"]');
+        if (proseEl) proseEl.innerHTML = streamedText ? formatAgentInlineHtml(streamedText) : '';
+        const stoppedSlot = turnEl.querySelector('[data-agent-slot="stopped"]');
+        if (stoppedSlot) {
+          stoppedSlot.innerHTML = `<div class="ux-agent-stopped">${ICON_STOP_SM}<span>${msg.stoppedBeforeAnswer ? 'Stopped before answering' : 'Stopped'}</span></div>`;
+        }
+        const actionsSlot = turnEl.querySelector('[data-agent-slot="actions"]');
+        if (actionsSlot) actionsSlot.innerHTML = renderAssistantActionsHtml(msg);
+      }
+    }
+
+    setAgentStreamingUi(false);
+    scrollAgentToBottom();
+  };
+
+  const renderAgentMessagesList = (msgs = []) => {
+    stopAgentStream({ silent: true });
+    dismissAgentQuestion();
+    if (!bridge.agentMessages || !bridge.agentWelcome) return;
+    bridge.agentMessages.innerHTML = '';
+    cleanupDetachedAgentOrbs();
+    if (!msgs.length) {
+      bridge.agentMessages.hidden = true;
+      bridge.agentWelcome.hidden = false;
+      updateJumpToBottomState();
+      return;
+    }
+    bridge.agentWelcome.hidden = true;
+    bridge.agentMessages.hidden = false;
+    msgs.forEach((m, idx) => {
+      const isLatest = idx === msgs.length - 1;
+      const el = m.role === 'user'
+        ? renderUserTurnEl(m)
+        : m.role === 'qa-summary'
+          ? renderQaSummaryTurnEl(m)
+          : renderAssistantTurnEl(m, { isLatest });
+      bridge.agentMessages.appendChild(el);
+    });
+    agentAutoFollow = true;
+    scrollAgentToBottom({ immediate: true });
+  };
+
+  const startAgentStreamTurn = ({ sess, msg, replyObj, meta, existingTurnEl = null, draftRestored = undefined, fast = false }) => {
+    stopAgentStream({ silent: true });
+    dismissAgentQuestion();
+    if (!bridge.agentMessages || !bridge.agentWelcome) return;
     bridge.agentWelcome.hidden = true;
     bridge.agentMessages.hidden = false;
 
-    const u = document.createElement('div');
-    u.className = 'ds-agent-msg ds-agent-msg--user';
-    u.textContent = trimmed;
-    bridge.agentMessages.appendChild(u);
+    const fullText = String(replyObj?.text || '');
+    const questionPrompt = normalizeReplyQuestionPrompt(replyObj);
+    msg.thoughtText = meta.reasoning;
+    msg.thoughtSec = meta.thoughtSec || 1;
+    msg.thoughtOpen = false;
+    msg.tool = meta.tool ? { ...meta.tool } : null;
+    msg.text = fullText;
+    msg.stopped = false;
+    msg.stoppedBeforeAnswer = false;
+    msg.card = replyObj?.card || undefined;
+    msg.quickReplies = replyObj?.quickReplies || undefined;
+    msg.questionPrompt = questionPrompt || undefined;
 
-    let replyText = `Case ${c.id} (${c.selectedChart ? scenarioLabel(c.selectedChart) : 'No scenario'} · ${c.baseRatio}): Verified all 4 synchronized feeds around impact 00:12.4.`;
-    const lower = trimmed.toLowerCase();
-    if (lower.includes('ai halt') || lower.includes('simulate halt')) {
-      if (c.isClosed) {
-        replyText = 'Closed case — reopen before editing.';
+    let turnEl = existingTurnEl;
+    const freshTurn = renderAssistantTurnEl(msg, { isLatest: true, enter: !existingTurnEl, streaming: true });
+    if (turnEl && turnEl.isConnected) {
+      turnEl.replaceWith(freshTurn);
+    } else {
+      bridge.agentMessages.appendChild(freshTurn);
+    }
+    turnEl = freshTurn;
+    refreshLatestAssistantClass();
+
+    const thoughtSlot = turnEl.querySelector('[data-agent-slot="thought"]');
+    const toolSlot = turnEl.querySelector('[data-agent-slot="tool"]');
+    const proseEl = turnEl.querySelector('[data-agent-slot="prose"]');
+    const cardSlot = turnEl.querySelector('[data-agent-slot="card"]');
+    const repliesSlot = turnEl.querySelector('[data-agent-slot="replies"]');
+    const actionsSlot = turnEl.querySelector('[data-agent-slot="actions"]');
+
+    const st = {
+      aborted: false,
+      sess,
+      msg,
+      turnEl,
+      timers: [],
+      rafId: 0,
+      revealedText: '',
+      cardShown: false,
+      draftRestored,
+    };
+    activeAgentStream = st;
+    setAgentStreamingUi(true);
+    agentAutoFollow = true;
+
+    const schedule = (fn, ms) => {
+      const id = window.setTimeout(() => {
+        if (!st.aborted && activeAgentStream === st) fn();
+      }, ms);
+      st.timers.push(id);
+    };
+
+    if (thoughtSlot) {
+      thoughtSlot.innerHTML = renderThoughtHtml(msg, true);
+      mountThoughtOrb(thoughtSlot, { running: true });
+    }
+    scrollAgentToBottom();
+
+    const beginProsePhase = () => {
+      if (st.aborted) return;
+      const tokens = fullText.match(/\S+\s*/g) || [];
+      if (!tokens.length || isAgentReducedMotion() || fast) {
+        st.revealedText = fullText;
+        if (proseEl && fullText) proseEl.innerHTML = formatAgentInlineHtml(fullText);
+        finishStreamTurn();
+        return;
+      }
+
+      if (proseEl) proseEl.innerHTML = '';
+      let cursor = 0;
+      let lastTick = performance.now();
+
+      const pump = (now) => {
+        if (st.aborted || activeAgentStream !== st) return;
+        if (now - lastTick >= 36) {
+          lastTick = now;
+          const step = Math.min(tokens.length, cursor + (tokens.length > 32 ? 3 : 2));
+          const slice = tokens.slice(cursor, step).join('');
+          cursor = step;
+          st.revealedText += slice;
+          if (proseEl && slice) {
+            const span = document.createElement('span');
+            span.className = 'ux-agent-chunk';
+            span.textContent = slice;
+            proseEl.appendChild(span);
+          }
+          scrollAgentToBottom();
+        }
+        if (cursor < tokens.length) {
+          st.rafId = requestAnimationFrame(pump);
+        } else {
+          st.rafId = 0;
+          schedule(() => {
+            if (proseEl) proseEl.innerHTML = formatAgentInlineHtml(fullText);
+            finishStreamTurn();
+          }, 240);
+        }
+      };
+      st.rafId = requestAnimationFrame(pump);
+    };
+
+    const finishStreamTurn = () => {
+      if (st.aborted) return;
+      if (msg.card && cardSlot) {
+        st.cardShown = true;
+        cardSlot.innerHTML = renderAgentCardHtml(msg.card);
+        const cardNode = cardSlot.firstElementChild;
+        if (cardNode && !isAgentReducedMotion()) cardNode.classList.add('ux-agent-card--enter');
+        scrollAgentToBottom();
+      }
+      const finalizeFooter = () => {
+        if (st.aborted) return;
+        if (actionsSlot) actionsSlot.innerHTML = renderAssistantActionsHtml(msg);
+        turnEl.removeAttribute('aria-busy');
+        if (activeAgentStream === st) activeAgentStream = null;
+        setAgentStreamingUi(false);
+        if (questionPrompt) {
+          openAgentQuestionPopover(sess, msg, questionPrompt);
+        }
+        scrollAgentToBottom();
+      };
+      if (msg.card && questionPrompt && !isAgentReducedMotion()) {
+        schedule(finalizeFooter, 90);
       } else {
+        finalizeFooter();
+      }
+    };
+
+    const beginToolOrProse = () => {
+      if (st.aborted) return;
+      if (thoughtSlot) settleThoughtElementInPlace(thoughtSlot, msg);
+      if (msg.tool && toolSlot) {
+        toolSlot.innerHTML = renderToolHtml(msg.tool, msg.id);
+        scrollAgentToBottom();
+        schedule(() => {
+          msg.tool.status = 'done';
+          if (toolSlot) toolSlot.innerHTML = renderToolHtml(msg.tool, msg.id);
+          scrollAgentToBottom();
+          beginProsePhase();
+        }, meta.toolMs || 360);
+      } else {
+        beginProsePhase();
+      }
+    };
+
+    schedule(beginToolOrProse, meta.thinkMs || 380);
+  };
+
+  const getScopedAgentSessions = (navId = store.activeNav || 'home', caseId = store.activeCaseId) => {
+    const sessions = store.agentSessions || [];
+    if (store.agentScopeDetached) {
+      return sessions.filter((s) => s.navId === 'global' || (navId === 'case-detail' ? s.navId === 'case-detail' && s.caseId === caseId : s.navId === navId && !s.caseId));
+    }
+    if (navId === 'case-detail') {
+      return sessions.filter((s) => s.navId === 'case-detail' && s.caseId === caseId);
+    }
+    return sessions.filter((s) => s.navId === navId && !s.caseId);
+  };
+
+  syncAgentContextForView = () => {
+    const scoped = getScopedAgentSessions();
+    const stillValid = scoped.some((s) => s.id === store.activeAgentSessionId);
+    if (!stillValid) {
+      store.activeAgentSessionId = null;
+      syncAgentHeaderTitle('SMT Case Agent');
+      renderAgentMessagesList([]);
+    }
+    if (agentHistoryMenuEl && !agentHistoryMenuEl.hidden) {
+      renderAgentHistoryMenu();
+    }
+  };
+
+  const renderAgentHistoryMenu = () => {
+    if (!agentHistoryMenuEl) return;
+    const expanded = Boolean(store.agentHistoryExpanded);
+    const sessions = getScopedAgentSessions();
+    const visibleSessions = expanded ? sessions : sessions.slice(0, 5);
+    const hasMore = !expanded && sessions.length > 5;
+    const emptyScopeLabel = (store.activeNav === 'case-detail' && store.activeCaseId)
+      ? store.activeCaseId
+      : (store.activeNav === 'history'
+        ? 'History'
+        : store.activeNav === 'archived'
+          ? 'Archived'
+          : store.activeNav === 'rule-management'
+            ? 'Rule Management'
+            : 'Home');
+
+    agentHistoryMenuEl.innerHTML = `
+      ${expanded ? `
+        <div class="ux-agent-history-subhead">
+          <button type="button" class="ds-button ds-button--ghost ds-button--sm ux-agent-history-back" data-agent-history-back aria-label="Back to recent chats">
+            <span class="ux-agent-history-back__chev" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+            <span>Recent</span>
+          </button>
+          <span class="ux-agent-history-count ux-num">${sessions.length} chats</span>
+        </div>
+      ` : ''}
+      <div class="ux-agent-history-list ds-scrollbar" role="none">
+        ${visibleSessions.length ? visibleSessions.map((s) => `
+          <button type="button" class="ux-agent-history-item" role="menuitemradio" aria-checked="${s.id === store.activeAgentSessionId}" data-active="${s.id === store.activeAgentSessionId}" data-agent-session-id="${esc(s.id)}">
+            <span class="ux-agent-history-item__icon" aria-hidden="true">${ICON_CHAT_ALIGN}</span>
+            <span class="ux-agent-history-item__title">${esc(s.title)}</span>
+          </button>
+        `).join('') : `<div class="ux-agent-history-empty">No chat history for ${esc(emptyScopeLabel)} yet</div>`}
+      </div>
+      ${hasMore ? `
+        <div class="ux-agent-history-sep" role="separator"></div>
+        <button type="button" class="ux-agent-history-item ux-agent-history-more" role="menuitem" data-agent-history-more>
+          <span class="ux-agent-history-item__icon" aria-hidden="true">${ICON_MORE_HORIZ}</span>
+          <span class="ux-agent-history-item__title">More chats</span>
+          <span class="ux-agent-history-more__chev" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+        </button>
+      ` : ''}
+    `;
+  };
+
+  closeAgentHistoryMenu = ({ returnFocus = false } = {}) => {
+    if (!agentHistoryMenuEl || agentHistoryMenuEl.hidden) {
+      agentHistoryBtnEl?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    agentHistoryMenuEl.hidden = true;
+    store.agentHistoryExpanded = false;
+    agentHistoryBtnEl?.setAttribute('aria-expanded', 'false');
+    if (returnFocus) agentHistoryBtnEl?.focus({ preventScroll: true });
+  };
+
+  const openAgentHistoryMenu = () => {
+    if (!agentHistoryMenuEl) return;
+    renderAgentHistoryMenu();
+    agentHistoryMenuEl.hidden = false;
+    agentHistoryBtnEl?.setAttribute('aria-expanded', 'true');
+  };
+
+  const loadAgentSession = (sessionId) => {
+    stopAgentStream({ silent: true });
+    const sess = (store.agentSessions || []).find((s) => s.id === sessionId);
+    if (!sess) return;
+    store.activeAgentSessionId = sess.id;
+    syncAgentHeaderTitle(sess.title);
+    renderAgentMessagesList(sess.messages);
+    closeAgentHistoryMenu();
+  };
+
+  agentHistoryBtnEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!agentHistoryMenuEl || agentHistoryMenuEl.hidden) openAgentHistoryMenu();
+    else closeAgentHistoryMenu();
+  });
+
+  agentHistoryMenuEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const sessBtn = e.target.closest('[data-agent-session-id]');
+    if (sessBtn) {
+      loadAgentSession(sessBtn.dataset.agentSessionId);
+      return;
+    }
+    if (e.target.closest('[data-agent-history-more]')) {
+      store.agentHistoryExpanded = true;
+      renderAgentHistoryMenu();
+      return;
+    }
+    if (e.target.closest('[data-agent-history-back]')) {
+      store.agentHistoryExpanded = false;
+      renderAgentHistoryMenu();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!agentHistoryMenuEl || agentHistoryMenuEl.hidden) return;
+    if (agentHistoryMenuEl.contains(e.target) || agentHistoryBtnEl?.contains(e.target)) return;
+    closeAgentHistoryMenu();
+  });
+
+  document.addEventListener('ux-agent-panel-closed', () => closeAgentHistoryMenu());
+  document.addEventListener('ux-agent-chat-reset', () => {
+    stopAgentStream({ silent: true });
+    dismissAgentQuestion();
+    cleanupDetachedAgentOrbs();
+    store.agentScopeDetached = false;
+    if (store.activeAgentSessionId) delete store.agentDraftBySession[store.activeAgentSessionId];
+    store.activeAgentSessionId = null;
+    syncAgentHeaderTitle('SMT Case Agent');
+    closeAgentHistoryMenu();
+    syncAgentWelcomePrompts(store.activeNav);
+    updateJumpToBottomState();
+  });
+
+  const findAgentCardById = (cardId) => {
+    for (const s of (store.agentSessions || [])) {
+      for (const m of (s.messages || [])) {
+        if (m.card?.id === cardId) return m.card;
+        if (Array.isArray(m.versions)) {
+          for (const v of m.versions) {
+            if (v.card?.id === cardId) return v.card;
+          }
+        }
+      }
+    }
+    return null;
+  };
+
+  const markAgentCardStatusInDom = (cardId, nextStatus, { badgeText, badgeCls, card: cardObj } = {}) => {
+    const cardEl = bridge.agentMessages?.querySelector(`[data-agent-card="${cardId}"]`);
+    if (!cardEl) return;
+    const card = cardObj || findAgentCardById(cardId);
+    if (card) {
+      card.status = nextStatus;
+      cardEl.outerHTML = renderAgentCardHtml(card);
+      return;
+    }
+    cardEl.dataset.status = nextStatus;
+    const badge = cardEl.querySelector('.ux-agent-card__head .ds-badge');
+    if (badge) {
+      badge.className = `ds-badge ds-badge--pill ${badgeCls}`;
+      badge.textContent = badgeText;
+    }
+    cardEl.querySelector('.ux-agent-card__foot')?.remove();
+  };
+
+  const supersedePendingCardsInSession = (sess) => {
+    if (!sess) return;
+    (sess.messages || []).forEach((m) => {
+      if (m.card && m.card.status === 'pending') {
+        m.card.status = 'superseded';
+        markAgentCardStatusInDom(m.card.id, 'superseded', { badgeText: 'Superseded', badgeCls: 'ds-badge--default' });
+      }
+      if (Array.isArray(m.versions)) {
+        m.versions.forEach((v) => {
+          if (v.card && v.card.status === 'pending') {
+            v.card.status = 'superseded';
+            markAgentCardStatusInDom(v.card.id, 'superseded', { badgeText: 'Superseded', badgeCls: 'ds-badge--default' });
+          }
+        });
+      }
+    });
+  };
+
+  const ensureActiveAgentSession = (snippetText, activeView, c) => {
+    let activeSess = getScopedAgentSessions(activeView, c?.id).find((s) => s.id === store.activeAgentSessionId);
+    if (!activeSess) {
+      const cleanSnippet = snippetText.length > 26 ? `${snippetText.slice(0, 26).trimEnd()}…` : snippetText;
+      const viewPrefixMap = {
+        global: 'System · ',
+        home: 'Home · ',
+        history: 'History · ',
+        archived: 'Archived · ',
+        'rule-management': 'Rules · ',
+      };
+      const isDetailView = activeView === 'case-detail';
+      const prefix = isDetailView && c?.id ? `${c.id} · ` : (viewPrefixMap[activeView] || '');
+      activeSess = {
+        id: `chat-${Date.now()}`,
+        navId: activeView,
+        caseId: isDetailView ? c?.id || null : null,
+        title: `${prefix}${cleanSnippet}`,
+        messages: [],
+      };
+      store.agentSessions.unshift(activeSess);
+      store.activeAgentSessionId = activeSess.id;
+      syncAgentHeaderTitle(activeSess.title);
+    } else {
+      const curIdx = store.agentSessions.indexOf(activeSess);
+      if (curIdx > 0) {
+        store.agentSessions.splice(curIdx, 1);
+        store.agentSessions.unshift(activeSess);
+      }
+    }
+    return activeSess;
+  };
+
+  const findCaseMentioned = (text, fallbackCase = null) => {
+    const m = String(text || '').match(/\b(CASE-\d{4}-\d{3,4})\b/i);
+    if (m) return getCase(m[1].toUpperCase());
+    const shortM = String(text || '').match(/\bcase\s+#?(\d{3,4})\b/i);
+    if (shortM) {
+      const suffix = shortM[1].padStart(4, '0');
+      const bySuffix = store.cases.find((x) => x.id.endsWith(`-${suffix}`));
+      if (bySuffix) return bySuffix;
+    }
+    return fallbackCase;
+  };
+
+  const validateVideoUploadFile = (file) => {
+    if (!file || !file.name) return { ok: false, error: 'Choose a video clip.' };
+    if (!/\.(mp4|mov|avi|mkv)$/i.test(file.name)) {
+      return { ok: false, error: 'Use .mp4, .mov, .avi, or .mkv.' };
+    }
+    const sizeMb = Math.max(1, Math.round((file.size || 1024 * 1024 * 12) / (1024 * 1024)));
+    if (sizeMb > 200) {
+      return { ok: false, error: 'File exceeds 200MB.' };
+    }
+    return { ok: true, name: file.name, sizeMb, durationSec: 24 };
+  };
+
+  const assignClipSlotFromFile = (fileMeta, existingClips = []) => {
+    const fl = String(fileMeta.name || '').toLowerCase();
+    let slotNo = null;
+    if (/rear/.test(fl)) slotNo = 2;
+    else if (/counter|opp|other/.test(fl)) slotNo = 3;
+    else if (/cctv|junction/.test(fl)) slotNo = 4;
+    else if (/front|dash/.test(fl)) slotNo = 1;
+    if (!slotNo) {
+      const unused = SLOT_PRESETS.find((sp) => !existingClips.some((x) => x.slot === sp.slot));
+      slotNo = unused ? unused.slot : 1;
+    }
+    const preset = SLOT_PRESETS.find((sp) => sp.slot === slotNo) || SLOT_PRESETS[0];
+    return {
+      slot: preset.slot,
+      label: preset.label,
+      name: fileMeta.name,
+      durationSec: fileMeta.durationSec || preset.durationSec,
+      sizeMb: fileMeta.sizeMb || preset.sizeMb,
+    };
+  };
+
+  const validateEvidenceCueText = (raw) => {
+    const s = String(raw || '').trim().replace(/^(?:at|tại)\s+/i, '');
+    if (!s) return { ok: false, error: 'Enter a timestamp (e.g. 00:11.6).' };
+    const rangeM = s.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)\s*(?:-|–|to|đến)\s*(\d{1,2}):(\d{2}(?:\.\d+)?)$/i);
+    if (rangeM) {
+      const m1 = parseInt(rangeM[1], 10);
+      const s1 = parseFloat(rangeM[2]);
+      const m2 = parseInt(rangeM[3], 10);
+      const s2 = parseFloat(rangeM[4]);
+      const t1 = m1 * 60 + s1;
+      const t2 = m2 * 60 + s2;
+      if (s1 >= 60 || s2 >= 60 || t1 < 0 || t2 > 30 || t2 <= t1) {
+        return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
+      }
+      return { ok: true, cue: { type: 'range', startMasterSec: Math.min(28, t1 + 2.6), endMasterSec: Math.min(30, t2 + 2.6), masterSec: t1 + 2.6 } };
+    }
+    const mmssM = s.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
+    if (mmssM) {
+      const m1 = parseInt(mmssM[1], 10);
+      const s1 = parseFloat(mmssM[2]);
+      const t = m1 * 60 + s1;
+      if (s1 >= 60 || t < 0 || t > 30) {
+        return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
+      }
+      return { ok: true, cue: { type: 'keyframe', masterSec: Math.min(30, t <= 24 ? t + 2.6 : t) } };
+    }
+    const secM = s.match(/^(\d{1,2}(?:\.\d+)?)\s*s?$/i);
+    if (secM) {
+      const t = parseFloat(secM[1]);
+      if (!Number.isFinite(t) || t < 0 || t > 30) {
+        return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
+      }
+      return { ok: true, cue: { type: 'keyframe', masterSec: Math.min(30, t <= 24 ? t + 2.6 : t) } };
+    }
+    return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
+  };
+
+  const parsePolicyInText = (text) => {
+    const m = String(text || '').match(/\b(POL-\d{4}-\d{4})\b/i);
+    if (m) return m[1].toUpperCase();
+    const digitsOnly = String(text || '').match(/\b(\d{4})\b/);
+    if (digitsOnly && /8801|7742|9105|6620/.test(digitsOnly[1])) return `POL-2026-${digitsOnly[1]}`;
+    return null;
+  };
+
+  const buildChatSummaryFromClips = (clips = []) => {
+    if (!clips.length) return '';
+    const labels = clips.map((s) => (s.slot === 4 ? 'CCTV' : s.slot === 3 ? 'Counterparty cam' : s.slot === 2 ? 'Rear cam' : 'Front dashcam'));
+    return `${labels.join(' & ')} capture green-phase intersection collision.`;
+  };
+
+  const SLOT_PRESETS = [
+    { slot: 1, label: 'Front dashcam', name: 'cam01_front.mp4', durationSec: 24, sizeMb: 38 },
+    { slot: 2, label: 'Rear camera', name: 'cam02_rear.mp4', durationSec: 18, sizeMb: 31 },
+    { slot: 3, label: 'Counterparty cam', name: 'cam03_counterparty.mp4', durationSec: 13.5, sizeMb: 22 },
+    { slot: 4, label: 'Intersection CCTV', name: 'cam04_cctv.mp4', durationSec: 30, sizeMb: 48 },
+  ];
+
+  const extractClipsFromText = (text) => {
+    const lower = String(text || '').toLowerCase();
+    const attachedMatch = String(text || '').match(/\[Attached:\s*([^\]]+)\]/i);
+    const clips = [];
+    const pushSlot = (slotNo, customName = null) => {
+      const preset = SLOT_PRESETS.find((x) => x.slot === slotNo);
+      if (!preset || clips.some((c) => c.slot === slotNo)) return;
+      clips.push({
+        slot: preset.slot,
+        label: preset.label,
+        name: customName || preset.name,
+        durationSec: preset.durationSec,
+        sizeMb: preset.sizeMb,
+      });
+    };
+    if (attachedMatch) {
+      const files = attachedMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+      files.forEach((f, idx) => {
+        const fl = f.toLowerCase();
+        if (/rear/.test(fl)) pushSlot(2, f);
+        else if (/opp|counter|other/.test(fl)) pushSlot(3, f);
+        else if (/cctv/.test(fl)) pushSlot(4, f);
+        else pushSlot((idx % 4) + 1, f);
+      });
+    }
+    if (/demo clip|sample clip|đính kèm video mẫu|video mẫu/.test(lower)) {
+      pushSlot(1);
+      pushSlot(4);
+    }
+    if (/\bfront\b|dashcam/.test(lower)) pushSlot(1);
+    if (/\brear\b/.test(lower)) pushSlot(2);
+    if (/counterparty|opponent/.test(lower)) pushSlot(3);
+    if (/cctv/.test(lower)) pushSlot(4);
+    return clips;
+  };
+
+  const parseCamFromText = (text) => {
+    const lower = String(text || '').toLowerCase();
+    if (/cam\s*0?4|\bcctv\b|junction\s+cam/.test(lower)) return 4;
+    if (/cam\s*0?1|\bfront\b|dashcam/.test(lower)) return 1;
+    if (/cam\s*0?2|\brear\b/.test(lower)) return 2;
+    if (/cam\s*0?3|(?:counterparty|opponent|other)\s*(?:cam|camera|view|feed)/.test(lower)) return 3;
+    if (/counterparty|opponent|\bother\b/.test(lower)) return 3;
+    if (/junction/.test(lower)) return 4;
+    return null;
+  };
+
+  const parseEvidenceCueFromText = (text) => {
+    const s = String(text || '');
+    const rangeM = s.match(/(\d{1,2}:\d{2}(?:\.\d+)?)\s*(?:-|–|to|đến)\s*(\d{1,2}:\d{2}(?:\.\d+)?)/i);
+    if (rangeM) {
+      const a = Math.max(0, Math.min(28, parseDraftSec(rangeM[1], 10) + 2.6));
+      const b = Math.max(a + 0.5, Math.min(30, parseDraftSec(rangeM[2], 12) + 2.6));
+      return { type: 'range', startMasterSec: a, endMasterSec: b, masterSec: a };
+    }
+    const mmssM = s.match(/\b(\d{1,2}:\d{2}(?:\.\d+)?)\b/);
+    if (mmssM) {
+      const cam1 = parseDraftSec(mmssM[1], 12.4);
+      const mSec = Math.max(0, Math.min(30, cam1 <= 24 ? cam1 + 2.6 : cam1));
+      return { type: 'keyframe', masterSec: mSec };
+    }
+    const secM = s.match(/(?:at|giây|tại)\s*(\d{1,2}(?:\.\d+)?)s?\b/i);
+    if (secM) {
+      const cam1 = parseFloat(secM[1]);
+      if (Number.isFinite(cam1)) {
+        const mSec = Math.max(0, Math.min(30, cam1 <= 24 ? cam1 + 2.6 : cam1));
+        return { type: 'keyframe', masterSec: mSec };
+      }
+    }
+    return null;
+  };
+
+  const buildUc50Card = (data) => {
+    const nextNum = 149 + store.cases.length - 8;
+    const genId = `CASE-2026-0${nextNum}`;
+    const policyDir = POLICY_DIRECTORY[data.policyNo];
+    const autoSummary = data.summary || buildChatSummaryFromClips(data.clips);
+    const duplicate = store.cases.find((x) => !x.archived && (x.policyNo === data.policyNo || (policyDir && x.plate === policyDir.plate)));
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc50',
+      status: 'pending',
+      title: `Create ${genId}`,
+      subtitle: '',
+      warning: duplicate ? `Duplicate policy with ${duplicate.id} (${duplicate.plate}).` : '',
+      confirmLabel: 'Confirm create',
+      errors: {},
+      hasErrors: false,
+      rows: [
+        { label: 'Case ID', value: genId, provenance: 'Auto-filled' },
+        {
+          label: 'Policy number',
+          value: data.policyNo,
+          provenance: 'User',
+          errorKey: 'policyNo',
+          edit: { kind: 'text', field: 'policyNo', rawValue: data.policyNo || '', placeholder: 'e.g. POL-2026-8801' },
+        },
+        { label: 'Customer', value: policyDir?.customerName || 'Verified customer', provenance: 'Auto-filled', dynKey: 'customer' },
+        { label: 'License plate', value: policyDir?.plate || 'Pending', provenance: 'Auto-filled', dynKey: 'plate' },
+        {
+          label: 'Accident time',
+          value: data.accidentTime || 'Deferred (optional)',
+          provenance: data.accidentTime ? 'User' : 'Auto-filled',
+          provKey: 'accidentTime',
+          edit: { kind: 'text', field: 'accidentTime', rawValue: data.accidentTime || '', placeholder: 'Optional · YYYY-MM-DD HH:MM' },
+        },
+        {
+          label: 'Location',
+          value: data.location || 'Deferred (optional)',
+          provenance: data.location ? 'User' : 'Auto-filled',
+          provKey: 'location',
+          edit: { kind: 'text', field: 'location', rawValue: data.location || '', placeholder: 'Optional · Street, junction, or city...' },
+        },
+        {
+          label: 'Camera clips',
+          value: `${data.clips.length} ready · ${data.clips.map((c) => c.label).join(', ')}`,
+          provenance: 'User',
+          errorKey: 'clips',
+          edit: { kind: 'clips', field: 'clips' },
+        },
+        {
+          label: 'Summary',
+          value: autoSummary || 'Intersection T-bone',
+          provenance: data.userSummary ? 'User' : 'AI',
+          provKey: 'summary',
+          edit: { kind: 'textarea', field: 'summary', rawValue: autoSummary || 'Intersection T-bone', placeholder: 'Case summary...' },
+        },
+      ],
+      payload: {
+        id: genId,
+        policyNo: data.policyNo,
+        customerName: policyDir?.customerName || 'Customer',
+        plate: policyDir?.plate || '00A-000.00',
+        accidentTime: data.accidentTime || '',
+        location: data.location || '',
+        summary: autoSummary || 'Intersection T-bone',
+        userEditedSummary: Boolean(data.userSummary),
+        clips: data.clips.map((x) => ({ ...x })),
+      },
+    };
+  };
+
+  const buildUc51Card = (c, changes) => {
+    const rows = [];
+    if (changes.policyNo && changes.policyNo !== c.policyNo) {
+      const found = POLICY_DIRECTORY[changes.policyNo];
+      rows.push({
+        label: 'Policy number',
+        oldValue: c.policyNo || '—',
+        value: changes.policyNo,
+        provenance: 'User',
+        errorKey: 'policyNo',
+        edit: { kind: 'text', field: 'policyNo', rawValue: changes.policyNo, placeholder: 'e.g. POL-2026-7742' },
+      });
+      if (found) {
+        rows.push({ label: 'Customer', oldValue: c.customerName || '—', value: found.customerName, provenance: 'Auto-filled', dynKey: 'customer' });
+        rows.push({ label: 'License plate', oldValue: c.plate || '—', value: found.plate, provenance: 'Auto-filled', dynKey: 'plate' });
+      }
+    }
+    if (changes.location !== undefined && changes.location !== c.location) {
+      rows.push({
+        label: 'Location',
+        oldValue: c.location || '—',
+        value: changes.location,
+        provenance: 'User',
+        errorKey: 'location',
+        edit: { kind: 'text', field: 'location', rawValue: changes.location, placeholder: 'Street, junction, or city...' },
+      });
+    }
+    if (changes.accidentTime !== undefined && changes.accidentTime !== c.accidentTime) {
+      rows.push({
+        label: 'Accident time',
+        oldValue: c.accidentTime || '—',
+        value: changes.accidentTime,
+        provenance: 'User',
+        errorKey: 'accidentTime',
+        edit: { kind: 'text', field: 'accidentTime', rawValue: changes.accidentTime, placeholder: 'YYYY-MM-DD HH:MM' },
+      });
+    }
+    if (changes.summary !== undefined && changes.summary !== c.summary) {
+      rows.push({
+        label: 'Summary',
+        oldValue: c.summary || '—',
+        value: changes.summary,
+        provenance: 'User',
+        errorKey: 'summary',
+        edit: { kind: 'textarea', field: 'summary', rawValue: changes.summary, placeholder: 'Case summary...' },
+      });
+    }
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc51',
+      status: 'pending',
+      title: `Update ${c.id}`,
+      subtitle: '',
+      confirmLabel: 'Confirm update',
+      errors: {},
+      hasErrors: false,
+      rows,
+      payload: { caseId: c.id, changes: { ...changes } },
+    };
+  };
+
+  const buildUc52Card = (c, targetCh) => {
+    const prevCh = getSelectedChart(c);
+    const isSwitch = Boolean(c.selectedChart && prevCh && prevCh.code !== targetCh.code);
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc52',
+      status: 'pending',
+      title: isSwitch ? `Switch to ${scenarioLabel(targetCh)}` : `Select ${scenarioLabel(targetCh)}`,
+      subtitle: targetCh.title,
+      warning: isSwitch
+        ? 'Resets Step 2–3 analysis and clears override.'
+        : '',
+      confirmLabel: isSwitch ? 'Confirm switch' : 'Confirm select chart',
+      errors: {},
+      hasErrors: false,
+      rows: [
+        isSwitch
+          ? {
+              label: 'KNIA Chart',
+              oldValue: `${scenarioLabel(prevCh)} (${prevCh.baseRatio})`,
+              value: `${scenarioLabel(targetCh)} (${targetCh.baseRatio})`,
+              provenance: 'KNIA',
+              edit: {
+                kind: 'select',
+                field: 'chartCode',
+                rawValue: targetCh.code,
+                options: KNIA_CHART_CATALOG.filter((x) => x.code !== prevCh.code).map((x) => ({
+                  value: x.code,
+                  label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                })),
+              },
+            }
+          : {
+              label: 'KNIA Chart',
+              value: `${scenarioLabel(targetCh)} · ${targetCh.baseRatio}`,
+              provenance: 'KNIA',
+              edit: {
+                kind: 'select',
+                field: 'chartCode',
+                rawValue: targetCh.code,
+                options: KNIA_CHART_CATALOG.map((x) => ({
+                  value: x.code,
+                  label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                })),
+              },
+            },
+        { label: 'Category', value: targetCh.category, provenance: 'KNIA', dynKey: 'category' },
+        { label: 'Applicability', value: (targetCh.conditions?.length ? targetCh.conditions : targetCh.criteria || []).join(' · '), provenance: 'KNIA', dynKey: 'applicability' },
+      ],
+      payload: { caseId: c.id, chartCode: targetCh.code, isSwitch },
+    };
+  };
+
+  const buildUc53Card = (c, chart, ops) => {
+    const rows = ops.map((op, idx) => {
+      if (op.op === 'add') {
+        const cueTxt = op.cueType === 'range'
+          ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
+          : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
+        const rawCueText = op.cueType === 'range'
+          ? `${formatSecMMSS(Math.max(0, op.startMasterSec - 2.6))}-${formatSecMMSS(Math.max(0, op.endMasterSec - 2.6))}`
+          : formatSecMMSS(Math.max(0, op.masterSec - 2.6));
+        return {
+          label: `Add · ${op.title}`,
+          value: `${cueTxt} · ${op.supportText} (Conf: ${op.confLabel})`,
+          provenance: 'User + AI',
+          errorKey: `ev-${idx}`,
+          edit: {
+            kind: 'evidence',
+            opIdx: idx,
+            cam: op.cam,
+            cueText: rawCueText,
+            supportText: op.supportText || '',
+            showRationale: true,
+          },
+        };
+      }
+      if (op.op === 'update') {
+        const cueTxt = op.cueType === 'range'
+          ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
+          : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
+        const rawCueText = op.cueType === 'range'
+          ? `${formatSecMMSS(Math.max(0, op.startMasterSec - 2.6))}-${formatSecMMSS(Math.max(0, op.endMasterSec - 2.6))}`
+          : formatSecMMSS(Math.max(0, op.masterSec - 2.6));
+        return {
+          label: `Edit · ${op.targetTitle}`,
+          oldValue: op.oldCueLabel,
+          value: `${cueTxt}${op.supportText ? ` · ${op.supportText}` : ''}`,
+          provenance: 'User',
+          errorKey: `ev-${idx}`,
+          edit: {
+            kind: 'evidence',
+            opIdx: idx,
+            cam: op.cam,
+            cueText: rawCueText,
+            supportText: op.supportText || '',
+            showRationale: true,
+          },
+        };
+      }
+      return {
+        label: op.op === 'exclude' ? `Exclude · ${op.targetTitle}` : `Restore · ${op.targetTitle}`,
+        oldValue: op.op === 'exclude' ? 'Selected' : 'Excluded',
+        value: op.op === 'exclude' ? 'Excluded (kept in history)' : 'Selected',
+        provenance: 'User',
+      };
+    });
+    const cues = ops.filter((op) => op.op === 'add' || op.op === 'update').map((op) => ({
+      label: op.cueType === 'range'
+        ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
+        : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`,
+      cam: op.cam,
+      kind: op.cueType === 'range' ? 'range' : 'moment',
+      masterSec: op.masterSec,
+      startMasterSec: op.startMasterSec,
+      endMasterSec: op.endMasterSec,
+    }));
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc53',
+      status: 'pending',
+      title: `Evidence update (${scenarioLabel(chart)})`,
+      subtitle: '',
+      confirmLabel: 'Confirm evidence',
+      errors: {},
+      hasErrors: false,
+      rows,
+      cues,
+      payload: { caseId: c.id, chartCode: chart.code, ops },
+    };
+  };
+
+  const buildUc54Card = (c, ops) => {
+    const beforeCalc = computeNegotiatedRatio(c);
+    const simFactors = (c.factors || []).map((f) => ({ ...f }));
+    ops.forEach((op) => {
+      if (op.op === 'add') {
+        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, status: op.nextStatus, title: op.title });
+      } else {
+        const target = simFactors.find((f) => f.id === op.factorId);
+        if (target) target.status = op.nextStatus;
+      }
+    });
+    const afterCalc = computeNegotiatedRatio({ ...c, finalOverrideInsuredPct: null, factors: simFactors });
+    const rows = ops.map((op, idx) => {
+      const partyTxt = op.side === 'insured' ? 'Insured' : 'Counterparty';
+      const signPct = op.side === 'insured' ? `+${op.delta}%` : `-${op.delta}%`;
+      if (op.op === 'add') {
+        return {
+          label: `${partyTxt} (${signPct}) · ${op.title}`,
+          oldValue: op.oldStatusLabel || 'New',
+          value: op.nextStatusLabel,
+          provenance: 'KNIA',
+          errorKey: `mod-${idx}`,
+          edit: {
+            kind: 'modifier-add',
+            opIdx: idx,
+            title: op.title,
+            side: op.side,
+            delta: op.delta,
+            nextStatus: op.nextStatus,
+          },
+        };
+      }
+      return {
+        label: `${partyTxt} (${signPct}) · ${op.title}`,
+        oldValue: op.oldStatusLabel || 'New',
+        value: op.nextStatusLabel,
+        provenance: 'KNIA',
+        edit: {
+          kind: 'modifier-status',
+          opIdx: idx,
+          nextStatus: op.nextStatus,
+        },
+      };
+    });
+    rows.push({
+      label: 'Projected ratio impact',
+      oldValue: beforeCalc.calcText,
+      value: afterCalc.calcText,
+      provenance: 'Auto-filled',
+      dynKey: 'projected-ratio',
+    });
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc54',
+      status: 'pending',
+      title: `Modifiers update (${ops.length} item${ops.length === 1 ? '' : 's'})`,
+      subtitle: '',
+      confirmLabel: 'Confirm modifiers',
+      errors: {},
+      hasErrors: false,
+      rows,
+      payload: { caseId: c.id, ops },
+    };
+  };
+
+  const buildUc55Card = (c, chart, calc, { customOurPct = null, overrideReason = '' } = {}) => {
+    const hasCustom = Number.isFinite(customOurPct);
+    const finalOur = hasCustom ? customOurPct : calc.calcOur;
+    const finalOpp = 100 - finalOur;
+    const finalText = `${finalOur} : ${finalOpp}`;
+    const isOverride = finalOur !== calc.calcOur;
+    const agreedList = (c.factors || []).filter((f) => !f.archivedUnder && f.status === 'agreed');
+    const modSummary = agreedList.length
+      ? agreedList.map((f) => `${f.title} (${isCounterpartyMod(f) ? `-${f.delta}%` : `+${f.delta}%`})`).join('; ')
+      : 'None (0% net shift)';
+    const rows = [
+      { label: 'Scenario & base ratio', value: `${scenarioLabel(chart)} · Base ${c.baseRatio}`, provenance: 'KNIA' },
+      { label: `Agreed modifiers (${agreedList.length})`, value: modSummary, provenance: 'Auto-filled' },
+      { label: 'Calculated from modifiers', value: calc.calcText, provenance: 'Auto-filled' },
+      isOverride
+        ? {
+            label: 'Final ratio to apply',
+            oldValue: calc.calcText,
+            value: finalText,
+            provenance: 'User',
+            errorKey: 'finalOur',
+            edit: { kind: 'ratio', field: 'finalOur', rawValue: String(finalOur), calcOur: calc.calcOur },
+          }
+        : {
+            label: 'Final ratio to apply',
+            value: finalText,
+            provenance: 'Auto-filled',
+            provKey: 'finalOur',
+            errorKey: 'finalOur',
+            edit: { kind: 'ratio', field: 'finalOur', rawValue: String(finalOur), calcOur: calc.calcOur },
+          },
+      {
+        label: 'Override reason',
+        value: overrideReason || '',
+        provenance: 'User',
+        dynKey: 'override-reason-row',
+        hidden: !isOverride,
+        errorKey: 'overrideReason',
+        edit: { kind: 'text', field: 'overrideReason', rawValue: overrideReason || '', placeholder: 'Required when overriding calculated ratio...' },
+      },
+    ];
+    return {
+      id: `card-${Date.now()}`,
+      uc: 'uc55',
+      status: 'pending',
+      title: `Final ratio (${finalText})`,
+      subtitle: '',
+      confirmLabel: 'Confirm ratio',
+      errors: {},
+      hasErrors: false,
+      rows,
+      payload: {
+        caseId: c.id,
+        chartCode: chart.code,
+        calcOur: calc.calcOur,
+        calcText: calc.calcText,
+        finalOur,
+        finalOpp,
+        finalText,
+        isOverride,
+        overrideReason: overrideReason || '',
+      },
+    };
+  };
+
+  const applyConfirmedAgentCard = (card, sess) => {
+    if (!card || card.status !== 'pending') return { ok: false, text: 'This confirmation card is no longer active.' };
+    const p = card.payload || {};
+
+    if (card.uc === 'uc50') {
+      if (!POLICY_DIRECTORY[p.policyNo] || !p.clips?.length) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Policy or clips became invalid. Please create a revised draft.' };
+      }
+      const videos = [1, 2, 3, 4].map((slotNo) => {
+        const match = p.clips.find((x) => x.slot === slotNo);
+        const preset = SLOT_PRESETS.find((x) => x.slot === slotNo);
+        return {
+          slot: slotNo,
+          label: preset.label,
+          name: match ? match.name : 'Empty slot',
+          durationSec: match?.durationSec || preset.durationSec,
+          sizeMb: match?.sizeMb || 0,
+          present: Boolean(match),
+        };
+      });
+      const newCase = {
+        id: p.id,
+        plate: p.plate,
+        policyNo: p.policyNo,
+        customerName: p.customerName,
+        accidentTime: p.accidentTime || '2026-11-18 09:30',
+        location: p.location || 'Seoul Arterial Junction',
+        summary: p.summary || 'Intersection T-bone',
+        scenario: 'Intersection T-bone',
+        baseRatio: '20 : 80',
+        baseInsuredPct: 20,
+        baseOpponentPct: 80,
+        stage: 'analyzing',
+        analysisDone: false,
+        isClosed: false,
+        archived: false,
+        selectedChart: 'KNIA-205',
+        interpretation: '',
+        rerunGuidance: p.summary ? { 1: p.summary } : {},
+        step1Contexts: p.summary ? [{ id: 'case-summary', kind: 'text', label: 'Case summary', text: p.summary }] : [],
+        versions: [],
+        factors: [
+          { id: `f-${Date.now()}`, side: 'counterparty', group: 'Scenario', title: 'Insured entered under green phase', rationale: 'Initial AI flag.', delta: 10, status: 'negotiating', note: '' },
+        ],
+        videos,
+        events: [
+          { id: 'ev1', shortTag: 'Entry', kind: 'entry', hud: 'Approach · 42 km/h', name: 'Corridor entry', time: '00:09.8', conf: 95, source: 'CV Track', frame: 'Frame 588', cam: 1 },
+          { id: 'ev2', shortTag: 'Signal', kind: 'signal', hud: 'Green · Verified', name: 'Signal check', time: '00:11.6', conf: 92, source: 'Telemetry', frame: 'Frame 696', cam: 4 },
+          { id: 'ev3', shortTag: 'Impact', kind: 'impact', hud: 'Impact · 2.8G peak', name: 'Primary impact', time: '00:12.4', conf: 97, source: 'IMU + CV', frame: 'Frame 744', cam: 1 },
+          { id: 'ev4', shortTag: 'Stop', kind: 'rest', hud: 'Rest · 0 km/h', name: 'Final resting stop', time: '00:14.8', conf: 94, source: 'IMU', frame: 'Frame 888', cam: 2 },
+        ],
+        pdfSections: [
+          { id: 'sec1', title: '1. Case & policy metadata', enabled: true, body: `${p.id} | Policy ${p.policyNo} | Plate ${p.plate}` },
+          { id: 'sec2', title: '2. Video keyframes', enabled: true, body: `Synced ${p.clips.length} clip(s). Impact at 00:12.4.` },
+          { id: 'sec3', title: '3. KNIA chart rationale', enabled: true, body: 'KNIA-205 pending confirmation.' },
+        ],
+        noticeChannel: 'kakao',
+        noticeMessage: `Hello ${p.customerName},\nVideo clips for ${p.id} (${p.plate}) were received for KNIA analysis.`,
+        publicNoticeLink: '',
+        noticePrecedentState: {},
+        selectedEvidenceMap: {},
+        evidenceAnalysedChart: null,
+        step3AnalysedKey: null,
+      };
+      store.cases.unshift(newCase);
+      logActivity(p.id, 'OTHER', `Created case via AI Chat (${p.clips.length} clips)`, 'Adjuster');
+      card.status = 'applied';
+      if (sess) {
+        sess.navId = 'case-detail';
+        sess.caseId = p.id;
+        delete store.agentDraftBySession[sess.id];
+      }
+      renderCaseQueueRows();
+      openCaseWorkbench(p.id, false);
+      showUxToast(`Created ${esc(p.id)}`);
+      return { ok: true, text: `Created ${p.id}.` };
+    }
+
+    if (card.uc === 'uc51') {
+      const targetCase = getCase(p.caseId);
+      if (!targetCase || targetCase.isClosed) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Case is closed. Reopen to edit.' };
+      }
+      const ch = p.changes || {};
+      const logParts = [];
+      let summaryChanged = false;
+      if (ch.policyNo && ch.policyNo !== targetCase.policyNo) {
+        const found = POLICY_DIRECTORY[ch.policyNo];
+        logParts.push(`policy ${targetCase.policyNo} -> ${ch.policyNo}`);
+        targetCase.policyNo = ch.policyNo;
+        if (found) {
+          targetCase.customerName = found.customerName;
+          targetCase.plate = found.plate;
+        }
+      }
+      if (ch.location !== undefined && ch.location !== targetCase.location) {
+        logParts.push(`location -> ${ch.location}`);
+        targetCase.location = ch.location;
+      }
+      if (ch.accidentTime !== undefined && ch.accidentTime !== targetCase.accidentTime) {
+        logParts.push(`time -> ${ch.accidentTime}`);
+        targetCase.accidentTime = ch.accidentTime;
+      }
+      if (ch.summary !== undefined && ch.summary !== targetCase.summary) {
+        logParts.push('updated summary');
+        targetCase.summary = ch.summary;
+        summaryChanged = true;
+        targetCase.step1Contexts = Array.isArray(targetCase.step1Contexts) ? targetCase.step1Contexts : [];
+        const sumCtx = targetCase.step1Contexts.find((ctx) => ctx.id === 'case-summary');
+        if (sumCtx) sumCtx.text = ch.summary;
+        else targetCase.step1Contexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: ch.summary });
+      }
+      if (Array.isArray(targetCase.pdfSections) && targetCase.pdfSections[0]) {
+        targetCase.pdfSections[0].body = `${targetCase.id} | Plate ${targetCase.plate} | ${targetCase.location}`;
+      }
+      logActivity(targetCase.id, 'OTHER', `Updated case via AI Chat (${logParts.join(', ')})`, 'Adjuster');
+      card.status = 'applied';
+      if (sess) delete store.agentDraftBySession[sess.id];
+      renderCaseQueueRows();
+      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        if (store.activeStep === 1) renderStep1(targetCase, false);
+        renderFloatBar(targetCase);
+      }
+      showUxToast(`Updated ${esc(targetCase.id)}`);
+      return {
+        ok: true,
+        text: summaryChanged ? '' : `Updated ${targetCase.id}.`,
+        questionPrompt: summaryChanged ? {
+          questions: [{
+            mode: 'options',
+            text: 'Re-run AI analysis?',
+            options: [
+              { label: 'Re-run now', action: 'rerun-step1', caseId: targetCase.id },
+              { label: 'Later', value: 'Later', action: 'dismiss-rerun' },
+            ],
+          }],
+        } : null,
+      };
+    }
+
+    if (card.uc === 'uc52') {
+      const targetCase = getCase(p.caseId);
+      const ch = KNIA_CHART_CATALOG.find((x) => x.code === p.chartCode);
+      if (!targetCase || targetCase.isClosed || !ch) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Could not apply chart update.' };
+      }
+      targetCase.analysisDone = true;
+      targetCase.lowMatchSimulation = false;
+      handleSelectChart(targetCase, ch.code, { forceExpand: true });
+      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        renderBanners(targetCase);
+        selectStep(p.isSwitch ? 2 : 1);
+      }
+      card.status = 'applied';
+      if (sess) delete store.agentDraftBySession[sess.id];
+      syncAgentWelcomePrompts();
+      showUxToast(`${scenarioLabel(ch)} applied`);
+      return { ok: true, text: `Applied ${scenarioLabel(ch)} (${ch.baseRatio}).` };
+    }
+
+    if (card.uc === 'uc53') {
+      const targetCase = getCase(p.caseId);
+      const chart = KNIA_CHART_CATALOG.find((x) => x.code === p.chartCode);
+      if (!targetCase || targetCase.isClosed || !chart || (targetCase.selectedChart && targetCase.selectedChart !== chart.code)) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Case chart changed or closed.' };
+      }
+      if (!targetCase.selectedEvidenceMap) targetCase.selectedEvidenceMap = {};
+      if (!targetCase.customEvidenceByChart) targetCase.customEvidenceByChart = {};
+      if (!Array.isArray(targetCase.customEvidenceByChart[chart.code])) targetCase.customEvidenceByChart[chart.code] = [];
+      if (!targetCase.evidenceOverridesByChart) targetCase.evidenceOverridesByChart = {};
+      if (!targetCase.evidenceOverridesByChart[chart.code]) targetCase.evidenceOverridesByChart[chart.code] = {};
+
+      (p.ops || []).forEach((op, idx) => {
+        if (op.op === 'add') {
+          const evId = op.newId || `ev-chat-${Date.now()}-${idx}`;
+          const mTime = formatSecMMSS(Math.max(0, Math.min(24, op.masterSec - 2.6)));
+          const newEv = op.cueType === 'range' ? {
+            id: evId,
+            title: op.title,
+            supportText: op.supportText,
+            type: 'range',
+            startTime: formatSecMMSS(Math.max(0, Math.min(24, op.startMasterSec - 2.6))),
+            endTime: formatSecMMSS(Math.max(0, Math.min(24, op.endMasterSec - 2.6))),
+            cam: op.cam,
+            hud: op.title.slice(0, 22),
+            reticle: 'lane',
+            conf: op.conf ?? 94,
+            manual: true,
+            keyframes: [{ id: `${evId}-k0`, label: op.title.slice(0, 20), time: mTime, cam: op.cam, hud: op.title.slice(0, 22), reticle: 'lane' }],
+          } : {
+            id: evId,
+            title: op.title,
+            supportText: op.supportText,
+            type: 'keyframe',
+            time: mTime,
+            cam: op.cam,
+            masterSec: op.masterSec,
+            hud: op.title.slice(0, 22),
+            reticle: 'impact',
+            conf: op.conf ?? 94,
+            manual: true,
+            moments: [{
+              id: `${evId}-m0`,
+              label: `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`,
+              cam: op.cam,
+              masterSec: op.masterSec,
+              cam1Sec: Math.max(0, Math.min(24, op.masterSec - 2.6)),
+              time: mTime,
+              hud: op.title.slice(0, 22),
+              isPrimary: true,
+              reticle: 'impact',
+            }],
+          };
+          targetCase.customEvidenceByChart[chart.code].push(newEv);
+          targetCase.selectedEvidenceMap[`${chart.code}:${evId}`] = true;
+        } else if (op.op === 'update') {
+          const customList = targetCase.customEvidenceByChart[chart.code];
+          const customIdx = customList.findIndex((x) => x.id === op.targetId);
+          const mTime = formatSecMMSS(Math.max(0, Math.min(24, op.masterSec - 2.6)));
+          const patch = op.cueType === 'range' ? {
+            type: 'range',
+            cam: op.cam,
+            startTime: formatSecMMSS(Math.max(0, Math.min(24, op.startMasterSec - 2.6))),
+            endTime: formatSecMMSS(Math.max(0, Math.min(24, op.endMasterSec - 2.6))),
+            ...(op.supportText ? { supportText: op.supportText } : {}),
+          } : {
+            type: 'keyframe',
+            cam: op.cam,
+            time: mTime,
+            masterSec: op.masterSec,
+            moments: [{ id: `${op.targetId}-m0`, label: `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`, cam: op.cam, masterSec: op.masterSec, cam1Sec: Math.max(0, Math.min(24, op.masterSec - 2.6)), time: mTime, hud: op.targetTitle.slice(0, 22), isPrimary: true, reticle: 'impact' }],
+            ...(op.supportText ? { supportText: op.supportText } : {}),
+          };
+          if (customIdx >= 0) {
+            customList[customIdx] = { ...customList[customIdx], ...patch };
+          } else {
+            const orig = (chart.evidenceTemplate || []).find((x) => x.id === op.targetId) || {};
+            targetCase.evidenceOverridesByChart[chart.code][op.targetId] = { ...orig, ...patch };
+          }
+        } else if (op.op === 'exclude') {
+          targetCase.selectedEvidenceMap[`${chart.code}:${op.targetId}`] = false;
+        } else if (op.op === 'restore') {
+          targetCase.selectedEvidenceMap[`${chart.code}:${op.targetId}`] = true;
+        }
+      });
+
+      targetCase.step3AnalysedKey = null;
+      if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;
+      logActivity(targetCase.id, 'ANALYSIS', `Updated ${p.ops.length} evidence item(s) via AI Chat`, 'Adjuster');
+      card.status = 'applied';
+      if (sess) delete store.agentDraftBySession[sess.id];
+      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        if (store.activeStep !== 2) selectStep(2);
+        else {
+          renderStep2Body(targetCase, chart, false);
+          renderFloatBar(targetCase);
+        }
+      }
+      syncAgentWelcomePrompts();
+      showUxToast('Evidence updated');
+      return { ok: true, text: `Updated ${p.ops.length} evidence item${p.ops.length === 1 ? '' : 's'}.` };
+    }
+
+    if (card.uc === 'uc54') {
+      const targetCase = getCase(p.caseId);
+      if (!targetCase || targetCase.isClosed) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Case is closed. Reopen to edit.' };
+      }
+      targetCase.finalOverrideInsuredPct = null;
+      targetCase.finalOverrideReason = '';
+      (p.ops || []).forEach((op, idx) => {
+        if (op.op === 'add') {
+          targetCase.factors.push({
+            id: op.newId || `f-chat-${Date.now()}-${idx}`,
+            side: op.side,
+            group: 'Modifier',
+            title: op.title,
+            rationale: op.rationale || 'Added via AI Chat.',
+            delta: op.delta,
+            status: op.nextStatus,
+            note: op.rationale || 'Added via AI Chat.',
+          });
+        } else {
+          const factor = (targetCase.factors || []).find((f) => f.id === op.factorId);
+          if (factor) factor.status = op.nextStatus;
+        }
+      });
+      if (!targetCase.versions.length) commitNewReportVersion(targetCase);
+      const nextCalc = computeNegotiatedRatio(targetCase);
+      logActivity(targetCase.id, 'NEGO', `Updated ${p.ops.length} modifier(s) via AI Chat -> ${nextCalc.text}`, 'Adjuster');
+      card.status = 'applied';
+      if (sess) delete store.agentDraftBySession[sess.id];
+      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        if (store.activeStep !== 3) selectStep(3);
+        else {
+          renderStep3Body(targetCase, false);
+          renderFloatBar(targetCase);
+        }
+      }
+      syncAgentWelcomePrompts();
+      showUxToast(`Modifiers updated (${nextCalc.text})`);
+      return { ok: true, text: `Updated ${p.ops.length} modifier${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
+    }
+
+    if (card.uc === 'uc55') {
+      const targetCase = getCase(p.caseId);
+      const chart = KNIA_CHART_CATALOG.find((x) => x.code === p.chartCode);
+      if (!targetCase || targetCase.isClosed || !chart || getSelectedEvidenceList(targetCase, chart).length === 0) {
+        card.status = 'superseded';
+        return { ok: false, text: 'Cannot confirm ratio on current state.' };
+      }
+      if (!targetCase.versions.length) commitNewReportVersion(targetCase);
+      if (p.isOverride) {
+        targetCase.finalOverrideInsuredPct = p.finalOur;
+        targetCase.finalOverrideReason = p.overrideReason;
+      } else {
+        targetCase.finalOverrideInsuredPct = null;
+        targetCase.finalOverrideReason = '';
+      }
+      targetCase.confirmedRatioSnapshot = {
+        chartCode: chart.code,
+        calcText: p.calcText,
+        finalText: p.finalText,
+        isOverride: p.isOverride,
+        reason: p.overrideReason,
+        confirmedAt: nowStamp(),
+      };
+      targetCase.stage = 'agreed';
+      logActivity(targetCase.id, 'NEGO', `Confirmed final fault split at ${p.finalText}${p.isOverride ? ` (Override: ${p.overrideReason})` : ''} via AI Chat`, 'Adjuster');
+      card.status = 'applied';
+      if (sess) delete store.agentDraftBySession[sess.id];
+      renderCaseQueueRows();
+      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        renderStep3Body(targetCase, false);
+        renderStep4(targetCase);
+        selectStep(4);
+      }
+      syncAgentWelcomePrompts();
+      showUxToast(`Confirmed ratio ${p.finalText}`);
+      return { ok: true, text: `Confirmed ${p.finalText} · Settled.` };
+    }
+
+    return { ok: false, text: 'Unsupported confirmation card.' };
+  };
+
+  const getCaseCameraOptions = (targetCase) => {
+    const slots = Array.isArray(targetCase?.clips) && targetCase.clips.length
+      ? targetCase.clips.map((x) => x.slot)
+      : SLOT_PRESETS.map((x) => x.slot);
+    return SLOT_PRESETS
+      .filter((sp) => slots.includes(sp.slot))
+      .map((sp) => ({
+        label: sp.label,
+        value: sp.slot === 4 ? 'CCTV' : (sp.slot === 3 ? 'Counterparty cam' : (sp.slot === 2 ? 'Rear' : 'Front')),
+      }));
+  };
+
+  const handleCopilotTurn = (trimmed, lower, activeView, c, activeSess) => {
+    const draft = store.agentDraftBySession[activeSess.id] || null;
+    const isCancelCmd = /^(cancel|abort|nevermind|hủy|huỷ|thôi|discard)\b/i.test(trimmed);
+
+    const newUcIntent = (() => {
+      if (/\b(create\s+(?:a\s+)?(?:new\s+)?case|tạo\s+(?:vụ\s*việc|case))\b/i.test(trimmed)) return 'uc50';
+      if (/\b(edit\s+case|update\s+(?:case|location|policy|time|summary)|change\s+(?:policy|location)|replace\s+video|change\s+(?:customer|plate)|sửa\s+(?:thông\s*tin|tóm\s*tắt)|đổi\s+(?:hợp\s*đồng|địa\s*điểm|biển\s*số)|thay\s+video)\b/i.test(trimmed)) return 'uc51';
+      if (/\b(switch\s+(?:to\s+)?(?:scenario|chart)|select\s+(?:scenario|chart)|add\s+scenario|change\s+chart|đổi\s+chart|chọn\s+chart)\b/i.test(trimmed) || (/\b(?:knia-?\d{3}|scenario\s+\d{3})\b/i.test(trimmed) && !/compare|why|explain/i.test(trimmed))) return 'uc52';
+      if (/\b(add\s+evidence|edit\s+evidence|exclude\s+.*evidence|restore\s+.*evidence|manage\s+evidence|thêm\s+evidence|sửa\s+evidence|loại\s*trừ\s+evidence|khôi\s*phục\s+evidence)\b/i.test(trimmed)) return 'uc53';
+      if (/\b(agree\s+all|add\s+modifier|exclude\s+modifier|restore\s+modifier|agree\s+modifier|manage\s+modifier|đồng\s*thuận\s+tất\s*cả|thêm\s+yếu\s*tố|đồng\s*thuận\s+yếu\s*tố|loại\s*trừ\s+yếu\s*tố)\b/i.test(trimmed)) return 'uc54';
+      if (/\b((?:confirm|calculate|settle|set|override|change|adjust|update)\s+(?:the\s+)?(?:final\s+)?(?:fault\s+)?ratio|ratio\s+to\s+\d{1,3}\s*[:\/]\s*\d{1,3}|xác\s*nhận\s+tỷ\s*lệ|chốt\s+tỷ\s*lệ|sửa\s+tỷ\s*lệ|đổi\s+tỷ\s*lệ)\b/i.test(trimmed)) return 'uc55';
+      return null;
+    })();
+
+    if (isCancelCmd && draft) {
+      supersedePendingCardsInSession(activeSess);
+      delete store.agentDraftBySession[activeSess.id];
+      return { text: 'Canceled.' };
+    }
+
+    const activeUc = newUcIntent || draft?.uc || null;
+
+    // ── UC-50: Create new case ──
+    if (activeUc === 'uc50') {
+      const nextDraft = (draft?.uc === 'uc50' && !newUcIntent)
+        ? { ...draft, clips: [...(draft.clips || [])] }
+        : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [] };
+
+      const polM = parsePolicyInText(trimmed);
+      if (polM) {
+        if (!POLICY_DIRECTORY[polM]) {
+          return {
+            text: '',
+            questionPrompt: {
+              questions: [{
+                mode: 'input',
+                shortLabel: 'Policy',
+                text: 'Policy number',
+                placeholder: 'POL-2026-8801',
+                validate: (ans) => {
+                  const raw = (ans?.customText || '').trim();
+                  if (!raw) return { error: 'Required.' };
+                  const code = parsePolicyInText(raw);
+                  const dir = code ? POLICY_DIRECTORY[code] : null;
+                  if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                  return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+                },
+              }],
+            },
+          };
+        }
+        nextDraft.policyNo = polM;
+      } else if (/pol-/i.test(trimmed)) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'input',
+              shortLabel: 'Policy',
+              text: 'Policy number',
+              placeholder: 'POL-2026-8801',
+              validate: (ans) => {
+                const raw = (ans?.customText || '').trim();
+                if (!raw) return { error: 'Required.' };
+                const code = parsePolicyInText(raw);
+                const dir = code ? POLICY_DIRECTORY[code] : null;
+                if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+              },
+            }],
+          },
+        };
+      }
+
+      const uploadedClips = Array.isArray(store.agentSubmittedUploadClips) ? store.agentSubmittedUploadClips : null;
+      if (uploadedClips?.length) {
+        uploadedClips.forEach((nc) => {
+          const existingIdx = nextDraft.clips.findIndex((x) => x.slot === nc.slot);
+          if (existingIdx >= 0) nextDraft.clips[existingIdx] = { ...nc };
+          else nextDraft.clips.push({ ...nc });
+        });
+        store.agentSubmittedUploadClips = null;
+      } else {
+        const newClips = extractClipsFromText(trimmed);
+        newClips.forEach((nc) => {
+          if (!nextDraft.clips.some((x) => x.slot === nc.slot)) nextDraft.clips.push(nc);
+        });
+      }
+
+      const locM = trimmed.match(/(?:location|địa\s*điểm)\s*[:\-]\s*([^;\n]+)/i);
+      if (locM) nextDraft.location = locM[1].trim();
+      const timeM = trimmed.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/);
+      if (timeM) nextDraft.accidentTime = timeM[1];
+      const sumM = trimmed.match(/(?:summary|tóm\s*tắt)\s*[:\-]\s*([^;\n]+)/i);
+      if (sumM) {
+        nextDraft.userSummary = sumM[1].trim();
+        nextDraft.summary = sumM[1].trim();
+      } else if (/skip\s+optional|để\s*sau|bỏ\s*qua/i.test(lower)) {
+        nextDraft.optionalSkipped = true;
+      }
+
+      store.agentDraftBySession[activeSess.id] = nextDraft;
+
+      const uc50ClipQuestion = {
+        mode: 'clips',
+        shortLabel: 'Clips',
+        text: 'Camera clips',
+        validate: (ans) => (
+          Array.isArray(ans?.clips) && ans.clips.length
+            ? { error: '', okHint: `${ans.clips.length} clip${ans.clips.length === 1 ? '' : 's'} ready` }
+            : { error: 'Upload at least 1 clip.' }
+        ),
+      };
+      const uc50PolicyQuestion = {
+        mode: 'input',
+        shortLabel: 'Policy',
+        text: 'Policy number',
+        placeholder: 'POL-2026-8801',
+        validate: (ans) => {
+          const raw = (ans?.customText || '').trim();
+          if (!raw) return { error: 'Required.' };
+          const code = parsePolicyInText(raw);
+          const dir = code ? POLICY_DIRECTORY[code] : null;
+          if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+          return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+        },
+      };
+
+      if (!nextDraft.policyNo && !nextDraft.clips.length) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [
+              uc50PolicyQuestion,
+              uc50ClipQuestion,
+              {
+                mode: 'input',
+                optional: true,
+                shortLabel: 'Optional',
+                text: 'Optional details',
+                placeholder: 'Location, time, or summary',
+              },
+            ],
+          },
+        };
+      }
+      if (!nextDraft.policyNo) {
+        return {
+          text: '',
+          questionPrompt: { questions: [uc50PolicyQuestion] },
+        };
+      }
+      if (!nextDraft.clips.length) {
+        return {
+          text: '',
+          questionPrompt: { questions: [uc50ClipQuestion] },
+        };
+      }
+
+      supersedePendingCardsInSession(activeSess);
+      const card = buildUc50Card(nextDraft);
+      nextDraft.cardMsgId = card.id;
+      return {
+        text: '',
+        card,
+      };
+    }
+
+    // ── UC-51: Edit case info ──
+    if (activeUc === 'uc51') {
+      const targetCase = findCaseMentioned(trimmed, draft?.uc === 'uc51' && draft.caseId ? getCase(draft.caseId) : (activeView === 'case-detail' ? c : null));
+      if (!targetCase) {
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc51', caseId: null, changes: {} };
+        const editable = store.cases.filter((x) => !x.closed && !x.isClosed && !x.archived);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Case',
+              text: 'Select case',
+              options: editable.slice(0, 4).map((x) => ({
+                label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+                value: `Edit case ${x.id}`,
+              })),
+            }],
+          },
+        };
+      }
+      if (targetCase.isClosed) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Case is closed. Reopen to edit.' };
+      }
+      if (/replace\s+video|thay\s+video|đổi\s+video/i.test(lower)) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Use Videos -> Manage to replace clips.' };
+      }
+      if (/(?:change|edit|set|đổi|sửa)\s+(?:customer|plate|license\s*plate|biển\s*số|khách\s*hàng)/i.test(lower) && !parsePolicyInText(trimmed)) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'input',
+              shortLabel: 'Policy',
+              text: 'New policy number',
+              placeholder: 'POL-2026-7742',
+              valuePrefix: 'Update policy to ',
+            }],
+          },
+        };
+      }
+
+      const nextDraft = (draft?.uc === 'uc51' && draft.caseId === targetCase.id && !newUcIntent)
+        ? { ...draft, changes: { ...(draft.changes || {}) } }
+        : { uc: 'uc51', caseId: targetCase.id, changes: {} };
+
+      if (/remove\s+location|bỏ\s+địa\s*điểm/i.test(lower)) delete nextDraft.changes.location;
+      if (/remove\s+summary|bỏ\s+tóm\s*tắt/i.test(lower)) delete nextDraft.changes.summary;
+      if (/remove\s+policy|bỏ\s+hợp\s*đồng/i.test(lower)) delete nextDraft.changes.policyNo;
+      if (/remove\s+time|bỏ\s+thời\s*gian/i.test(lower)) delete nextDraft.changes.accidentTime;
+
+      const polM = parsePolicyInText(trimmed);
+      if (polM) {
+        if (!POLICY_DIRECTORY[polM]) {
+          return {
+            text: '',
+            questionPrompt: {
+              questions: [{
+                mode: 'input',
+                shortLabel: 'Policy',
+                text: 'New policy number',
+                placeholder: 'POL-2026-8801',
+                valuePrefix: 'Update policy to ',
+              }],
+            },
+          };
+        }
+        nextDraft.changes.policyNo = polM;
+      }
+      const locM = trimmed.match(/(?:location(?:\s+to)?|địa\s*điểm(?:\s+thành)?)\s*[:\-]\s*([^;\n]+)/i)
+        || trimmed.match(/(?:location(?:\s+to)|địa\s*điểm(?:\s+thành))\s+([^;\n]+)/i);
+      if (locM && !/remove|bỏ/i.test(locM[1])) nextDraft.changes.location = locM[1].trim();
+      const timeLabeledM = trimmed.match(/(?:accident\s*time|time)(?:\s+to)?\s*[:\-]\s*([^;\n]+)/i);
+      const timeIsoM = trimmed.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/);
+      if (timeLabeledM) nextDraft.changes.accidentTime = timeLabeledM[1].trim();
+      else if (timeIsoM) nextDraft.changes.accidentTime = timeIsoM[1];
+      const sumM = trimmed.match(/(?:summary(?:\s+to)?|tóm\s*tắt(?:\s+thành)?)\s*[:\-]\s*([^;\n]+)/i)
+        || trimmed.match(/(?:summary(?:\s+to)|tóm\s*tắt(?:\s+thành))\s+([^;\n]+)/i);
+      if (sumM && !/remove|bỏ/i.test(sumM[1])) nextDraft.changes.summary = sumM[1].trim();
+
+      store.agentDraftBySession[activeSess.id] = nextDraft;
+
+      if (!Object.keys(nextDraft.changes).length) {
+        const makeUc51FieldQuestion = (selIdx) => {
+          if (selIdx === 0) {
+            return {
+              mode: 'input',
+              answerKey: 'policyNo',
+              shortLabel: 'Policy',
+              text: 'New policy number',
+              placeholder: 'POL-2026-7742',
+              hint: targetCase.policyNo ? `Current: ${targetCase.policyNo}` : '',
+              valuePrefix: 'Update policy to ',
+              validate: (ans) => {
+                const raw = (ans?.customText || '').trim();
+                if (!raw) return { error: 'Required.' };
+                const code = parsePolicyInText(raw);
+                const dir = code ? POLICY_DIRECTORY[code] : null;
+                if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                if (code === targetCase.policyNo) return { error: `Already ${code}.` };
+                return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+              },
+            };
+          }
+          if (selIdx === 2) {
+            return {
+              mode: 'input',
+              answerKey: 'accidentTime',
+              shortLabel: 'Time',
+              text: 'New accident time',
+              placeholder: '2026-12-06 09:30',
+              hint: targetCase.accidentTime ? `Current: ${targetCase.accidentTime}` : '',
+              valuePrefix: 'Accident time: ',
+              validate: (ans) => {
+                const raw = (ans?.customText || '').trim();
+                if (!raw) return { error: 'Required.' };
+                if (raw === targetCase.accidentTime) return { error: 'Matches current value.' };
+                return { error: '' };
+              },
+            };
+          }
+          if (selIdx === 3) {
+            return {
+              mode: 'input',
+              answerKey: 'summary',
+              shortLabel: 'Summary',
+              text: 'New summary',
+              placeholder: 'Case summary...',
+              valuePrefix: 'Summary: ',
+              validate: (ans) => {
+                const raw = (ans?.customText || '').trim();
+                if (raw.length < 4) return { error: 'Min 4 characters.' };
+                if (raw === targetCase.summary) return { error: 'Matches current value.' };
+                return { error: '' };
+              },
+            };
+          }
+          return {
+            mode: 'input',
+            answerKey: 'location',
+            shortLabel: 'Location',
+            text: 'New location',
+            placeholder: 'Street, junction, or city...',
+            hint: targetCase.location ? `Current: ${targetCase.location}` : '',
+            valuePrefix: 'Location: ',
+            validate: (ans) => {
+              const raw = (ans?.customText || '').trim();
+              if (raw.length < 3) return { error: 'Min 3 characters.' };
+              if (raw === targetCase.location) return { error: 'Matches current value.' };
+              return { error: '' };
+            },
+          };
+        };
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [
+              {
+                mode: 'options',
+                multi: true,
+                omitFromPrompt: true,
+                shortLabel: 'Field',
+                text: 'Field to edit',
+                options: [
+                  { label: 'Policy number', value: 'Policy number' },
+                  { label: 'Location', value: 'Location' },
+                  { label: 'Accident time', value: 'Accident time' },
+                  { label: 'Summary', value: 'Summary' },
+                ],
+                expandFollowUps: (selectedIndices) => (selectedIndices || []).map(makeUc51FieldQuestion),
+              },
+            ],
+          },
+        };
+      }
+
+      supersedePendingCardsInSession(activeSess);
+      const card = buildUc51Card(targetCase, nextDraft.changes);
+      if (!card.rows.length) {
+        return { text: `No changes for ${targetCase.id}.` };
+      }
+      return {
+        text: '',
+        card,
+      };
+    }
+
+    // ── UC-52: Select / Switch KNIA chart ──
+    if (activeUc === 'uc52') {
+      const targetCase = findCaseMentioned(trimmed, c);
+      if (!targetCase) {
+        const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Case',
+              text: 'Select case',
+              options: editable.slice(0, 4).map((x) => ({
+                label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+                value: `${trimmed} on ${x.id}`,
+              })),
+            }],
+          },
+        };
+      }
+      if (targetCase.isClosed) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Case is closed. Reopen to edit.' };
+      }
+      const codeM = trimmed.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+      let matchedChart = null;
+      if (codeM) {
+        const wantedCode = `KNIA-${codeM[1]}`;
+        matchedChart = KNIA_CHART_CATALOG.find((x) => x.code === wantedCode) || null;
+        if (!matchedChart) {
+          return {
+            text: '',
+            questionPrompt: {
+              questions: [{
+                mode: 'options-or-input',
+                shortLabel: 'Scenario',
+                text: 'KNIA scenario',
+                placeholder: 'KNIA code, e.g. KNIA-203',
+                valuePrefix: 'Switch to ',
+                options: KNIA_CHART_CATALOG.slice(0, 4).map((x) => ({
+                  label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                  value: `Switch to ${x.code}`,
+                })),
+                validate: (ans) => {
+                  if (typeof ans?.selectedIdx === 'number') return { error: '' };
+                  const raw = (ans?.customText || '').trim();
+                  const codeM = raw.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+                  const ch = codeM ? KNIA_CHART_CATALOG.find((x) => x.code === `KNIA-${codeM[1]}`) : null;
+                  if (!ch) return { error: 'KNIA chart not found.' };
+                  if (ch.code === targetCase.selectedChart) return { error: `Already using ${scenarioLabel(ch)}.` };
+                  return { error: '', okHint: `${scenarioLabel(ch)} (${ch.baseRatio})` };
+                },
+              }],
+            },
+          };
+        }
+      } else {
+        const words = lower.split(/\s+/).filter((w) => w.length >= 3 && !['select', 'switch', 'scenario', 'chart', 'change', 'chọn', 'đổi'].includes(w));
+        const candidates = words.length
+          ? KNIA_CHART_CATALOG.filter((x) => words.some((w) => `${x.title} ${x.category} ${x.code}`.toLowerCase().includes(w)))
+          : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+        if (candidates.length === 1) {
+          matchedChart = candidates[0];
+        } else {
+          store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id };
+          const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG).filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+          return {
+            text: '',
+            questionPrompt: {
+              questions: [{
+                mode: 'options-or-input',
+                shortLabel: 'Scenario',
+                text: 'KNIA scenario',
+                placeholder: 'KNIA code, e.g. KNIA-203',
+                valuePrefix: 'Switch to ',
+                options: chartChoices.map((x) => ({
+                  label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                  value: `Switch to ${x.code}`,
+                })),
+                validate: (ans) => {
+                  if (typeof ans?.selectedIdx === 'number') return { error: '' };
+                  const raw = (ans?.customText || '').trim();
+                  const codeM = raw.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+                  const ch = codeM ? KNIA_CHART_CATALOG.find((x) => x.code === `KNIA-${codeM[1]}`) : null;
+                  if (!ch) return { error: 'KNIA chart not found.' };
+                  if (ch.code === targetCase.selectedChart) return { error: `Already using ${scenarioLabel(ch)}.` };
+                  return { error: '', okHint: `${scenarioLabel(ch)} (${ch.baseRatio})` };
+                },
+              }],
+            },
+          };
+        }
+      }
+
+      if (targetCase.selectedChart === matchedChart.code) {
+        return { text: `${targetCase.id} already uses ${scenarioLabel(matchedChart)}.` };
+      }
+      store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id, chartCode: matchedChart.code };
+      supersedePendingCardsInSession(activeSess);
+      return {
+        text: '',
+        card: buildUc52Card(targetCase, matchedChart),
+      };
+    }
+
+    // ── UC-53: Manage Evidence (Add / Edit / Exclude / Restore) ──
+    if (activeUc === 'uc53') {
+      const targetCase = findCaseMentioned(trimmed, c);
+      if (!targetCase) {
+        const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Case',
+              text: 'Select case',
+              options: editable.slice(0, 4).map((x) => ({
+                label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+                value: `${trimmed} on ${x.id}`,
+              })),
+            }],
+          },
+        };
+      }
+      const chart = getSelectedChart(targetCase);
+      if (targetCase.isClosed) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Case is closed. Reopen to edit.' };
+      }
+      if (!chart) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Scenario',
+              text: 'KNIA scenario',
+              options: KNIA_CHART_CATALOG.slice(0, 4).map((x) => ({
+                label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                value: `Select ${x.code}`,
+              })),
+            }],
+          },
+        };
+      }
+
+      const evList = getEvidenceList(targetCase, chart);
+      const nextDraft = (draft?.uc === 'uc53' && draft.caseId === targetCase.id && !newUcIntent)
+        ? { ...draft }
+        : { uc: 'uc53', caseId: targetCase.id, chartCode: chart.code, op: null, cam: null, cue: null, title: '', supportText: '', targetEv: null };
+
+      if (/\b(exclude|bỏ\s*chọn|loại\s*trừ)\b/i.test(lower)) nextDraft.op = 'exclude';
+      else if (/\b(restore|khôi\s*phục)\b/i.test(lower)) nextDraft.op = 'restore';
+      else if (/\b(edit|sửa|update)\b/i.test(lower) && !newUcIntent?.includes('add')) nextDraft.op = 'update';
+      else if (/\b(add|thêm)\b/i.test(lower)) nextDraft.op = 'add';
+      else if (!nextDraft.op) nextDraft.op = 'pick-op';
+
+      const camFound = parseCamFromText(trimmed);
+      if (camFound) nextDraft.cam = camFound;
+      const cueFound = parseEvidenceCueFromText(trimmed);
+      if (cueFound) nextDraft.cue = cueFound;
+
+      const matchedEvs = evList.filter((ev) => lower.includes(String(ev.title || '').toLowerCase()));
+      if (!matchedEvs.length && (lower.includes('first evidence') || lower.includes('evidence 1')) && evList[0]) {
+        matchedEvs.push(evList[0]);
+      }
+      if (matchedEvs.length) {
+        nextDraft.targetEv = matchedEvs[0];
+        nextDraft.targetEvs = matchedEvs;
+      }
+
+      if (nextDraft.op === 'add') {
+        const descM = trimmed.match(/(?:reason|rationale|description|note|about|showing|shows|proving|proves|capturing|captures|confirming|confirms|vì|cho\s*thấy)\s*[:\-]?\s*([^;\n]+)/i);
+        if (descM) nextDraft.supportText = descM[1].trim();
+        else if (draft?.uc === 'uc53' && !camFound && !cueFound && trimmed.length > 8 && !/^(add|edit|exclude|restore)/i.test(trimmed)) {
+          nextDraft.supportText = trimmed;
+        }
+        const titleM = trimmed.match(/(?:title|named)\s*[:\-]?\s*([^;\n]+)/i);
+        if (titleM) nextDraft.title = titleM[1].trim();
+      }
+
+      store.agentDraftBySession[activeSess.id] = nextDraft;
+
+      if (nextDraft.op === 'pick-op') {
+        const firstExcluded = evList.find((ev, i) => !isEvidenceSelected(targetCase, chart.code, ev.id || i));
+        const hasSelected = evList.some((ev, i) => isEvidenceSelected(targetCase, chart.code, ev.id || i));
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Action',
+              text: 'Evidence action',
+              options: [
+                { label: 'Add new evidence', value: 'Add evidence' },
+                ...(evList.length ? [{ label: 'Edit existing evidence', value: 'Edit evidence' }] : []),
+                ...(hasSelected ? [{ label: 'Exclude evidence', value: 'Exclude evidence' }] : []),
+                ...(firstExcluded ? [{ label: 'Restore evidence', value: 'Restore evidence' }] : []),
+              ],
+            }],
+          },
+        };
+      }
+
+      if (nextDraft.op === 'exclude' || nextDraft.op === 'restore') {
+        const wantSelected = nextDraft.op === 'exclude';
+        const candidates = evList.filter((ev, i) => isEvidenceSelected(targetCase, chart.code, ev.id || i) === wantSelected);
+        const targets = Array.isArray(nextDraft.targetEvs) && nextDraft.targetEvs.length
+          ? nextDraft.targetEvs.filter((ev) => candidates.some((cEv) => cEv.id === ev.id))
+          : (nextDraft.targetEv && candidates.some((cEv) => cEv.id === nextDraft.targetEv.id) ? [nextDraft.targetEv] : []);
+        if (!targets.length) {
+          if (!candidates.length) {
+            return { text: wantSelected ? 'All evidence excluded.' : 'No excluded evidence.' };
+          }
+          return {
+            text: '',
+            questionPrompt: {
+              questions: [{
+                mode: 'options',
+                multi: true,
+                shortLabel: 'Evidence',
+                text: 'Select evidence',
+                options: candidates.map((ev) => ({
+                  label: `${ev.title} (${getCamShortName(ev.cam || 1)} · ${formatEvidenceCue(ev)})`,
+                  value: `${nextDraft.op === 'exclude' ? 'Exclude' : 'Restore'} evidence ${ev.title}`,
+                })),
+              }],
+            },
+          };
+        }
+        supersedePendingCardsInSession(activeSess);
+        const card = buildUc53Card(targetCase, chart, targets.map((ev) => ({
+          op: nextDraft.op,
+          targetId: ev.id,
+          targetTitle: ev.title,
+        })));
+        return { text: '', card };
+      }
+
+      if (nextDraft.op === 'add') {
+        const questions = [];
+        if (!nextDraft.cam) {
+          questions.push({
+            mode: 'options',
+            shortLabel: 'Camera',
+            text: 'Camera source',
+            options: getCaseCameraOptions(targetCase),
+          });
+        }
+        if (!nextDraft.cue) {
+          questions.push({
+            mode: 'input',
+            shortLabel: 'Timestamp',
+            text: 'Timestamp',
+            placeholder: '00:11.6 or 00:09.6–00:11.2',
+            valuePrefix: 'at ',
+            validate: (ans) => {
+              const check = validateEvidenceCueText(ans?.customText);
+              return check.ok ? { error: '' } : { error: check.error };
+            },
+          });
+        }
+        if (!nextDraft.supportText) {
+          questions.push({
+            mode: 'input',
+            shortLabel: 'Rationale',
+            text: 'Rationale',
+            placeholder: 'What the footage shows...',
+            valuePrefix: 'rationale: ',
+            validate: (ans) => (
+              (ans?.customText || '').trim().length >= 3
+                ? { error: '' }
+                : { error: 'Min 3 characters.' }
+            ),
+          });
+        }
+        if (questions.length) {
+          return {
+            text: '',
+            questionPrompt: { questions },
+          };
+        }
+        supersedePendingCardsInSession(activeSess);
+        const card = buildUc53Card(targetCase, chart, [{
+          op: 'add',
+          newId: `ev-chat-${Date.now()}`,
+          cam: nextDraft.cam,
+          cueType: nextDraft.cue.type,
+          masterSec: nextDraft.cue.masterSec,
+          startMasterSec: nextDraft.cue.startMasterSec,
+          endMasterSec: nextDraft.cue.endMasterSec,
+          title: nextDraft.title || `${getCamShortName(nextDraft.cam)} ${nextDraft.cue.type === 'range' ? 'corridor clip' : 'keyframe'}`,
+          supportText: nextDraft.supportText,
+          conf: 94,
+          confLabel: '94%',
+        }]);
+        return { text: '', card };
+      }
+
+      // Edit existing evidence
+      const editQuestions = [];
+      if (!nextDraft.targetEv) {
+        editQuestions.push({
+          mode: 'options',
+          shortLabel: 'Evidence',
+          text: 'Select evidence',
+          options: evList.map((ev) => ({
+            label: `${ev.title} (${getCamShortName(ev.cam || 1)} · ${formatEvidenceCue(ev)})`,
+            value: `Edit evidence ${ev.title}`,
+          })),
+        });
+      }
+      if (!nextDraft.cam && !nextDraft.cue) {
+        editQuestions.push({
+          mode: 'options',
+          shortLabel: 'Camera',
+          text: 'Camera source',
+          options: getCaseCameraOptions(targetCase),
+        });
+        editQuestions.push({
+          mode: 'input',
+          shortLabel: 'Timestamp',
+          text: 'Timestamp',
+          placeholder: '00:11.6 or 00:09.6–00:11.2',
+          valuePrefix: 'at ',
+          validate: (ans) => {
+            const check = validateEvidenceCueText(ans?.customText);
+            return check.ok ? { error: '' } : { error: check.error };
+          },
+        });
+      }
+      if (editQuestions.length) {
+        return {
+          text: '',
+          questionPrompt: { questions: editQuestions },
+        };
+      }
+      const evOrig = nextDraft.targetEv;
+      const newCam = nextDraft.cam || evOrig.cam || 1;
+      const newCue = nextDraft.cue || {
+        type: evOrig.type === 'range' ? 'range' : 'keyframe',
+        masterSec: parseDraftSec(evOrig.time, 12.4) + 2.6,
+        startMasterSec: parseDraftSec(evOrig.startTime, 10) + 2.6,
+        endMasterSec: parseDraftSec(evOrig.endTime, 12) + 2.6,
+      };
+      supersedePendingCardsInSession(activeSess);
+      const card = buildUc53Card(targetCase, chart, [{
+        op: 'update',
+        targetId: evOrig.id,
+        targetTitle: evOrig.title,
+        oldCueLabel: `${getCamShortName(evOrig.cam || 1)} · ${formatEvidenceCue(evOrig)}`,
+        cam: newCam,
+        cueType: newCue.type,
+        masterSec: newCue.masterSec,
+        startMasterSec: newCue.startMasterSec,
+        endMasterSec: newCue.endMasterSec,
+        supportText: nextDraft.supportText || '',
+      }]);
+      return { text: '', card };
+    }
+
+    // ── UC-54: Manage Modifiers ──
+    if (activeUc === 'uc54') {
+      const targetCase = findCaseMentioned(trimmed, c);
+      if (!targetCase) {
+        const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Case',
+              text: 'Select case',
+              options: editable.slice(0, 4).map((x) => ({
+                label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+                value: `${trimmed} on ${x.id}`,
+              })),
+            }],
+          },
+        };
+      }
+      if (targetCase.isClosed) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Case is closed. Reopen to edit.' };
+      }
+      const activeFactors = (targetCase.factors || []).filter((f) => !f.archivedUnder);
+      const pendingList = activeFactors.filter((f) => f.status === 'negotiating');
+
+      if (/agree\s+all|đồng\s*thuận\s+tất\s*cả/i.test(lower)) {
+        if (!pendingList.length) {
+          return { text: 'No pending modifiers.' };
+        }
+        const ops = pendingList.map((f) => ({
+          op: 'status',
+          factorId: f.id,
+          title: f.title,
+          side: isCounterpartyMod(f) ? 'counterparty' : 'insured',
+          delta: Math.abs(Number(f.delta) || 0),
+          oldStatusLabel: 'Pending',
+          nextStatus: 'agreed',
+          nextStatusLabel: 'Agreed',
+        }));
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id, ops };
+        supersedePendingCardsInSession(activeSess);
+        return {
+          text: '',
+          card: buildUc54Card(targetCase, ops),
+        };
+      }
+
+      const isAddIntent = /\b(add|thêm)\b/i.test(lower) || (draft?.uc === 'uc54' && draft.op === 'add' && !/\b(exclude|restore)\b/i.test(lower));
+      if (isAddIntent) {
+        const addDraft = (draft?.uc === 'uc54' && draft.caseId === targetCase.id && draft.op === 'add' && !newUcIntent)
+          ? { ...draft }
+          : { uc: 'uc54', caseId: targetCase.id, op: 'add', title: '', side: null, pct: null, nextStatus: null };
+
+        const pctM = trimmed.match(/(\d{1,2})\s*%/);
+        if (pctM) {
+          const parsedPct = Number(pctM[1]);
+          const allowedPcts = [5, 10, 15, 20];
+          if (!allowedPcts.includes(parsedPct)) {
+            return {
+              text: '',
+              questionPrompt: {
+                questions: [{
+                  mode: 'options',
+                  shortLabel: 'Adjustment',
+                  text: 'Adjustment',
+                  options: allowedPcts.map((n) => ({ label: `${n}%`, value: `${n}%` })),
+                }],
+              },
+            };
+          }
+          addDraft.pct = parsedPct;
+        }
+        if (/\binsured\b|chủ\s*xe/i.test(lower)) addDraft.side = 'insured';
+        else if (/\bcounterparty\b|đối\s*phương/i.test(lower)) addDraft.side = 'counterparty';
+
+        if (/\b(?:and\s+)?agree(?:d)?\b|đồng\s*thuận/i.test(lower)) addDraft.nextStatus = 'agreed';
+        else if (/\bpending\b|chờ/i.test(lower)) addDraft.nextStatus = 'negotiating';
+
+        const titleClean = trimmed
+          .replace(/\b(add\s+modifier|add\s+and\s+agree|and\s+agree|add|thêm\s+yếu\s*tố|thêm|agree(?:d)?|pending|counterparty|insured|\+?-?\d{1,2}%|đồng\s*thuận|chờ|chủ\s*xe|đối\s*phương)\b/gi, '')
+          .replace(/[;]+/g, ' ')
+          .replace(/^[\s:,-]+|[\s:,-]+$/g, '')
+          .replace(/\s{2,}/g, ' ');
+        if (titleClean && titleClean.length >= 3) addDraft.title = titleClean;
+
+        store.agentDraftBySession[activeSess.id] = addDraft;
+
+        const addQuestions = [];
+        if (!addDraft.title) {
+          addQuestions.push({
+            mode: 'input',
+            shortLabel: 'Title',
+            text: 'Modifier title',
+            placeholder: 'e.g. Unsignaled lane change',
+            valuePrefix: 'Add modifier ',
+            validate: (ans) => (
+              (ans?.customText || '').trim().length >= 3
+                ? { error: '' }
+                : { error: 'Min 3 characters.' }
+            ),
+          });
+        }
+        if (!addDraft.side) {
+          addQuestions.push({
+            mode: 'options',
+            shortLabel: 'Party',
+            text: 'Party',
+            options: [
+              { label: 'Counterparty (-)', value: 'counterparty' },
+              { label: 'Insured (+)', value: 'insured' },
+            ],
+          });
+        }
+        if (!addDraft.pct) {
+          addQuestions.push({
+            mode: 'options',
+            shortLabel: 'Adjustment',
+            text: 'Adjustment',
+            options: [5, 10, 15, 20].map((n) => ({ label: `${n}%`, value: `${n}%` })),
+          });
+        }
+        if (!addDraft.nextStatus) {
+          addQuestions.push({
+            mode: 'options',
+            shortLabel: 'Status',
+            text: 'Status',
+            options: [
+              { label: 'Pending', value: 'pending' },
+              { label: 'Agreed', value: 'and agree' },
+            ],
+          });
+        }
+        if (addQuestions.length) {
+          return {
+            text: '',
+            questionPrompt: { questions: addQuestions },
+          };
+        }
+
+        const agreeNow = addDraft.nextStatus === 'agreed';
+        const ops = [{
+          op: 'add',
+          newId: `f-chat-${Date.now()}`,
+          title: addDraft.title,
+          side: addDraft.side,
+          delta: addDraft.pct,
+          oldStatusLabel: 'New',
+          nextStatus: addDraft.nextStatus,
+          nextStatusLabel: agreeNow ? 'Agreed' : 'Pending',
+          rationale: `Added via AI Chat (${addDraft.side === 'counterparty' ? `-${addDraft.pct}%` : `+${addDraft.pct}%`}).`,
+        }];
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id, ops };
+        supersedePendingCardsInSession(activeSess);
+        return {
+          text: '',
+          card: buildUc54Card(targetCase, ops),
+        };
+      }
+
+      const isExclude = /\b(exclude|loại\s*trừ)\b/i.test(lower);
+      const isRestore = /\b(restore|khôi\s*phục)\b/i.test(lower);
+      const matchedFactors = activeFactors.filter((f) => lower.includes(f.title.toLowerCase()));
+      if (matchedFactors.length) {
+        const nextStatus = isExclude ? 'excluded' : (isRestore ? (/agreed|đồng\s*thuận/i.test(lower) ? 'agreed' : 'negotiating') : 'agreed');
+        const nextLabel = KB_STATUS_LABELS[nextStatus] || 'Agreed';
+        const ops = matchedFactors.map((matchedFactor) => ({
+          op: 'status',
+          factorId: matchedFactor.id,
+          title: matchedFactor.title,
+          side: isCounterpartyMod(matchedFactor) ? 'counterparty' : 'insured',
+          delta: Math.abs(Number(matchedFactor.delta) || 0),
+          oldStatusLabel: KB_STATUS_LABELS[matchedFactor.status] || 'Pending',
+          nextStatus,
+          nextStatusLabel: nextLabel,
+        }));
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id, ops };
+        supersedePendingCardsInSession(activeSess);
+        return { text: '', card: buildUc54Card(targetCase, ops) };
+      }
+
+      if (isExclude || isRestore) {
+        const pool = isExclude
+          ? activeFactors.filter((f) => f.status !== 'excluded')
+          : activeFactors.filter((f) => f.status === 'excluded');
+        if (!pool.length) {
+          return { text: isExclude ? 'No active modifiers.' : 'No excluded modifiers.' };
+        }
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id };
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              multi: true,
+              shortLabel: 'Modifier',
+              text: isExclude ? 'Exclude modifier' : 'Restore modifier',
+              options: pool.slice(0, 5).map((f) => ({
+                label: `${f.title} (${isCounterpartyMod(f) ? '-' : '+'}${Math.abs(Number(f.delta) || 0)}%)`,
+                value: `${isExclude ? 'Exclude' : 'Restore'} modifier ${f.title}`,
+              })),
+            }],
+          },
+        };
+      }
+
+      store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id };
+      const excludable = activeFactors.filter((f) => f.status !== 'excluded');
+      const restorable = activeFactors.filter((f) => f.status === 'excluded');
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [{
+            mode: 'options',
+            shortLabel: 'Action',
+            text: 'Modifier action',
+            options: [
+              ...(pendingList.length ? [{ label: `Agree all pending (${pendingList.length})`, value: 'Agree all pending modifiers' }] : []),
+              { label: 'Add modifier', value: 'Add modifier' },
+              ...(excludable.length ? [{ label: 'Exclude modifier', value: 'Exclude modifier' }] : []),
+              ...(restorable.length ? [{ label: 'Restore modifier', value: 'Restore modifier' }] : []),
+            ],
+          }],
+        },
+      };
+    }
+
+    // ── UC-55: Confirm Final Fault Ratio ──
+    if (activeUc === 'uc55') {
+      const targetCase = findCaseMentioned(trimmed, c);
+      if (!targetCase) {
+        const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options',
+              shortLabel: 'Case',
+              text: 'Select case',
+              options: editable.slice(0, 4).map((x) => ({
+                label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+                value: `${trimmed} on ${x.id}`,
+              })),
+            }],
+          },
+        };
+      }
+      const chart = getSelectedChart(targetCase);
+      if (targetCase.isClosed) {
+        delete store.agentDraftBySession[activeSess.id];
+        return { text: 'Case is closed. Reopen to edit.' };
+      }
+      if (!chart || getSelectedEvidenceList(targetCase, chart).length === 0) {
+        return { text: 'Select a KNIA chart and at least 1 evidence item first.' };
+      }
+
+      const calc = computeNegotiatedRatio(targetCase);
+      const nextDraft = (draft?.uc === 'uc55' && draft.caseId === targetCase.id && !newUcIntent)
+        ? { ...draft }
+        : { uc: 'uc55', caseId: targetCase.id, customOurPct: null, overrideReason: '' };
+
+      const ratioM = trimmed.match(/\b(\d{1,3})\s*[:\/]\s*(\d{1,3})\b/);
+      if (ratioM) {
+        const a = Math.max(0, Math.min(100, parseInt(ratioM[1], 10)));
+        nextDraft.customOurPct = a;
+      }
+      const reasonM = trimmed.match(/(?:because|reason|note|vì|lý\s*do)\s*[:\-]?\s*([^;\n]+)/i);
+      if (reasonM) nextDraft.overrideReason = reasonM[1].trim();
+      else if (draft?.uc === 'uc55' && Number.isFinite(draft.customOurPct) && !draft.overrideReason && !ratioM && trimmed.length >= 5) {
+        nextDraft.overrideReason = trimmed;
+      }
+
+      store.agentDraftBySession[activeSess.id] = nextDraft;
+
+      const isOverridden = Number.isFinite(nextDraft.customOurPct) && nextDraft.customOurPct !== calc.calcOur;
+      if (isOverridden && !nextDraft.overrideReason) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'input',
+              shortLabel: 'Reason',
+              text: 'Override reason',
+              placeholder: 'Reason for manual override...',
+              valuePrefix: 'Reason: ',
+              validate: (ans) => (
+                (ans?.customText || '').trim().length >= 4
+                  ? { error: '' }
+                  : { error: 'Min 4 characters.' }
+              ),
+            }],
+          },
+        };
+      }
+
+      supersedePendingCardsInSession(activeSess);
+      return {
+        text: '',
+        card: buildUc55Card(targetCase, chart, calc, nextDraft),
+      };
+    }
+
+    return null;
+  };
+
+  const resolveCopilotOrFallbackReply = (trimmed, activeView, c, activeSess) => {
+    const isDetailView = activeView === 'case-detail';
+    const copilotResult = handleCopilotTurn(trimmed, trimmed.toLowerCase(), activeView, c, activeSess);
+    if (copilotResult) return copilotResult;
+
+    let replyText = isDetailView
+      ? `${c.id} (${c.selectedChart || 'No chart'} · ${c.baseRatio}) ready at impact 00:12.4.`
+      : `${store.cases.filter((x) => !x.archived).length} active cases (${store.cases.filter((x) => x.archived).length} archived).`;
+    const lower = trimmed.toLowerCase();
+    if (lower.includes('summarize open cases') || lower.includes('needing attention')) {
+      const paused = store.cases.filter((x) => !x.archived && x.stage === 'undetermined').map((x) => x.id);
+      const pendingChart = store.cases.filter((x) => !x.archived && x.stage === 'pending_chart').map((x) => x.id);
+      const nego = store.cases.filter((x) => !x.archived && x.stage === 'negotiating').map((x) => x.id);
+      replyText = `Paused: ${paused.join(', ') || 'none'} · Chart: ${pendingChart.join(', ') || 'none'} · Negotiating: ${nego.join(', ') || 'none'}.`;
+    } else if (lower.includes('list cases paused') || lower.includes('undetermined analysis')) {
+      const pausedCases = store.cases.filter((x) => x.stage === 'undetermined');
+      replyText = pausedCases.length
+        ? pausedCases.map((x) => `${x.id} (${x.plate}): ${x.haltStage || 'Undetermined'}`).join(' · ')
+        : 'No paused cases.';
+    } else if (lower.includes('compare scenario 205') || lower.includes('compare knia 205') || lower.includes('baseline splits')) {
+      replyText = 'Scenario 205: 20 : 80 (late red entry) · Scenario 203: 10 : 90 (>1.2s all-red breach).';
+    } else if (lower.includes('explain why') || lower.includes('scenario fits')) {
+      const ch = getSelectedChart(c);
+      const basisList = ch ? (ch.conditions?.length ? ch.conditions : ch.criteria || []) : [];
+      replyText = ch
+        ? `${scenarioLabel(ch)} (${ch.baseRatio}): ${basisList.join(', ') || 'matches Cam 1 & Cam 4 telemetry'}.`
+        : `No KNIA scenario selected on ${c.id}.`;
+    } else if (lower.includes('final settled') || lower.includes('final fault ratio')) {
+      const calc = computeNegotiatedRatio(c);
+      replyText = `${c.id}: ${calc.text} (Base ${c.baseRatio}, ${calc.agreedCount} agreed modifier${calc.agreedCount === 1 ? '' : 's'}).`;
+    } else if (lower.includes('audit trail')) {
+      const entries = (store.activityLog || []).filter((l) => l.caseId === c.id).slice(0, 3);
+      replyText = entries.length ? entries.map((l) => `${l.time} ${l.action}`).join(' · ') : `No audit logs for ${c.id}.`;
+    } else if (lower.includes('ai vlm analysis logs') || lower.includes('report confirmations')) {
+      const recent = (store.activityLog || []).slice(0, 3).map((l) => `${l.caseId}: ${l.action}`).join(' · ');
+      replyText = recent || 'No activity logs yet.';
+    } else if (lower.includes('archived cases') || lower.includes('settled fault ratios across archive')) {
+      const archivedCases = store.cases.filter((x) => x.archived);
+      replyText = archivedCases.length
+        ? archivedCases.map((x) => `${x.id} (${x.baseRatio})`).join(', ')
+        : 'No archived cases.';
+    } else if (lower.includes('speed excess')) {
+      replyText = '+20 km/h speed excess applies a +10% contributory fault modifier.';
+    } else if (lower.includes('ai halt') || lower.includes('simulate halt')) {
+      if (c.isClosed) replyText = 'Case is closed. Reopen to edit.';
+      else {
         c.stage = 'undetermined';
         c.analysisDone = false;
         c.lowMatchSimulation = false;
@@ -10284,36 +14447,23 @@ export function initSmtWorkflows(bridge) {
         renderBanners(c);
         renderCaseQueueRows();
         selectStep(1);
-        replyText = 'Paused at 00:12.4 (glare on lane divider). Confirm timestamp or add scenario manually.';
+        replyText = 'Paused at 00:12.4 (lane marking glare).';
       }
     } else if (lower.includes('<20%') || lower.includes('low match') || lower.includes('restore match')) {
-      if (c.isClosed) {
-        replyText = 'Closed case — reopen before editing.';
-      } else {
+      if (c.isClosed) replyText = 'Case is closed. Reopen to edit.';
+      else {
         c.lowMatchSimulation = !c.lowMatchSimulation;
         c.stage = c.lowMatchSimulation ? 'undetermined' : 'pending_chart';
         c.analysisDone = true;
         renderBanners(c);
         renderCaseQueueRows();
         selectStep(1);
-        replyText = c.lowMatchSimulation
-          ? 'Simulated <20% match. Use Add scenario in Step 1 to assign manually.'
-          : 'Restored standard KNIA scenarios.';
-      }
-    } else if (lower.includes('scenario 203') || lower.includes('chart 203') || lower.includes('knia-203')) {
-      if (c.isClosed) {
-        replyText = 'Closed case — reopen before editing.';
-      } else {
-        handleSelectChart(c, 'KNIA-203', { forceExpand: true });
-        selectStep(2);
-        replyText = `Switched ${c.id} to Scenario 203 (90 : 10). Confirm baseline in Evidence to issue v${c.versions.length + 1}.`;
+        replyText = c.lowMatchSimulation ? 'Simulated <20% match.' : 'Restored KNIA scenarios.';
       }
     } else if (lower.includes('00:12.4') || lower.includes('paused') || lower.includes('undetermined') || lower.includes('resolve')) {
-      if (c.isClosed) {
-        replyText = 'Closed case — reopen before editing.';
-      } else if (c.stage !== 'undetermined') {
-        replyText = `Case ${c.id} is not paused in an undetermined stage.`;
-      } else {
+      if (c.isClosed) replyText = 'Case is closed. Reopen to edit.';
+      else if (c.stage !== 'undetermined') replyText = `${c.id} is not paused.`;
+      else {
         c.stage = 'pending_chart';
         c.lowMatchSimulation = false;
         c.selectedChart = c.selectedChart || 'KNIA-205';
@@ -10321,31 +14471,881 @@ export function initSmtWorkflows(bridge) {
         renderCaseQueueRows();
         renderBanners(c);
         selectStep(1);
-        replyText = 'Resolved analysis pause at 00:12.4. Matching accident scenarios are ready in Step 1.';
+        replyText = 'Resolved 00:12.4 pause · scenarios ready in Step 1.';
       }
     } else if (lower.includes('negotiation')) {
       selectStep(c.versions.length ? 3 : 2);
-      replyText = `For ${c.id}, highlight the counterparty red-clearance entry and absence of braking at 00:11.6 (-10% insured).`;
+      replyText = `${c.id}: cite counterparty late red entry & no braking at 00:11.6 (-10% insured).`;
     }
-
-    const r = document.createElement('div');
-    r.className = 'ds-agent-msg ds-agent-msg--assistant';
-    r.textContent = replyText;
-    bridge.agentMessages.appendChild(r);
-    logActivity(c.id, 'CHAT', `SMT Case Agent: "${trimmed}"`, 'Adjuster');
-    if (bridge.agentScroll) bridge.agentScroll.scrollTop = bridge.agentScroll.scrollHeight;
+    return { text: replyText };
   };
 
-  document.querySelectorAll('[data-agent-prompt]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopImmediatePropagation();
-      appendCustomAgentMsg(btn.dataset.agentPrompt || btn.textContent?.trim());
+  const appendCustomAgentMsg = (userText, c = getCase(), { regenerateMsg = null, skipUserBubble = false } = {}) => {
+    const trimmed = (userText || '').trim();
+    if (!trimmed || !bridge.agentMessages || !bridge.agentWelcome) return;
+    closeAgentHistoryMenu();
+    stopAgentStream({ silent: true });
+    dismissAgentQuestion();
+
+    const isGlobalScope = Boolean(store.agentScopeDetached);
+    const activeView = isGlobalScope ? 'global' : (store.activeNav || 'home');
+    const isDetailView = activeView === 'case-detail';
+    const effectiveCase = isDetailView ? c : null;
+    const activeSess = ensureActiveAgentSession(trimmed, activeView, effectiveCase);
+    const prevDraft = store.agentDraftBySession[activeSess.id] ? { ...store.agentDraftBySession[activeSess.id] } : null;
+
+    let assistantMsg = regenerateMsg;
+    let existingTurnEl = null;
+
+    if (!regenerateMsg) {
+      if (!skipUserBubble) {
+        const userMsg = { id: makeAgentMsgId(), role: 'user', text: trimmed };
+        activeSess.messages.push(userMsg);
+        bridge.agentWelcome.hidden = true;
+        bridge.agentMessages.hidden = false;
+        bridge.agentMessages.appendChild(renderUserTurnEl(userMsg, { enter: !isAgentReducedMotion() }));
+      } else {
+        bridge.agentWelcome.hidden = true;
+        bridge.agentMessages.hidden = false;
+      }
+
+      assistantMsg = {
+        id: makeAgentMsgId(),
+        role: 'assistant',
+        sourcePrompt: trimmed,
+        text: '',
+        versions: [],
+        activeVersionIdx: 0,
+      };
+      activeSess.messages.push(assistantMsg);
+    } else {
+      existingTurnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${regenerateMsg.id}"]`);
+      if (!Array.isArray(assistantMsg.versions) || !assistantMsg.versions.length) {
+        assistantMsg.versions = [{
+          text: assistantMsg.text,
+          card: assistantMsg.card,
+          quickReplies: assistantMsg.quickReplies,
+          questionPrompt: assistantMsg.questionPrompt,
+          thoughtText: assistantMsg.thoughtText,
+          thoughtSec: assistantMsg.thoughtSec,
+          tool: assistantMsg.tool,
+          stopped: assistantMsg.stopped,
+          stoppedBeforeAnswer: assistantMsg.stoppedBeforeAnswer,
+        }];
+      }
+    }
+
+    const replyObj = resolveCopilotOrFallbackReply(trimmed, activeView, effectiveCase, activeSess);
+    const meta = buildAgentStreamMeta(trimmed, activeView, effectiveCase, replyObj);
+    const qPrompt = normalizeReplyQuestionPrompt(replyObj);
+
+    const verSnapshot = {
+      text: replyObj.text || '',
+      card: replyObj.card,
+      quickReplies: replyObj.quickReplies,
+      questionPrompt: qPrompt || undefined,
+      thoughtText: meta.reasoning,
+      thoughtSec: meta.thoughtSec,
+      tool: meta.tool ? { ...meta.tool } : null,
+      stopped: false,
+      stoppedBeforeAnswer: false,
+    };
+    assistantMsg.versions.push(verSnapshot);
+    assistantMsg.activeVersionIdx = assistantMsg.versions.length - 1;
+
+    startAgentStreamTurn({
+      sess: activeSess,
+      msg: assistantMsg,
+      replyObj,
+      meta,
+      existingTurnEl,
+      draftRestored: prevDraft,
     });
+
+    if (agentHistoryMenuEl && !agentHistoryMenuEl.hidden) renderAgentHistoryMenu();
+    logActivity(isDetailView ? c.id : (activeSess.caseId || 'WORKSPACE'), 'CHAT', `SMT Case Agent: "${trimmed}"`, 'Adjuster');
+  };
+
+  bridge.agentMessages?.addEventListener('click', (e) => {
+    const activeSess = getScopedAgentSessions().find((s) => s.id === store.activeAgentSessionId);
+    if (!activeSess) return;
+
+    const previewBtn = e.target.closest('[data-agent-preview-cue]');
+    if (previewBtn) {
+      const cardId = previewBtn.dataset.agentPreviewCue;
+      const cueIdx = Number(previewBtn.dataset.cueIdx || 0);
+      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
+      const cue = msgWithCard?.card?.cues?.[cueIdx];
+      if (cue) {
+        if (cue.cam) bridge.setActiveCamera?.(String(cue.cam));
+        if (cue.kind === 'range') {
+          bridge.setScrubberValue?.(cue.startMasterSec);
+          bridge.setTimelineFocusRange?.({ cam: cue.cam, startMasterSec: cue.startMasterSec, endMasterSec: cue.endMasterSec });
+        } else {
+          bridge.setScrubberValue?.(cue.masterSec);
+        }
+      }
+      return;
+    }
+
+    const closeAllCardSelects = (exceptEl = null) => {
+      bridge.agentMessages?.querySelectorAll('[data-card-select][data-ds-open="true"]').forEach((sel) => {
+        if (sel === exceptEl) return;
+        sel.dataset.dsOpen = 'false';
+        sel.querySelector('[data-card-select-trigger]')?.setAttribute('aria-expanded', 'false');
+        const m = sel.querySelector('.ds-select__menu');
+        if (m) m.hidden = true;
+      });
+    };
+
+    const cardSelTrigger = e.target.closest('[data-card-select-trigger]');
+    if (cardSelTrigger) {
+      const selEl = cardSelTrigger.closest('[data-card-select]');
+      const menuEl = selEl?.querySelector('.ds-select__menu');
+      if (selEl && menuEl) {
+        const willOpen = selEl.dataset.dsOpen !== 'true';
+        closeAllCardSelects(selEl);
+        selEl.dataset.dsOpen = String(willOpen);
+        cardSelTrigger.setAttribute('aria-expanded', String(willOpen));
+        menuEl.hidden = !willOpen;
+      }
+      return;
+    }
+
+    const cardSelOpt = e.target.closest('[data-card-select-opt]');
+    if (cardSelOpt) {
+      const selEl = cardSelOpt.closest('[data-card-select]');
+      const cardEl = cardSelOpt.closest('[data-agent-card]');
+      const card = cardEl ? findAgentCardById(cardEl.dataset.agentCard) : null;
+      const val = cardSelOpt.dataset.value;
+      if (selEl) {
+        const valSpan = selEl.querySelector('.ds-select__value');
+        if (valSpan) valSpan.textContent = cardSelOpt.querySelector('span')?.textContent || val;
+        selEl.querySelectorAll('[data-card-select-opt]').forEach((o) => {
+          const active = o === cardSelOpt;
+          o.setAttribute('aria-selected', String(active));
+          const oldCheck = o.querySelector('svg');
+          if (active && !oldCheck) o.insertAdjacentHTML('beforeend', `<span aria-hidden="true">${ICON_CHECK}</span>`);
+          else if (!active && oldCheck) oldCheck.parentElement?.remove();
+        });
+        closeAllCardSelects();
+      }
+      if (card && card.status === 'pending') {
+        if (selEl?.dataset.cardFieldSelect) {
+          updateAgentCardField(card, cardEl, selEl.dataset.cardFieldSelect, val);
+        } else if (selEl?.dataset.cardEvCamSelect !== undefined) {
+          updateAgentCardField(card, cardEl, 'ev-cam', val, { opIdx: selEl.dataset.cardEvCamSelect });
+        }
+      }
+      return;
+    }
+
+    const cardModSegBtn = e.target.closest('[data-card-mod-seg] [role="radio"]');
+    if (cardModSegBtn) {
+      const segRoot = cardModSegBtn.closest('[data-card-mod-seg]');
+      const cardEl = cardModSegBtn.closest('[data-agent-card]');
+      const card = cardEl ? findAgentCardById(cardEl.dataset.agentCard) : null;
+      const val = cardModSegBtn.dataset.value;
+      if (segRoot && card && card.status === 'pending') {
+        segRoot.querySelectorAll('[role="radio"]').forEach((b) => {
+          const active = b === cardModSegBtn;
+          b.setAttribute('aria-checked', String(active));
+          b.setAttribute('aria-pressed', String(active));
+        });
+        updateAgentCardField(card, cardEl, segRoot.dataset.cardModSeg, val, { opIdx: segRoot.dataset.opIdx });
+      }
+      return;
+    }
+
+    const clipUploadBtn = e.target.closest('[data-card-clip-upload-btn]');
+    if (clipUploadBtn) {
+      clipUploadBtn.closest('[data-editable]')?.querySelector('[data-card-clip-file-input]')?.click();
+      return;
+    }
+
+    const clipRemoveBtn = e.target.closest('[data-card-clip-remove]');
+    if (clipRemoveBtn) {
+      const cardEl = clipRemoveBtn.closest('[data-agent-card]');
+      const card = cardEl ? findAgentCardById(cardEl.dataset.agentCard) : null;
+      if (card && card.status === 'pending' && card.uc === 'uc50') {
+        const idx = Number(clipRemoveBtn.dataset.cardClipRemove);
+        const p = card.payload;
+        p.clips = Array.isArray(p.clips) ? [...p.clips] : [];
+        p.clips.splice(idx, 1);
+        const listEl = cardEl.querySelector('[data-card-clip-list]');
+        if (listEl) {
+          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx: i })).join('');
+        }
+        updateAgentCardField(card, cardEl, 'clips', p.clips);
+      }
+      return;
+    }
+
+    const cancelBtn = e.target.closest('[data-agent-card-cancel]');
+    if (cancelBtn) {
+      const cardId = cancelBtn.dataset.agentCardCancel;
+      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
+      if (msgWithCard?.card?.status === 'pending') {
+        msgWithCard.card.status = 'canceled';
+        delete store.agentDraftBySession[activeSess.id];
+        markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeCls: 'ds-badge--default' });
+        const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+        activeSess.messages.push(echoMsg);
+        startAgentStreamTurn({
+          sess: activeSess,
+          msg: echoMsg,
+          replyObj: { text: 'Canceled.' },
+          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true }),
+          fast: true,
+        });
+      }
+      return;
+    }
+
+    const confirmBtn = e.target.closest('[data-agent-card-confirm]');
+    if (confirmBtn) {
+      const cardId = confirmBtn.dataset.agentCardConfirm;
+      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
+      if (msgWithCard?.card?.status === 'pending') {
+        const res = applyConfirmedAgentCard(msgWithCard.card, activeSess);
+        markAgentCardStatusInDom(
+          cardId,
+          msgWithCard.card.status,
+          msgWithCard.card.status === 'applied'
+            ? { badgeText: 'Applied', badgeCls: 'ds-badge--green' }
+            : { badgeText: 'Superseded', badgeCls: 'ds-badge--default' }
+        );
+        const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+        activeSess.messages.push(echoMsg);
+        startAgentStreamTurn({
+          sess: activeSess,
+          msg: echoMsg,
+          replyObj: {
+            text: res.text,
+            ...(res.quickReplies ? { quickReplies: res.quickReplies } : {}),
+            ...(res.questionPrompt ? { questionPrompt: res.questionPrompt } : {}),
+          },
+          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true }),
+          fast: true,
+        });
+        if (agentHistoryMenuEl && !agentHistoryMenuEl.hidden) renderAgentHistoryMenu();
+      }
+      return;
+    }
+
+    const thoughtBtn = e.target.closest('[data-agent-thought-toggle]');
+    if (thoughtBtn) {
+      const msgId = thoughtBtn.dataset.agentThoughtToggle;
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      if (msg) {
+        msg.thoughtOpen = !msg.thoughtOpen;
+        thoughtBtn.setAttribute('aria-expanded', String(msg.thoughtOpen));
+        const col = thoughtBtn.parentElement?.querySelector('.ux-agent-thought__collapse');
+        if (col) col.dataset.open = String(msg.thoughtOpen);
+        agentProgrammaticScrollUntil = performance.now() + 260;
+        if (agentAutoFollow) window.setTimeout(() => { if (agentAutoFollow) scrollAgentToBottom(); }, 180);
+      }
+      return;
+    }
+
+    const toolBtn = e.target.closest('[data-agent-tool-toggle]');
+    if (toolBtn) {
+      const msgId = toolBtn.dataset.agentToolToggle;
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      if (msg?.tool) {
+        msg.tool.open = !msg.tool.open;
+        toolBtn.setAttribute('aria-expanded', String(msg.tool.open));
+        const col = toolBtn.parentElement?.querySelector('.ux-agent-tool__collapse');
+        if (col) col.dataset.open = String(msg.tool.open);
+        agentProgrammaticScrollUntil = performance.now() + 260;
+        if (agentAutoFollow) window.setTimeout(() => { if (agentAutoFollow) scrollAgentToBottom(); }, 180);
+      }
+      return;
+    }
+
+    const copyBtn = e.target.closest('[data-agent-copy-msg]');
+    if (copyBtn) {
+      const msgId = copyBtn.dataset.agentCopyMsg;
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      if (msg?.text) {
+        navigator.clipboard?.writeText(msg.text).catch(() => {});
+        copyBtn.dataset.copied = 'true';
+        copyBtn.innerHTML = ICON_CHECK;
+        window.setTimeout(() => {
+          if (copyBtn.isConnected) {
+            delete copyBtn.dataset.copied;
+            copyBtn.innerHTML = ICON_COPY_SM;
+          }
+        }, 1600);
+      }
+      return;
+    }
+
+    const retryBtn = e.target.closest('[data-agent-retry-msg]');
+    if (retryBtn) {
+      const msgId = retryBtn.dataset.agentRetryMsg;
+      const msgIdx = activeSess.messages.findIndex((m) => m.id === msgId);
+      const targetMsg = msgIdx >= 0 ? activeSess.messages[msgIdx] : null;
+      let prevUser = null;
+      for (let i = msgIdx - 1; i >= 0; i -= 1) {
+        if (activeSess.messages[i].role === 'user') {
+          prevUser = activeSess.messages[i];
+          break;
+        }
+      }
+      const retrySource = targetMsg?.sourcePrompt || prevUser?.text;
+      if (targetMsg && retrySource) {
+        appendCustomAgentMsg(retrySource, getCase(), { regenerateMsg: targetMsg });
+      }
+      return;
+    }
+
+    const verPrev = e.target.closest('[data-agent-ver-prev]');
+    const verNext = e.target.closest('[data-agent-ver-next]');
+    if (verPrev || verNext) {
+      const msgId = (verPrev || verNext).dataset[verPrev ? 'agentVerPrev' : 'agentVerNext'];
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      if (msg && Array.isArray(msg.versions) && msg.versions.length > 1) {
+        const nextIdx = Math.max(0, Math.min(msg.versions.length - 1, (msg.activeVersionIdx || 0) + (verPrev ? -1 : 1)));
+        if (nextIdx !== msg.activeVersionIdx) {
+          msg.activeVersionIdx = nextIdx;
+          const v = msg.versions[nextIdx];
+          msg.text = v.text;
+          msg.card = v.card;
+          msg.quickReplies = v.quickReplies;
+          msg.questionPrompt = v.questionPrompt;
+          msg.thoughtText = v.thoughtText;
+          msg.thoughtSec = v.thoughtSec;
+          msg.tool = v.tool;
+          msg.stopped = v.stopped;
+          msg.stoppedBeforeAnswer = v.stoppedBeforeAnswer;
+          const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${msg.id}"]`);
+          const isLatest = activeSess.messages[activeSess.messages.length - 1]?.id === msg.id;
+          if (turnEl) turnEl.replaceWith(renderAssistantTurnEl(msg, { isLatest }));
+        }
+      }
+      return;
+    }
+
+    const editUserBtn = e.target.closest('[data-agent-edit-user]');
+    if (editUserBtn) {
+      const msgId = editUserBtn.dataset.agentEditUser;
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${msgId}"]`);
+      if (msg && turnEl) {
+        turnEl.innerHTML = `
+          <div class="ux-agent-edit-box" data-agent-edit-box="${esc(msg.id)}">
+            <textarea rows="2" class="ux-agent-edit-box__input" aria-label="Edit message">${esc(msg.text)}</textarea>
+            <div class="ux-agent-edit-box__foot">
+              <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-agent-edit-cancel="${esc(msg.id)}">Cancel</button>
+              <button type="button" class="ds-button ds-button--primary ds-button--sm" data-agent-edit-submit="${esc(msg.id)}">Send</button>
+            </div>
+          </div>
+        `;
+        const ta = turnEl.querySelector('.ux-agent-edit-box__input');
+        ta?.focus();
+        ta?.setSelectionRange(ta.value.length, ta.value.length);
+      }
+      return;
+    }
+
+    const editCancelBtn = e.target.closest('[data-agent-edit-cancel]');
+    if (editCancelBtn) {
+      const msgId = editCancelBtn.dataset.agentEditCancel;
+      const msg = activeSess.messages.find((m) => m.id === msgId);
+      const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${msgId}"]`);
+      if (msg && turnEl) turnEl.replaceWith(renderUserTurnEl(msg));
+      return;
+    }
+
+    const editSubmitBtn = e.target.closest('[data-agent-edit-submit]');
+    if (editSubmitBtn) {
+      const msgId = editSubmitBtn.dataset.agentEditSubmit;
+      const box = bridge.agentMessages.querySelector(`[data-agent-edit-box="${msgId}"]`);
+      const nextText = box?.querySelector('.ux-agent-edit-box__input')?.value.trim();
+      const idx = activeSess.messages.findIndex((m) => m.id === msgId);
+      if (idx >= 0 && nextText) {
+        stopAgentStream({ silent: true });
+        activeSess.messages = activeSess.messages.slice(0, idx);
+        delete store.agentDraftBySession[activeSess.id];
+        renderAgentMessagesList(activeSess.messages);
+        appendCustomAgentMsg(nextText);
+      }
+      return;
+    }
+
+    const replyBtn = e.target.closest('[data-agent-quick-reply]');
+    if (replyBtn) {
+      const action = replyBtn.dataset.replyAction;
+      if (action === 'rerun-step1') {
+        const target = getCase(replyBtn.dataset.replyCase);
+        if (target && !target.isClosed) {
+          if (store.activeNav !== 'case-detail' || store.activeCaseId !== target.id) {
+            openCaseWorkbench(target.id, false);
+          }
+          selectStep(1);
+          renderStep1(target, true);
+          const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+          activeSess.messages.push(echoMsg);
+          startAgentStreamTurn({
+            sess: activeSess,
+            msg: echoMsg,
+            replyObj: { text: `Re-running analysis for ${target.id}.` },
+            meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', target, null, { fast: true }),
+            fast: true,
+          });
+        }
+        return;
+      }
+      if (action === 'dismiss-rerun') {
+        const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+        activeSess.messages.push(echoMsg);
+        startAgentStreamTurn({
+          sess: activeSess,
+          msg: echoMsg,
+          replyObj: { text: 'Kept without re-running.' },
+          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true }),
+          fast: true,
+        });
+        return;
+      }
+      appendCustomAgentMsg(replyBtn.dataset.agentQuickReply || replyBtn.textContent?.trim());
+    }
+  });
+
+  const setCardError = (card, cardEl, errorKey, msg) => {
+    card.errors = card.errors || {};
+    if (msg) card.errors[errorKey] = msg;
+    else delete card.errors[errorKey];
+    const errEl = cardEl?.querySelector(`[data-card-error="${errorKey}"]`);
+    if (errEl) errEl.textContent = msg || '';
+    card.hasErrors = Object.values(card.errors).some(Boolean);
+    const confirmBtn = cardEl?.querySelector('[data-agent-card-confirm]');
+    if (confirmBtn) confirmBtn.disabled = card.hasErrors;
+  };
+
+  const setCardWarnUi = (card, cardEl, warningText) => {
+    card.warning = warningText || '';
+    const warnEl = cardEl?.querySelector('[data-card-warn]');
+    const warnTxt = cardEl?.querySelector('[data-card-warn-text]');
+    if (warnTxt) warnTxt.textContent = card.warning;
+    if (warnEl) warnEl.hidden = !card.warning;
+  };
+
+  const updateAgentCardRowMeta = (card, fieldOrLabelMatch, patch = {}) => {
+    const row = (card.rows || []).find((r) => (
+      r.edit?.field === fieldOrLabelMatch
+      || r.dynKey === fieldOrLabelMatch
+      || r.label === fieldOrLabelMatch
+    ));
+    if (!row) return null;
+    if (patch.value !== undefined) row.value = patch.value;
+    if (patch.provenance !== undefined) row.provenance = patch.provenance;
+    if (row.edit && patch.rawValue !== undefined) row.edit.rawValue = patch.rawValue;
+    return row;
+  };
+
+  const recalcUc54CardProjection = (card, cardEl) => {
+    const targetCase = getCase(card.payload?.caseId);
+    if (!targetCase) return;
+    const simFactors = (targetCase.factors || []).map((f) => ({ ...f }));
+    (card.payload?.ops || []).forEach((op, idx) => {
+      const row = (card.rows || []).find((r) => r.edit?.opIdx === idx);
+      if (row) {
+        const partyTxt = op.side === 'insured' ? 'Insured' : 'Counterparty';
+        const signPct = op.side === 'insured' ? `+${op.delta}%` : `-${op.delta}%`;
+        row.label = `${partyTxt} (${signPct}) · ${op.title}`;
+        row.value = op.nextStatusLabel;
+        if (row.edit) {
+          row.edit.title = op.title;
+          row.edit.side = op.side;
+          row.edit.delta = op.delta;
+          row.edit.nextStatus = op.nextStatus;
+        }
+        const labelEl = cardEl?.querySelector(`[data-card-mod-seg="mod-status"][data-op-idx="${idx}"]`)?.closest('[data-editable]')?.querySelector('.ds-label');
+        if (labelEl) labelEl.textContent = row.label;
+      }
+      if (op.op === 'add') {
+        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, status: op.nextStatus, title: op.title });
+      } else {
+        const f = simFactors.find((x) => x.id === op.factorId);
+        if (f) f.status = op.nextStatus;
+      }
+    });
+    const afterCalc = computeNegotiatedRatio({ ...targetCase, finalOverrideInsuredPct: null, factors: simFactors });
+    updateAgentCardRowMeta(card, 'projected-ratio', { value: afterCalc.calcText });
+    const dynEl = cardEl?.querySelector('[data-card-dyn="projected-ratio"]');
+    if (dynEl) dynEl.textContent = afterCalc.calcText;
+  };
+
+  const updateAgentCardField = (card, cardEl, fieldName, rawVal, extra = {}) => {
+    if (!card || card.status !== 'pending') return;
+    const p = card.payload || {};
+
+    if (card.uc === 'uc50') {
+      if (fieldName === 'policyNo') {
+        const cleanPol = String(rawVal || '').trim().toUpperCase();
+        const dir = POLICY_DIRECTORY[cleanPol];
+        updateAgentCardRowMeta(card, 'policyNo', { value: cleanPol, rawValue: String(rawVal || '') });
+        if (!dir) {
+          setCardError(card, cardEl, 'policyNo', 'Policy not found (e.g. POL-2026-8801).');
+          return;
+        }
+        p.policyNo = cleanPol;
+        p.customerName = dir.customerName;
+        p.plate = dir.plate;
+        updateAgentCardRowMeta(card, 'customer', { value: dir.customerName });
+        updateAgentCardRowMeta(card, 'plate', { value: dir.plate });
+        const custEl = cardEl?.querySelector('[data-card-dyn="customer"]');
+        const plateEl = cardEl?.querySelector('[data-card-dyn="plate"]');
+        if (custEl) custEl.textContent = dir.customerName;
+        if (plateEl) plateEl.textContent = dir.plate;
+        const dup = store.cases.find((x) => !x.archived && (x.policyNo === cleanPol || x.plate === dir.plate));
+        setCardWarnUi(card, cardEl, dup ? `Duplicate policy with ${dup.id} (${dup.plate}).` : '');
+        setCardError(card, cardEl, 'policyNo', '');
+        return;
+      }
+      if (fieldName === 'accidentTime') {
+        const val = String(rawVal || '').trim();
+        p.accidentTime = val;
+        updateAgentCardRowMeta(card, 'accidentTime', {
+          value: val || 'Deferred (optional)',
+          rawValue: String(rawVal || ''),
+        });
+        return;
+      }
+      if (fieldName === 'location') {
+        const val = String(rawVal || '').trim();
+        p.location = val;
+        updateAgentCardRowMeta(card, 'location', {
+          value: val || 'Deferred (optional)',
+          rawValue: String(rawVal || ''),
+        });
+        return;
+      }
+      if (fieldName === 'clips') {
+        const clips = Array.isArray(rawVal) ? rawVal : [];
+        p.clips = clips;
+        if (!clips.length) {
+          setCardError(card, cardEl, 'clips', 'Upload at least 1 clip.');
+          return;
+        }
+        updateAgentCardRowMeta(card, 'clips', {
+          value: `${clips.length} ready · ${clips.map((x) => x.label).join(', ')}`,
+        });
+        if (!p.userEditedSummary) {
+          const autoSum = buildChatSummaryFromClips(clips) || 'Intersection T-bone';
+          p.summary = autoSum;
+          updateAgentCardRowMeta(card, 'summary', { value: autoSum, rawValue: autoSum, provenance: 'AI' });
+          const sumEl = cardEl?.querySelector('[data-card-field="summary"]');
+          if (sumEl) sumEl.value = autoSum;
+        }
+        setCardError(card, cardEl, 'clips', '');
+        return;
+      }
+      if (fieldName === 'summary') {
+        const val = String(rawVal || '').trim();
+        p.summary = val;
+        p.userEditedSummary = true;
+        updateAgentCardRowMeta(card, 'summary', {
+          value: val || 'Intersection T-bone',
+          rawValue: String(rawVal || ''),
+        });
+        return;
+      }
+    }
+
+    if (card.uc === 'uc51') {
+      p.changes = p.changes || {};
+      if (fieldName === 'policyNo') {
+        const cleanPol = String(rawVal || '').trim().toUpperCase();
+        const dir = POLICY_DIRECTORY[cleanPol];
+        updateAgentCardRowMeta(card, 'policyNo', { value: cleanPol, rawValue: String(rawVal || '') });
+        if (!dir) {
+          setCardError(card, cardEl, 'policyNo', 'Policy not found (e.g. POL-2026-8801).');
+          return;
+        }
+        p.changes.policyNo = cleanPol;
+        updateAgentCardRowMeta(card, 'customer', { value: dir.customerName });
+        updateAgentCardRowMeta(card, 'plate', { value: dir.plate });
+        const custEl = cardEl?.querySelector('[data-card-dyn="customer"]');
+        const plateEl = cardEl?.querySelector('[data-card-dyn="plate"]');
+        if (custEl) custEl.textContent = dir.customerName;
+        if (plateEl) plateEl.textContent = dir.plate;
+        setCardError(card, cardEl, 'policyNo', '');
+        return;
+      }
+      const val = String(rawVal || '').trim();
+      if (!val) {
+        setCardError(card, cardEl, fieldName, 'Required.');
+        return;
+      }
+      p.changes[fieldName] = val;
+      updateAgentCardRowMeta(card, fieldName, { value: val, rawValue: String(rawVal || '') });
+      setCardError(card, cardEl, fieldName, '');
+      return;
+    }
+
+    if (card.uc === 'uc52' && fieldName === 'chartCode') {
+      const targetCh = KNIA_CHART_CATALOG.find((x) => x.code === rawVal);
+      const targetCase = getCase(p.caseId);
+      if (!targetCh || !targetCase) return;
+      const prevCh = getSelectedChart(targetCase);
+      p.chartCode = targetCh.code;
+      p.isSwitch = Boolean(targetCase.selectedChart && prevCh && prevCh.code !== targetCh.code);
+      card.title = p.isSwitch ? `Switch to ${scenarioLabel(targetCh)}` : `Select ${scenarioLabel(targetCh)}`;
+      card.subtitle = targetCh.title;
+      card.confirmLabel = p.isSwitch ? 'Confirm switch' : 'Confirm select chart';
+      const applicability = (targetCh.conditions?.length ? targetCh.conditions : targetCh.criteria || []).join(' · ');
+      updateAgentCardRowMeta(card, 'chartCode', {
+        value: p.isSwitch ? `${scenarioLabel(targetCh)} (${targetCh.baseRatio})` : `${scenarioLabel(targetCh)} · ${targetCh.baseRatio}`,
+        rawValue: targetCh.code,
+      });
+      updateAgentCardRowMeta(card, 'category', { value: targetCh.category });
+      updateAgentCardRowMeta(card, 'applicability', { value: applicability });
+      const titleEl = cardEl?.querySelector('[data-card-title]');
+      const subEl = cardEl?.querySelector('[data-card-subtitle]');
+      const catEl = cardEl?.querySelector('[data-card-dyn="category"]');
+      const appEl = cardEl?.querySelector('[data-card-dyn="applicability"]');
+      const confirmBtn = cardEl?.querySelector('[data-agent-card-confirm]');
+      if (titleEl) titleEl.textContent = card.title;
+      if (subEl) subEl.textContent = card.subtitle;
+      if (catEl) catEl.textContent = targetCh.category;
+      if (appEl) appEl.textContent = applicability;
+      if (confirmBtn) confirmBtn.textContent = card.confirmLabel;
+      setCardWarnUi(
+        card,
+        cardEl,
+        p.isSwitch ? 'Resets Step 2–3 analysis and clears override.' : ''
+      );
+      return;
+    }
+
+    if (card.uc === 'uc53') {
+      const opIdx = Number(extra.opIdx ?? 0);
+      const op = p.ops?.[opIdx];
+      const row = (card.rows || []).find((r) => r.edit?.opIdx === opIdx);
+      if (!op || !row?.edit) return;
+      if (fieldName === 'ev-cam') {
+        const nextCam = Number(rawVal) || 1;
+        op.cam = nextCam;
+        row.edit.cam = nextCam;
+        if (op.op === 'add') {
+          op.title = `${getCamShortName(nextCam)} ${op.cueType === 'range' ? 'corridor clip' : 'keyframe'}`;
+          row.label = `Add · ${op.title}`;
+          const labelEl = cardEl?.querySelector(`[data-card-ev-cam-select="${opIdx}"]`)?.closest('[data-editable]')?.querySelector('.ds-label');
+          if (labelEl) labelEl.textContent = row.label;
+        }
+      } else if (fieldName === 'ev-cue') {
+        row.edit.cueText = String(rawVal || '');
+        const cueCheck = validateEvidenceCueText(rawVal);
+        if (!cueCheck.ok) {
+          setCardError(card, cardEl, `ev-${opIdx}`, cueCheck.error);
+          return;
+        }
+        const parsed = cueCheck.cue;
+        op.cueType = parsed.type;
+        op.masterSec = parsed.masterSec;
+        op.startMasterSec = parsed.startMasterSec;
+        op.endMasterSec = parsed.endMasterSec;
+        if (op.op === 'add') {
+          op.title = `${getCamShortName(op.cam)} ${op.cueType === 'range' ? 'corridor clip' : 'keyframe'}`;
+          row.label = `Add · ${op.title}`;
+          const labelEl = cardEl?.querySelector(`[data-card-ev-cue="${opIdx}"]`)?.closest('[data-editable]')?.querySelector('.ds-label');
+          if (labelEl) labelEl.textContent = row.label;
+        }
+        setCardError(card, cardEl, `ev-${opIdx}`, '');
+      } else if (fieldName === 'ev-rationale') {
+        const txt = String(rawVal || '').trim();
+        op.supportText = txt;
+        row.edit.supportText = String(rawVal || '');
+        if (op.op === 'add' && !txt) {
+          setCardError(card, cardEl, `ev-${opIdx}`, 'Required.');
+          return;
+        }
+        setCardError(card, cardEl, `ev-${opIdx}`, '');
+      }
+      const cueTxt = op.cueType === 'range'
+        ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
+        : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
+      row.value = op.op === 'add'
+        ? `${cueTxt} · ${op.supportText} (Conf: ${op.confLabel})`
+        : `${cueTxt}${op.supportText ? ` · ${op.supportText}` : ''}`;
+      card.cues = (p.ops || []).filter((x) => x.op === 'add' || x.op === 'update').map((x) => ({
+        label: x.cueType === 'range'
+          ? `${getCamShortName(x.cam)} · ${formatMasterShort(x.startMasterSec)}–${formatMasterShort(x.endMasterSec)}`
+          : `${getCamShortName(x.cam)} · ${formatMasterShort(x.masterSec)}`,
+        cam: x.cam,
+        kind: x.cueType === 'range' ? 'range' : 'moment',
+        masterSec: x.masterSec,
+        startMasterSec: x.startMasterSec,
+        endMasterSec: x.endMasterSec,
+      }));
+      const cuesWrap = cardEl?.querySelector('[data-card-cues]');
+      if (cuesWrap) cuesWrap.innerHTML = renderAgentCardCuesInnerHtml(card);
+      return;
+    }
+
+    if (card.uc === 'uc54') {
+      const opIdx = Number(extra.opIdx ?? 0);
+      const op = p.ops?.[opIdx];
+      if (!op) return;
+      if (fieldName === 'mod-title') {
+        const txt = String(rawVal || '').trim();
+        op.title = txt;
+        if (!txt) {
+          setCardError(card, cardEl, `mod-${opIdx}`, 'Required.');
+          return;
+        }
+        setCardError(card, cardEl, `mod-${opIdx}`, '');
+      } else if (fieldName === 'mod-side') {
+        op.side = rawVal === 'insured' ? 'insured' : 'counterparty';
+        if (op.op === 'add') op.rationale = `Added via AI Chat (${op.side === 'counterparty' ? `-${op.delta}%` : `+${op.delta}%`}).`;
+      } else if (fieldName === 'mod-delta') {
+        op.delta = Number(rawVal) || 10;
+        if (op.op === 'add') op.rationale = `Added via AI Chat (${op.side === 'counterparty' ? `-${op.delta}%` : `+${op.delta}%`}).`;
+      } else if (fieldName === 'mod-status') {
+        op.nextStatus = rawVal;
+        op.nextStatusLabel = KB_STATUS_LABELS[rawVal] || 'Pending';
+      }
+      recalcUc54CardProjection(card, cardEl);
+      return;
+    }
+
+    if (card.uc === 'uc55') {
+      if (fieldName === 'finalOur') {
+        const rawStr = String(rawVal || '').trim();
+        const parsed = parseInt(rawStr, 10);
+        updateAgentCardRowMeta(card, 'finalOur', { rawValue: String(rawVal || '') });
+        if (!rawStr || !Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+          setCardError(card, cardEl, 'finalOur', 'Enter 0–100.');
+          return;
+        }
+        setCardError(card, cardEl, 'finalOur', '');
+        p.finalOur = parsed;
+        p.finalOpp = 100 - parsed;
+        p.finalText = `${p.finalOur} : ${p.finalOpp}`;
+        p.isOverride = p.finalOur !== p.calcOur;
+        card.title = `Final ratio (${p.finalText})`;
+        updateAgentCardRowMeta(card, 'finalOur', {
+          value: p.finalText,
+          provenance: p.isOverride ? 'User' : 'Auto-filled',
+        });
+        const oppEl = cardEl?.querySelector('[data-card-dyn="ratio-opp"]');
+        const titleEl = cardEl?.querySelector('[data-card-title]');
+        const reasonRowEl = cardEl?.querySelector('[data-card-dyn-row="override-reason"]');
+        const reasonRow = (card.rows || []).find((r) => r.dynKey === 'override-reason-row');
+        if (oppEl) oppEl.textContent = `% : ${p.finalOpp}%`;
+        if (titleEl) titleEl.textContent = card.title;
+        if (reasonRow) reasonRow.hidden = !p.isOverride;
+        if (reasonRowEl) reasonRowEl.hidden = !p.isOverride;
+        if (p.isOverride && !String(p.overrideReason || '').trim()) {
+          setCardError(card, cardEl, 'overrideReason', 'Required.');
+        } else {
+          setCardError(card, cardEl, 'overrideReason', '');
+        }
+        return;
+      }
+      if (fieldName === 'overrideReason') {
+        const txt = String(rawVal || '').trim();
+        p.overrideReason = txt;
+        updateAgentCardRowMeta(card, 'overrideReason', { value: txt, rawValue: String(rawVal || '') });
+        setCardError(card, cardEl, 'overrideReason', p.isOverride && !txt ? 'Required.' : '');
+      }
+    }
+  };
+
+  const handleAgentCardControlEvent = (e) => {
+    const target = e.target;
+    const cardEl = target?.closest?.('[data-agent-card]');
+    if (!cardEl) return;
+    const card = findAgentCardById(cardEl.dataset.agentCard);
+    if (!card || card.status !== 'pending') return;
+
+    if (target.matches?.('[data-card-clip-file-input]')) {
+      const files = target.files;
+      if (files?.length && card.uc === 'uc50') {
+        const p = card.payload;
+        p.clips = Array.isArray(p.clips) ? [...p.clips] : [];
+        let firstErr = '';
+        Array.from(files).forEach((f) => {
+          const check = validateVideoUploadFile(f);
+          if (!check.ok) {
+            if (!firstErr) firstErr = check.error;
+            return;
+          }
+          const clipObj = assignClipSlotFromFile(check, p.clips);
+          const existIdx = p.clips.findIndex((x) => x.slot === clipObj.slot);
+          if (existIdx >= 0) p.clips[existIdx] = clipObj;
+          else p.clips.push(clipObj);
+        });
+        p.clips.sort((a, b) => a.slot - b.slot);
+        const listEl = cardEl.querySelector('[data-card-clip-list]');
+        if (listEl) {
+          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx: i })).join('');
+        }
+        if (firstErr) {
+          setCardError(card, cardEl, 'clips', firstErr);
+        } else {
+          updateAgentCardField(card, cardEl, 'clips', p.clips);
+        }
+      }
+      target.value = '';
+      return;
+    }
+
+    if (target.matches?.('[data-card-field]')) {
+      updateAgentCardField(card, cardEl, target.dataset.cardField, target.value);
+    } else if (target.matches?.('[data-card-ev-cue]')) {
+      updateAgentCardField(card, cardEl, 'ev-cue', target.value, { opIdx: target.dataset.cardEvCue });
+    } else if (target.matches?.('[data-card-ev-rationale]')) {
+      updateAgentCardField(card, cardEl, 'ev-rationale', target.value, { opIdx: target.dataset.cardEvRationale });
+    } else if (target.matches?.('[data-card-mod-title]')) {
+      updateAgentCardField(card, cardEl, 'mod-title', target.value, { opIdx: target.dataset.cardModTitle });
+    }
+  };
+
+  bridge.agentMessages?.addEventListener('input', handleAgentCardControlEvent);
+  bridge.agentMessages?.addEventListener('change', handleAgentCardControlEvent);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-card-select]')) return;
+    bridge.agentMessages?.querySelectorAll('[data-card-select][data-ds-open="true"]').forEach((sel) => {
+      sel.dataset.dsOpen = 'false';
+      sel.querySelector('[data-card-select-trigger]')?.setAttribute('aria-expanded', 'false');
+      const m = sel.querySelector('.ds-select__menu');
+      if (m) m.hidden = true;
+    });
+  });
+
+  bridge.agentMessages?.addEventListener('keydown', (e) => {
+    const editBox = e.target.closest?.('[data-agent-edit-box]');
+    if (!editBox) return;
+    const msgId = editBox.dataset.agentEditBox;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      editBox.querySelector(`[data-agent-edit-cancel="${msgId}"]`)?.click();
+    } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      editBox.querySelector(`[data-agent-edit-submit="${msgId}"]`)?.click();
+    }
+  });
+
+  bridge.agentWelcome?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-agent-prompt]');
+    if (!btn) return;
+    e.stopImmediatePropagation();
+    appendCustomAgentMsg(btn.dataset.agentPrompt || btn.textContent?.trim());
   });
   const agentForm = document.querySelector('[data-agent-composer]');
   agentForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (activeAgentStream) {
+      stopAgentStream();
+      return;
+    }
     const rawText = bridge.agentInput?.value.trim() || '';
     const attached = bridge.consumeAgentAttachments?.() || [];
     if (!rawText && !attached.length) return;
@@ -10416,7 +15416,10 @@ export function initSmtWorkflows(bridge) {
 
     if (!sec.querySelector('[data-ux-hist-shell]')) {
       sec.innerHTML = `
-        <header class="ds-workspace-header"><h1 class="ds-workspace-header__title">Activity log</h1></header>
+        <header class="ds-workspace-header">
+          <h1 class="ds-workspace-header__title">Activity log</h1>
+          <div class="ds-workspace-header__actions">${ASK_AI_BUTTON_HTML}</div>
+        </header>
         <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Activity log controls" data-ux-hist-shell>
           <div class="ds-filter-bar__group">
             <div class="ds-search-input ds-search-input--pill" data-ds-search-input data-pill data-has-end-adornment>
@@ -10525,6 +15528,7 @@ export function initSmtWorkflows(bridge) {
     bindSingleSelectFilterList(sec.querySelector('[data-ux-hist-actor] .ds-filter__list'), actorOptions, historyActorFilter);
     bindSingleSelectFilterList(sec.querySelector('[data-ux-hist-case] .ds-filter__list'), caseOptions, historyCaseFilter);
     renderHistoryRows();
+    bridge.syncAgentTriggers?.();
   };
 
   let archivedSearchQ = '';
@@ -10554,7 +15558,10 @@ export function initSmtWorkflows(bridge) {
 
     if (!sec.querySelector('[data-ux-arch-shell]')) {
       sec.innerHTML = `
-        <header class="ds-workspace-header"><h1 class="ds-workspace-header__title">Archived cases</h1></header>
+        <header class="ds-workspace-header">
+          <h1 class="ds-workspace-header__title">Archived cases</h1>
+          <div class="ds-workspace-header__actions">${ASK_AI_BUTTON_HTML}</div>
+        </header>
         <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Archived cases controls" data-ux-arch-shell>
           <div class="ds-filter-bar__group">
             <div class="ds-search-input ds-search-input--pill" data-ds-search-input data-pill data-has-end-adornment>
@@ -10830,13 +15837,17 @@ export function initSmtWorkflows(bridge) {
         if (el.dataset.caseId) openCaseWorkbench(el.dataset.caseId, true);
       });
     });
+    bridge.syncAgentTriggers?.();
   };
 
   const renderRuleManagementView = () => {
     const sec = viewSections['rule-management'];
     if (!sec) return;
     sec.innerHTML = `
-      <header class="ds-workspace-header"><h1 class="ds-workspace-header__title">Rule Management</h1></header>
+      <header class="ds-workspace-header">
+        <h1 class="ds-workspace-header__title">Rule Management</h1>
+        <div class="ds-workspace-header__actions">${ASK_AI_BUTTON_HTML}</div>
+      </header>
       <div class="ux-view-scroll">
         <div class="ux-page-container">
           <div class="ux-empty-card">
@@ -10851,6 +15862,7 @@ export function initSmtWorkflows(bridge) {
         </div>
       </div>
     `;
+    bridge.syncAgentTriggers?.();
   };
 
   // ── Case Workbench Entry Point ──
@@ -10879,6 +15891,7 @@ export function initSmtWorkflows(bridge) {
     bridge.stopStep3Analysis?.();
     renderStageOverlay(null);
     setActiveNavView('case-detail');
+    syncAgentContextForView();
     syncDetailSwitcherActiveState();
     syncCaseClosedControls(c);
     const targetInitialSec = isRawVideoState(c) ? 0 : 12.4;
@@ -10898,7 +15911,20 @@ export function initSmtWorkflows(bridge) {
     requestAnimationFrame(bridge.syncVideoTabsThumb);
   };
 
+  document.querySelector('[data-action="edit-current-case"]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (store.activeCaseId) openCaseEditModal?.(store.activeCaseId);
+  });
+
   tableBody?.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-action="edit-case"]');
+    if (editBtn) {
+      e.stopPropagation();
+      const row = editBtn.closest('tr[data-case-row]');
+      const caseId = row?.dataset.caseId || row?.querySelector('code')?.textContent?.trim();
+      if (caseId) openCaseEditModal?.(caseId);
+      return;
+    }
     const archBtn = e.target.closest('[data-action="archive-case"]');
     if (archBtn) {
       e.stopPropagation();
@@ -10925,6 +15951,14 @@ export function initSmtWorkflows(bridge) {
   });
 
   caseGridEl?.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-action="edit-case"]');
+    if (editBtn) {
+      e.stopPropagation();
+      const card = editBtn.closest('[data-case-card]');
+      const caseId = card?.dataset.caseId;
+      if (caseId) openCaseEditModal?.(caseId);
+      return;
+    }
     const archBtn = e.target.closest('[data-action="archive-case"]');
     if (archBtn) {
       e.stopPropagation();
@@ -10996,6 +16030,7 @@ export function initSmtWorkflows(bridge) {
 
   renderCaseQueueRows();
   wireAllModals();
+  syncAgentWelcomePrompts(store.activeNav);
 
   return {
     openCaseWorkbench,
@@ -11003,6 +16038,11 @@ export function initSmtWorkflows(bridge) {
     setActiveNavView,
     closeStep1ReanalyseSheet,
     isStep1ReanalyseOpen: isTimelineSpotlightOpen,
+    closeAgentHistoryMenu,
+    isAgentHistoryOpen: () => Boolean(agentHistoryMenuEl && !agentHistoryMenuEl.hidden),
+    stopAgentStream,
+    dismissAgentQuestion,
+    isAgentStreaming: () => Boolean(activeAgentStream),
     getStore: () => store,
   };
 }
