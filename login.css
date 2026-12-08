@@ -248,7 +248,7 @@ body {
 .login-wall img {
   display: block;
   /* Large enough for the UI text to survive on 1x displays (shown at half) */
-  width: max(1120px, 70vw);
+  width: max(900px, 56vw);
   height: auto;
   image-rendering: -webkit-optimize-contrast;
   border: 2px solid var(--color-semantic-border-subtle);
