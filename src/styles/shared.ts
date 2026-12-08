@@ -20,6 +20,40 @@ export const dsSharedStyles = css`
     display: none !important;
   }
 
+  .ds-scroll {
+    --_ds-sb-thumb: transparent;
+  }
+
+  .ds-scroll:hover,
+  .ds-scroll:focus-within {
+    --_ds-sb-thumb: var(--color-semantic-border-strong);
+  }
+
+  .ds-scroll::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .ds-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .ds-scroll::-webkit-scrollbar-thumb {
+    background: var(--_ds-sb-thumb);
+    border-radius: var(--radius-full);
+  }
+
+  .ds-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--color-semantic-text-secondary);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .ds-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: var(--_ds-sb-thumb) transparent;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

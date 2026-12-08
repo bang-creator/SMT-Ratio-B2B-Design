@@ -2,6 +2,7 @@ import { css, html } from 'lit';
 import type { Placement } from '@floating-ui/dom';
 import { DsElement, defineElement, getNextIndex } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
+import '../../icons/ds-icon.js';
 import '../../primitives/ds-popover.js';
 import type { DsPopover } from '../../primitives/ds-popover.js';
 
@@ -11,6 +12,7 @@ export class DsMenuItem extends DsElement {
     value: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     danger: { type: Boolean, reflect: true },
+    checked: { type: Boolean, reflect: true },
     shortcut: { type: String },
   };
 
@@ -64,6 +66,20 @@ export class DsMenuItem extends DsElement {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
+        min-width: 0;
+      }
+
+      ::slotted(svg) {
+        width: 16px;
+        height: 16px;
+        display: block;
+        flex-shrink: 0;
+      }
+
+      .check-icon {
+        color: var(--color-semantic-text-primary);
+        margin-left: auto;
+        flex-shrink: 0;
       }
 
       .shortcut {
@@ -77,6 +93,7 @@ export class DsMenuItem extends DsElement {
   declare value: string;
   declare disabled: boolean;
   declare danger: boolean;
+  declare checked: boolean;
   declare shortcut: string;
 
   constructor() {
@@ -84,6 +101,7 @@ export class DsMenuItem extends DsElement {
     this.value = '';
     this.disabled = false;
     this.danger = false;
+    this.checked = false;
     this.shortcut = '';
   }
 
@@ -101,7 +119,8 @@ export class DsMenuItem extends DsElement {
       <button
         part="item"
         type="button"
-        role="menuitem"
+        role=${this.checked || this.hasAttribute('checked') ? 'menuitemradio' : 'menuitem'}
+        aria-checked=${this.checked ? 'true' : 'false'}
         ?disabled=${this.disabled}
         @click=${this.onClick}
       >
@@ -109,7 +128,8 @@ export class DsMenuItem extends DsElement {
           <slot name="icon"></slot>
           <slot></slot>
         </span>
-        ${this.shortcut ? html`<span class="shortcut">${this.shortcut}</span>` : null}
+        ${this.checked ? html`<ds-icon class="check-icon" name="check" size="14"></ds-icon>` : null}
+        ${!this.checked && this.shortcut ? html`<span class="shortcut">${this.shortcut}</span>` : null}
       </button>
     `;
   }
@@ -122,6 +142,8 @@ export class DsMenu extends DsElement {
   static override properties = {
     open: { type: Boolean, reflect: true },
     placement: { type: String, reflect: true },
+    block: { type: Boolean, reflect: true },
+    header: { type: String },
     label: { type: String },
   };
 
@@ -132,29 +154,54 @@ export class DsMenu extends DsElement {
         display: inline-block;
       }
 
+      :host([block]),
+      :host([block]) ds-popover,
+      :host([block]) .trigger-wrap {
+        display: block;
+        width: 100%;
+      }
+
       .menu-surface {
         display: flex;
         flex-direction: column;
         gap: 2px;
         min-width: 200px;
+        max-height: 280px;
+        overflow-y: auto;
         padding: 6px;
         border-radius: var(--radius-2xl);
         border: 0;
         background: var(--color-semantic-background-menu);
         box-shadow: var(--shadow-menu);
       }
+
+      .menu-header {
+        padding: 6px var(--space-2) 4px;
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-tertiary);
+      }
     `,
   ];
 
   declare open: boolean;
   declare placement: Placement;
+  declare block: boolean;
+  declare header: string;
   declare label: string;
 
   constructor() {
     super();
     this.open = false;
     this.placement = 'bottom-start';
+    this.block = false;
+    this.header = '';
     this.label = 'Menu';
+  }
+
+  hide(): void {
+    this.shadowRoot?.querySelector<DsPopover>('ds-popover')?.hide(false);
+    this.open = false;
   }
 
   private getItems(): DsMenuItem[] {
@@ -198,6 +245,7 @@ export class DsMenu extends DsElement {
       >
         <div
           slot="trigger"
+          class="trigger-wrap"
           @click=${this.onTriggerClick}
           @keydown=${(e: KeyboardEvent) => {
             if (e.key === 'ArrowDown') {
@@ -211,12 +259,13 @@ export class DsMenu extends DsElement {
 
         <div
           part="menu"
-          class="menu-surface"
+          class="menu-surface ds-scroll"
           role="menu"
           aria-label=${this.label}
           @keydown=${this.onMenuKeyDown}
           @ds-menu-pick=${this.onMenuPick}
         >
+          ${this.header ? html`<div part="header" class="menu-header">${this.header}</div>` : null}
           <slot></slot>
         </div>
       </ds-popover>

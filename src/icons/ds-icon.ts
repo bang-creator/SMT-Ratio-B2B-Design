@@ -2,10 +2,29 @@ import { css, html, svg } from 'lit';
 import { DsElement, defineElement } from '../core/index.js';
 import { dsSharedStyles } from '../styles/shared.js';
 
-export type DsIconName = 'chevron-down' | 'check' | 'minus' | 'close' | 'search' | 'eye' | 'eye-off' | 'calendar';
+export type DsIconName =
+  | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'chevrons-left'
+  | 'chevrons-right'
+  | 'check'
+  | 'minus'
+  | 'close'
+  | 'search'
+  | 'eye'
+  | 'eye-off'
+  | 'calendar'
+  | 'list-view'
+  | 'grid-view'
+  | 'play-square';
 
 const STROKE_PATHS: Record<DsIconName, string> = {
   'chevron-down': 'M4 6l4 4 4-4',
+  'chevron-left': 'M10 4L6 8l4 4',
+  'chevron-right': 'M6 4l4 4-4 4',
+  'chevrons-left': 'M8 4l-4 4 4 4M12.5 4l-4 4 4 4',
+  'chevrons-right': 'M3.5 4l4 4-4 4M8 4l4 4-4 4',
   check: 'M3 8.5l3.5 3.5L13 5',
   minus: 'M3.5 8h9',
   close: 'M4 4l8 8M12 4l-8 8',
@@ -13,6 +32,9 @@ const STROKE_PATHS: Record<DsIconName, string> = {
   eye: 'M1.5 8c1.5-3 3.7-4.5 6.5-4.5s5 1.5 6.5 4.5c-1.5 3-3.7 4.5-6.5 4.5S3 11 1.5 8Zm6.5 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
   'eye-off': 'M2 2l12 12M6.7 4A6.7 6.7 0 0 1 14.5 8a9.5 9.5 0 0 1-2.2 2.7M9.6 12A6.6 6.6 0 0 1 1.5 8a9.5 9.5 0 0 1 2.7-3',
   calendar: 'M2.5 4.5h11a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1Zm0 3h12M5.5 2v2.5M10.5 2v2.5',
+  'list-view': 'M2.5 4h11M2.5 8h11M2.5 12h11',
+  'grid-view': 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
+  'play-square': 'M2.5 2.5h11v11h-11zM6.5 5.5l4 2.5-4 2.5z',
 };
 
 /** Compact tree-shakable vector icon wrapper using currentColor. */

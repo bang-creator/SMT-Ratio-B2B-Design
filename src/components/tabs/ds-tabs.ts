@@ -130,6 +130,7 @@ export class DsTabs extends DsElement {
   static override properties = {
     value: { type: String, reflect: true },
     label: { type: String },
+    hasPanels: { state: true },
   };
 
   static override styles = [
@@ -165,16 +166,22 @@ export class DsTabs extends DsElement {
       .panels {
         padding-top: var(--space-3);
       }
+
+      .panels[data-empty='true'] {
+        padding-top: 0;
+      }
     `,
   ];
 
   declare value: string;
   declare label: string;
+  declare hasPanels: boolean;
 
   constructor() {
     super();
     this.value = '';
     this.label = 'Tabs';
+    this.hasPanels = false;
   }
 
   private getTabs(): DsTab[] {
@@ -193,6 +200,7 @@ export class DsTabs extends DsElement {
   private syncState(): void {
     const tabs = this.getTabs();
     const panels = this.getPanels();
+    this.hasPanels = panels.length > 0;
     if (!this.value && tabs.length > 0) {
       const firstEnabled = tabs.find((t) => !t.disabled) ?? tabs[0];
       this.value = firstEnabled.value;
@@ -213,6 +221,10 @@ export class DsTabs extends DsElement {
     if (!tablist || !activeTab) return;
     const listRect = tablist.getBoundingClientRect();
     const tabRect = activeTab.getBoundingClientRect();
+    if (tabRect.width === 0) {
+      requestAnimationFrame(() => this.updateIndicator());
+      return;
+    }
     tablist.style.setProperty('--ds-ind-x', `${Math.round(tabRect.left - listRect.left)}px`);
     tablist.style.setProperty('--ds-ind-w', `${Math.round(tabRect.width)}px`);
   }
@@ -260,7 +272,7 @@ export class DsTabs extends DsElement {
           <slot name="tab" @slotchange=${() => this.syncState()}></slot>
           <div part="indicator" class="indicator" aria-hidden="true"></div>
         </div>
-        <div part="panels" class="panels">
+        <div part="panels" class="panels" data-empty=${this.hasPanels ? 'false' : 'true'}>
           <slot @slotchange=${() => this.syncState()}></slot>
         </div>
       </div>

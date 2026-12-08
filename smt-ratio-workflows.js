@@ -1690,7 +1690,7 @@ export function initSmtWorkflows(bridge) {
     };
 
     tabsEl.addEventListener('click', (e) => {
-      if (e.target.closest('[role="tab"]')) lockForCurrentScroll();
+      if (e.target.closest('[role="tab"], ds-tab, ds-segmented')) lockForCurrentScroll();
     }, { capture: true });
 
     tabsEl.addEventListener('keydown', (e) => {
@@ -2053,8 +2053,7 @@ export function initSmtWorkflows(bridge) {
   const caseStateFilterSelect = document.querySelector('[data-case-state-filter]');
   const caseScenarioFilterSelect = document.querySelector('[data-case-scenario-filter]');
   const caseFaultFilterSelect = document.querySelector('[data-case-fault-filter]');
-  const breadcrumbSwitcherList = document.querySelector('[data-detail-switcher-list]');
-  const homePaginationEl = document.querySelector('.ds-workspace-pagination [data-ds-pagination]');
+  const homePaginationEl = document.querySelector('.ds-workspace-pagination ds-pagination, .ds-workspace-pagination [data-ds-pagination]');
   let homePage = 1;
   let homePageSize = 10;
 
@@ -2133,63 +2132,24 @@ export function initSmtWorkflows(bridge) {
     });
 
     if (!homePaginationEl) return;
-    homePaginationEl.dataset.totalPages = String(totalPages);
-    homePaginationEl.dataset.currentPage = String(homePage);
-    const statusCurrent = homePaginationEl.querySelector('[data-ds-page-current]');
-    const statusTotal = homePaginationEl.querySelector('[data-ds-page-total]');
-    const pagesContainer = homePaginationEl.querySelector('.ds-pagination__pages');
-    const btnFirst = homePaginationEl.querySelector('[data-ds-page-action="first"]');
-    const btnPrev = homePaginationEl.querySelector('[data-ds-page-action="prev"]');
-    const btnNext = homePaginationEl.querySelector('[data-ds-page-action="next"]');
-    const btnLast = homePaginationEl.querySelector('[data-ds-page-action="last"]');
-    if (statusCurrent) statusCurrent.textContent = String(homePage);
-    if (statusTotal) statusTotal.textContent = String(totalPages);
-    if (btnFirst) btnFirst.disabled = homePage <= 1;
-    if (btnPrev) btnPrev.disabled = homePage <= 1;
-    if (btnNext) btnNext.disabled = homePage >= totalPages;
-    if (btnLast) btnLast.disabled = homePage >= totalPages;
-
-    if (pagesContainer) {
-      const nums = [];
-      if (totalPages <= 7) {
-        for (let i = 1; i <= totalPages; i += 1) nums.push(i);
-      } else if (homePage <= 3) {
-        nums.push(1, 2, 3, '...', totalPages - 1, totalPages);
-      } else if (homePage >= totalPages - 2) {
-        nums.push(1, 2, '...', totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        nums.push(1, '...', homePage - 1, homePage, homePage + 1, '...', totalPages);
-      }
-      pagesContainer.innerHTML = nums.map((item) => (
-        item === '...'
-          ? '<span class="ds-pagination__ellipsis" aria-hidden="true">···</span>'
-          : `<button type="button" class="ds-pagination__page${item === homePage ? ' is-active' : ''}" data-page="${item}"${item === homePage ? ' aria-current="page"' : ''}>${item}</button>`
-      )).join('');
-    }
+    homePaginationEl.page = homePage;
+    homePaginationEl.totalPages = totalPages;
+    homePaginationEl.pageSize = homePageSize;
+    homePaginationEl.totalItems = totalItems;
   };
 
   if (homePaginationEl && !homePaginationEl.dataset.uxPagBound) {
     homePaginationEl.dataset.uxPagBound = 'true';
-    homePaginationEl.addEventListener('click', (e) => {
-      const pageBtn = e.target.closest('.ds-pagination__page[data-page]');
-      const actionBtn = e.target.closest('[data-ds-page-action]');
-      if (!pageBtn && !actionBtn) return;
-      e.stopImmediatePropagation();
-      const totalPages = Math.max(1, parseInt(homePaginationEl.dataset.totalPages || '1', 10) || 1);
-      if (pageBtn) {
-        homePage = Math.max(1, Math.min(totalPages, parseInt(pageBtn.dataset.page || '1', 10) || 1));
-      } else if (actionBtn && !actionBtn.disabled) {
-        const act = actionBtn.dataset.dsPageAction;
-        if (act === 'first') homePage = 1;
-        else if (act === 'prev') homePage = Math.max(1, homePage - 1);
-        else if (act === 'next') homePage = Math.min(totalPages, homePage + 1);
-        else if (act === 'last') homePage = totalPages;
+    homePaginationEl.addEventListener('ds-page-change', (e) => {
+      const nextPage = Number(e.detail?.page);
+      if (Number.isFinite(nextPage) && nextPage >= 1) {
+        homePage = nextPage;
+        syncHomePagination();
       }
-      syncHomePagination();
-    }, true);
+    });
 
-    homePaginationEl.querySelector('[data-ds-rows-dropdown]')?.addEventListener('ds-change', (e) => {
-      const nextRows = parseInt(e.detail?.value || '10', 10);
+    homePaginationEl.addEventListener('ds-page-size-change', (e) => {
+      const nextRows = Number(e.detail?.pageSize);
       if (Number.isFinite(nextRows) && nextRows > 0) {
         homePageSize = nextRows;
         homePage = 1;
@@ -2230,40 +2190,18 @@ export function initSmtWorkflows(bridge) {
   });
 
   const syncDetailSwitcherActiveState = () => {
-    if (!breadcrumbSwitcherList) return;
-    breadcrumbSwitcherList.innerHTML = store.cases
+    const switcher = bridge.detailSwitcher;
+    if (!switcher) return;
+    switcher.querySelectorAll('ds-menu-item').forEach((el) => el.remove());
+    const itemsHtml = store.cases
       .filter((c) => !c.archived || c.id === store.activeCaseId)
       .map((c) => {
         const isCurrent = c.id === store.activeCaseId;
-        return `
-          <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="${esc(c.id)}" aria-selected="${isCurrent}"${isCurrent ? ' data-checked="true"' : ''}>
-            <span class="ds-dropdown__check${isCurrent ? '' : ' ds-dropdown__check--empty'}">${isCurrent ? bridge.switcherCheckSvg : ''}</span>
-            <span>${esc(c.id)}</span>
-          </button>
-        `;
-      }).join('');
+        return `<ds-menu-item value="${esc(c.id)}"${isCurrent ? ' checked' : ''}>${esc(c.id)}</ds-menu-item>`;
+      })
+      .join('');
+    switcher.insertAdjacentHTML('beforeend', itemsHtml);
   };
-
-  if (breadcrumbSwitcherList && !breadcrumbSwitcherList.dataset.uxSwitcherBound) {
-    breadcrumbSwitcherList.dataset.uxSwitcherBound = 'true';
-    breadcrumbSwitcherList.addEventListener('click', (e) => {
-      const item = e.target.closest('.ds-dropdown__item, .ds-select__option');
-      if (!item || item.disabled) return;
-      e.stopPropagation();
-      const nextId = item.dataset.value;
-      const root = bridge.detailSwitcher;
-      if (root) {
-        root.dataset.dsOpen = 'false';
-        root.querySelector('.ds-dropdown__trigger, .ds-breadcrumb__trigger')?.setAttribute('aria-expanded', 'false');
-        const menu = root.querySelector('.ds-dropdown__menu, .ds-select__menu');
-        if (menu) menu.hidden = true;
-      }
-      item.blur();
-      if (nextId && nextId !== store.activeCaseId) {
-        openCaseWorkbench(nextId, true);
-      }
-    });
-  }
 
   const renderCaseQueueRows = () => {
     if (!tableBody) return;
@@ -2405,14 +2343,8 @@ export function initSmtWorkflows(bridge) {
   let sidebarAnimTimer = 0;
 
   const closeSidebarPopups = () => {
-    sidebarEl?.querySelectorAll('[data-ds-menu]').forEach((menuRoot) => {
-      const isOpen = menuRoot.dataset.dsOpen === 'true' || !menuRoot.querySelector('.ds-menu__content')?.hidden;
-      if (!isOpen) return;
-      menuRoot.dataset.dsOpen = 'false';
-      const trigger = menuRoot.querySelector('.ds-menu__trigger');
-      const content = menuRoot.querySelector('.ds-menu__content');
-      trigger?.setAttribute('aria-expanded', 'false');
-      if (content) content.hidden = true;
+    sidebarEl?.querySelectorAll('ds-menu').forEach((menuRoot) => {
+      menuRoot.hide?.();
     });
   };
 
@@ -5112,12 +5044,11 @@ export function initSmtWorkflows(bridge) {
             <div class="ux-reanalyse-composer-card__foot">
               <div class="ux-reanalyse-composer-card__bar">
                 <span class="ds-label">Evidence</span>
-                <div class="ds-segmented ds-segmented--sm ux-reanalyse-mode" data-ds-segmented data-ux-reanalyse-mode role="radiogroup" aria-label="Timestamp attachment">
-                  <div class="ds-segmented__thumb"></div>
-                  <button type="button" role="radio" data-value="none" aria-checked="${draft.mode === 'none'}" aria-pressed="${draft.mode === 'none'}" data-state="${draft.mode === 'none' ? 'on' : 'off'}">None</button>
-                  <button type="button" role="radio" data-value="moment" aria-checked="${draft.mode === 'moment'}" aria-pressed="${draft.mode === 'moment'}" data-state="${draft.mode === 'moment' ? 'on' : 'off'}">Moment</button>
-                  <button type="button" role="radio" data-value="range" aria-checked="${draft.mode === 'range'}" aria-pressed="${draft.mode === 'range'}" data-state="${draft.mode === 'range' ? 'on' : 'off'}">Range</button>
-                </div>
+                <ds-segmented size="sm" class="ux-reanalyse-mode" data-ux-reanalyse-mode value="${esc(draft.mode)}" aria-label="Timestamp attachment">
+                  <button value="none">None</button>
+                  <button value="moment">Moment</button>
+                  <button value="range">Range</button>
+                </ds-segmented>
               </div>
               <div class="ux-reanalyse-composer-card__bar">
                 <div class="ux-reanalyse-anchor-box__live" data-ux-reanalyse-live-wrap>
@@ -5181,33 +5112,24 @@ export function initSmtWorkflows(bridge) {
     const runBtnEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-run]');
 
     if (modeSeg) {
-      requestAnimationFrame(() => syncSegmentedThumb(modeSeg));
-      modeSeg.querySelectorAll('[role="radio"]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const nextMode = btn.dataset.value || 'moment';
-          if (draft.mode === nextMode) return;
-          draft.mode = nextMode;
-          const ph = bridge.getVideoPlayheadState?.() || {};
-          if (nextMode === 'moment') {
-            draft.masterSec = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-            draft.cam = Number(ph.activeCamId || draft.cam || 1);
-          } else if (nextMode === 'range') {
-            const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-            draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
-            draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
-            draft.cam = Number(ph.activeCamId || draft.cam || 1);
-          }
-          modeSeg.querySelectorAll('[role="radio"]').forEach((rb) => {
-            const on = rb.dataset.value === nextMode;
-            rb.setAttribute('aria-checked', String(on));
-            rb.setAttribute('aria-pressed', String(on));
-            rb.dataset.state = on ? 'on' : 'off';
-          });
-          syncSegmentedThumb(modeSeg);
-          syncReanalyseCueBadgeDom(draft);
-          syncReanalyseDraftToTimeline(draft, { jumpVideo: false });
-          textareaEl?.focus({ preventScroll: true });
-        });
+      requestAnimationFrame(() => modeSeg.syncThumb?.());
+      modeSeg.addEventListener('ds-change', (e) => {
+        const nextMode = e.detail?.value || 'moment';
+        if (draft.mode === nextMode) return;
+        draft.mode = nextMode;
+        const ph = bridge.getVideoPlayheadState?.() || {};
+        if (nextMode === 'moment') {
+          draft.masterSec = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
+          draft.cam = Number(ph.activeCamId || draft.cam || 1);
+        } else if (nextMode === 'range') {
+          const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
+          draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
+          draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+          draft.cam = Number(ph.activeCamId || draft.cam || 1);
+        }
+        syncReanalyseCueBadgeDom(draft);
+        syncReanalyseDraftToTimeline(draft, { jumpVideo: false });
+        textareaEl?.focus({ preventScroll: true });
       });
     }
 
@@ -6468,11 +6390,10 @@ export function initSmtWorkflows(bridge) {
               <div class="ux-reanalyse-composer-card__foot">
                 <div class="ux-reanalyse-composer-card__bar">
                   <span class="ds-label">Evidence</span>
-                  <div class="ds-segmented ds-segmented--sm ux-reanalyse-mode" data-ds-segmented data-ux-s2-ev-mode role="radiogroup" aria-label="Evidence cue type">
-                    <div class="ds-segmented__thumb"></div>
-                    <button type="button" role="radio" data-value="keyframe" aria-checked="${!isRange}" aria-pressed="${!isRange}" data-state="${!isRange ? 'on' : 'off'}">Moment</button>
-                    <button type="button" role="radio" data-value="range" aria-checked="${isRange}" aria-pressed="${isRange}" data-state="${isRange ? 'on' : 'off'}">Range</button>
-                  </div>
+                  <ds-segmented size="sm" class="ux-reanalyse-mode" data-ux-s2-ev-mode value="${isRange ? 'range' : 'keyframe'}" aria-label="Evidence cue type">
+                    <button value="keyframe">Moment</button>
+                    <button value="range">Range</button>
+                  </ds-segmented>
                 </div>
                 <div class="ux-reanalyse-composer-card__bar ux-ev-sheet-cues-bar">
                   <div class="ux-reanalyse-anchor-box__live" data-ux-s2-ev-live-wrap>
@@ -6519,38 +6440,29 @@ export function initSmtWorkflows(bridge) {
     bindStep2DraftCueEvents(draft);
 
     if (modeSeg) {
-      requestAnimationFrame(() => syncSegmentedThumb(modeSeg));
-      modeSeg.querySelectorAll('[role="radio"]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const nextType = btn.dataset.value === 'range' ? 'range' : 'keyframe';
-          if (draft.type === nextType) return;
-          draft.type = nextType;
-          const ph = bridge.getVideoPlayheadState?.() || {};
-          if (nextType === 'keyframe') {
-            const active = getActiveDraftMomentItem(draft);
-            if (active) {
-              draft.masterSec = active.masterSec;
-              draft.cam = active.cam;
-            } else {
-              draft.masterSec = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-              draft.cam = Number(ph.activeCamId || draft.cam || 1);
-            }
+      requestAnimationFrame(() => modeSeg.syncThumb?.());
+      modeSeg.addEventListener('ds-change', (e) => {
+        const nextType = e.detail?.value === 'range' ? 'range' : 'keyframe';
+        if (draft.type === nextType) return;
+        draft.type = nextType;
+        const ph = bridge.getVideoPlayheadState?.() || {};
+        if (nextType === 'keyframe') {
+          const active = getActiveDraftMomentItem(draft);
+          if (active) {
+            draft.masterSec = active.masterSec;
+            draft.cam = active.cam;
           } else {
-            const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-            draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
-            draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+            draft.masterSec = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
             draft.cam = Number(ph.activeCamId || draft.cam || 1);
           }
-          modeSeg.querySelectorAll('[role="radio"]').forEach((rb) => {
-            const on = rb.dataset.value === nextType;
-            rb.setAttribute('aria-checked', String(on));
-            rb.setAttribute('aria-pressed', String(on));
-            rb.dataset.state = on ? 'on' : 'off';
-          });
-          syncSegmentedThumb(modeSeg);
-          syncStep2EvidenceBadgeDom(draft);
-          syncStep2EvidenceDraftToTimeline(draft, { jumpVideo: nextType === 'keyframe' });
-        });
+        } else {
+          const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
+          draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
+          draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+          draft.cam = Number(ph.activeCamId || draft.cam || 1);
+        }
+        syncStep2EvidenceBadgeDom(draft);
+        syncStep2EvidenceDraftToTimeline(draft, { jumpVideo: nextType === 'keyframe' });
       });
     }
 
@@ -6910,101 +6822,90 @@ export function initSmtWorkflows(bridge) {
         </section>
 
         <section class="ux-info-canvas" aria-label="Corroboration and proof">
-          <div class="ux-s2-tabs-row">
-            <div class="ds-tabs ux-s2-tabs" data-ds-tabs role="tablist" aria-label="Corroboration sections">
-              <button type="button" class="ds-tab" role="tab" data-value="supporting" data-panel="ux-s2-panel-supporting" aria-controls="ux-s2-panel-supporting" aria-selected="${store.step2SubTab === 'supporting'}">
-                <span class="ds-tab__content">Evidences <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length}</ds-badge></span>
-              </button>
-              <button type="button" class="ds-tab" role="tab" data-value="references" data-panel="ux-s2-panel-references" aria-controls="ux-s2-panel-references" aria-selected="${store.step2SubTab === 'references'}">
-                <span class="ds-tab__content">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></span>
-              </button>
-              <button type="button" class="ds-tab" role="tab" data-value="precedents" data-panel="ux-s2-panel-precedents" aria-controls="ux-s2-panel-precedents" aria-selected="${store.step2SubTab === 'precedents'}">
-                <span class="ds-tab__content">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></span>
-              </button>
-              <span class="ds-tabs__indicator" aria-hidden="true"></span>
-            </div>
-          </div>
+          <ds-tabs class="ux-s2-tabs" data-ux-s2-tabs value="${esc(store.step2SubTab)}" label="Corroboration sections">
+            <ds-tab slot="tab" value="supporting">Evidences <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="references">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="precedents">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></ds-tab>
 
-          <div class="ux-tab-stage" data-ux-s2-tabstage>
-          <div id="ux-s2-panel-supporting" class="ds-tabpanel ux-tabpanel" role="tabpanel" ${store.step2SubTab === 'supporting' ? '' : 'hidden'}>
-            <div class="ux-s2-ev-toolbar">
-              <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
-            </div>
-            ${renderSupportingEvidenceHtml()}
-          </div>
+            <ds-tab-panel id="ux-s2-panel-supporting" class="ux-tabpanel" value="supporting">
+              <div class="ux-s2-ev-toolbar">
+                <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+              </div>
+              ${renderSupportingEvidenceHtml()}
+            </ds-tab-panel>
 
-          <div id="ux-s2-panel-references" class="ds-tabpanel ux-tabpanel" role="tabpanel" ${store.step2SubTab === 'references' ? '' : 'hidden'}>
-            ${similarCases.length === 0 ? '<p class="ux-subtitle">No matching settled cases yet</p>' : `
-              <div class="ux-ref-group">
-                <div class="ux-section-head">
-                  <h3 class="ux-title">Corroborating settled cases</h3>
-                </div>
-                <div class="ux-ref-list">
-                  ${similarCases.map((rc, idx) => {
-                    const refKey = `${chart.code}:resolved:${rc.caseId || idx}`;
-                    const isOpen = expandedRefSet.has(refKey);
-                    const simPct = Math.round((rc.similarity || 0) * 100);
-                    return `
-                      <div class="ux-ref-card" data-expanded="${isOpen}">
-                        <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
-                          <span class="ux-ref-card__main">
-                            <span class="ux-ref-card__id ux-num">${esc(rc.caseId)}</span>
-                            <span class="ux-ref-card__title">${esc(rc.title)}</span>
-                          </span>
-                          <span class="ux-ref-card__aside">
-                            <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 85 ? 'success' : simPct >= 65 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>
-                            <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                              <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
-                            </svg>
-                          </span>
-                        </button>
-                        <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
-                          <div class="ux-collapse__inner">
-                            <div class="ux-ref-card__detail">
-                              <div class="ux-meta-strip ux-meta-strip--3">
-                                <div class="ux-meta-item">
-                                  <span class="ux-meta-item__label">Base ratio</span>
-                                  <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.baseRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.baseRatio)}</span></span>
+            <ds-tab-panel id="ux-s2-panel-references" class="ux-tabpanel" value="references">
+              ${similarCases.length === 0 ? '<p class="ux-subtitle">No matching settled cases yet</p>' : `
+                <div class="ux-ref-group">
+                  <div class="ux-section-head">
+                    <h3 class="ux-title">Corroborating settled cases</h3>
+                  </div>
+                  <div class="ux-ref-list">
+                    ${similarCases.map((rc, idx) => {
+                      const refKey = `${chart.code}:resolved:${rc.caseId || idx}`;
+                      const isOpen = expandedRefSet.has(refKey);
+                      const simPct = Math.round((rc.similarity || 0) * 100);
+                      return `
+                        <div class="ux-ref-card" data-expanded="${isOpen}">
+                          <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
+                            <span class="ux-ref-card__main">
+                              <span class="ux-ref-card__id ux-num">${esc(rc.caseId)}</span>
+                              <span class="ux-ref-card__title">${esc(rc.title)}</span>
+                            </span>
+                            <span class="ux-ref-card__aside">
+                              <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 85 ? 'success' : simPct >= 65 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>
+                              <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
+                              </svg>
+                            </span>
+                          </button>
+                          <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
+                            <div class="ux-collapse__inner">
+                              <div class="ux-ref-card__detail">
+                                <div class="ux-meta-strip ux-meta-strip--3">
+                                  <div class="ux-meta-item">
+                                    <span class="ux-meta-item__label">Base ratio</span>
+                                    <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.baseRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.baseRatio)}</span></span>
+                                  </div>
+                                  <div class="ux-meta-item">
+                                    <span class="ux-meta-item__label">Disposition</span>
+                                    <span class="ux-meta-item__val">${esc(rc.disposition)} · ${esc(rc.resolvedDate)}</span>
+                                  </div>
+                                  <div class="ux-meta-item">
+                                    <span class="ux-meta-item__label">Final ratio</span>
+                                    <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.settledRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.settledRatio)}</span></span>
+                                  </div>
                                 </div>
-                                <div class="ux-meta-item">
-                                  <span class="ux-meta-item__label">Disposition</span>
-                                  <span class="ux-meta-item__val">${esc(rc.disposition)} · ${esc(rc.resolvedDate)}</span>
-                                </div>
-                                <div class="ux-meta-item">
-                                  <span class="ux-meta-item__label">Final ratio</span>
-                                  <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.settledRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.settledRatio)}</span></span>
-                                </div>
-                              </div>
-                              <div class="ux-ref-card__rows">
-                                <div class="ux-ref-card__row">
-                                  <span class="ux-ref-card__kicker">Modifiers applied</span>
-                                  <p class="ux-ref-card__prose">${esc(rc.appliedModifiers)}</p>
-                                </div>
-                                <div class="ux-ref-card__row">
-                                  <span class="ux-ref-card__kicker">Resolution</span>
-                                  <p class="ux-ref-card__prose">${esc(rc.summary)}</p>
+                                <div class="ux-ref-card__rows">
+                                  <div class="ux-ref-card__row">
+                                    <span class="ux-ref-card__kicker">Modifiers applied</span>
+                                    <p class="ux-ref-card__prose">${esc(rc.appliedModifiers)}</p>
+                                  </div>
+                                  <div class="ux-ref-card__row">
+                                    <span class="ux-ref-card__kicker">Resolution</span>
+                                    <p class="ux-ref-card__prose">${esc(rc.summary)}</p>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    `;
-                  }).join('')}
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
-              </div>
-            `}
-          </div>
+              `}
+            </ds-tab-panel>
 
-          <div id="ux-s2-panel-precedents" class="ds-tabpanel ux-tabpanel" role="tabpanel" ${store.step2SubTab === 'precedents' ? '' : 'hidden'}>
-            ${allRefsCount === 0 ? '<p class="ux-subtitle">No dispute decisions or court precedents linked</p>' : `
-              <div class="ux-ref-stack">
-                ${renderRefSectionHtml(c, chart, 'Supporting dispute decisions', disputes, 'dispute')}
-                ${renderRefSectionHtml(c, chart, 'Supporting court precedents', precedents, 'court')}
-              </div>
-            `}
-          </div>
-          </div>
+            <ds-tab-panel id="ux-s2-panel-precedents" class="ux-tabpanel" value="precedents">
+              ${allRefsCount === 0 ? '<p class="ux-subtitle">No dispute decisions or court precedents linked</p>' : `
+                <div class="ux-ref-stack">
+                  ${renderRefSectionHtml(c, chart, 'Supporting dispute decisions', disputes, 'dispute')}
+                  ${renderRefSectionHtml(c, chart, 'Supporting court precedents', precedents, 'court')}
+                </div>
+              `}
+            </ds-tab-panel>
+          </ds-tabs>
         </section>
       </div>
     `;
@@ -7013,9 +6914,10 @@ export function initSmtWorkflows(bridge) {
     mountFreshRoot(step2BodyEl);
     mountScenarioSimulations(step2BodyEl);
 
+    const s2TabsEl = step2BodyEl.querySelector('[data-ux-s2-tabs]');
     bindZeroJumpTabStage({
-      tabsEl: step2BodyEl.querySelector('[data-ds-tabs]'),
-      stageEl: step2BodyEl.querySelector('[data-ux-s2-tabstage]'),
+      tabsEl: s2TabsEl,
+      stageEl: s2TabsEl,
       scrollEl: document.querySelector('.ds-detail-workspace--primary'),
     });
 
@@ -7032,23 +6934,9 @@ export function initSmtWorkflows(bridge) {
 
     step2BodyEl.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => openEvidenceEditor(c, chart, null));
 
-    const s2TabsEl = step2BodyEl.querySelector('[data-ds-tabs]');
-    const s2StageEl = step2BodyEl.querySelector('[data-ux-s2-tabstage]');
-    const syncStep2TabPanels = (activeValue) => {
-      if (!s2StageEl) return;
-      const targetTab = Array.from(s2TabsEl?.querySelectorAll('[role="tab"]') || [])
-        .find((t) => (t.dataset.value || '') === activeValue);
-      const targetPanelId = targetTab?.dataset.panel || targetTab?.getAttribute('aria-controls');
-      if (!targetPanelId) return;
-      s2StageEl.querySelectorAll(':scope > [role="tabpanel"], :scope > .ds-tabpanel').forEach((panel) => {
-        panel.hidden = panel.id !== targetPanelId;
-      });
-    };
-
-    s2TabsEl?.addEventListener('ds-tab-change', (e) => {
+    s2TabsEl?.addEventListener('ds-change', (e) => {
       if (e.detail?.value) {
         store.step2SubTab = e.detail.value;
-        syncStep2TabPanels(e.detail.value);
       }
     });
 
@@ -10436,12 +10324,7 @@ export function initSmtWorkflows(bridge) {
   };
 
   const syncSegmentedThumb = (segRoot) => {
-    if (!segRoot) return;
-    const activeBtn = segRoot.querySelector('[data-state="on"], [aria-selected="true"], [aria-checked="true"]') || segRoot.querySelector('button');
-    if (activeBtn && activeBtn.offsetWidth > 0) {
-      segRoot.style.setProperty('--thumb-left', `${activeBtn.offsetLeft}px`);
-      segRoot.style.setProperty('--thumb-width', `${activeBtn.offsetWidth}px`);
-    }
+    segRoot?.syncThumb?.();
   };
 
   const getChartTypeGroup = (ch) => {
@@ -10582,13 +10465,7 @@ export function initSmtWorkflows(bridge) {
 
     const resetTypeTabs = (nextType = 'all') => {
       activeLibType = nextType;
-      typeSeg?.querySelectorAll('button[data-value]').forEach((btn) => {
-        const active = btn.dataset.value === activeLibType;
-        btn.setAttribute('aria-selected', String(active));
-        btn.setAttribute('aria-checked', String(active));
-        btn.setAttribute('aria-pressed', String(active));
-        btn.dataset.state = active ? 'on' : 'off';
-      });
+      if (typeSeg) typeSeg.value = activeLibType;
     };
 
     if (typeSeg) {
@@ -10698,28 +10575,11 @@ export function initSmtWorkflows(bridge) {
 
   const makeAgentMsgId = () => `amsg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-  const renderCardDsSelectHtml = ({ selectAttr, value, options, ariaLabel }) => {
-    const selectedOpt = (options || []).find((o) => String(o.value) === String(value)) || options?.[0];
-    return `
-      <div class="ds-select" data-card-select data-ds-open="false" ${selectAttr}>
-        <button type="button" class="ds-select__trigger" data-card-select-trigger aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(ariaLabel)}">
-          <span class="ds-select__value">${esc(selectedOpt?.label || '')}</span>
-          <span class="ds-select__chevron" aria-hidden="true">${ICON_CHEVRON_DOWN_SM}</span>
-        </button>
-        <div class="ds-select__menu ds-scrollbar" role="listbox" hidden>
-          ${(options || []).map((opt) => {
-            const isSel = String(opt.value) === String(value);
-            return `
-              <button type="button" class="ds-select__option" role="option" data-card-select-opt data-value="${esc(opt.value)}" aria-selected="${isSel}">
-                <span>${esc(opt.label)}</span>
-                ${isSel ? `<span aria-hidden="true">${ICON_CHECK}</span>` : ''}
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  };
+  const renderCardDsSelectHtml = ({ selectAttr, value, options, ariaLabel }) => `
+    <ds-select ${selectAttr} value="${esc(String(value ?? ''))}" aria-label="${esc(ariaLabel)}">
+      ${(options || []).map((opt) => `<option value="${esc(opt.value)}"${String(opt.value) === String(value) ? ' selected' : ''}>${esc(opt.label)}</option>`).join('')}
+    </ds-select>
+  `;
 
   const renderCardRowControlHtml = (card, row) => {
     const edit = row.edit;
@@ -10774,27 +10634,27 @@ export function initSmtWorkflows(bridge) {
       return `
         <div class="ux-agent-card__stack">
           <ds-input type="text" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Modifier title..." aria-label="Modifier title"></ds-input>
-          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Party" data-card-mod-seg="mod-side" data-op-idx="${edit.opIdx}">
-            <button type="button" role="radio" data-value="counterparty" aria-checked="${edit.side === 'counterparty'}" aria-pressed="${edit.side === 'counterparty'}">Counterparty (-)</button>
-            <button type="button" role="radio" data-value="insured" aria-checked="${edit.side === 'insured'}" aria-pressed="${edit.side === 'insured'}">Insured (+)</button>
-          </div>
-          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Adjustment percentage" data-card-mod-seg="mod-delta" data-op-idx="${edit.opIdx}">
-            ${[5, 10, 15, 20].map((n) => `<button type="button" role="radio" data-value="${n}" aria-checked="${Number(edit.delta) === n}" aria-pressed="${Number(edit.delta) === n}">${n}%</button>`).join('')}
-          </div>
-          <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}">
-            <button type="button" role="radio" data-value="negotiating" aria-checked="${edit.nextStatus === 'negotiating'}" aria-pressed="${edit.nextStatus === 'negotiating'}">Pending</button>
-            <button type="button" role="radio" data-value="agreed" aria-checked="${edit.nextStatus === 'agreed'}" aria-pressed="${edit.nextStatus === 'agreed'}">Agreed</button>
-          </div>
+          <ds-segmented size="sm" aria-label="Party" data-card-mod-seg="mod-side" data-op-idx="${edit.opIdx}" value="${esc(edit.side || 'counterparty')}">
+            <button value="counterparty">Counterparty (-)</button>
+            <button value="insured">Insured (+)</button>
+          </ds-segmented>
+          <ds-segmented size="sm" aria-label="Adjustment percentage" data-card-mod-seg="mod-delta" data-op-idx="${edit.opIdx}" value="${esc(String(edit.delta || 10))}">
+            ${[5, 10, 15, 20].map((n) => `<button value="${n}">${n}%</button>`).join('')}
+          </ds-segmented>
+          <ds-segmented size="sm" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}" value="${esc(edit.nextStatus || 'negotiating')}">
+            <button value="negotiating">Pending</button>
+            <button value="agreed">Agreed</button>
+          </ds-segmented>
         </div>
       `;
     }
     if (edit.kind === 'modifier-status') {
       return `
-        <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}">
-          <button type="button" role="radio" data-value="agreed" aria-checked="${edit.nextStatus === 'agreed'}" aria-pressed="${edit.nextStatus === 'agreed'}">Agreed</button>
-          <button type="button" role="radio" data-value="negotiating" aria-checked="${edit.nextStatus === 'negotiating'}" aria-pressed="${edit.nextStatus === 'negotiating'}">Pending</button>
-          <button type="button" role="radio" data-value="excluded" aria-checked="${edit.nextStatus === 'excluded'}" aria-pressed="${edit.nextStatus === 'excluded'}">Excluded</button>
-        </div>
+        <ds-segmented size="sm" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}" value="${esc(edit.nextStatus || 'agreed')}">
+          <button value="agreed">Agreed</button>
+          <button value="negotiating">Pending</button>
+          <button value="excluded">Excluded</button>
+        </ds-segmented>
       `;
     }
     if (edit.kind === 'ratio') {
@@ -14606,75 +14466,6 @@ export function initSmtWorkflows(bridge) {
       return;
     }
 
-    const closeAllCardSelects = (exceptEl = null) => {
-      bridge.agentMessages?.querySelectorAll('[data-card-select][data-ds-open="true"]').forEach((sel) => {
-        if (sel === exceptEl) return;
-        sel.dataset.dsOpen = 'false';
-        sel.querySelector('[data-card-select-trigger]')?.setAttribute('aria-expanded', 'false');
-        const m = sel.querySelector('.ds-select__menu');
-        if (m) m.hidden = true;
-      });
-    };
-
-    const cardSelTrigger = e.target.closest('[data-card-select-trigger]');
-    if (cardSelTrigger) {
-      const selEl = cardSelTrigger.closest('[data-card-select]');
-      const menuEl = selEl?.querySelector('.ds-select__menu');
-      if (selEl && menuEl) {
-        const willOpen = selEl.dataset.dsOpen !== 'true';
-        closeAllCardSelects(selEl);
-        selEl.dataset.dsOpen = String(willOpen);
-        cardSelTrigger.setAttribute('aria-expanded', String(willOpen));
-        menuEl.hidden = !willOpen;
-      }
-      return;
-    }
-
-    const cardSelOpt = e.target.closest('[data-card-select-opt]');
-    if (cardSelOpt) {
-      const selEl = cardSelOpt.closest('[data-card-select]');
-      const cardEl = cardSelOpt.closest('[data-agent-card]');
-      const card = cardEl ? findAgentCardById(cardEl.dataset.agentCard) : null;
-      const val = cardSelOpt.dataset.value;
-      if (selEl) {
-        const valSpan = selEl.querySelector('.ds-select__value');
-        if (valSpan) valSpan.textContent = cardSelOpt.querySelector('span')?.textContent || val;
-        selEl.querySelectorAll('[data-card-select-opt]').forEach((o) => {
-          const active = o === cardSelOpt;
-          o.setAttribute('aria-selected', String(active));
-          const oldCheck = o.querySelector('svg');
-          if (active && !oldCheck) o.insertAdjacentHTML('beforeend', `<span aria-hidden="true">${ICON_CHECK}</span>`);
-          else if (!active && oldCheck) oldCheck.parentElement?.remove();
-        });
-        closeAllCardSelects();
-      }
-      if (card && card.status === 'pending') {
-        if (selEl?.dataset.cardFieldSelect) {
-          updateAgentCardField(card, cardEl, selEl.dataset.cardFieldSelect, val);
-        } else if (selEl?.dataset.cardEvCamSelect !== undefined) {
-          updateAgentCardField(card, cardEl, 'ev-cam', val, { opIdx: selEl.dataset.cardEvCamSelect });
-        }
-      }
-      return;
-    }
-
-    const cardModSegBtn = e.target.closest('[data-card-mod-seg] [role="radio"]');
-    if (cardModSegBtn) {
-      const segRoot = cardModSegBtn.closest('[data-card-mod-seg]');
-      const cardEl = cardModSegBtn.closest('[data-agent-card]');
-      const card = cardEl ? findAgentCardById(cardEl.dataset.agentCard) : null;
-      const val = cardModSegBtn.dataset.value;
-      if (segRoot && card && card.status === 'pending') {
-        segRoot.querySelectorAll('[role="radio"]').forEach((b) => {
-          const active = b === cardModSegBtn;
-          b.setAttribute('aria-checked', String(active));
-          b.setAttribute('aria-pressed', String(active));
-        });
-        updateAgentCardField(card, cardEl, segRoot.dataset.cardModSeg, val, { opIdx: segRoot.dataset.opIdx });
-      }
-      return;
-    }
-
     const clipUploadBtn = e.target.closest('[data-card-clip-upload-btn]');
     if (clipUploadBtn) {
       clipUploadBtn.closest('[data-editable]')?.querySelector('[data-card-clip-file-input]')?.click();
@@ -15339,15 +15130,20 @@ export function initSmtWorkflows(bridge) {
 
   bridge.agentMessages?.addEventListener('input', handleAgentCardControlEvent);
   bridge.agentMessages?.addEventListener('change', handleAgentCardControlEvent);
-
-  document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-card-select]')) return;
-    bridge.agentMessages?.querySelectorAll('[data-card-select][data-ds-open="true"]').forEach((sel) => {
-      sel.dataset.dsOpen = 'false';
-      sel.querySelector('[data-card-select-trigger]')?.setAttribute('aria-expanded', 'false');
-      const m = sel.querySelector('.ds-select__menu');
-      if (m) m.hidden = true;
-    });
+  bridge.agentMessages?.addEventListener('ds-change', (e) => {
+    const target = e.target;
+    const cardEl = target?.closest?.('[data-agent-card]');
+    if (!cardEl) return;
+    const card = findAgentCardById(cardEl.dataset.agentCard);
+    if (!card || card.status !== 'pending') return;
+    const val = e.detail?.value;
+    if (target.matches?.('[data-card-field-select]')) {
+      updateAgentCardField(card, cardEl, target.dataset.cardFieldSelect, val);
+    } else if (target.matches?.('[data-card-ev-cam-select]')) {
+      updateAgentCardField(card, cardEl, 'ev-cam', val, { opIdx: target.dataset.cardEvCamSelect });
+    } else if (target.matches?.('[data-card-mod-seg]')) {
+      updateAgentCardField(card, cardEl, target.dataset.cardModSeg, val, { opIdx: target.dataset.opIdx });
+    }
   });
 
   bridge.agentMessages?.addEventListener('keydown', (e) => {
@@ -15466,13 +15262,9 @@ export function initSmtWorkflows(bridge) {
           </div>
 
           <div class="ds-filter-bar__actions">
-            <div class="ds-segmented ds-segmented--sm" data-ds-segmented data-size="sm" data-ux-hist-segmented role="tablist" aria-label="Filter logs by category">
-              <div class="ds-segmented__thumb"></div>
-              ${['ALL', 'ANALYSIS', 'REPORT', 'NEGO', 'NOTIFY', 'CHAT', 'OTHER'].map((t) => {
-                const active = historyFilterType === t;
-                return `<button type="button" role="tab" data-value="${t}" aria-selected="${active}" aria-checked="${active}" aria-pressed="${active}" data-state="${active ? 'on' : 'off'}">${t}</button>`;
-              }).join('')}
-            </div>
+            <ds-segmented size="sm" data-ux-hist-segmented value="${esc(historyFilterType)}" aria-label="Filter logs by category">
+              ${['ALL', 'ANALYSIS', 'REPORT', 'NEGO', 'NOTIFY', 'CHAT', 'OTHER'].map((t) => `<button value="${t}">${t}</button>`).join('')}
+            </ds-segmented>
           </div>
         </div>
         <div class="ds-table-wrap ds-workspace-table ux-tab-stage" tabindex="0" role="region" aria-label="Activity history" data-ux-hist-stage>
@@ -15578,24 +15370,10 @@ export function initSmtWorkflows(bridge) {
           </div>
 
           <div class="ds-filter-bar__actions">
-            <div class="ds-segmented ux-case-view-tabs" data-ds-segmented data-ux-arch-view role="radiogroup" aria-label="Archived cases display mode">
-              <div class="ds-segmented__thumb"></div>
-              <button type="button" role="radio" aria-checked="true" aria-pressed="true" data-state="on" data-value="list" aria-label="List view" title="List view">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M1.25 1.25H22.75V6.75H1.25V1.25Z" fill="currentColor"/>
-                  <path d="M1.25 9.25H22.75V14.75H1.25V9.25Z" fill="currentColor"/>
-                  <path d="M1.25 17.25H22.75V22.75H1.25V17.25Z" fill="currentColor"/>
-                </svg>
-              </button>
-              <button type="button" role="radio" aria-checked="false" aria-pressed="false" data-state="off" data-value="grid" aria-label="Grid view" title="Grid view">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M1.25 2C1.25 1.58579 1.58579 1.25 2 1.25H10C10.4142 1.25 10.75 1.58579 10.75 2V10C10.75 10.4142 10.4142 10.75 10 10.75H2C1.58579 10.75 1.25 10.4142 1.25 10V2Z" fill="currentColor"/>
-                  <path d="M13.25 2C13.25 1.58579 13.5858 1.25 14 1.25H22C22.4142 1.25 22.75 1.58579 22.75 2V10C22.75 10.4142 22.4142 10.75 22 10.75H14C13.5858 10.75 13.25 10.4142 13.25 10V2Z" fill="currentColor"/>
-                  <path d="M13.25 14C13.25 13.5858 13.5858 13.25 14 13.25H22C22.4142 13.25 22.75 13.5858 22.75 14V22C22.75 22.4142 22.4142 22.75 22 22.75H14C13.5858 22.75 13.25 22.4142 13.25 22V14Z" fill="currentColor"/>
-                  <path d="M1.25 14C1.25 13.5858 1.58579 13.25 2 13.25H10C10.4142 13.25 10.75 13.5858 10.75 14V22C10.75 22.4142 10.4142 22.75 10 22.75H2C1.58579 22.75 1.25 22.4142 1.25 22V14Z" fill="currentColor"/>
-                </svg>
-              </button>
-            </div>
+            <ds-segmented class="ux-case-view-tabs" data-ux-arch-view value="${esc(archivedViewMode)}" aria-label="Archived cases display mode">
+              <button value="list" data-icon="list-view" aria-label="List view" title="List view"></button>
+              <button value="grid" data-icon="grid-view" aria-label="Grid view" title="Grid view"></button>
+            </ds-segmented>
           </div>
         </div>
 
@@ -15972,7 +15750,7 @@ export function initSmtWorkflows(bridge) {
     renderCaseQueueRows();
   });
 
-  bridge.detailSwitcher?.addEventListener('ds-change', (e) => {
+  bridge.detailSwitcher?.addEventListener('ds-select', (e) => {
     const nextId = e.detail?.value;
     if (nextId && nextId !== store.activeCaseId) openCaseWorkbench(nextId, true);
   });

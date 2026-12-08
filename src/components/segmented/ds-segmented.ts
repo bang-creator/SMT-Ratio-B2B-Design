@@ -1,10 +1,15 @@
 import { css, html } from 'lit';
 import { DsFormControl, defineElement, getNextIndex } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
+import '../../icons/ds-icon.js';
+import type { DsIconName } from '../../icons/ds-icon.js';
 
 export interface SegmentedOption {
   value: string;
   label: string;
+  icon?: DsIconName;
+  ariaLabel?: string;
+  title?: string;
   disabled?: boolean;
 }
 
@@ -108,6 +113,12 @@ export class DsSegmented extends DsFormControl {
         padding: 0 var(--space-2);
       }
 
+      .seg-btn[data-icon-only='true'] {
+        flex: 0 0 auto;
+        width: 32px;
+        padding: 0;
+      }
+
       .seg-btn[aria-pressed='true'] {
         color: var(--color-semantic-text-primary);
       }
@@ -159,16 +170,29 @@ export class DsSegmented extends DsFormControl {
   }
 
   private readSlottedOptions(): void {
-    const els = Array.from(this.querySelectorAll('button, [value]'));
+    const els = Array.from(this.querySelectorAll('button, [value], [data-value]'));
     this.slottedOptions = els.map((el) => ({
-      value: el.getAttribute('value') ?? el.textContent?.trim() ?? '',
+      value: el.getAttribute('value') ?? el.getAttribute('data-value') ?? el.textContent?.trim() ?? '',
       label: el.textContent?.trim() ?? '',
+      icon: (el.getAttribute('data-icon') as DsIconName | null) || undefined,
+      ariaLabel: el.getAttribute('aria-label') || undefined,
+      title: el.getAttribute('title') || undefined,
       disabled: el.hasAttribute('disabled'),
     }));
     if (!this.value && this.slottedOptions.length > 0) {
+      const preselected = els.find(
+        (el) =>
+          el.getAttribute('aria-pressed') === 'true' ||
+          el.getAttribute('aria-checked') === 'true' ||
+          el.getAttribute('aria-selected') === 'true' ||
+          el.getAttribute('data-state') === 'on',
+      );
+      const preVal = preselected
+        ? preselected.getAttribute('value') ?? preselected.getAttribute('data-value') ?? preselected.textContent?.trim() ?? ''
+        : '';
       const first = this.slottedOptions.find((o) => !o.disabled) ?? this.slottedOptions[0];
-      this.value = first.value;
-      if (!this.defaultValue) this.defaultValue = first.value;
+      this.value = preVal || first.value;
+      if (!this.defaultValue) this.defaultValue = this.value;
     }
     this.requestUpdate();
   }
@@ -190,10 +214,18 @@ export class DsSegmented extends DsFormControl {
     this.syncFormState();
   }
 
+  syncThumb(): void {
+    this.updateThumb();
+  }
+
   private updateThumb(): void {
     const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
     const activeBtn = this.shadowRoot?.querySelector<HTMLElement>('.seg-btn[aria-pressed="true"]');
     if (!track || !activeBtn) return;
+    if (activeBtn.offsetWidth === 0) {
+      requestAnimationFrame(() => this.updateThumb());
+      return;
+    }
     track.style.setProperty('--ds-thumb-x', `${activeBtn.offsetLeft}px`);
     track.style.setProperty('--ds-thumb-w', `${activeBtn.offsetWidth}px`);
   }
@@ -239,22 +271,27 @@ export class DsSegmented extends DsFormControl {
         part="base"
         class="track"
         role="group"
-        aria-label=${this.label || 'Options'}
+        aria-label=${this.label || this.getAttribute('aria-label') || 'Options'}
         @keydown=${this.onKeyDown}
       >
         <div part="thumb" class="thumb" aria-hidden="true"></div>
         ${opts.map((opt) => {
           const active = opt.value === this.value;
+          const iconOnly = Boolean(opt.icon && !opt.label);
           return html`
             <button
               part="option"
               type="button"
               class="seg-btn"
               data-val=${opt.value}
+              data-icon-only=${iconOnly ? 'true' : 'false'}
+              aria-label=${opt.ariaLabel || opt.label}
+              title=${opt.title || ''}
               aria-pressed=${active ? 'true' : 'false'}
               ?disabled=${this.disabled || Boolean(opt.disabled)}
               @click=${() => this.pick(opt.value, opt.disabled)}
             >
+              ${opt.icon ? html`<ds-icon name=${opt.icon} size="14"></ds-icon>` : null}
               ${opt.label}
             </button>
           `;

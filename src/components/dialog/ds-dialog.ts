@@ -256,7 +256,7 @@ export class DsDialog extends DsElement {
         @close=${this.onDialogClose}
         @click=${this.onDialogClick}
       >
-        <div class="surface">
+        <div class="surface ds-scroll">
           ${this.bare
             ? null
             : html`

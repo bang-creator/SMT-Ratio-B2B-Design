@@ -247,14 +247,14 @@ await page.evaluate(async () => {
   }
 });
 
-// 5. Live SMT Ratio prototype parity & Wave 2A checks
+// 5. Live SMT Ratio prototype parity & Wave 2A/2B checks
 await page.goto(PROTO_URL, { waitUntil: 'networkidle' });
 const protoInfo = await page.evaluate(() => {
   const sb = document.querySelector('.ds-sidebar')?.getBoundingClientRect();
   const row = document.querySelector('.ds-table tbody tr')?.getBoundingClientRect();
   const btn = document.querySelector('ds-button')?.getBoundingClientRect();
   const hostLeaks = [];
-  for (const el of document.querySelectorAll('ds-button, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio')) {
+  for (const el of document.querySelectorAll('ds-button, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, ds-pagination, ds-segmented, ds-tabs, ds-tab, ds-menu, ds-menu-item')) {
     const cs = getComputedStyle(el);
     if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
       hostLeaks.push(`${el.tagName}.${el.className}:bg=${cs.backgroundColor}`);
@@ -263,6 +263,8 @@ const protoInfo = await page.evaluate(() => {
       hostLeaks.push(`${el.tagName}.${el.className}:pad=${cs.padding}`);
     }
   }
+  const scenListbox = document.querySelector('[data-case-scenario-filter]')?.shadowRoot?.querySelector('ds-listbox')?.shadowRoot?.querySelector('.list');
+  const themeMenuSurface = document.querySelector('[data-ux-theme-menu]')?.shadowRoot?.querySelector('.menu-surface');
   return {
     hasToastRegion: Boolean(customElements.get('ds-toast-region')) && Boolean(document.getElementById('smt-toast-region')?.show),
     hasDsButton: Boolean(document.querySelector('ds-button')),
@@ -270,9 +272,15 @@ const protoInfo = await page.evaluate(() => {
     hasDsInput: Boolean(document.querySelector('ds-input')),
     hasDsTextarea: Boolean(document.querySelector('ds-textarea')),
     hasDsSelect: Boolean(document.querySelector('ds-select')),
+    hasDsPagination: Boolean(document.querySelector('ds-pagination')),
+    hasDsSegmented: Boolean(document.querySelector('ds-segmented')),
+    hasDsMenu: Boolean(document.querySelector('ds-menu')),
+    hasScrollClassListbox: Boolean(scenListbox?.classList.contains('ds-scroll')),
+    hasScrollClassMenu: Boolean(themeMenuSurface?.classList.contains('ds-scroll')),
     legacyBtnCount: document.querySelectorAll('.ds-button').length,
     legacyBadgeCount: document.querySelectorAll('.ds-badge').length,
     legacyWave2ACount: document.querySelectorAll('.ds-input, .ds-textarea, [data-ds-filter], [data-ds-search-input], [data-ds-number-stepper], .ds-checkbox, .ds-radio').length,
+    legacyWave2BCount: document.querySelectorAll('.ds-segmented, .ds-tabs, .ds-tab, .ds-tabpanel, .ds-menu, .ds-dropdown, .ds-select, [data-ds-segmented], [data-ds-tabs], [data-ds-menu], [data-ds-dropdown]').length,
     hostLeaks,
     sidebarW: sb?.width,
     sidebarH: sb?.height,
@@ -286,9 +294,15 @@ assert.equal(protoInfo.hasDsBadge, true);
 assert.equal(protoInfo.hasDsInput, true);
 assert.equal(protoInfo.hasDsTextarea, true);
 assert.equal(protoInfo.hasDsSelect, true);
+assert.equal(protoInfo.hasDsPagination, true);
+assert.equal(protoInfo.hasDsSegmented, true);
+assert.equal(protoInfo.hasDsMenu, true);
+assert.equal(protoInfo.hasScrollClassListbox, true);
+assert.equal(protoInfo.hasScrollClassMenu, true);
 assert.equal(protoInfo.legacyBtnCount, 0);
 assert.equal(protoInfo.legacyBadgeCount, 0);
 assert.equal(protoInfo.legacyWave2ACount, 0);
+assert.equal(protoInfo.legacyWave2BCount, 0);
 assert.deepEqual(protoInfo.hostLeaks, [], `Shadow host CSS leaks: ${protoInfo.hostLeaks.join('; ')}`);
 assert.equal(protoInfo.sidebarW, 260);
 assert.equal(protoInfo.sidebarH, 800);
@@ -309,6 +323,26 @@ const resetVisibleAfterFilter = await page.locator('[data-view="cases"] [data-ds
 assert.equal(resetVisibleAfterFilter, true, 'Filter reset button must appear when stage filter is active');
 await page.locator('[data-view="cases"] [data-ds-filter-reset]').click();
 await page.waitForFunction((expected) => document.querySelectorAll('#accident-case-table tbody tr[data-case-row]:not([hidden])').length === expected, initialVisibleRows);
+
+// Wave 2B: Cases List/Grid <ds-segmented> toggle
+await page.locator('[data-case-view-tabs]').locator('button.seg-btn[data-val="grid"]').click();
+await page.waitForFunction(() => !document.querySelector('[data-case-grid]')?.hidden);
+await page.locator('[data-case-view-tabs]').locator('button.seg-btn[data-val="list"]').click();
+await page.waitForFunction(() => Boolean(document.querySelector('[data-case-grid]')?.hidden));
+
+// Wave 2B: <ds-pagination> rows-per-page change
+await page.locator('[data-ds-pagination] ds-select').locator('button.trigger').click();
+await page.locator('[data-ds-pagination] ds-select').locator('ds-listbox button.option').nth(1).click();
+const updatedPageSize = await page.locator('[data-ds-pagination]').evaluate((el) => el.pageSize);
+assert.equal(updatedPageSize, 20);
+
+// Wave 2B: Sidebar Theme <ds-menu>
+await page.locator('[data-ux-theme-menu] [data-ux-theme-trigger]').click();
+await page.locator('[data-ux-theme-menu] ds-menu-item[value="light"]').click();
+await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+await page.locator('[data-ux-theme-menu] [data-ux-theme-trigger]').click();
+await page.locator('[data-ux-theme-menu] ds-menu-item[value="dark"]').click();
+await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
 
 assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
 assert.deepEqual(failedRequests, [], `Failed HTTP requests: ${failedRequests.join('; ')}`);

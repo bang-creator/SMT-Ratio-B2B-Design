@@ -1,6 +1,7 @@
 import { css, html } from 'lit';
 import { DsElement, defineElement } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
+import '../../icons/ds-icon.js';
 import '../select/ds-select.js';
 import type { SelectOption } from '../select/ds-select.js';
 
@@ -106,7 +107,7 @@ export class DsPagination extends DsElement {
     this.totalPages = 1;
     this.pageSize = 10;
     this.totalItems = 0;
-    this.pageSizes = [10, 20, 50];
+    this.pageSizes = [10, 20, 50, 100];
     this.inline = false;
   }
 
@@ -172,6 +173,19 @@ export class DsPagination extends DsElement {
             : null}
         </div>
         <div class="right">
+          ${!this.inline
+            ? html`
+                <button
+                  type="button"
+                  class="page-btn"
+                  aria-label="First page"
+                  ?disabled=${this.page <= 1}
+                  @click=${() => this.goTo(1)}
+                >
+                  <ds-icon name="chevrons-left" size="14"></ds-icon>
+                </button>
+              `
+            : null}
           <button
             type="button"
             class="page-btn"
@@ -179,7 +193,7 @@ export class DsPagination extends DsElement {
             ?disabled=${this.page <= 1}
             @click=${() => this.goTo(this.page - 1)}
           >
-            &lsaquo;
+            <ds-icon name="chevron-left" size="14"></ds-icon>
           </button>
           ${!this.inline
             ? pages.map(
@@ -203,8 +217,21 @@ export class DsPagination extends DsElement {
             ?disabled=${this.page >= maxPage}
             @click=${() => this.goTo(this.page + 1)}
           >
-            &rsaquo;
+            <ds-icon name="chevron-right" size="14"></ds-icon>
           </button>
+          ${!this.inline
+            ? html`
+                <button
+                  type="button"
+                  class="page-btn"
+                  aria-label="Last page"
+                  ?disabled=${this.page >= maxPage}
+                  @click=${() => this.goTo(maxPage)}
+                >
+                  <ds-icon name="chevrons-right" size="14"></ds-icon>
+                </button>
+              `
+            : null}
         </div>
       </nav>
     `;

@@ -179,6 +179,7 @@ export class DsTextarea extends DsFormControl {
         ${this.label ? html`<label part="label" class="label" for="control">${this.label}</label>` : null}
         <textarea
           part="control"
+          class="ds-scroll"
           id="control"
           rows=${this.rows}
           .value=${this.value}

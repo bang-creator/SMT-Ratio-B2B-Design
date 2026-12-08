@@ -519,32 +519,9 @@
       display: none;
     }
 
-    [data-ux-theme-menu] .ds-menu__content {
+    ds-menu:is([data-ux-theme-menu], [data-ds-language-menu])::part(menu) {
+      width: 228px;
       max-width: calc(100vw - var(--space-6));
-    }
-
-    [data-ux-theme-menu] .ds-menu__item {
-      height: 36px;
-      min-height: 36px;
-      padding: 0 var(--space-3);
-      border-radius: var(--radius-lg);
-      gap: var(--space-2);
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      color: var(--color-semantic-text-primary);
-    }
-
-    [data-ux-theme-menu] .ds-menu__item[aria-checked="true"]::before {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    [data-ux-theme-menu] .ds-menu__check {
-      width: 16px;
-      height: 16px;
-      margin-right: 0;
-      margin-left: auto;
-      color: var(--color-semantic-text-primary);
     }
 
     .ds-sidebar .ds-sidebar__account {
@@ -711,66 +688,6 @@
       font-size: var(--font-size-sm);
       font-weight: var(--font-weight-normal);
       color: var(--color-semantic-text-secondary);
-    }
-
-    /* Choose Language & Theme Popups (fits sidebar width cleanly, uniform options) */
-    :is([data-ds-language-menu], [data-ux-theme-menu]) .ds-menu__content {
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      padding: var(--space-2);
-      border-radius: var(--radius-2xl);
-      border: 0;
-      box-shadow: var(--ux-float-shadow);
-      gap: 2px;
-    }
-
-    .ds-sidebar[data-collapsed="true"] :is([data-ds-language-menu], [data-ux-theme-menu]) .ds-menu__content {
-      width: 220px;
-      min-width: 220px;
-      max-width: calc(100vw - var(--space-6));
-    }
-
-    .ds-lang-menu__header {
-      display: flex;
-      align-items: center;
-      padding: var(--space-1) var(--space-3) var(--space-2);
-    }
-
-    .ds-lang-menu__title {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-tight);
-      letter-spacing: -0.01em;
-      color: var(--color-semantic-text-primary);
-    }
-
-    [data-ds-language-menu] .ds-menu__item {
-      height: 40px;
-      min-height: 40px;
-      padding: 0 var(--space-3);
-      border-radius: var(--radius-lg);
-      gap: var(--space-2);
-    }
-
-    [data-ds-language-menu] .ds-menu__item[aria-checked="true"]::before {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .ds-lang-menu__native {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-normal);
-      color: var(--color-semantic-text-primary);
-    }
-
-    [data-ds-language-menu] .ds-menu__check {
-      width: 16px;
-      height: 16px;
-      margin-right: 0;
-      margin-left: auto;
-      color: var(--color-semantic-text-primary);
     }
 
     /* Home Page — Accident Case (100% platform.openai.com/settings/organization/projects) */
@@ -1099,48 +1016,14 @@
       box-sizing: border-box;
     }
 
-    .ds-workspace-pagination .ds-pagination {
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-      padding: 0;
+    .ds-workspace-pagination ds-pagination {
       width: 100%;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-
-    .ds-workspace-pagination .ds-pagination__left,
-    .ds-workspace-pagination .ds-pagination__right,
-    .ds-workspace-pagination .ds-pagination__pages {
-      flex-wrap: wrap;
-      min-width: 0;
-      max-width: 100%;
     }
 
     @media (max-width: 768px) {
       .ds-workspace-pagination {
         padding: var(--space-3) var(--space-4);
       }
-
-      .ds-workspace-pagination .ds-pagination {
-        gap: var(--space-2) var(--space-3);
-      }
-
-      .ds-workspace-pagination .ds-pagination__left {
-        gap: var(--space-2) var(--space-4);
-      }
-
-      .ds-workspace-pagination .ds-pagination__right {
-        gap: var(--space-2);
-      }
-    }
-
-    .ds-workspace-pagination .ds-pagination__dropdown .ds-select__menu,
-    .ds-workspace-pagination .ds-pagination__dropdown .ds-dropdown__menu {
-      top: auto;
-      bottom: calc(100% + var(--space-1));
-      transform-origin: bottom left;
     }
 
     .ds-ratio-cell {
@@ -1267,16 +1150,6 @@
     .ds-detail-header .ds-breadcrumb__separator svg {
       width: 16px;
       height: 16px;
-    }
-
-    .ds-detail-header .ds-breadcrumb__trigger .ds-select__chevron,
-    .ds-detail-header .ds-breadcrumb__trigger .ds-select__chevron svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .ds-detail-header .ds-breadcrumb__dropdown .ds-dropdown__menu {
-      letter-spacing: normal;
     }
 
     .ds-detail-header__actions {
@@ -1457,12 +1330,6 @@
       flex-shrink: 0;
       min-width: 0;
       max-width: 100%;
-    }
-
-    .ux-video-view-tabs.ds-segmented--sm button {
-      width: 28px;
-      padding: 0;
-      font-weight: var(--font-weight-normal);
     }
 
     .ux-video-canvas {
@@ -2840,8 +2707,8 @@
       </nav>
 
       <div class="ds-sidebar__footer">
-        <div class="ds-menu ds-menu--top ds-menu--block" data-ds-menu data-ux-theme-menu>
-          <button type="button" class="ds-nav__item ds-menu__trigger" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: Dark mode" data-ux-theme-trigger>
+        <ds-menu block placement="top-start" header="Choose theme" data-ux-theme-menu label="Choose theme">
+          <button slot="trigger" type="button" class="ds-nav__item" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: Dark mode" data-ux-theme-trigger>
             <svg data-theme-icon="system" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
               <path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"/>
             </svg>
@@ -2853,57 +2720,35 @@
             </svg>
             <span class="ds-nav__label" data-ux-theme-label>Dark mode</span>
           </button>
-          <div class="ds-menu__content" role="menu" aria-label="Choose theme" hidden>
-            <div class="ds-lang-menu__header">
-              <span class="ds-lang-menu__title">Choose theme</span>
-            </div>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="system">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"/>
-              </svg>
-              <span class="ds-lang-menu__native">System</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="light">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1ZM4.22183 4.22183C4.61235 3.8313 5.24551 3.8313 5.63604 4.22183L7.05025 5.63604C7.44078 6.02656 7.44078 6.65973 7.05025 7.05025C6.65973 7.44078 6.02656 7.44078 5.63604 7.05025L4.22183 5.63604C3.8313 5.24551 3.8313 4.61235 4.22183 4.22183ZM19.7782 4.22183C20.1687 4.61235 20.1687 5.24551 19.7782 5.63604L18.364 7.05025C17.9734 7.44078 17.3403 7.44078 16.9497 7.05025C16.5592 6.65973 16.5592 6.02656 16.9497 5.63604L18.364 4.22183C18.7545 3.8313 19.3876 3.8313 19.7782 4.22183ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9ZM7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12ZM19 12C19 11.4477 19.4477 11 20 11H22C22.5523 11 23 11.4477 23 12C23 12.5523 22.5523 13 22 13H20C19.4477 13 19 12.5523 19 12ZM7.05025 16.9497C7.44078 17.3403 7.44078 17.9734 7.05025 18.364L5.63604 19.7782C5.24551 20.1687 4.61235 20.1687 4.22183 19.7782C3.8313 19.3876 3.8313 18.7545 4.22183 18.364L5.63604 16.9497C6.02656 16.5592 6.65973 16.5592 7.05025 16.9497ZM16.9497 16.9497C17.3403 16.5592 17.9734 16.5592 18.364 16.9497L19.7782 18.364C20.1687 18.7545 20.1687 19.3876 19.7782 19.7782C19.3877 20.1687 18.7545 20.1687 18.364 19.7782L16.9497 18.364C16.5592 17.9734 16.5592 17.3403 16.9497 16.9497ZM12 19C12.5523 19 13 19.4477 13 20V22C13 22.5523 12.5523 23 12 23C11.4477 23 11 22.5523 11 22V20C11 19.4477 11.4477 19 12 19Z" fill="currentColor"/>
-              </svg>
-              <span class="ds-lang-menu__native">Light mode</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="true" data-value="dark">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12.7836 2.47048C12.9676 2.76512 12.9855 3.13415 12.8309 3.44525C12.2994 4.51497 12 5.7211 12 7.00001C12 11.4183 15.5817 15 20 15L20.0575 14.9998C20.4049 14.9974 20.7287 15.1754 20.9127 15.47C21.0968 15.7647 21.1147 16.1337 20.9601 16.4448C19.325 19.7352 15.9279 22 12 22C6.47715 22 2 17.5229 2 12C2 6.50107 6.43841 2.03886 11.9284 2.00027C12.2758 1.99783 12.5995 2.17584 12.7836 2.47048ZM10.4099 4.15803C6.75344 4.8954 4 8.12619 4 12C4 16.4183 7.58172 20 12 20C14.587 20 16.8886 18.7721 18.3516 16.8648C13.6131 16.0789 10 11.9614 10 7.00001C10 6.01361 10.1431 5.05953 10.4099 4.15803Z" fill="currentColor"/>
-              </svg>
-              <span class="ds-lang-menu__native">Dark mode</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-          </div>
-        </div>
+          <ds-menu-item value="system">
+            <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"/>
+            </svg>
+            System
+          </ds-menu-item>
+          <ds-menu-item value="light">
+            <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1ZM4.22183 4.22183C4.61235 3.8313 5.24551 3.8313 5.63604 4.22183L7.05025 5.63604C7.44078 6.02656 7.44078 6.65973 7.05025 7.05025C6.65973 7.44078 6.02656 7.44078 5.63604 7.05025L4.22183 5.63604C3.8313 5.24551 3.8313 4.61235 4.22183 4.22183ZM19.7782 4.22183C20.1687 4.61235 20.1687 5.24551 19.7782 5.63604L18.364 7.05025C17.9734 7.44078 17.3403 7.44078 16.9497 7.05025C16.5592 6.65973 16.5592 6.02656 16.9497 5.63604L18.364 4.22183C18.7545 3.8313 19.3876 3.8313 19.7782 4.22183ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9ZM7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12ZM19 12C19 11.4477 19.4477 11 20 11H22C22.5523 11 23 11.4477 23 12C23 12.5523 22.5523 13 22 13H20C19.4477 13 19 12.5523 19 12ZM7.05025 16.9497C7.44078 17.3403 7.44078 17.9734 7.05025 18.364L5.63604 19.7782C5.24551 20.1687 4.61235 20.1687 4.22183 19.7782C3.8313 19.3876 3.8313 18.7545 4.22183 18.364L5.63604 16.9497C6.02656 16.5592 6.65973 16.5592 7.05025 16.9497ZM16.9497 16.9497C17.3403 16.5592 17.9734 16.5592 18.364 16.9497L19.7782 18.364C20.1687 18.7545 20.1687 19.3876 19.7782 19.7782C19.3877 20.1687 18.7545 20.1687 18.364 19.7782L16.9497 18.364C16.5592 17.9734 16.5592 17.3403 16.9497 16.9497ZM12 19C12.5523 19 13 19.4477 13 20V22C13 22.5523 12.5523 23 12 23C11.4477 23 11 22.5523 11 22V20C11 19.4477 11.4477 19 12 19Z" fill="currentColor"/>
+            </svg>
+            Light mode
+          </ds-menu-item>
+          <ds-menu-item value="dark" checked>
+            <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12.7836 2.47048C12.9676 2.76512 12.9855 3.13415 12.8309 3.44525C12.2994 4.51497 12 5.7211 12 7.00001C12 11.4183 15.5817 15 20 15L20.0575 14.9998C20.4049 14.9974 20.7287 15.1754 20.9127 15.47C21.0968 15.7647 21.1147 16.1337 20.9601 16.4448C19.325 19.7352 15.9279 22 12 22C6.47715 22 2 17.5229 2 12C2 6.50107 6.43841 2.03886 11.9284 2.00027C12.2758 1.99783 12.5995 2.17584 12.7836 2.47048ZM10.4099 4.15803C6.75344 4.8954 4 8.12619 4 12C4 16.4183 7.58172 20 12 20C14.587 20 16.8886 18.7721 18.3516 16.8648C13.6131 16.0789 10 11.9614 10 7.00001C10 6.01361 10.1431 5.05953 10.4099 4.15803Z" fill="currentColor"/>
+            </svg>
+            Dark mode
+          </ds-menu-item>
+        </ds-menu>
 
-        <div class="ds-menu ds-menu--top ds-menu--block" data-ds-menu data-ds-language-menu>
-          <button type="button" class="ds-nav__item ds-menu__trigger" aria-haspopup="menu" aria-expanded="false" aria-label="Language: English">
+        <ds-menu block placement="top-start" header="Choose language" data-ds-language-menu label="Choose language">
+          <button slot="trigger" type="button" class="ds-nav__item" data-ds-language-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Language: English">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
             <span class="ds-nav__label" data-ds-language-label>English</span>
           </button>
-          <div class="ds-menu__content" role="menu" aria-label="Choose language" hidden>
-            <div class="ds-lang-menu__header">
-              <span class="ds-lang-menu__title">Choose language</span>
-            </div>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="ko">
-              <span class="ds-lang-menu__native">한국어</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="true" data-value="en">
-              <span class="ds-lang-menu__native">English</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="vi">
-              <span class="ds-lang-menu__native">Tiếng Việt</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-          </div>
-        </div>
+          <ds-menu-item value="ko">한국어</ds-menu-item>
+          <ds-menu-item value="en" checked>English</ds-menu-item>
+          <ds-menu-item value="vi">Tiếng Việt</ds-menu-item>
+        </ds-menu>
 
         <button type="button" class="ds-sidebar__account" aria-label="Thai Bang Organization">
           <span class="ds-avatar" aria-hidden="true">T</span>
@@ -3004,24 +2849,10 @@
         </div>
 
         <div class="ds-filter-bar__actions">
-          <div class="ds-segmented ux-case-view-tabs" data-ds-segmented data-case-view-tabs role="radiogroup" aria-label="Cases display mode">
-            <div class="ds-segmented__thumb"></div>
-            <button type="button" role="radio" aria-checked="true" aria-pressed="true" data-state="on" data-value="list" aria-label="List view" title="List view">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M1.25 1.25H22.75V6.75H1.25V1.25Z" fill="currentColor"/>
-                <path d="M1.25 9.25H22.75V14.75H1.25V9.25Z" fill="currentColor"/>
-                <path d="M1.25 17.25H22.75V22.75H1.25V17.25Z" fill="currentColor"/>
-              </svg>
-            </button>
-            <button type="button" role="radio" aria-checked="false" aria-pressed="false" data-state="off" data-value="grid" aria-label="Grid view" title="Grid view">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M1.25 2C1.25 1.58579 1.58579 1.25 2 1.25H10C10.4142 1.25 10.75 1.58579 10.75 2V10C10.75 10.4142 10.4142 10.75 10 10.75H2C1.58579 10.75 1.25 10.4142 1.25 10V2Z" fill="currentColor"/>
-                <path d="M13.25 2C13.25 1.58579 13.5858 1.25 14 1.25H22C22.4142 1.25 22.75 1.58579 22.75 2V10C22.75 10.4142 22.4142 10.75 22 10.75H14C13.5858 10.75 13.25 10.4142 13.25 10V2Z" fill="currentColor"/>
-                <path d="M13.25 14C13.25 13.5858 13.5858 13.25 14 13.25H22C22.4142 13.25 22.75 13.5858 22.75 14V22C22.75 22.4142 22.4142 22.75 22 22.75H14C13.5858 22.75 13.25 22.4142 13.25 22V14Z" fill="currentColor"/>
-                <path d="M1.25 14C1.25 13.5858 1.58579 13.25 2 13.25H10C10.4142 13.25 10.75 13.5858 10.75 14V22C10.75 22.4142 10.4142 22.75 10 22.75H2C1.58579 22.75 1.25 22.4142 1.25 22V14Z" fill="currentColor"/>
-              </svg>
-            </button>
-          </div>
+          <ds-segmented class="ux-case-view-tabs" data-case-view-tabs value="list" aria-label="Cases display mode">
+            <button value="list" data-icon="list-view" aria-label="List view" title="List view"></button>
+            <button value="grid" data-icon="grid-view" aria-label="Grid view" title="Grid view"></button>
+          </ds-segmented>
         </div>
       </div>
 
@@ -3245,70 +3076,7 @@
       </div>
 
       <div class="ds-workspace-pagination">
-        <nav class="ds-pagination" data-ds-pagination data-current-page="1" data-total-pages="10" aria-label="Accident cases pagination">
-          <div class="ds-pagination__left">
-            <span class="ds-pagination__status">Page <span data-ds-page-current>1</span> of <span data-ds-page-total>10</span></span>
-            <div class="ds-pagination__rows-per-page">
-              <span class="ds-pagination__label">Rows per page</span>
-              <div class="ds-dropdown ds-dropdown--sm ds-pagination__dropdown" data-ds-dropdown data-ds-rows-dropdown>
-                <button class="ds-select__trigger ds-dropdown__trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Rows per page">
-                  <span class="ds-dropdown__value" data-ds-dropdown-value data-ds-rows-value>10</span>
-                  <span class="ds-select__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9.99996L12 5L6 10" stroke="currentColor" stroke-width="1.5"/><path d="M18 14L12 19L6 14" stroke="currentColor" stroke-width="1.5"/></svg></span>
-                </button>
-                <div class="ds-select__menu ds-dropdown__menu" role="listbox" hidden>
-                  <div class="ds-dropdown__list ds-scrollbar">
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" aria-selected="true" data-checked="true" data-value="10">
-                      <span class="ds-dropdown__check"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-                      <span>10</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" aria-selected="false" data-value="20">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>20</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" aria-selected="false" data-value="50">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>50</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" aria-selected="false" data-value="100">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>100</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="ds-pagination__right">
-            <div class="ds-pagination__nav-group">
-              <button type="button" class="ds-icon-button ds-icon-button--ghost ds-pagination__btn ds-pagination__btn--nav" data-ds-page-action="first" aria-label="First page" disabled>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11.5 6L5.5 12L11.5 18" stroke="currentColor" stroke-width="1.5"/><path d="M18.5 6L12.5 12L18.5 18" stroke="currentColor" stroke-width="1.5"/></svg>
-              </button>
-              <button type="button" class="ds-icon-button ds-icon-button--ghost ds-pagination__btn ds-pagination__btn--nav" data-ds-page-action="prev" aria-label="Previous page" disabled>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/></svg>
-              </button>
-            </div>
-
-            <div class="ds-pagination__pages" role="group" aria-label="Page selection">
-              <button type="button" class="ds-pagination__page is-active" data-page="1" aria-current="page">1</button>
-              <button type="button" class="ds-pagination__page" data-page="2">2</button>
-              <button type="button" class="ds-pagination__page" data-page="3">3</button>
-              <span class="ds-pagination__ellipsis" aria-hidden="true">···</span>
-              <button type="button" class="ds-pagination__page" data-page="8">8</button>
-              <button type="button" class="ds-pagination__page" data-page="9">9</button>
-              <button type="button" class="ds-pagination__page" data-page="10">10</button>
-            </div>
-
-            <div class="ds-pagination__nav-group">
-              <button type="button" class="ds-icon-button ds-icon-button--ghost ds-pagination__btn ds-pagination__btn--nav" data-ds-page-action="next" aria-label="Next page">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.00005 6L15 12L9 18" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/></svg>
-              </button>
-              <button type="button" class="ds-icon-button ds-icon-button--ghost ds-pagination__btn ds-pagination__btn--nav" data-ds-page-action="last" aria-label="Last page">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12.5 6L18.5 12L12.5 18" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 6L11.5 12L5.50005 18" stroke="currentColor" stroke-width="1.5"/></svg>
-              </button>
-            </div>
-          </div>
-        </nav>
+        <ds-pagination data-ds-pagination page="1" total-pages="1" page-size="10" aria-label="Accident cases pagination"></ds-pagination>
       </div>
       </section>
 
@@ -3326,49 +3094,11 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 22L13 22L13 20L22 20L22 22Z" fill="currentColor"/><path d="M18.5298 11.4693L21.9991 8L15.9991 2L12.5302 5.46912L18.5298 11.4693Z" fill="currentColor"/><path d="M17.4691 12.53L11.4696 6.52981L2 16V22H7.99908L17.4691 12.53Z" fill="currentColor"/></svg>
                 </span>
               </button>
-              <div class="ds-dropdown ds-breadcrumb__dropdown" data-ds-dropdown data-detail-case-switcher>
-                <button class="ds-breadcrumb__trigger ds-dropdown__trigger ux-detail-switcher-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Switch accident case" title="Switch accident case">
-                  <span class="ds-select__chevron" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M18 9.99996L12 5L6 10" stroke="currentColor" stroke-width="1.5"/><path d="M18 14L12 19L6 14" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </span>
-                </button>
-                <div class="ds-select__menu ds-dropdown__menu" role="listbox" aria-label="Accident cases" hidden>
-                  <div class="ds-dropdown__list ds-scrollbar" data-detail-switcher-list>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0148" aria-selected="true" data-checked="true">
-                      <span class="ds-dropdown__check"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-                      <span>CASE-2026-0148</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0147" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0147</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0146" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0146</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0145" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0145</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0144" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0144</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0143" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0143</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0142" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0142</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="CASE-2026-0141" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>CASE-2026-0141</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <ds-menu class="ds-breadcrumb__dropdown" placement="bottom-start" data-detail-case-switcher label="Switch accident case">
+                <ds-button slot="trigger" variant="ghost" size="xs" icon-only class="ux-detail-switcher-btn" aria-label="Switch accident case" title="Switch accident case">
+                  <ds-icon name="chevron-down" size="12"></ds-icon>
+                </ds-button>
+              </ds-menu>
             </nav>
           </div>
 
@@ -3448,15 +3178,10 @@
                         <ds-button variant="ghost" size="sm" data-action="video-speed" aria-label="Playback speed">
                           <span data-video-speed-label>1x</span>
                         </ds-button>
-                        <div class="ds-segmented ux-video-view-tabs" data-ds-segmented data-video-view-tabs role="radiogroup" aria-label="Video display mode">
-                          <div class="ds-segmented__thumb"></div>
-                          <button type="button" role="radio" aria-checked="true" aria-pressed="true" data-state="on" data-value="single" aria-label="1 video" title="1 video">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 2.25C2.58579 2.25 2.25 2.58579 2.25 3V21C2.25 21.4142 2.58579 21.75 3 21.75H21C21.4142 21.75 21.75 21.4142 21.75 21V3C21.75 2.58579 21.4142 2.25 21 2.25H3ZM9.25 7.5L16.75 12L9.25 16.5V7.5Z" fill="currentColor"/></svg>
-                          </button>
-                          <button type="button" role="radio" aria-checked="false" aria-pressed="false" data-state="off" data-value="grid" aria-label="Grid" title="Grid">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M1.25 2C1.25 1.58579 1.58579 1.25 2 1.25H10C10.4142 1.25 10.75 1.58579 10.75 2V10C10.75 10.4142 10.4142 10.75 10 10.75H2C1.58579 10.75 1.25 10.4142 1.25 10V2Z" fill="currentColor"/><path d="M13.25 2C13.25 1.58579 13.5858 1.25 14 1.25H22C22.4142 1.25 22.75 1.58579 22.75 2V10C22.75 10.4142 22.4142 10.75 22 10.75H14C13.5858 10.75 13.25 10.4142 13.25 10V2Z" fill="currentColor"/><path d="M13.25 14C13.25 13.5858 13.5858 13.25 14 13.25H22C22.4142 13.25 22.75 13.5858 22.75 14V22C22.75 22.4142 22.4142 22.75 22 22.75H14C13.5858 22.75 13.25 22.4142 13.25 22V14Z" fill="currentColor"/><path d="M1.25 14C1.25 13.5858 1.58579 13.25 2 13.25H10C10.4142 13.25 10.75 13.5858 10.75 14V22C10.75 22.4142 10.4142 22.75 10 22.75H2C1.58579 22.75 1.25 22.4142 1.25 22V14Z" fill="currentColor"/></svg>
-                          </button>
-                        </div>
+                        <ds-segmented class="ux-video-view-tabs" data-video-view-tabs value="single" aria-label="Video display mode">
+                          <button value="single" data-icon="play-square" aria-label="1 video" title="1 video"></button>
+                          <button value="grid" data-icon="grid-view" aria-label="Grid" title="Grid"></button>
+                        </ds-segmented>
                         <ds-button variant="ghost" size="sm" icon-only class="ux-video-full-btn" data-action="video-view-full" aria-label="View full" aria-pressed="false" title="View full">
                           <svg data-full-icon="expand" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.0001 2H15.0001V4H18.5861L12.4995 10.0859L13.9137 11.5002L20.0001 5.41436V9H22.0001V2Z" fill="currentColor"/><path d="M5.41436 19.9998L11.5 13.9142L10.0858 12.5L4 18.5857L4 13.9998H2V21.9998H10V19.9998L5.41436 19.9998Z" fill="currentColor"/></svg>
                           <svg data-full-icon="shrink" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="M8.08564 9.49979L2 3.41421L3.41421 2L9.5 8.08572L9.5 3.49979H11.5V11.4998H3.5V9.49979L8.08564 9.49979Z" fill="currentColor"/><path d="M15.9144 14.5L22 20.5856L20.5858 21.9998L14.5 15.9141L14.5 20.5H12.5V12.5H20.5V14.5L15.9144 14.5Z" fill="currentColor"/></svg>
@@ -3866,15 +3591,14 @@
         <div class="ux-dialog__title-wrap">
           <h2 id="dlg-lib-title" class="ds-dialog__title ux-dialog__title">Add accident scenario</h2>
         </div>
-        <div class="ds-segmented ds-segmented--sm" data-ds-segmented data-size="sm" data-ux-lib-type-filter role="tablist" aria-label="Filter scenario type">
-          <div class="ds-segmented__thumb"></div>
-          <button type="button" role="tab" aria-selected="true" aria-checked="true" aria-pressed="true" data-state="on" data-value="all">All</button>
-          <button type="button" role="tab" aria-selected="false" aria-checked="false" aria-pressed="false" data-state="off" data-value="signal">Signal</button>
-          <button type="button" role="tab" aria-selected="false" aria-checked="false" aria-pressed="false" data-state="off" data-value="turn">Turn</button>
-          <button type="button" role="tab" aria-selected="false" aria-checked="false" aria-pressed="false" data-state="off" data-value="lane">Lane</button>
-          <button type="button" role="tab" aria-selected="false" aria-checked="false" aria-pressed="false" data-state="off" data-value="rear">Rear-end</button>
-          <button type="button" role="tab" aria-selected="false" aria-checked="false" aria-pressed="false" data-state="off" data-value="other">Other</button>
-        </div>
+        <ds-segmented size="sm" data-ux-lib-type-filter value="all" aria-label="Filter scenario type">
+          <button value="all">All</button>
+          <button value="signal">Signal</button>
+          <button value="turn">Turn</button>
+          <button value="lane">Lane</button>
+          <button value="rear">Rear-end</button>
+          <button value="other">Other</button>
+        </ds-segmented>
       </div>
       <div class="ds-dialog__body ux-dialog__body">
         <div class="ux-section ux-lib-pane" data-ux-lib-pane="catalog">
@@ -4063,8 +3787,8 @@
           iconEl.hidden = iconEl.dataset.themeIcon !== themePref;
         });
       }
-      themeMenu?.querySelectorAll('[role="menuitemradio"][data-value]').forEach((item) => {
-        item.setAttribute('aria-checked', String(item.dataset.value === themePref));
+      themeMenu?.querySelectorAll('ds-menu-item[value]').forEach((item) => {
+        item.checked = item.value === themePref;
       });
     };
 
@@ -4074,7 +3798,7 @@
       if (themePref === 'system') applyThemePreference('system', false);
     });
 
-    themeMenu?.addEventListener('ds-change', (event) => {
+    themeMenu?.addEventListener('ds-select', (event) => {
       if (event.detail?.value) applyThemePreference(event.detail.value);
     });
 
@@ -4094,7 +3818,7 @@
 
     const languageMenu = document.querySelector('[data-ds-language-menu]');
     const languageLabel = languageMenu?.querySelector('[data-ds-language-label]');
-    const languageTrigger = languageMenu?.querySelector('.ds-menu__trigger');
+    const languageTrigger = languageMenu?.querySelector('[data-ds-language-trigger]');
 
     languageMenu?.addEventListener('ds-select', (event) => {
       const value = event.detail?.value;
@@ -4102,6 +3826,9 @@
       if (!nextLabel || !languageLabel) return;
       languageLabel.textContent = nextLabel;
       languageTrigger?.setAttribute('aria-label', `Language: ${nextLabel}`);
+      languageMenu?.querySelectorAll('ds-menu-item[value]').forEach((item) => {
+        item.checked = item.value === value;
+      });
       SMT_RATIO_APP.language = value;
       document.documentElement.lang = value;
     });
@@ -6707,17 +6434,8 @@
     };
 
     const syncVideoTabsThumb = () => {
-      if (!videoViewTabs) return;
-      const activeBtn = videoViewTabs.querySelector('button[aria-pressed="true"]') || videoViewTabs.querySelector('button');
-      if (!activeBtn) return;
-      videoViewTabs.style.setProperty('--thumb-left', `${activeBtn.offsetLeft}px`);
-      videoViewTabs.style.setProperty('--thumb-width', `${activeBtn.offsetWidth}px`);
-      videoViewTabs.dataset.dsReady = 'true';
+      videoViewTabs?.syncThumb?.();
     };
-
-    if (videoViewTabs && window.ResizeObserver) {
-      new ResizeObserver(syncVideoTabsThumb).observe(videoViewTabs);
-    }
 
     videoViewTabs?.addEventListener('ds-change', (event) => {
       const mode = event.detail?.value;

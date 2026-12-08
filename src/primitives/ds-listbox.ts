@@ -299,7 +299,7 @@ export class DsListbox extends DsElement {
           : null}
         <div
           part="list"
-          class="list"
+          class="list ds-scroll"
           role="listbox"
           aria-label=${this.label}
           aria-multiselectable=${this.multiple ? 'true' : 'false'}
