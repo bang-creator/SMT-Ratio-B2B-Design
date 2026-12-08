@@ -67,29 +67,48 @@
         <h1 id="login-title">Welcome back</h1>
         <p class="login-subtitle">Sign in to continue to SMT Ratio</p>
 
-        <form class="login-form" action="#" method="post">
+        <form class="login-form" action="./smt-ratio-prototype.html" method="get">
           <div class="login-field">
             <label class="ds-label" for="email">Email</label>
-            <input class="ds-input" id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+            <input class="ds-input" id="email" type="email" autocomplete="email" placeholder="you@company.com" aria-describedby="email-error" aria-invalid="false" required />
+            <p class="login-error" id="email-error" aria-live="polite" hidden></p>
           </div>
 
           <div class="login-field">
             <label class="ds-label" for="password">Password</label>
-            <div class="login-password">
-              <input class="ds-input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required />
-              <button class="ds-button ds-button--ghost ds-button--sm" type="button" data-password-toggle aria-controls="password" aria-label="Show password">Show</button>
+            <div class="ds-input-wrap login-password" data-ds-password-wrap>
+              <input class="ds-input" id="password" type="password" autocomplete="current-password" placeholder="Enter password" aria-describedby="password-error" aria-invalid="false" required />
+              <button class="ds-password-toggle" type="button" data-ds-password-toggle aria-controls="password" aria-label="Show password">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
             </div>
+            <p class="login-error" id="password-error" aria-live="polite" hidden></p>
             <a class="login-forgot" href="#forgot-password">Forgot password?</a>
           </div>
 
-          <button class="ds-button ds-button--primary ds-button--block" type="submit">Sign in</button>
+          <button class="ds-button ds-button--primary ds-button--block" type="submit" data-login-submit>Sign in</button>
         </form>
-
-        <div class="login-divider" aria-hidden="true">or</div>
-        <button class="ds-button ds-button--secondary ds-button--block" type="button">Continue with Google</button>
-        <p class="login-footer">Don't have an account? <a href="#sign-up">Sign up</a></p>
       </div>
     </section>
+
+    <aside class="login-visual" aria-label="SMT Ratio workflow">
+      <div class="login-visual__inner">
+        <p class="login-visual__intro">An AI fault-ratio assistant for dashcam analysis, evidence, and customer conversations.</p>
+        <div class="login-visual__images" aria-hidden="true">
+          <img src="./assets/video-thumbs/cam-01.jpg" width="288" height="160" alt="" decoding="async" />
+          <img src="./assets/video-thumbs/cam-02.jpg" width="288" height="160" alt="" decoding="async" />
+          <img src="./assets/video-thumbs/cam-03.jpg" width="288" height="160" alt="" decoding="async" />
+          <img src="./assets/video-thumbs/cam-04.jpg" width="288" height="160" alt="" decoding="async" />
+        </div>
+        <ol class="login-flow">
+          <li>Analysis</li>
+          <li>Scenario</li>
+          <li>Negotiation</li>
+          <li>Customer notice</li>
+          <li>Close</li>
+        </ol>
+      </div>
+    </aside>
   </main>
 
   <script type="module">
@@ -156,14 +175,66 @@
 
     mount(document);
 
-    const toggle = document.querySelector('[data-password-toggle]');
-    const password = document.querySelector('#password');
-    toggle?.addEventListener('click', () => {
-      const isPassword = password.type === 'password';
-      password.type = isPassword ? 'text' : 'password';
-      toggle.textContent = isPassword ? 'Hide' : 'Show';
-      toggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    const loginForm = document.querySelector('.login-form');
+    const loginFields = [document.querySelector('#email'), document.querySelector('#password')].filter(Boolean);
+    const submitButton = document.querySelector('[data-login-submit]');
+    const touchedFields = new Set();
+    let isSubmitting = false;
+
+    const getFieldError = (field) => {
+      if (!field.value) return field.type === 'email' ? 'Enter your email address.' : 'Enter your password.';
+      if (field.type === 'email' && !field.validity.valid) return 'Enter a valid email address.';
+      return '';
+    };
+
+    const updateFieldError = (field) => {
+      const error = document.getElementById(`${field.id}-error`);
+      if (!error || !touchedFields.has(field)) return field.validity.valid;
+      const message = getFieldError(field);
+      error.textContent = message;
+      error.hidden = !message;
+      field.setAttribute('aria-invalid', String(Boolean(message)));
+      return !message;
+    };
+
+    loginFields.forEach((field) => {
+      field.addEventListener('blur', () => {
+        touchedFields.add(field);
+        updateFieldError(field);
+      });
+      field.addEventListener('input', () => {
+        if (touchedFields.has(field)) updateFieldError(field);
+      });
     });
+
+    loginForm?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (isSubmitting) return;
+
+      let firstInvalidField = null;
+      loginFields.forEach((field) => {
+        touchedFields.add(field);
+        if (!updateFieldError(field) && !firstInvalidField) firstInvalidField = field;
+      });
+
+      if (firstInvalidField) {
+        firstInvalidField.focus();
+        return;
+      }
+
+      isSubmitting = true;
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.setAttribute('aria-busy', 'true');
+        submitButton.textContent = 'Opening…';
+      }
+      window.setTimeout(() => window.location.assign('./smt-ratio-prototype.html'), 450);
+    });
+
+    if (loginForm) loginForm.noValidate = true;
+    if (window.matchMedia?.('(min-width: 900px)').matches) {
+      document.querySelector('#email')?.focus({ preventScroll: true });
+    }
   </script>
 </body>
 </html>
