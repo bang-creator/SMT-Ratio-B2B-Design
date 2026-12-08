@@ -330,8 +330,8 @@ body {
 /* Isometric product screen that bleeds off the right and bottom edges */
 .login-demo {
   position: relative;
+  /* No drift here: resampling a tilted screenshot every frame softens it */
   min-height: 0;
-  animation: login-float 7s ease-in-out infinite alternate;
 }
 
 .login-demo__screen {
@@ -340,7 +340,7 @@ body {
   top: var(--space-8);
   left: 48%;
   width: max(165%, 610px);
-  aspect-ratio: 1440 / 1300;
+  aspect-ratio: 1200 / 1084;
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--color-primitive-gray-0);
@@ -400,34 +400,6 @@ body {
     opacity: 1;
     transform: translateX(-100%);
   }
-}
-
-@keyframes login-float {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-8px, -14px, 0);
-  }
-}
-
-/* One dark glass group over the foot of the screen */
-.login-features {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 0;
-  margin: 0 var(--space-6) 0 0;
-  /* Pulled in so the group has equal insets on both sides */
-  margin-left: calc(var(--space-6) - var(--space-8));
-  padding: var(--space-1) var(--space-5);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--login-deep) 65%, transparent);
-  color: var(--login-ink);
-  list-style: none;
-  backdrop-filter: blur(16px);
 }
 
 .login-features li {
