@@ -108,23 +108,44 @@ body {
   font-weight: var(--font-weight-normal);
 }
 
-.login-field .ds-input:invalid:not(:user-invalid) {
-  box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
-}
-
-.login-field .ds-input[aria-invalid="true"] {
-  box-shadow: 0 0 0 1px var(--color-semantic-text-danger) inset;
-}
-
-.login-field .ds-input:invalid:not(:user-invalid):focus,
-.login-field .ds-input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 1px var(--color-semantic-ring-focus) inset;
+/* Filled fields, as in the prototype's Create case dialog */
+.login-field .ds-input {
+  height: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-semantic-background-surface-secondary);
+  box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .login-field .ds-input:invalid:not(:user-invalid):hover {
-    box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset;
+  .login-field .ds-input:hover:not(:disabled) {
+    background: var(--color-semantic-button-secondary-background-hover);
+    box-shadow: none;
   }
+}
+
+.login-field .ds-input[aria-invalid="true"] {
+  box-shadow: 0 0 0 1.5px var(--color-semantic-text-danger) inset;
+}
+
+.login-field .ds-input:focus {
+  box-shadow: 0 0 0 1.5px var(--color-semantic-ring-focus) inset;
+}
+
+/* Primary button, as in the prototype: blue in light, white in dark */
+.login-form .ds-button--primary {
+  height: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-lg);
+}
+
+:root[data-theme="light"] .login-form .ds-button--primary {
+  background: var(--color-semantic-button-ultra-background);
+  color: var(--color-semantic-button-ultra-text);
+}
+
+:root[data-theme="light"] .login-form .ds-button--primary:hover:not(:disabled) {
+  background: var(--color-semantic-button-ultra-background-hover);
 }
 
 .login-card .login-error {
