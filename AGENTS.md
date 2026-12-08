@@ -46,3 +46,12 @@
 - **Live UI Inspection (`agent-desktop` — Subtree Only, No Blind Screenshots)**:
   - Use `agent-desktop` (run `agent-desktop skills get desktop` and `agent-desktop skills get platform` once before first use in a session if needed) instead of Playwright screenshot scripts.
   - Scope every snapshot and ref action (`@<snapshot_id>:e<N>`) strictly to the target window and edited subtree (`--skeleton` -> `--root '<ref>' -i --compact`), and re-snapshot only that subtree to verify state changes.
+
+---
+
+# Handoff & Missing Tools
+
+- **One writer at a time** (Codex or Claude): run `git status` before editing. If there are uncommitted changes you did not make, stop and ask.
+- **Commit when a task is done**, only the files you changed. Never push unless asked.
+- **Missing icon folder or `agent-desktop`**: the paths above may not exist on this machine. Never invent an icon; ask for the SVG. Inspect UI with an available browser instead.
+- **Report** what was not done or not verified, including checks that could not run.
