@@ -2050,9 +2050,9 @@ export function initSmtWorkflows(bridge) {
   // ── Home Table Rows, Grid View, Sorting, Pagination & Stage Filter ──
   const tableBody = document.querySelector('#accident-case-table tbody');
   const caseGridEl = document.querySelector('[data-case-grid]');
-  const filterTriggerList = document.querySelector('[data-case-state-filter] .ds-filter__list');
-  const scenarioFilterList = document.querySelector('[data-case-scenario-filter] .ds-filter__list');
-  const faultFilterList = document.querySelector('[data-case-fault-filter] .ds-filter__list');
+  const caseStateFilterSelect = document.querySelector('[data-case-state-filter]');
+  const caseScenarioFilterSelect = document.querySelector('[data-case-scenario-filter]');
+  const caseFaultFilterSelect = document.querySelector('[data-case-fault-filter]');
   const breadcrumbSwitcherList = document.querySelector('[data-detail-switcher-list]');
   const homePaginationEl = document.querySelector('.ds-workspace-pagination [data-ds-pagination]');
   let homePage = 1;
@@ -2099,111 +2099,13 @@ export function initSmtWorkflows(bridge) {
     </article>
   `;
 
-  const bindFilterMenuSearch = (menuEl) => {
-    if (!menuEl || menuEl.dataset.uxFilterSearchBound) return;
-    const searchInput = menuEl.querySelector('.ux-filter__search .ds-search-input__field');
-    const clearBtn = menuEl.querySelector('.ux-filter__search .ds-search-input__clear');
-    const emptyEl = menuEl.querySelector('[data-ux-filter-empty]');
-    const root = menuEl.closest('[data-ds-filter]');
-    if (!searchInput) return;
-    menuEl.dataset.uxFilterSearchBound = 'true';
-
-    const syncQuery = () => {
-      const q = searchInput.value.trim().toLowerCase();
-      if (clearBtn) clearBtn.hidden = searchInput.value.length === 0;
-      let visibleCount = 0;
-      menuEl.querySelectorAll('.ds-filter__item').forEach((item) => {
-        const match = q.length === 0 || item.textContent.trim().toLowerCase().includes(q);
-        item.hidden = !match;
-        if (match) visibleCount += 1;
-      });
-      if (emptyEl) emptyEl.hidden = visibleCount > 0;
-    };
-
-    searchInput.addEventListener('input', syncQuery);
-    clearBtn?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      searchInput.value = '';
-      syncQuery();
-      searchInput.focus({ preventScroll: true });
-    });
-    root?.querySelector('.ds-filter__trigger')?.addEventListener('click', () => {
-      if (root.dataset.dsOpen === 'true' && searchInput.value) {
-        searchInput.value = '';
-        syncQuery();
-      }
-    });
-    root?.addEventListener('ds-change', () => {
-      if (searchInput.value || emptyEl?.hidden === false) {
-        searchInput.value = '';
-        syncQuery();
-      }
-    });
-  };
-
-  const bindSingleSelectFilterList = (listEl, items, selectedVal = 'all') => {
-    if (!listEl) return;
-    listEl.innerHTML = items.map(([val, text]) => {
-      const isMatch = val === selectedVal;
-      return `
-        <button type="button" class="ds-filter__item" role="option" data-value="${esc(val)}" aria-selected="${isMatch}"${isMatch ? ' data-checked="true"' : ''}>
-          <span class="ds-filter__check${isMatch ? '' : ' ds-filter__check--empty'}" aria-hidden="true">${isMatch ? ICON_CHECK : ''}</span>
-          <span>${esc(text)}</span>
-        </button>
-      `;
-    }).join('');
-    bindFilterMenuSearch(listEl.closest('.ds-filter__menu'));
-
-    if (listEl.dataset.uxFilterBound) return;
-    listEl.dataset.uxFilterBound = 'true';
-    listEl.addEventListener('click', (e) => {
-      const item = e.target.closest('.ds-filter__item');
-      if (!item || item.disabled) return;
-      e.stopPropagation();
-      const root = listEl.closest('[data-ds-filter]');
-      if (!root) return;
-      const trigger = root.querySelector('.ds-filter__trigger, .ds-filter-pill');
-      const menu = root.querySelector('.ds-filter__menu');
-      const labelSpan = root.querySelector('[data-ds-filter-value]');
-      const clearBtn = root.querySelector('.ds-filter__clear, .ds-filter-pill__close');
-      const defaultLabel = root.dataset.label || root.dataset.placeholder || 'Filter';
-
-      root.querySelectorAll('.ds-filter__item').forEach((option) => {
-        const isMatch = option === item;
-        option.dataset.checked = String(isMatch);
-        option.setAttribute('aria-selected', String(isMatch));
-        const checkEl = option.querySelector('.ds-filter__check');
-        if (checkEl) {
-          checkEl.classList.toggle('ds-filter__check--empty', !isMatch);
-          checkEl.innerHTML = isMatch ? ICON_CHECK : '';
-        }
-      });
-
-      const val = item.dataset.value || 'all';
-      const itemText = item.querySelector('span:last-child')?.textContent?.trim() || defaultLabel;
-      const isActive = val !== 'all';
-      if (labelSpan) labelSpan.textContent = isActive ? itemText : defaultLabel;
-      root.dataset.active = String(isActive);
-      if (trigger) trigger.dataset.active = String(isActive);
-      if (clearBtn) clearBtn.hidden = !isActive;
-      const bar = root.closest('.ds-filter-bar');
-      const anyActiveFilter = Array.from(bar?.querySelectorAll('[data-ds-filter]') || []).some((f) => f.dataset.active === 'true');
-      const searchField = bar?.querySelector('[data-ds-search-input] .ds-search-input__field');
-      const hasSearch = Boolean(searchField && searchField.value.trim().length > 0);
-      bar?.querySelectorAll('[data-ds-filter-reset]').forEach((btn) => {
-        btn.hidden = !(anyActiveFilter || hasSearch);
-      });
-      root.dataset.dsOpen = 'false';
-      trigger?.setAttribute('aria-expanded', 'false');
-      trigger?.blur();
-      item.blur();
-      if (menu) menu.hidden = true;
-      root.dispatchEvent(new CustomEvent('ds-change', {
-        bubbles: true,
-        detail: { value: val, values: isActive ? [val] : [], active: isActive },
-      }));
-    });
+  const setFilterSelectOptions = (selectEl, items, selectedVal = 'all') => {
+    if (!selectEl) return;
+    selectEl.options = items.map(([val, label]) => ({
+      value: val === 'all' ? '' : String(val),
+      label: String(label),
+    }));
+    selectEl.value = selectedVal === 'all' ? '' : String(selectedVal || '');
   };
 
   const syncHomePagination = () => {
@@ -2461,7 +2363,7 @@ export function initSmtWorkflows(bridge) {
     syncHomePagination();
   };
 
-  bindSingleSelectFilterList(filterTriggerList, [
+  setFilterSelectOptions(caseStateFilterSelect, [
     ['all', 'All stages'],
     ['pending_analysis', 'Queued'],
     ['analyzing', 'Analysing'],
@@ -2473,13 +2375,13 @@ export function initSmtWorkflows(bridge) {
     ['closed', 'Closed'],
   ]);
 
-  bindSingleSelectFilterList(scenarioFilterList, [
+  setFilterSelectOptions(caseScenarioFilterSelect, [
     ['all', 'All scenarios'],
     ['pending', 'Pending'],
     ...KNIA_CHART_CATALOG.map((ch) => [ch.code, scenarioLabel(ch)]),
   ]);
 
-  bindSingleSelectFilterList(faultFilterList, [
+  setFilterSelectOptions(caseFaultFilterSelect, [
     ['all', 'All splits'],
     ['counterparty', 'Counterparty majority'],
     ['equal', 'Equal (50 : 50)'],
@@ -3655,7 +3557,7 @@ export function initSmtWorkflows(bridge) {
 
   dialogs.frameLightbox?.addEventListener('keydown', (e) => {
     if (!isDialogOpen(dialogs.frameLightbox) || !activeLightboxState) return;
-    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.target.closest('input, textarea, select, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, [contenteditable]')) return;
 
     const camCard = e.target.closest('.ux-lb-cam-card[data-ux-lb-cam], .ux-lb-cam-card[data-ux-lb-kf-idx]');
     if (camCard && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
@@ -5206,7 +5108,7 @@ export function initSmtWorkflows(bridge) {
         <form class="ux-reanalyse-composer" data-ux-reanalyse-form>
           <label class="ds-label" for="ux-reanalyse-input">Context</label>
           <div class="ux-reanalyse-composer-card">
-            <textarea id="ux-reanalyse-input" class="ds-textarea ux-reanalyse-input" data-ux-reanalyse-input rows="2" placeholder="Describe what AI missed...">${esc(draft.text || '')}</textarea>
+            <ds-textarea id="ux-reanalyse-input" class="ux-reanalyse-input" data-ux-reanalyse-input rows="2" placeholder="Describe what AI missed..." value="${esc(draft.text || '')}"></ds-textarea>
             <div class="ux-reanalyse-composer-card__foot">
               <div class="ux-reanalyse-composer-card__bar">
                 <span class="ds-label">Evidence</span>
@@ -5274,6 +5176,7 @@ export function initSmtWorkflows(bridge) {
 
     const modeSeg = reanalyseSheetEl.querySelector('[data-ux-reanalyse-mode]');
     const textareaEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]');
+    if (textareaEl) textareaEl.value = draft.text || '';
     const addBtnEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-add]');
     const runBtnEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-run]');
 
@@ -5782,11 +5685,11 @@ export function initSmtWorkflows(bridge) {
             <div class="ux-grid-2">
               <div class="ux-field">
                 <label class="ds-label" for="ux-recovery-ts">Impact time</label>
-                <input id="ux-recovery-ts" class="ds-input ds-input--sm" type="text" value="00:12.4" required />
+                <ds-input id="ux-recovery-ts" size="sm" type="text" value="00:12.4" required></ds-input>
               </div>
               <div class="ux-field">
                 <label class="ds-label" for="ux-recovery-note">Note</label>
-                <input id="ux-recovery-note" class="ds-input ds-input--sm" type="text" value="Red clearance entry on Cam 4" required />
+                <ds-input id="ux-recovery-note" size="sm" type="text" value="Red clearance entry on Cam 4" required></ds-input>
               </div>
             </div>
             <div class="ux-toolbar-group">
@@ -5856,10 +5759,7 @@ export function initSmtWorkflows(bridge) {
                 return `
                   <div class="ux-scenario-item" data-ux-scenario-code="${esc(ch.code)}" data-selected="${active}" data-expanded="${isExpanded}">
                     <div class="ux-scenario-row">
-                      <label class="ds-radio ux-scenario-row__radio">
-                        <input type="radio" name="ux-as-radio-${esc(c.id)}" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}" />
-                        <span class="ds-radio__control" aria-hidden="true"><span class="ds-radio__dot"></span></span>
-                      </label>
+                      <ds-radio class="ux-scenario-row__radio" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}"></ds-radio>
                       <button type="button" class="ux-chart-card" data-ux-toggle-as="${esc(ch.code)}" aria-expanded="${isExpanded}" data-selected="${active}" data-fit="${esc(ch.fit)}" data-our="${esc(ch.insuredFault)}" data-opp="${esc(ch.counterpartyFault)}">
                         <div class="ux-chart-card__info">
                           <span class="ux-chart-card__title">${esc(ch.title)}</span>
@@ -6558,13 +6458,13 @@ export function initSmtWorkflows(bridge) {
         <form id="ux-s2-evidence-form" class="ux-reanalyse-composer" data-ux-s2-ev-form>
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-title">Title</label>
-            <input id="ux-ev-sheet-title" class="ds-input ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window" required />
+            <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window" required></ds-input>
           </div>
 
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-desc">Description</label>
             <div class="ux-reanalyse-composer-card">
-              <textarea id="ux-ev-sheet-desc" class="ds-textarea ux-reanalyse-input" data-ux-ev-sheet-desc rows="2" placeholder="Describe supporting observation...">${esc(draft.supportText || '')}</textarea>
+              <ds-textarea id="ux-ev-sheet-desc" class="ux-reanalyse-input" data-ux-ev-sheet-desc rows="2" placeholder="Describe supporting observation..." value="${esc(draft.supportText || '')}"></ds-textarea>
               <div class="ux-reanalyse-composer-card__foot">
                 <div class="ux-reanalyse-composer-card__bar">
                   <span class="ds-label">Evidence</span>
@@ -6596,6 +6496,7 @@ export function initSmtWorkflows(bridge) {
     const formEl = reanalyseSheetEl.querySelector('[data-ux-s2-ev-form]');
     const titleInp = reanalyseSheetEl.querySelector('[data-ux-ev-sheet-title]');
     const descInp = reanalyseSheetEl.querySelector('[data-ux-ev-sheet-desc]');
+    if (descInp) descInp.value = draft.supportText || '';
     const modeSeg = reanalyseSheetEl.querySelector('[data-ux-s2-ev-mode]');
     const submitBtn = reanalyseSheetEl.querySelector('[data-ux-s2-ev-submit]');
 
@@ -6923,13 +6824,7 @@ export function initSmtWorkflows(bridge) {
               <div class="ux-ev-item" data-ux-ev-item-key="${esc(evKey)}" data-ux-ev-id="${esc(evId)}" data-selected="${isSelected}" data-active="${isEvActive}">
                 <div class="ux-ev-item__head">
                   <span class="ux-ev-item__main">
-                    <label class="ds-checkbox ux-ev-item__check">
-                      <input type="checkbox" data-ux-ev-toggle="${esc(evId)}" ${isSelected ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Include ${esc(ev.title)}" />
-                      <span class="ds-checkbox__control">
-                        <svg class="ds-checkbox__check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8.25L6.5 11L12.25 5.25"></path></svg>
-                        <svg class="ds-checkbox__dash" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8h8.5"></path></svg>
-                      </span>
-                    </label>
+                    <ds-checkbox class="ux-ev-item__check" data-ux-ev-toggle="${esc(evId)}" ${isSelected ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Include ${esc(ev.title)}"></ds-checkbox>
                     <span class="ux-ev-item__title">${esc(ev.title)}</span>
                   </span>
                   <span class="ux-ev-item__actions">
@@ -7992,7 +7887,7 @@ export function initSmtWorkflows(bridge) {
 
     boardEl.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 || activeDrag || pending) return;
-      if (ev.target.closest('button, ds-button, input, textarea, select, a, summary, [contenteditable]')) return;
+      if (ev.target.closest('button, ds-button, input, textarea, select, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, a, summary, [contenteditable]')) return;
       const cardEl = ev.target.closest('.ux-mcard');
       if (!cardEl || !boardEl.contains(cardEl)) return;
 
@@ -8210,7 +8105,7 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-collapse ux-mcard__note-wrap" data-open="${noteOpen}" ${noteOpen ? '' : 'inert'}>
             <div class="ux-collapse__inner">
               <div class="ux-mcard__note-inner">
-                <textarea class="ds-textarea ux-mcard__note-input" rows="1" placeholder="Enter modifier details..." aria-label="Modifier details" data-ux-factor-note="${esc(f.id)}" ${c.isClosed ? 'disabled' : ''}>${esc(detailText)}</textarea>
+                <ds-textarea class="ux-mcard__note-input" autogrow rows="1" placeholder="Enter modifier details..." aria-label="Modifier details" data-ux-factor-note="${esc(f.id)}" value="${esc(detailText)}" ${c.isClosed ? 'disabled' : ''}></ds-textarea>
               </div>
             </div>
           </div>
@@ -8337,13 +8232,7 @@ export function initSmtWorkflows(bridge) {
     syncGaugeLive();
     mountFreshRoot(step3BodyEl);
 
-    const autoSizeNoteFields = (elements) => {
-      const list = Array.from(elements || []).filter(Boolean);
-      if (!list.length) return;
-      list.forEach((el) => { el.style.height = 'auto'; });
-      const heights = list.map((el) => Math.max(32, el.scrollHeight));
-      list.forEach((el, i) => { el.style.height = `${heights[i]}px`; });
-    };
+    const autoSizeNoteFields = () => {};
     requestAnimationFrame(() => {
       autoSizeNoteFields(step3BodyEl.querySelectorAll('[data-ux-factor-note]'));
     });
@@ -9558,12 +9447,7 @@ export function initSmtWorkflows(bridge) {
     const summaryAnalyzingEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing]');
     const summaryAnalyzingTextEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing-text]');
 
-    const autoSizeSummaryTextarea = () => {
-      if (!summaryInputEl) return;
-      summaryInputEl.style.height = 'auto';
-      const nextH = Math.max(40, summaryInputEl.scrollHeight || 40);
-      summaryInputEl.style.height = `${nextH}px`;
-    };
+    const autoSizeSummaryTextarea = () => {};
 
     const renderSummaryState = (state, { analyzingText = 'AI analyzing clip...' } = {}) => {
       newCaseState.summaryState = state;
@@ -10743,36 +10627,10 @@ export function initSmtWorkflows(bridge) {
     const titleInput = dlg.querySelector('#ux-nf-title');
     const detailsInput = dlg.querySelector('#ux-nf-details');
 
-    const syncDropdownReset = (ddAttr, hiddenEl, val, label) => {
-      const dd = dlg.querySelector(`[${ddAttr}]`);
-      const valEl = dd?.querySelector('[data-ds-dropdown-value]');
-      if (hiddenEl) hiddenEl.value = val;
-      if (valEl) valEl.textContent = label;
-      dd?.querySelectorAll('[role="option"]').forEach((opt) => {
-        const matched = opt.dataset.value === val;
-        opt.setAttribute('aria-selected', String(matched));
-        if (matched) opt.setAttribute('data-checked', 'true');
-        else opt.removeAttribute('data-checked');
-        const chk = opt.querySelector('.ds-dropdown__check');
-        if (chk) {
-          chk.classList.toggle('ds-dropdown__check--empty', !matched);
-          chk.innerHTML = matched ? ICON_CHECK : '';
-        }
-      });
-    };
-
-    syncDropdownReset('data-ux-nf-side-dd', sideInput, 'counterparty', 'Counterparty');
+    if (sideInput) sideInput.value = 'counterparty';
     if (deltaInput) deltaInput.value = '10';
     if (titleInput) titleInput.value = '';
     if (detailsInput) detailsInput.value = '';
-
-    if (!dlg.dataset.modDdBound) {
-      dlg.dataset.modDdBound = 'true';
-      dlg.querySelector('[data-ux-nf-side-dd]')?.addEventListener('ds-change', (e) => {
-        const nextVal = e.detail?.value;
-        if (sideInput && nextVal) sideInput.value = nextVal;
-      });
-    }
 
     if (form) {
       form.onsubmit = (e) => {
@@ -10867,10 +10725,10 @@ export function initSmtWorkflows(bridge) {
     const edit = row.edit;
     if (!edit) return '';
     if (edit.kind === 'text') {
-      return `<input type="text" class="ds-input" data-card-field="${esc(edit.field)}" value="${esc(edit.rawValue ?? '')}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}" />`;
+      return `<ds-input type="text" data-card-field="${esc(edit.field)}" value="${esc(edit.rawValue ?? '')}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}"></ds-input>`;
     }
     if (edit.kind === 'textarea') {
-      return `<textarea class="ds-textarea" rows="2" data-card-field="${esc(edit.field)}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}">${esc(edit.rawValue ?? '')}</textarea>`;
+      return `<ds-textarea rows="2" data-card-field="${esc(edit.field)}" value="${esc(edit.rawValue ?? '')}" placeholder="${esc(edit.placeholder || '')}" aria-label="${esc(row.label)}"></ds-textarea>`;
     }
     if (edit.kind === 'select') {
       return renderCardDsSelectHtml({
@@ -10904,10 +10762,10 @@ export function initSmtWorkflows(bridge) {
             ariaLabel: 'Camera source',
           })}
           <span class="ux-agent-card__sublabel">Timestamp (moment or range)</span>
-          <input type="text" class="ds-input" data-card-ev-cue="${edit.opIdx}" value="${esc(edit.cueText || '')}" placeholder="00:11.6 or 00:09.6-00:11.2" aria-label="Timestamp" />
+          <ds-input type="text" data-card-ev-cue="${edit.opIdx}" value="${esc(edit.cueText || '')}" placeholder="00:11.6 or 00:09.6-00:11.2" aria-label="Timestamp"></ds-input>
           ${edit.showRationale ? `
             <span class="ux-agent-card__sublabel">Description</span>
-            <textarea class="ds-textarea" rows="2" data-card-ev-rationale="${edit.opIdx}" placeholder="Describe supporting observation...">${esc(edit.supportText || '')}</textarea>
+            <ds-textarea rows="2" data-card-ev-rationale="${edit.opIdx}" value="${esc(edit.supportText || '')}" placeholder="Describe supporting observation..."></ds-textarea>
           ` : ''}
         </div>
       `;
@@ -10915,7 +10773,7 @@ export function initSmtWorkflows(bridge) {
     if (edit.kind === 'modifier-add') {
       return `
         <div class="ux-agent-card__stack">
-          <input type="text" class="ds-input" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Modifier title..." aria-label="Modifier title" />
+          <ds-input type="text" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Modifier title..." aria-label="Modifier title"></ds-input>
           <div class="ds-segmented ds-segmented--sm" role="radiogroup" aria-label="Party" data-card-mod-seg="mod-side" data-op-idx="${edit.opIdx}">
             <button type="button" role="radio" data-value="counterparty" aria-checked="${edit.side === 'counterparty'}" aria-pressed="${edit.side === 'counterparty'}">Counterparty (-)</button>
             <button type="button" role="radio" data-value="insured" aria-checked="${edit.side === 'insured'}" aria-pressed="${edit.side === 'insured'}">Insured (+)</button>
@@ -10943,7 +10801,7 @@ export function initSmtWorkflows(bridge) {
       const oppVal = 100 - Math.max(0, Math.min(100, Number(edit.rawValue) || 0));
       return `
         <div class="ux-agent-card__ratio-edit">
-          <input type="number" min="0" max="100" step="1" class="ds-input ux-agent-card__ratio-input" data-card-field="finalOur" value="${esc(edit.rawValue ?? '')}" aria-label="Insured fault percentage" />
+          <ds-input type="number" min="0" max="100" step="1" class="ux-agent-card__ratio-input" data-card-field="finalOur" value="${esc(edit.rawValue ?? '')}" aria-label="Insured fault percentage"></ds-input>
           <span class="ux-agent-card__ratio-opp" data-card-dyn="ratio-opp">% : ${oppVal}%</span>
         </div>
       `;
@@ -11394,12 +11252,9 @@ export function initSmtWorkflows(bridge) {
         <div class="ux-agent-clip-item__name">${esc(clip.name)}</div>
       </div>
       ${slotAttr ? `
-        <span class="ux-agent-clip-item__angle-wrap">
-          <select class="ux-agent-clip-item__angle" ${slotAttr}="${idx}" aria-label="Camera angle for ${esc(clip.name)}">
-            ${SLOT_PRESETS.map((sp) => `<option value="${sp.slot}"${Number(clip.slot) === sp.slot ? ' selected' : ''}>${shortClipAngleLabel(sp.slot)}</option>`).join('')}
-          </select>
-          <span class="ux-agent-clip-item__angle-chev" aria-hidden="true">${ICON_CHEVRON_DOWN_SM}</span>
-        </span>
+        <ds-select class="ux-agent-clip-item__angle" size="sm" ${slotAttr}="${idx}" value="${esc(String(clip.slot))}" aria-label="Camera angle for ${esc(clip.name)}">
+          ${SLOT_PRESETS.map((sp) => `<option value="${sp.slot}"${Number(clip.slot) === sp.slot ? ' selected' : ''}>${shortClipAngleLabel(sp.slot)}</option>`).join('')}
+        </ds-select>
       ` : `<span class="ux-agent-clip-item__angle-tag">${esc(shortClipAngleLabel(clip.slot))}</span>`}
       ${removeAttr ? `<button type="button" class="ux-agent-clip-item__del" ${removeAttr}="${idx}" aria-label="Remove ${esc(clip.name)}" title="Remove">${ICON_CLOSE_SM}</button>` : ''}
     </div>
@@ -11608,13 +11463,11 @@ export function initSmtWorkflows(bridge) {
             ${q.multi ? opts.map((opt, oIdx) => {
               const isChecked = Array.isArray(ans.selectedIndices) && ans.selectedIndices.includes(oIdx);
               return `
-                <label class="ds-checkbox ux-agent-qpop__opt ux-agent-qpop__opt--multi" data-qpop-multi-opt="${oIdx}" data-selected="${isChecked}">
-                  <input type="checkbox" data-qpop-check="${oIdx}" ${isChecked ? 'checked' : ''} />
-                  <span class="ds-checkbox__control">
-                    <svg class="ds-checkbox__check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8.25L6.5 11L12.25 5.25"></path></svg>
-                  </span>
-                  <span class="ux-agent-qpop__opt-label">${esc(opt.label)}</span>
-                </label>
+                <div class="ux-agent-qpop__opt ux-agent-qpop__opt--multi" data-qpop-multi-opt="${oIdx}" data-selected="${isChecked}">
+                  <ds-checkbox data-qpop-check="${oIdx}" ${isChecked ? 'checked' : ''}>
+                    <span class="ux-agent-qpop__opt-label">${esc(opt.label)}</span>
+                  </ds-checkbox>
+                </div>
               `;
             }).join('') : opts.map((opt, oIdx) => `
               <button type="button" class="ux-agent-qpop__opt" data-qpop-opt="${oIdx}" data-selected="${ans.selectedIdx === oIdx}">
@@ -15601,43 +15454,15 @@ export function initSmtWorkflows(bridge) {
         </header>
         <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Activity log controls" data-ux-hist-shell>
           <div class="ds-filter-bar__group">
-            <div class="ds-search-input ds-search-input--pill" data-ds-search-input data-pill data-has-end-adornment>
-              <span class="ds-search-input__icon" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-              <input type="text" class="ds-search-input__field" value="${esc(historySearchQ)}" placeholder="Search case ID, actor, detail..." data-ux-hist-search aria-label="Filter history logs" />
-              <button type="button" class="ds-search-input__clear" aria-label="Clear search" ${historySearchQ ? '' : 'hidden'}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
+            <ds-input type="search" pill clearable value="${esc(historySearchQ)}" placeholder="Search case ID, actor, detail..." data-ux-hist-search aria-label="Filter history logs"></ds-input>
 
-            <div class="ds-filter" data-ds-filter data-label="Actor" data-ux-hist-actor>
-              <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter logs by actor">
-                <span data-ds-filter-value>Actor</span>
-                <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </span>
-              </button>
-              <div class="ds-filter__menu" role="listbox" aria-label="Filter by actor" hidden>
-                <div class="ds-filter__list ds-scrollbar"></div>
-              </div>
-            </div>
+            <ds-select variant="filter" clearable data-ux-hist-actor placeholder="Actor" aria-label="Filter logs by actor"></ds-select>
 
-            <div class="ds-filter" data-ds-filter data-label="Case" data-ux-hist-case>
-              <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter logs by case">
-                <span data-ds-filter-value>Case</span>
-                <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </span>
-              </button>
-              <div class="ds-filter__menu" role="listbox" aria-label="Filter by case" hidden>
-                <div class="ds-filter__list ds-scrollbar"></div>
-              </div>
-            </div>
+            <ds-select variant="filter" clearable data-ux-hist-case placeholder="Case" aria-label="Filter logs by case"></ds-select>
 
-            <button type="button" class="ds-filter-reset" data-ds-filter-reset aria-label="Clear all filters" hidden>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            </button>
+            <ds-button variant="ghost" size="sm" icon-only data-ds-filter-reset aria-label="Clear all filters" title="Clear all filters" hidden>
+              <ds-icon name="close" size="14"></ds-icon>
+            </ds-button>
           </div>
 
           <div class="ds-filter-bar__actions">
@@ -15672,20 +15497,17 @@ export function initSmtWorkflows(bridge) {
         }
       });
       const histSearchEl = sec.querySelector('[data-ux-hist-search]');
-      const histClearEl = histSearchEl?.closest('[data-ds-search-input]')?.querySelector('.ds-search-input__clear');
+      const histActorEl = sec.querySelector('[data-ux-hist-actor]');
+      const histCaseEl = sec.querySelector('[data-ux-hist-case]');
       histSearchEl?.addEventListener('input', (e) => {
-        historySearchQ = e.target.value.trim().toLowerCase();
+        historySearchQ = (e.target.value || '').trim().toLowerCase();
         renderHistoryRows();
       });
-      histClearEl?.addEventListener('click', () => {
-        historySearchQ = '';
-        renderHistoryRows();
-      });
-      sec.querySelector('[data-ux-hist-actor]')?.addEventListener('ds-change', (e) => {
+      histActorEl?.addEventListener('ds-change', (e) => {
         historyActorFilter = e.detail?.value || 'all';
         renderHistoryRows();
       });
-      sec.querySelector('[data-ux-hist-case]')?.addEventListener('ds-change', (e) => {
+      histCaseEl?.addEventListener('ds-change', (e) => {
         historyCaseFilter = e.detail?.value || 'all';
         renderHistoryRows();
       });
@@ -15693,19 +15515,20 @@ export function initSmtWorkflows(bridge) {
         historySearchQ = '';
         historyActorFilter = 'all';
         historyCaseFilter = 'all';
+        if (histSearchEl) histSearchEl.value = '';
+        if (histActorEl) histActorEl.value = '';
+        if (histCaseEl) histCaseEl.value = '';
         queueMicrotask(renderHistoryRows);
       });
     } else {
       const searchEl = sec.querySelector('[data-ux-hist-search]');
       if (searchEl && document.activeElement !== searchEl && searchEl.value !== historySearchQ) {
         searchEl.value = historySearchQ;
-        const clearBtn = searchEl.closest('[data-ds-search-input]')?.querySelector('.ds-search-input__clear');
-        if (clearBtn) clearBtn.hidden = !historySearchQ;
       }
     }
 
-    bindSingleSelectFilterList(sec.querySelector('[data-ux-hist-actor] .ds-filter__list'), actorOptions, historyActorFilter);
-    bindSingleSelectFilterList(sec.querySelector('[data-ux-hist-case] .ds-filter__list'), caseOptions, historyCaseFilter);
+    setFilterSelectOptions(sec.querySelector('[data-ux-hist-actor]'), actorOptions, historyActorFilter);
+    setFilterSelectOptions(sec.querySelector('[data-ux-hist-case]'), caseOptions, historyCaseFilter);
     renderHistoryRows();
     bridge.syncAgentTriggers?.();
   };
@@ -15743,67 +15566,15 @@ export function initSmtWorkflows(bridge) {
         </header>
         <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Archived cases controls" data-ux-arch-shell>
           <div class="ds-filter-bar__group">
-            <div class="ds-search-input ds-search-input--pill" data-ds-search-input data-pill data-has-end-adornment>
-              <span class="ds-search-input__icon" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-              <input type="text" class="ds-search-input__field" data-ux-arch-search placeholder="Search archived cases..." aria-label="Search archived cases" />
-              <button type="button" class="ds-search-input__clear" aria-label="Clear search" hidden>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
+            <ds-input type="search" pill clearable data-ux-arch-search placeholder="Search archived cases..." aria-label="Search archived cases"></ds-input>
 
-            <div class="ds-filter" data-ds-filter data-label="Stage" data-ux-arch-stage data-case-state-filter>
-              <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter archived cases by stage">
-                <span data-ds-filter-value>Stage</span>
-                <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </span>
-              </button>
-              <div class="ds-filter__menu" role="listbox" aria-label="Filter by stage" hidden>
-                <div class="ds-filter__list ds-scrollbar">
-                  ${ARCHIVED_STAGE_OPTIONS.map(([val, text], idx) => `
-                    <button type="button" class="ds-filter__item" role="option" data-value="${esc(val)}" aria-selected="${idx === 0}"${idx === 0 ? ' data-checked="true"' : ''}>
-                      <span class="ds-filter__check${idx === 0 ? '' : ' ds-filter__check--empty'}" aria-hidden="true">${idx === 0 ? ICON_CHECK : ''}</span>
-                      <span>${esc(text)}</span>
-                    </button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
+            <ds-select variant="filter" clearable data-ux-arch-stage placeholder="Stage" aria-label="Filter archived cases by stage"></ds-select>
 
-            <div class="ds-filter" data-ds-filter data-label="Scenario" data-ux-arch-scenario>
-              <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter archived cases by scenario">
-                <span data-ds-filter-value>Scenario</span>
-                <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </span>
-              </button>
-              <div class="ds-filter__menu" role="listbox" aria-label="Filter by scenario" hidden>
-                <div class="ds-search-input ux-filter__search" data-ds-search-input data-has-end-adornment>
-                  <span class="ds-search-input__icon" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                  </span>
-                  <input type="text" class="ds-search-input__field" placeholder="Search scenarios..." aria-label="Search scenarios" />
-                  <button type="button" class="ds-search-input__clear" aria-label="Clear scenario search" hidden>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                  </button>
-                </div>
-                <div class="ds-filter__list ds-scrollbar">
-                  ${ARCHIVED_SCENARIO_OPTIONS.map(([val, text], idx) => `
-                    <button type="button" class="ds-filter__item" role="option" data-value="${esc(val)}" aria-selected="${idx === 0}"${idx === 0 ? ' data-checked="true"' : ''}>
-                      <span class="ds-filter__check${idx === 0 ? '' : ' ds-filter__check--empty'}" aria-hidden="true">${idx === 0 ? ICON_CHECK : ''}</span>
-                      <span>${esc(text)}</span>
-                    </button>
-                  `).join('')}
-                </div>
-                <div class="ux-filter-empty" data-ux-filter-empty hidden>No matching scenarios</div>
-              </div>
-            </div>
+            <ds-select variant="filter" clearable searchable search-placeholder="Search scenarios..." data-ux-arch-scenario placeholder="Scenario" aria-label="Filter archived cases by scenario"></ds-select>
 
-            <button type="button" class="ds-filter-reset" data-ds-filter-reset aria-label="Clear all filters" hidden>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            </button>
+            <ds-button variant="ghost" size="sm" icon-only data-ds-filter-reset aria-label="Clear all filters" title="Clear all filters" hidden>
+              <ds-icon name="close" size="14"></ds-icon>
+            </ds-button>
           </div>
 
           <div class="ds-filter-bar__actions">
@@ -15854,18 +15625,14 @@ export function initSmtWorkflows(bridge) {
       bridge.mountDs?.(sec);
 
       const archSearchEl = sec.querySelector('[data-ux-arch-search]');
-      const archClearEl = archSearchEl?.closest('[data-ds-search-input]')?.querySelector('.ds-search-input__clear');
       const archStageEl = sec.querySelector('[data-ux-arch-stage]');
       const archScenarioEl = sec.querySelector('[data-ux-arch-scenario]');
       const archViewEl = sec.querySelector('[data-ux-arch-view]');
-      bindFilterMenuSearch(archScenarioEl?.querySelector('.ds-filter__menu'));
+      setFilterSelectOptions(archStageEl, ARCHIVED_STAGE_OPTIONS, archivedStageFilter);
+      setFilterSelectOptions(archScenarioEl, ARCHIVED_SCENARIO_OPTIONS, archivedScenarioFilter);
 
       archSearchEl?.addEventListener('input', (e) => {
-        archivedSearchQ = e.target.value.trim().toLowerCase();
-        renderArchivedView();
-      });
-      archClearEl?.addEventListener('click', () => {
-        archivedSearchQ = '';
+        archivedSearchQ = (e.target.value || '').trim().toLowerCase();
         renderArchivedView();
       });
       archStageEl?.addEventListener('ds-change', (e) => {
@@ -15880,12 +15647,20 @@ export function initSmtWorkflows(bridge) {
         archivedSearchQ = '';
         archivedStageFilter = 'all';
         archivedScenarioFilter = 'all';
+        if (archSearchEl) archSearchEl.value = '';
+        if (archStageEl) archStageEl.value = '';
+        if (archScenarioEl) archScenarioEl.value = '';
         queueMicrotask(renderArchivedView);
       });
       archViewEl?.addEventListener('ds-change', (e) => {
         archivedViewMode = e.detail?.value === 'grid' ? 'grid' : 'list';
         renderArchivedView();
       });
+    }
+
+    const archResetBtn = sec.querySelector('[data-ux-arch-shell] [data-ds-filter-reset]');
+    if (archResetBtn) {
+      archResetBtn.hidden = !(archivedSearchQ || archivedStageFilter !== 'all' || archivedScenarioFilter !== 'all');
     }
 
     const tbodyEl = sec.querySelector('[data-ux-arch-tbody]');
@@ -16006,12 +15781,12 @@ export function initSmtWorkflows(bridge) {
 
     sec.querySelectorAll('tr[data-arch-row], [data-arch-card]').forEach((el) => {
       el.addEventListener('click', (e) => {
-        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
         if (el.dataset.caseId) openCaseWorkbench(el.dataset.caseId, true);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
         e.preventDefault();
         if (el.dataset.caseId) openCaseWorkbench(el.dataset.caseId, true);
       });
@@ -16113,7 +15888,7 @@ export function initSmtWorkflows(bridge) {
       if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
       return;
     }
-    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const row = e.target.closest('tr[data-case-row]');
     const caseId = row?.dataset.caseId || row?.querySelector('code')?.textContent?.trim();
     if (caseId) openCaseWorkbench(caseId, true);
@@ -16121,7 +15896,7 @@ export function initSmtWorkflows(bridge) {
 
   tableBody?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const row = e.target.closest('tr[data-case-row]');
     if (!row) return;
     e.preventDefault();
@@ -16147,7 +15922,7 @@ export function initSmtWorkflows(bridge) {
       if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
       return;
     }
-    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const card = e.target.closest('[data-case-card]');
     const caseId = card?.dataset.caseId;
     if (caseId) openCaseWorkbench(caseId, true);
@@ -16155,7 +15930,7 @@ export function initSmtWorkflows(bridge) {
 
   caseGridEl?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const card = e.target.closest('[data-case-card]');
     if (!card) return;
     e.preventDefault();
@@ -16164,17 +15939,12 @@ export function initSmtWorkflows(bridge) {
   });
 
   const caseSearchInputEl = document.querySelector('[data-case-search]');
-  const caseSearchClearEl = caseSearchInputEl?.closest('[data-ds-search-input]')?.querySelector('.ds-search-input__clear');
   const caseStateFilterEl = document.querySelector('[data-case-state-filter]');
   const caseScenarioFilterEl = document.querySelector('[data-case-scenario-filter]');
   const caseFaultFilterEl = document.querySelector('[data-case-fault-filter]');
   const caseFilterResetEl = document.querySelector('[data-view="cases"] [data-ds-filter-reset]');
   const caseViewTabsEl = document.querySelector('[data-case-view-tabs]');
   caseSearchInputEl?.addEventListener('input', () => {
-    homePage = 1;
-    queueMicrotask(syncHomePagination);
-  });
-  caseSearchClearEl?.addEventListener('click', () => {
     homePage = 1;
     queueMicrotask(syncHomePagination);
   });

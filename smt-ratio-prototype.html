@@ -836,13 +836,9 @@
       }
     }
 
-    .ds-workspace-toolbar .ds-search-input--pill {
+    .ds-workspace-toolbar ds-input[type="search"] {
       width: 240px;
       max-width: 100%;
-    }
-
-    .ds-workspace-toolbar [data-ds-filter] .ds-filter__menu {
-      min-width: 184px;
     }
 
     .ds-workspace-table {
@@ -2994,70 +2990,17 @@
 
       <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Accident cases controls">
         <div class="ds-filter-bar__group">
-          <div class="ds-search-input ds-search-input--pill" data-ds-search-input data-pill data-has-end-adornment>
-            <span class="ds-search-input__icon" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            </span>
-            <input type="text" class="ds-search-input__field" data-case-search placeholder="Search cases..." aria-label="Search accident cases">
-            <button type="button" class="ds-search-input__clear" aria-label="Clear search" hidden>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
+          <ds-input type="search" pill clearable data-case-search placeholder="Search cases..." aria-label="Search accident cases"></ds-input>
 
-          <div class="ds-filter" data-ds-filter data-label="Stage" data-case-state-filter>
-            <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by stage">
-              <span data-ds-filter-value>Stage</span>
-              <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-            </button>
-            <div class="ds-filter__menu" role="listbox" aria-label="Filter by stage" hidden>
-              <div class="ds-filter__list ds-scrollbar">
-                <button type="button" class="ds-filter__item" role="option" data-value="all" aria-selected="true" data-checked="true">
-                  <span class="ds-filter__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-                  <span>All stages</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <ds-select variant="filter" clearable data-case-state-filter placeholder="Stage" aria-label="Filter by stage"></ds-select>
 
-          <div class="ds-filter" data-ds-filter data-label="Scenario" data-case-scenario-filter>
-            <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by scenario">
-              <span data-ds-filter-value>Scenario</span>
-              <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-            </button>
-            <div class="ds-filter__menu" role="listbox" aria-label="Filter by scenario" hidden>
-              <div class="ds-search-input ux-filter__search" data-ds-search-input data-has-end-adornment>
-                <span class="ds-search-input__icon" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </span>
-                <input type="text" class="ds-search-input__field" placeholder="Search scenarios..." aria-label="Search scenarios" />
-                <button type="button" class="ds-search-input__clear" aria-label="Clear scenario search" hidden>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </button>
-              </div>
-              <div class="ds-filter__list ds-scrollbar"></div>
-              <div class="ux-filter-empty" data-ux-filter-empty hidden>No matching scenarios</div>
-            </div>
-          </div>
+          <ds-select variant="filter" clearable searchable search-placeholder="Search scenarios..." data-case-scenario-filter placeholder="Scenario" aria-label="Filter by scenario"></ds-select>
 
-          <div class="ds-filter" data-ds-filter data-label="Fault split" data-case-fault-filter>
-            <button type="button" class="ds-filter__trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by fault split">
-              <span data-ds-filter-value>Fault split</span>
-              <span class="ds-filter__clear" role="button" tabindex="0" aria-label="Clear current value" hidden>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </span>
-            </button>
-            <div class="ds-filter__menu" role="listbox" aria-label="Filter by fault split" hidden>
-              <div class="ds-filter__list ds-scrollbar"></div>
-            </div>
-          </div>
+          <ds-select variant="filter" clearable data-case-fault-filter placeholder="Fault split" aria-label="Filter by fault split"></ds-select>
 
-          <button type="button" class="ds-filter-reset" data-ds-filter-reset aria-label="Clear all filters" hidden>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 5L5 19M5 5L19 19" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-          </button>
+          <ds-button variant="ghost" size="sm" icon-only data-ds-filter-reset aria-label="Clear all filters" title="Clear all filters" hidden>
+            <ds-icon name="close" size="14"></ds-icon>
+          </ds-button>
         </div>
 
         <div class="ds-filter-bar__actions">
@@ -3693,7 +3636,7 @@
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-policy">Policy number</label>
               <div class="ux-input-row">
-                <input id="ux-cc-policy" class="ds-input" type="text" placeholder="POL-2026-8801" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus />
+                <ds-input id="ux-cc-policy" type="text" placeholder="POL-2026-8801" autofocus></ds-input>
                 <ds-button variant="secondary" class="ux-verify-btn" data-ux-lookup-policy data-state="idle" aria-busy="false">
                   <span class="ux-verify-btn__track" aria-hidden="true">
                     <span class="ux-verify-btn__icon-slot" data-has-icon="false"></span>
@@ -3707,15 +3650,15 @@
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-id">Case ID</label>
-              <input id="ux-cc-id" class="ds-input ux-input--locked" type="text" autocorrect="off" autocapitalize="none" spellcheck="false" disabled />
+              <ds-input id="ux-cc-id" class="ux-input--locked" type="text" disabled></ds-input>
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-customer">Customer</label>
-              <input id="ux-cc-customer" class="ds-input ux-input--locked" type="text" placeholder="Verified from policy" disabled />
+              <ds-input id="ux-cc-customer" class="ux-input--locked" type="text" placeholder="Verified from policy" disabled></ds-input>
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-plate">License plate</label>
-              <input id="ux-cc-plate" class="ds-input ux-input--locked" type="text" placeholder="Verified from policy" autocorrect="off" autocapitalize="none" spellcheck="false" disabled />
+              <ds-input id="ux-cc-plate" class="ux-input--locked" type="text" placeholder="Verified from policy" disabled></ds-input>
             </div>
             <div class="ux-field">
               <label class="ux-label" id="ux-cc-time-label" for="ux-cc-time-trigger">Accident time</label>
@@ -3802,7 +3745,7 @@
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-location">Location</label>
-              <input id="ux-cc-location" class="ds-input" type="text" value="Gangnam-daero 310 Junction, Seoul" />
+              <ds-input id="ux-cc-location" type="text" value="Gangnam-daero 310 Junction, Seoul"></ds-input>
             </div>
           </div>
           <div class="ux-field">
@@ -3826,7 +3769,7 @@
               </div>
             </div>
             <div class="ux-cc-summary-editor">
-              <textarea id="ux-cc-summary" class="ds-textarea ux-cc-summary-textarea" rows="1" placeholder="Attach video clips for AI analysis..."></textarea>
+              <ds-textarea id="ux-cc-summary" class="ux-cc-summary-textarea" autogrow rows="1" placeholder="Attach video clips for AI analysis..."></ds-textarea>
               <div class="ux-cc-summary-analyzing" data-ux-cc-summary-analyzing hidden aria-live="polite">
                 <span class="ds-spinner ux-cc-summary-spinner" aria-hidden="true"></span>
                 <span class="ux-cc-summary-analyzing__label" data-ux-cc-summary-analyzing-text>AI analyzing clip...</span>
@@ -3935,7 +3878,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body">
         <div class="ux-section ux-lib-pane" data-ux-lib-pane="catalog">
-          <input id="ux-lib-search" class="ds-input" type="search" placeholder="Search scenario or reference..." aria-label="Search KNIA accident scenarios" autofocus />
+          <ds-input id="ux-lib-search" type="search" clearable placeholder="Search scenario or reference..." aria-label="Search KNIA accident scenarios" autofocus></ds-input>
           <div class="ux-lib-list-host" data-ux-library-list></div>
         </div>
       </div>
@@ -3957,48 +3900,23 @@
           <div class="ux-grid-2">
             <div class="ux-field">
               <span class="ds-label">Add fault to</span>
-              <div class="ds-dropdown" data-ds-dropdown data-ux-nf-side-dd>
-                <input type="hidden" id="ux-nf-side" value="counterparty" />
-                <button class="ds-select__trigger ds-dropdown__trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Add fault to">
-                  <span class="ds-dropdown__value" data-ds-dropdown-value>Counterparty</span>
-                  <span class="ds-select__chevron" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9.99996L12 5L6 10" stroke="currentColor" stroke-width="1.5"/><path d="M18 14L12 19L6 14" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </span>
-                </button>
-                <div class="ds-select__menu ds-dropdown__menu" role="listbox" aria-label="Add fault to" hidden>
-                  <div class="ds-dropdown__list ds-scrollbar">
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="counterparty" aria-selected="true" data-checked="true">
-                      <span class="ds-dropdown__check"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-                      <span>Counterparty</span>
-                    </button>
-                    <button type="button" class="ds-select__option ds-dropdown__item" role="option" data-value="insured" aria-selected="false">
-                      <span class="ds-dropdown__check ds-dropdown__check--empty"></span>
-                      <span>Insured</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <ds-select id="ux-nf-side" data-ux-nf-side-dd value="counterparty" aria-label="Add fault to">
+                <option value="counterparty" selected>Counterparty</option>
+                <option value="insured">Insured</option>
+              </ds-select>
             </div>
             <div class="ux-field">
               <label class="ds-label" for="ux-nf-delta">Points (%)</label>
-              <div class="ds-number-stepper" data-ds-number-stepper>
-                <button type="button" class="ds-number-stepper__btn" data-step="down" aria-label="Decrease weight">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12L4 12" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </button>
-                <input id="ux-nf-delta" class="ds-number-stepper__input ux-num" type="number" step="5" min="5" max="40" value="10" required />
-                <button type="button" class="ds-number-stepper__btn" data-step="up" aria-label="Increase weight">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 12H20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                </button>
-              </div>
+              <ds-input id="ux-nf-delta" type="number" stepper min="5" max="40" step="5" value="10" required></ds-input>
             </div>
           </div>
           <div class="ux-field">
             <label class="ds-label" for="ux-nf-title">Reason</label>
-            <input id="ux-nf-title" class="ds-input" type="text" placeholder="e.g. Heavy braking" required />
+            <ds-input id="ux-nf-title" type="text" placeholder="e.g. Heavy braking" required></ds-input>
           </div>
           <div class="ux-field">
             <label class="ds-label" for="ux-nf-details">Details</label>
-            <textarea id="ux-nf-details" class="ds-textarea" rows="2" placeholder="Concise basis or supporting observation..."></textarea>
+            <ds-textarea id="ux-nf-details" rows="2" placeholder="Concise basis or supporting observation..."></ds-textarea>
           </div>
         </form>
       </div>
@@ -4189,10 +4107,10 @@
     });
 
     const caseSearchInput = document.querySelector('[data-case-search]');
-    const caseSearchClear = caseSearchInput?.closest('[data-ds-search-input]')?.querySelector('.ds-search-input__clear');
     const stateFilter = document.querySelector('[data-case-state-filter]');
     const scenarioFilter = document.querySelector('[data-case-scenario-filter]');
     const faultFilter = document.querySelector('[data-case-fault-filter]');
+    const caseFilterReset = document.querySelector('[data-view="cases"] [data-ds-filter-reset]');
     const caseViewTabs = document.querySelector('[data-case-view-tabs]');
     const caseTableEl = document.getElementById('accident-case-table');
     const caseGridEl = document.querySelector('[data-case-grid]');
@@ -4205,6 +4123,13 @@
     let activeScenarioFilter = 'all';
     let activeFaultFilter = 'all';
     let isCaseGridView = false;
+
+    const syncCasesFilterReset = () => {
+      if (!caseFilterReset) return;
+      const hasSearch = Boolean((caseSearchInput?.value || '').trim());
+      const hasFilter = activeStateFilter !== 'all' || activeScenarioFilter !== 'all' || activeFaultFilter !== 'all';
+      caseFilterReset.hidden = !(hasSearch || hasFilter);
+    };
 
     const filterCaseTable = () => {
       const query = (caseSearchInput?.value || '').trim().toLowerCase();
@@ -4239,6 +4164,7 @@
       if (caseGridEmptyEl) {
         caseGridEmptyEl.hidden = !isCaseGridView || visibleCount > 0;
       }
+      syncCasesFilterReset();
     };
 
     caseViewTabs?.addEventListener('ds-change', (event) => {
@@ -4249,9 +4175,6 @@
     });
 
     caseSearchInput?.addEventListener('input', filterCaseTable);
-    caseSearchClear?.addEventListener('click', () => {
-      queueMicrotask(filterCaseTable);
-    });
     stateFilter?.addEventListener('ds-change', (event) => {
       activeStateFilter = event.detail?.value || 'all';
       filterCaseTable();
@@ -4262,6 +4185,16 @@
     });
     faultFilter?.addEventListener('ds-change', (event) => {
       activeFaultFilter = event.detail?.value || 'all';
+      filterCaseTable();
+    });
+    caseFilterReset?.addEventListener('click', () => {
+      if (caseSearchInput) caseSearchInput.value = '';
+      if (stateFilter) stateFilter.value = '';
+      if (scenarioFilter) scenarioFilter.value = '';
+      if (faultFilter) faultFilter.value = '';
+      activeStateFilter = 'all';
+      activeScenarioFilter = 'all';
+      activeFaultFilter = 'all';
       filterCaseTable();
     });
 

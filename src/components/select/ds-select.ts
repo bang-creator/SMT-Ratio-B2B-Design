@@ -22,6 +22,7 @@ export class DsSelect extends DsFormControl {
     defaultValue: { type: String, attribute: false },
     multiple: { type: Boolean, reflect: true },
     searchable: { type: Boolean, reflect: true },
+    searchPlaceholder: { type: String, attribute: 'search-placeholder' },
     placeholder: { type: String },
     size: { type: String, reflect: true },
     variant: { type: String, reflect: true },
@@ -114,6 +115,16 @@ export class DsSelect extends DsFormControl {
         transition: transform var(--motion-duration-basic) var(--motion-easing-enter);
       }
 
+      :host([variant='filter']) {
+        display: inline-block;
+        width: auto;
+      }
+
+      :host([variant='filter']) ds-popover {
+        display: inline-block;
+        width: auto;
+      }
+
       :host([variant='filter']) .trigger {
         width: auto;
         border-radius: var(--radius-full);
@@ -179,6 +190,7 @@ export class DsSelect extends DsFormControl {
   declare defaultValue: string;
   declare multiple: boolean;
   declare searchable: boolean;
+  declare searchPlaceholder: string;
   declare placeholder: string;
   declare size: 'md' | 'sm';
   declare variant: 'default' | 'filter';
@@ -196,6 +208,7 @@ export class DsSelect extends DsFormControl {
     this.defaultValue = '';
     this.multiple = false;
     this.searchable = false;
+    this.searchPlaceholder = 'Filter options...';
     this.placeholder = 'Select...';
     this.size = 'md';
     this.variant = 'default';
@@ -309,12 +322,14 @@ export class DsSelect extends DsFormControl {
       this.values = event.detail.values ?? [];
       this.syncFormState();
       this.emit('ds-change', { values: this.values });
+      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     } else {
       this.value = event.detail.value;
       this.invalid = false;
       this.syncFormState();
       this.shadowRoot?.querySelector<DsPopover>('ds-popover')?.hide(true);
       this.emit('ds-change', { value: this.value });
+      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     }
   }
 
@@ -325,6 +340,7 @@ export class DsSelect extends DsFormControl {
     this.values = [];
     this.syncFormState();
     this.emit('ds-change', this.multiple ? { values: [] } : { value: '' });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   override focus(options?: FocusOptions): void {
@@ -356,7 +372,7 @@ export class DsSelect extends DsFormControl {
             data-active=${isEmpty ? 'false' : 'true'}
             aria-haspopup="listbox"
             aria-expanded=${this.open ? 'true' : 'false'}
-            aria-label=${this.label || this.placeholder}
+            aria-label=${this.label || this.getAttribute('aria-label') || this.placeholder}
             ?disabled=${this.disabled}
             @click=${this.toggleOpen}
             @keydown=${this.onTriggerKeyDown}
@@ -388,7 +404,8 @@ export class DsSelect extends DsFormControl {
             .values=${this.values}
             ?multiple=${this.multiple}
             ?searchable=${this.searchable}
-            .label=${this.label || 'Options'}
+            .searchPlaceholder=${this.searchPlaceholder}
+            .label=${this.label || this.getAttribute('aria-label') || 'Options'}
             @ds-select=${this.onListboxSelect}
           ></ds-listbox>
         </ds-popover>

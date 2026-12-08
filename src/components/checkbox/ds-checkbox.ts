@@ -11,6 +11,7 @@ export class DsCheckbox extends DsFormControl {
     defaultChecked: { type: Boolean, attribute: false },
     indeterminate: { type: Boolean, reflect: true },
     value: { type: String },
+    hasSlottedLabel: { state: true },
   };
 
   static override styles = [
@@ -97,6 +98,7 @@ export class DsCheckbox extends DsFormControl {
   declare defaultChecked: boolean;
   declare indeterminate: boolean;
   declare value: string;
+  declare hasSlottedLabel: boolean;
 
   private defaultCaptured = false;
 
@@ -106,6 +108,7 @@ export class DsCheckbox extends DsFormControl {
     this.defaultChecked = false;
     this.indeterminate = false;
     this.value = 'on';
+    this.hasSlottedLabel = false;
   }
 
   override connectedCallback(): void {
@@ -143,6 +146,13 @@ export class DsCheckbox extends DsFormControl {
     this.syncFormState();
   }
 
+  private onSlotChange(event: Event): void {
+    const slot = event.target as HTMLSlotElement;
+    this.hasSlottedLabel = slot
+      .assignedNodes({ flatten: true })
+      .some((node) => node.nodeType === Node.ELEMENT_NODE || Boolean(node.textContent?.trim()));
+  }
+
   private onChange(event: Event): void {
     if (this.disabled) return;
     const input = event.target as HTMLInputElement;
@@ -150,6 +160,7 @@ export class DsCheckbox extends DsFormControl {
     this.checked = input.checked;
     this.syncFormState();
     this.emit('ds-change', { checked: this.checked, value: this.value });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   override focus(options?: FocusOptions): void {
@@ -158,6 +169,7 @@ export class DsCheckbox extends DsFormControl {
 
   override render() {
     const iconName = this.indeterminate ? 'minus' : 'check';
+    const hasLabel = Boolean(this.label) || this.hasSlottedLabel;
     return html`
       <label part="base" class="wrap" data-disabled=${this.disabled ? 'true' : 'false'}>
         <input
@@ -165,13 +177,14 @@ export class DsCheckbox extends DsFormControl {
           .checked=${this.checked}
           ?disabled=${this.disabled}
           ?required=${this.required}
+          aria-label=${this.getAttribute('aria-label') || this.label || 'Checkbox'}
           aria-checked=${this.indeterminate ? 'mixed' : String(this.checked)}
           @change=${this.onChange}
         />
         <span part="control" class="control" aria-hidden="true">
           <ds-icon name=${iconName} size="12"></ds-icon>
         </span>
-        <span part="label"><slot>${this.label}</slot></span>
+        <span part="label" ?hidden=${!hasLabel}><slot @slotchange=${this.onSlotChange}>${this.label}</slot></span>
       </label>
     `;
   }

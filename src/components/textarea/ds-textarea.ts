@@ -11,6 +11,7 @@ export class DsTextarea extends DsFormControl {
     placeholder: { type: String },
     rows: { type: Number },
     resize: { type: String, reflect: true },
+    autogrow: { type: Boolean, reflect: true },
   };
 
   static override styles = [
@@ -54,6 +55,14 @@ export class DsTextarea extends DsFormControl {
         resize: vertical;
       }
 
+      :host([autogrow]) textarea {
+        min-height: 36px;
+        padding-bottom: var(--space-3);
+        field-sizing: content;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
       textarea::placeholder {
         color: var(--color-semantic-text-tertiary);
       }
@@ -93,6 +102,7 @@ export class DsTextarea extends DsFormControl {
   declare placeholder: string;
   declare rows: number;
   declare resize: 'none' | 'vertical';
+  declare autogrow: boolean;
 
   private defaultCaptured = false;
 
@@ -103,6 +113,7 @@ export class DsTextarea extends DsFormControl {
     this.placeholder = '';
     this.rows = 3;
     this.resize = 'none';
+    this.autogrow = false;
   }
 
   override connectedCallback(): void {
@@ -151,6 +162,11 @@ export class DsTextarea extends DsFormControl {
   private onNativeChange(): void {
     this.invalid = !this.checkValidity();
     this.emit('ds-change', { value: this.value });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  }
+
+  select(): void {
+    this.shadowRoot?.querySelector('textarea')?.select();
   }
 
   override focus(options?: FocusOptions): void {

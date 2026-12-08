@@ -637,12 +637,9 @@
 }
 
 /* ── Prototype-Scoped OpenAI / Codex Concentric Radius Scale ── */
-.ds-input:not(.ds-input--pill),
-.ds-search-input:not(.ds-search-input--pill):not([data-pill]),
 .ds-select__trigger,
 .ds-dropdown__trigger,
 .ds-dropdown .ds-select__trigger,
-.ds-number-stepper,
 .ds-segmented:not(.ds-segmented--pill):not([data-pill]),
 .ds-nav a,
 .ds-nav__item,
@@ -652,32 +649,26 @@
 .ds-menu__item,
 .ds-dropdown__item,
 .ds-select__option,
-.ds-filter__item,
 .ds-tool-run__toggle {
   border-radius: var(--radius-lg);
 }
 
-.ds-textarea,
-.ds-input--multiline,
 .ds-tool-run__group-toggle {
   border-radius: var(--radius-xl);
 }
 
-.ds-input--sm:not(.ds-input--pill),
 .ds-select--sm .ds-select__trigger,
 .ds-segmented:not(.ds-segmented--pill):not([data-pill]) :is(.ds-segmented__thumb, button, .ds-segmented__item) {
   border-radius: var(--radius-md);
 }
 
-.ds-checkbox__control,
 .ds-segmented--sm:not(.ds-segmented--pill):not([data-pill]) :is(.ds-segmented__thumb, button, .ds-segmented__item) {
   border-radius: var(--radius-sm);
 }
 
 .ds-menu__content,
 .ds-select__menu,
-.ds-dropdown .ds-select__menu,
-.ds-filter__menu {
+.ds-dropdown .ds-select__menu {
   border-radius: var(--radius-2xl);
 }
 
@@ -685,35 +676,6 @@
   background: var(--color-semantic-background-surface-secondary);
 }
 
-.ds-search-input {
-  box-shadow: var(--ux-control-ring);
-  background: var(--color-semantic-background-surface);
-}
-
-.ds-search-input:hover:not([data-disabled="true"]):not(:has(:disabled)) {
-  background: var(--color-semantic-background-surface-secondary);
-  box-shadow: var(--ux-control-ring);
-}
-
-.ds-search-input:focus-within,
-.ds-search-input[data-focused="true"] {
-  background: var(--color-semantic-background-surface-secondary);
-  box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset;
-  outline: 0;
-}
-
-.ds-filter__trigger,
-.ds-filter-pill {
-  border-color: transparent;
-  background: var(--color-semantic-background-surface);
-  box-shadow: var(--ux-control-ring);
-}
-
-.ds-filter__trigger:hover:not(:disabled):not([data-disabled]),
-.ds-filter-pill:hover:not(:disabled):not([data-disabled]),
-.ds-filter[data-ds-open="true"] .ds-filter__trigger,
-.ds-filter__trigger[aria-expanded="true"],
-.ds-filter-pill[aria-expanded="true"],
 .ds-menu[data-ds-open="true"] .ds-menu__trigger {
   border-color: transparent;
   background: var(--color-semantic-background-surface-secondary);
@@ -721,36 +683,30 @@
   outline: 0;
 }
 
-.ds-filter__trigger:focus-visible,
-.ds-filter-pill:focus-visible,
 .ds-menu__trigger:focus-visible,
 .ds-dropdown__trigger:focus-visible,
 .ds-select__trigger:focus-visible {
   outline: 0;
 }
 
-.ds-input,
-.ds-textarea,
-.ds-input--multiline,
 .ds-select__trigger,
 .ds-dropdown__trigger,
-.ds-dropdown .ds-select__trigger,
-.ds-number-stepper {
+.ds-dropdown .ds-select__trigger {
   box-shadow: var(--ux-control-ring);
   background: var(--color-semantic-background-surface);
 }
 
-:is(.ux-card, .ux-ev-item, .ux-ref-card) :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper) {
+:is(.ux-card, .ux-ev-item, .ux-ref-card) :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger) {
   background: var(--color-semantic-background-surface-secondary);
   box-shadow: var(--ux-control-ring);
 }
 
-.ux-mcard :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper) {
+.ux-mcard :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger) {
   background: var(--ux-surface-composer);
   box-shadow: var(--ux-control-ring);
 }
 
-.ds-dialog.ux-dialog :is(.ds-input, .ds-textarea, .ds-input-group, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper) {
+.ds-dialog.ux-dialog :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger) {
   border: 0;
   border-radius: var(--radius-md);
   background: var(--ux-surface-modal-item);
@@ -768,92 +724,48 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
+  :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
     box-shadow: var(--ux-control-ring);
     background: var(--color-semantic-background-surface-secondary);
   }
 
-  :is(.ux-card, .ux-ev-item, .ux-ref-card) :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
+  :is(.ux-card, .ux-ev-item, .ux-ref-card) :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
     box-shadow: var(--ux-control-ring);
     background: var(--color-semantic-button-secondary-background-hover);
   }
 
-  .ux-mcard :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
+  .ux-mcard :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
     box-shadow: var(--ux-control-ring);
     background: var(--ux-surface-modal-control);
   }
 
-  .ds-dialog.ux-dialog :is(.ds-input, .ds-textarea, .ds-input-group, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger, .ds-number-stepper):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
+  .ds-dialog.ux-dialog :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):hover:not(:disabled):not([data-disabled]):not([data-disabled="true"]):not(:has(:disabled)) {
     border: 0;
     box-shadow: var(--ux-control-ring);
     background: var(--ux-surface-modal-control);
   }
 }
 
-.ds-input:focus,
-.ds-input:focus-visible,
-.ds-input-group:focus-within,
-.ds-input-group[data-focused="true"],
-.ds-textarea:focus,
-.ds-textarea:focus-visible,
-.ds-input--multiline:focus,
-.ds-input--multiline:focus-visible,
 .ds-select[data-ds-open="true"] .ds-select__trigger,
 .ds-dropdown[data-ds-open="true"] .ds-dropdown__trigger,
-.ds-dropdown[data-ds-open="true"] .ds-select__trigger,
-.ds-number-stepper:focus-within {
+.ds-dropdown[data-ds-open="true"] .ds-select__trigger {
   box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset;
   outline: 0;
 }
 
-.ds-dialog.ux-dialog :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):focus,
-.ds-dialog.ux-dialog :is(.ds-input, .ds-textarea, .ds-input--multiline, .ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):focus-visible,
-.ds-dialog.ux-dialog :is(.ds-input-group, .ds-number-stepper):focus-within {
+.ds-dialog.ux-dialog :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):focus,
+.ds-dialog.ux-dialog :is(.ds-select__trigger, .ds-dropdown__trigger, .ds-dropdown .ds-select__trigger):focus-visible {
   border: 0;
   box-shadow: 0 0 0 1.5px var(--color-semantic-ring-focus) inset;
   outline: 0;
 }
 
-.ds-input:invalid,
-.ds-input[aria-invalid="true"],
-.ds-textarea:invalid,
-.ds-textarea[aria-invalid="true"],
-.ds-input--multiline:invalid,
-.ds-input--multiline[aria-invalid="true"] {
-  box-shadow: 0 0 0 1.5px var(--color-semantic-text-danger) inset;
-}
-
 .ds-dropdown__menu,
 .ds-dropdown .ds-select__menu,
 .ds-select__menu,
-.ds-filter__menu,
 .ds-menu__content {
   border: 0;
   box-shadow: var(--ux-float-shadow);
-}
-
-.ds-filter__menu:has(.ux-filter__search) {
-  min-width: 248px;
-  padding: var(--space-2);
-  gap: var(--space-2);
-}
-
-.ux-filter__search {
-  width: 100%;
-  box-shadow: none;
-  background: var(--color-semantic-background-surface-secondary);
-}
-
-.ux-filter__search .ds-search-input__field {
-  font-size: var(--font-size-xs);
-}
-
-.ux-filter-empty {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-semantic-text-tertiary);
-  text-align: center;
 }
 
 .ds-tabs {
@@ -897,15 +809,8 @@
   background: var(--color-semantic-background-surface-secondary);
 }
 
-.ds-checkbox__control {
-  box-shadow: 0 0 0 1.25px color-mix(in srgb, var(--color-semantic-border-strong) 85%, transparent) inset;
-}
-
 .ds-sidebar__collapse-glyph svg,
 .ds-search-trigger__icon svg,
-.ds-search-input__icon svg,
-.ds-search-input__clear svg,
-.ds-clear-btn svg,
 .ds-cmd-palette-icon svg {
   fill: none;
 }
@@ -1260,16 +1165,19 @@
 
 .ux-case-grid-card__action {
   position: relative;
+  color: var(--ux-video-badge-fg);
+}
+
+.ux-case-grid-card__action::part(base) {
   border-radius: var(--radius-full);
   background: var(--ux-video-badge-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--ux-video-badge-fg);
   box-shadow: var(--ux-video-badge-ring);
-  transition: background-color 150ms ease;
 }
 
-.ux-case-grid-card__action:hover:not(:disabled) {
+.ux-case-grid-card__action:hover:not(:disabled)::part(base) {
   background: var(--ux-video-badge-bg-hover);
   color: var(--ux-video-badge-fg);
 }
@@ -2632,19 +2540,12 @@
   gap: var(--space-2);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-ev-sheet-title.ds-input,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-ev-sheet-title.ds-input:hover,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-ev-sheet-title.ds-input:focus,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-ev-sheet-title.ds-input:focus-visible {
+.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-input.ux-ev-sheet-title::part(control) {
   height: 36px;
   min-height: 36px;
   padding: 0 var(--space-3);
-  border: 0;
   border-radius: var(--radius-md);
   background: var(--ux-reanalyse-card-bg);
-  box-shadow: var(--ux-control-ring);
-  outline: 0;
-  font-size: var(--font-size-sm);
 }
 
 .ux-reanalyse-layer[data-open="true"] .ds-dialog.ux-dialog.ux-reanalyse-sheet {
@@ -2704,10 +2605,9 @@
   overflow: hidden;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-reanalyse-input.ds-textarea,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-reanalyse-input.ds-textarea:hover,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-reanalyse-input.ds-textarea:focus,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-reanalyse-input.ds-textarea:focus-visible {
+.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control),
+.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover,
+.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus {
   height: 64px;
   min-height: 64px;
   max-height: 64px;
@@ -2720,13 +2620,6 @@
   outline: 0;
   font-size: var(--font-size-sm);
   line-height: 20px;
-}
-
-.ds-dialog.ux-dialog.ux-reanalyse-sheet :is(.ds-input, .ds-textarea, .ds-input--multiline):focus,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet :is(.ds-input, .ds-textarea, .ds-input--multiline):focus-visible {
-  border: 0;
-  box-shadow: none;
-  outline: 0;
 }
 
 .ux-reanalyse-composer-card__foot {
@@ -3222,17 +3115,6 @@
   to {
     opacity: 1;
   }
-}
-
-.ux-primary-shell .ds-textarea,
-.ux-primary-shell .ds-input,
-.ux-view-scroll .ds-textarea,
-.ux-view-scroll .ds-input,
-.ds-dialog.ux-dialog .ds-textarea,
-.ds-dialog.ux-dialog .ds-input {
-  width: 100%;
-  max-width: none;
-  box-sizing: border-box;
 }
 
 /* ── 4-Tier Visual Flow: Tầng 3 Visualized Heading Block & Tầng 4 Info Canvas ── */
@@ -4186,8 +4068,11 @@
 }
 
 .ux-scenario-row__radio {
-  padding: var(--space-4) 0 var(--space-4) var(--space-4);
   flex-shrink: 0;
+}
+
+.ux-scenario-row__radio::part(base) {
+  padding: var(--space-4) 0 var(--space-4) var(--space-4);
 }
 
 .ux-chart-card {
@@ -5510,15 +5395,12 @@
   padding-top: var(--space-2);
 }
 
-.ux-mcard .ds-textarea.ux-mcard__note-input {
+.ux-mcard ds-textarea.ux-mcard__note-input::part(control) {
   width: 100%;
   min-height: 32px;
   padding: 7px 10px;
   font-size: var(--font-size-xs);
   line-height: 18px;
-  resize: none;
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
 .ds-button--sm.ux-mcard__note-btn {
@@ -5955,7 +5837,7 @@
   gap: var(--space-2);
 }
 
-.ux-input-row .ds-input {
+.ux-input-row ds-input {
   flex: 1;
   min-width: 0;
 }
@@ -6079,8 +5961,7 @@
   box-shadow: var(--ux-reanalyse-shadow);
 }
 
-#modal-create-case .ds-input,
-#modal-create-case .ds-textarea.ux-cc-summary-textarea,
+#modal-create-case ds-date-picker.ux-datetime-picker::part(trigger),
 #modal-create-case .ds-date-picker__trigger.ux-datetime-picker__trigger {
   border: 0;
   border-radius: var(--radius-md);
@@ -6091,8 +5972,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  #modal-create-case .ds-input:hover:not(:disabled):not([readonly]),
-  #modal-create-case .ds-textarea.ux-cc-summary-textarea:hover:not(:disabled),
   #modal-create-case .ds-date-picker__trigger.ux-datetime-picker__trigger:hover:not(:disabled):not([data-disabled]) {
     border: 0;
     background: var(--cc-field-hover-bg);
@@ -6101,32 +5980,12 @@
   }
 }
 
-#modal-create-case .ds-input:focus:not(:disabled):not([readonly]),
-#modal-create-case .ds-input:focus-visible:not(:disabled):not([readonly]),
-#modal-create-case .ds-textarea.ux-cc-summary-textarea:focus,
-#modal-create-case .ds-textarea.ux-cc-summary-textarea:focus-visible,
 #modal-create-case .ds-date-picker.ux-datetime-picker[data-ds-open="true"] .ds-date-picker__trigger.ux-datetime-picker__trigger,
 #modal-create-case .ds-date-picker__trigger.ux-datetime-picker__trigger[aria-expanded="true"] {
   border: 0;
   background: var(--cc-field-hover-bg);
   box-shadow: none;
   outline: 0;
-}
-
-#modal-create-case .ds-input:disabled,
-#modal-create-case .ds-input[readonly],
-#modal-create-case .ux-input--locked {
-  background: transparent;
-  color: var(--color-semantic-text-secondary);
-  box-shadow: 0 0 0 1px var(--color-semantic-border-subtle) inset;
-  opacity: 0.85;
-  cursor: not-allowed;
-}
-
-#modal-create-case .ds-input:disabled:focus,
-#modal-create-case .ds-input[readonly]:focus,
-#modal-create-case .ux-input--locked:focus {
-  box-shadow: 0 0 0 1px var(--color-semantic-border-subtle) inset;
 }
 
 :is(#modal-create-case, #modal-manage-videos) :is(.ds-button--outline, .ds-button--secondary) {
@@ -6446,22 +6305,15 @@
   position: relative;
 }
 
-.ds-dialog.ux-dialog .ds-textarea.ux-cc-summary-textarea {
-  width: 100%;
+.ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea::part(control) {
   min-height: 40px;
-  padding: 9px var(--space-3);
+  padding: 9px var(--space-3) 11px;
   line-height: 1.5;
-  resize: none;
-  overflow: hidden;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
-  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              background-color var(--motion-duration-basic) ease,
-              box-shadow var(--motion-duration-basic) ease;
 }
 
-.ds-dialog.ux-dialog .ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+.ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
   animation: ux-summary-reveal 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -6514,13 +6366,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ux-cc-summary-analyzing__label,
-  .ds-dialog.ux-dialog .ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+  .ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
     animation: none;
   }
 }
 
 [data-reduced-motion="true"] .ux-cc-summary-analyzing__label,
-[data-reduced-motion="true"] .ds-dialog.ux-dialog .ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+[data-reduced-motion="true"] .ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
   animation: none;
 }
 
@@ -6569,12 +6421,12 @@
   max-width: none;
 }
 
-.ux-field .ds-number-stepper {
+.ux-field ds-input[stepper]::part(control) {
   width: 100%;
   justify-content: space-between;
 }
 
-.ux-field .ds-number-stepper__input {
+.ux-field ds-input[stepper]::part(input) {
   flex: 1;
   width: auto;
   min-width: 0;
@@ -7373,14 +7225,12 @@
   }
 
   .ds-dropdown__menu,
-  .ds-dropdown .ds-select__menu,
-  .ds-filter__menu {
+  .ds-dropdown .ds-select__menu {
     transform-origin: top center;
   }
 
   .ds-dropdown__menu:not([hidden]),
-  .ds-dropdown .ds-select__menu:not([hidden]),
-  .ds-filter__menu:not([hidden]) {
+  .ds-dropdown .ds-select__menu:not([hidden]) {
     opacity: 1;
     transform: translateY(0) scale(1);
     transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -7396,8 +7246,7 @@
 
   @starting-style {
     .ds-dropdown__menu:not([hidden]),
-    .ds-dropdown .ds-select__menu:not([hidden]),
-    .ds-filter__menu:not([hidden]) {
+    .ds-dropdown .ds-select__menu:not([hidden]) {
       opacity: 0;
       transform: translateY(-4px) scale(0.98);
     }
@@ -8673,8 +8522,6 @@
   color: var(--color-semantic-text-tertiary);
 }
 
-.ux-agent-card .ds-input,
-.ux-agent-card .ds-textarea,
 .ux-agent-card .ds-select__trigger {
   width: 100%;
   box-sizing: border-box;
@@ -8687,33 +8534,13 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 20px;
-  transition: background-color 120ms ease;
-}
-
-.ux-agent-card .ds-input,
-.ux-agent-card .ds-select__trigger {
   height: 36px;
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-lg);
+  transition: background-color 120ms ease;
 }
 
-.ux-agent-card .ds-textarea {
-  min-height: 68px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xl);
-  resize: none;
-}
-
-.ux-agent-card .ds-input::placeholder,
-.ux-agent-card .ds-textarea::placeholder {
-  color: var(--color-semantic-text-tertiary);
-}
-
-.ux-agent-card .ds-input:hover,
-.ux-agent-card .ds-input:focus,
-.ux-agent-card .ds-textarea:hover,
-.ux-agent-card .ds-textarea:focus,
 .ux-agent-card .ds-select__trigger:hover,
 .ux-agent-card .ds-select[data-ds-open="true"] .ds-select__trigger {
   background: var(--color-primitive-gray-50);
@@ -8721,31 +8548,19 @@
   outline: 0;
 }
 
-:root[data-theme="dark"] .ux-agent-card .ds-input,
-:root[data-theme="dark"] .ux-agent-card .ds-textarea,
 :root[data-theme="dark"] .ux-agent-card .ds-select__trigger {
   background: var(--color-primitive-gray-350);
 }
 
-:root[data-theme="dark"] .ux-agent-card .ds-input:hover,
-:root[data-theme="dark"] .ux-agent-card .ds-input:focus,
-:root[data-theme="dark"] .ux-agent-card .ds-textarea:hover,
-:root[data-theme="dark"] .ux-agent-card .ds-textarea:focus,
 :root[data-theme="dark"] .ux-agent-card .ds-select__trigger:hover,
 :root[data-theme="dark"] .ux-agent-card .ds-select[data-ds-open="true"] .ds-select__trigger {
   background: var(--color-primitive-gray-400);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ux-agent-card .ds-input,
-  :root:not([data-theme="light"]) .ux-agent-card .ds-textarea,
   :root:not([data-theme="light"]) .ux-agent-card .ds-select__trigger {
     background: var(--color-primitive-gray-350);
   }
-  :root:not([data-theme="light"]) .ux-agent-card .ds-input:hover,
-  :root:not([data-theme="light"]) .ux-agent-card .ds-input:focus,
-  :root:not([data-theme="light"]) .ux-agent-card .ds-textarea:hover,
-  :root:not([data-theme="light"]) .ux-agent-card .ds-textarea:focus,
   :root:not([data-theme="light"]) .ux-agent-card .ds-select__trigger:hover,
   :root:not([data-theme="light"]) .ux-agent-card .ds-select[data-ds-open="true"] .ds-select__trigger {
     background: var(--color-primitive-gray-400);
@@ -8943,8 +8758,11 @@
   gap: 8px;
 }
 
-.ux-agent-card .ds-input.ux-agent-card__ratio-input {
+.ux-agent-card ds-input.ux-agent-card__ratio-input {
   width: 72px;
+}
+
+.ux-agent-card ds-input.ux-agent-card__ratio-input::part(input) {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -9030,69 +8848,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ux-agent-clip-item__angle-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+ds-select.ux-agent-clip-item__angle {
+  width: auto;
+  min-width: 82px;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primitive-gray-75);
-  color: var(--color-semantic-text-secondary);
-  transition: background-color 120ms ease, color 120ms ease;
-}
-
-.ux-agent-clip-item__angle-wrap:hover {
-  background: var(--color-primitive-gray-150);
-  color: var(--color-semantic-text-primary);
-}
-
-:root[data-theme="dark"] .ux-agent-clip-item__angle-wrap {
-  background: var(--color-primitive-gray-300);
-}
-
-:root[data-theme="dark"] .ux-agent-clip-item__angle-wrap:hover {
-  background: var(--color-primitive-gray-400);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ux-agent-clip-item__angle-wrap {
-    background: var(--color-primitive-gray-300);
-  }
-  :root:not([data-theme="light"]) .ux-agent-clip-item__angle-wrap:hover {
-    background: var(--color-primitive-gray-400);
-  }
-}
-
-.ux-agent-clip-item__angle {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 26px;
-  padding: 0 22px 0 8px;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: inherit;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  line-height: 1;
-  cursor: pointer;
-  outline: none;
-}
-
-.ux-agent-clip-item__angle:focus-visible {
-  outline: 2px solid var(--color-semantic-ring-focus);
-  outline-offset: 1px;
-}
-
-.ux-agent-clip-item__angle-chev {
-  position: absolute;
-  right: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  color: var(--color-semantic-text-tertiary);
 }
 
 .ux-agent-clip-item__angle-tag {
@@ -10030,12 +9789,21 @@
 .ux-agent-qpop__opt--multi {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
   width: 100%;
   box-sizing: border-box;
 }
 
-.ux-agent-qpop__opt--multi .ds-checkbox__control {
+.ux-agent-qpop__opt--multi ds-checkbox {
+  width: 100%;
+}
+
+.ux-agent-qpop__opt--multi ds-checkbox::part(base) {
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.ux-agent-qpop__opt--multi ds-checkbox::part(control) {
   margin-top: 1px;
 }
 
@@ -10507,8 +10275,6 @@
   .ds-select__menu:not([hidden]),
   .ds-dropdown .ds-select__menu,
   .ds-dropdown .ds-select__menu:not([hidden]),
-  .ds-filter__menu,
-  .ds-filter__menu:not([hidden]),
   .ds-menu__content,
   .ds-workspace-table [data-ux-arch-table] tbody tr[data-arch-row] td,
   .ux-dialog .ds-table tbody tr td,
@@ -10565,11 +10331,8 @@
   .ux-agent-qpop__field--time,
   .ux-agent-qpop__capture-btn,
   .ux-agent-qpop__upload-zone,
-  .ux-agent-card .ds-input,
-  .ux-agent-card .ds-textarea,
   .ux-agent-card .ds-select__trigger,
   .ux-agent-card .ds-segmented button,
-  .ux-agent-clip-item__angle-wrap,
   .ux-agent-clip-item__del {
     transition: none;
   }
@@ -10713,8 +10476,6 @@
 [data-reduced-motion="true"] .ds-select__menu:not([hidden]),
 [data-reduced-motion="true"] .ds-dropdown .ds-select__menu,
 [data-reduced-motion="true"] .ds-dropdown .ds-select__menu:not([hidden]),
-[data-reduced-motion="true"] .ds-filter__menu,
-[data-reduced-motion="true"] .ds-filter__menu:not([hidden]),
 [data-reduced-motion="true"] .ds-menu__content,
 [data-reduced-motion="true"] .ux-reveal,
 [data-reduced-motion="true"] .ux-reveal:not(.ux-section),
@@ -10758,11 +10519,8 @@
 [data-reduced-motion="true"] .ux-agent-qpop__capture-btn,
 [data-reduced-motion="true"] .ux-agent-qpop__capture-btn[data-captured="true"],
 [data-reduced-motion="true"] .ux-agent-qpop__upload-zone,
-[data-reduced-motion="true"] .ux-agent-card .ds-input,
-[data-reduced-motion="true"] .ux-agent-card .ds-textarea,
 [data-reduced-motion="true"] .ux-agent-card .ds-select__trigger,
 [data-reduced-motion="true"] .ux-agent-card .ds-segmented button,
-[data-reduced-motion="true"] .ux-agent-clip-item__angle-wrap,
 [data-reduced-motion="true"] .ux-agent-clip-item__del {
   transition: none;
   animation: none;

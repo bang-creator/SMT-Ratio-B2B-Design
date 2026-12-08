@@ -9,6 +9,7 @@ export class DsRadio extends DsElement {
     checked: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     focusable: { type: Boolean, attribute: 'focusable', reflect: true },
+    hasSlottedLabel: { state: true },
   };
 
   static override styles = [
@@ -53,6 +54,11 @@ export class DsRadio extends DsElement {
         border-color: var(--color-semantic-text-primary);
       }
 
+      .item:focus-visible .control {
+        outline: 2px solid var(--color-semantic-ring-focus);
+        outline-offset: 2px;
+      }
+
       .dot {
         width: 8px;
         height: 8px;
@@ -72,6 +78,7 @@ export class DsRadio extends DsElement {
   declare checked: boolean;
   declare disabled: boolean;
   declare focusable: boolean;
+  declare hasSlottedLabel: boolean;
 
   constructor() {
     super();
@@ -79,6 +86,18 @@ export class DsRadio extends DsElement {
     this.checked = false;
     this.disabled = false;
     this.focusable = false;
+    this.hasSlottedLabel = false;
+  }
+
+  private isStandalone(): boolean {
+    return !this.closest('ds-radio-group');
+  }
+
+  private onSlotChange(event: Event): void {
+    const slot = event.target as HTMLSlotElement;
+    this.hasSlottedLabel = slot
+      .assignedNodes({ flatten: true })
+      .some((node) => node.nodeType === Node.ELEMENT_NODE || Boolean(node.textContent?.trim()));
   }
 
   override focus(options?: FocusOptions): void {
@@ -87,24 +106,41 @@ export class DsRadio extends DsElement {
 
   private onClick(): void {
     if (this.disabled) return;
+    if (this.isStandalone()) {
+      this.checked = true;
+      this.emit('ds-change', { value: this.value, checked: true });
+      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+      return;
+    }
     this.emit('ds-radio-pick', { value: this.value });
   }
 
+  private onKeyDown(event: KeyboardEvent): void {
+    if (this.disabled || !this.isStandalone()) return;
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      this.onClick();
+    }
+  }
+
   override render() {
+    const canFocus = !this.disabled && (this.focusable || this.isStandalone());
     return html`
       <div
         part="base"
         class="item"
         role="radio"
+        aria-label=${this.getAttribute('aria-label') || (this.hasSlottedLabel ? '' : this.value || 'Option')}
         aria-checked=${this.checked ? 'true' : 'false'}
         aria-disabled=${this.disabled ? 'true' : 'false'}
-        tabindex=${this.disabled ? '-1' : this.focusable ? '0' : '-1'}
+        tabindex=${canFocus ? '0' : '-1'}
         @click=${this.onClick}
+        @keydown=${this.onKeyDown}
       >
         <span part="control" class="control" aria-hidden="true">
           <span part="dot" class="dot"></span>
         </span>
-        <span part="label"><slot></slot></span>
+        <span part="label" ?hidden=${!this.hasSlottedLabel}><slot @slotchange=${this.onSlotChange}></slot></span>
       </div>
     `;
   }
@@ -225,6 +261,7 @@ export class DsRadioGroup extends DsFormControl {
     this.syncChildren();
     this.syncFormState();
     this.emit('ds-change', { value: this.value });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -241,12 +278,14 @@ export class DsRadioGroup extends DsFormControl {
       this.syncFormState();
       nextItem.focus();
       this.emit('ds-change', { value: this.value });
+      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     } else if (event.key === ' ' && currentIdx >= 0) {
       event.preventDefault();
       this.value = enabled[currentIdx].value;
       this.syncChildren();
       this.syncFormState();
       this.emit('ds-change', { value: this.value });
+      this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     }
   }
 

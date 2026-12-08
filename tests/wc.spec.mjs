@@ -247,18 +247,33 @@ await page.evaluate(async () => {
   }
 });
 
-// 5. Live SMT Ratio prototype parity check
+// 5. Live SMT Ratio prototype parity & Wave 2A checks
 await page.goto(PROTO_URL, { waitUntil: 'networkidle' });
 const protoInfo = await page.evaluate(() => {
   const sb = document.querySelector('.ds-sidebar')?.getBoundingClientRect();
   const row = document.querySelector('.ds-table tbody tr')?.getBoundingClientRect();
   const btn = document.querySelector('ds-button')?.getBoundingClientRect();
+  const hostLeaks = [];
+  for (const el of document.querySelectorAll('ds-button, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio')) {
+    const cs = getComputedStyle(el);
+    if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
+      hostLeaks.push(`${el.tagName}.${el.className}:bg=${cs.backgroundColor}`);
+    }
+    if (parseFloat(cs.paddingTop) > 0 || parseFloat(cs.paddingLeft) > 0 || parseFloat(cs.paddingRight) > 0 || parseFloat(cs.paddingBottom) > 0) {
+      hostLeaks.push(`${el.tagName}.${el.className}:pad=${cs.padding}`);
+    }
+  }
   return {
     hasToastRegion: Boolean(customElements.get('ds-toast-region')) && Boolean(document.getElementById('smt-toast-region')?.show),
     hasDsButton: Boolean(document.querySelector('ds-button')),
     hasDsBadge: Boolean(document.querySelector('ds-badge')),
+    hasDsInput: Boolean(document.querySelector('ds-input')),
+    hasDsTextarea: Boolean(document.querySelector('ds-textarea')),
+    hasDsSelect: Boolean(document.querySelector('ds-select')),
     legacyBtnCount: document.querySelectorAll('.ds-button').length,
     legacyBadgeCount: document.querySelectorAll('.ds-badge').length,
+    legacyWave2ACount: document.querySelectorAll('.ds-input, .ds-textarea, [data-ds-filter], [data-ds-search-input], [data-ds-number-stepper], .ds-checkbox, .ds-radio').length,
+    hostLeaks,
     sidebarW: sb?.width,
     sidebarH: sb?.height,
     rowH: row?.height,
@@ -268,12 +283,32 @@ const protoInfo = await page.evaluate(() => {
 assert.equal(protoInfo.hasToastRegion, true);
 assert.equal(protoInfo.hasDsButton, true);
 assert.equal(protoInfo.hasDsBadge, true);
+assert.equal(protoInfo.hasDsInput, true);
+assert.equal(protoInfo.hasDsTextarea, true);
+assert.equal(protoInfo.hasDsSelect, true);
 assert.equal(protoInfo.legacyBtnCount, 0);
 assert.equal(protoInfo.legacyBadgeCount, 0);
+assert.equal(protoInfo.legacyWave2ACount, 0);
+assert.deepEqual(protoInfo.hostLeaks, [], `Shadow host CSS leaks: ${protoInfo.hostLeaks.join('; ')}`);
 assert.equal(protoInfo.sidebarW, 260);
 assert.equal(protoInfo.sidebarH, 800);
 assert.equal(protoInfo.rowH, 56);
 assert.equal(protoInfo.btnH, 32);
+
+// Cases toolbar Search + Filter <ds-select> + Reset check
+const initialVisibleRows = await page.locator('#accident-case-table tbody tr[data-case-row]:not([hidden])').count();
+assert.ok(initialVisibleRows >= 3);
+await page.locator('[data-case-search]').locator('input').fill('0148');
+await page.waitForFunction(() => document.querySelectorAll('#accident-case-table tbody tr[data-case-row]:not([hidden])').length === 1);
+await page.locator('[data-case-search]').locator('button[part="clear"]').click();
+await page.waitForFunction((expected) => document.querySelectorAll('#accident-case-table tbody tr[data-case-row]:not([hidden])').length === expected, initialVisibleRows);
+
+await page.locator('[data-case-state-filter]').locator('button.trigger').click();
+await page.locator('[data-case-state-filter]').locator('ds-listbox button.option').nth(4).click();
+const resetVisibleAfterFilter = await page.locator('[data-view="cases"] [data-ds-filter-reset]').evaluate((el) => !el.hidden);
+assert.equal(resetVisibleAfterFilter, true, 'Filter reset button must appear when stage filter is active');
+await page.locator('[data-view="cases"] [data-ds-filter-reset]').click();
+await page.waitForFunction((expected) => document.querySelectorAll('#accident-case-table tbody tr[data-case-row]:not([hidden])').length === expected, initialVisibleRows);
 
 assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
 assert.deepEqual(failedRequests, [], `Failed HTTP requests: ${failedRequests.join('; ')}`);

@@ -112,6 +112,12 @@ export class DsInput extends DsFormControl {
         margin: 0;
       }
 
+      input[type='search']::-webkit-search-decoration,
+      input[type='search']::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
       :host([stepper]) .control {
         display: inline-flex;
         align-self: flex-start;
@@ -276,14 +282,17 @@ export class DsInput extends DsFormControl {
   private onNativeChange(): void {
     this.invalid = !this.checkValidity();
     this.emit('ds-change', { value: this.value });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   private onClear(): void {
     if (this.disabled || this.readonly) return;
     this.value = '';
     this.syncFormState();
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     this.emit('ds-input', { value: '' });
     this.emit('ds-change', { value: '' });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     this.shadowRoot?.querySelector('input')?.focus();
   }
 
@@ -296,8 +305,14 @@ export class DsInput extends DsFormControl {
     if (typeof this.max === 'number') next = Math.min(this.max, next);
     this.value = String(next);
     this.syncFormState();
+    this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     this.emit('ds-input', { value: this.value });
     this.emit('ds-change', { value: this.value });
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  }
+
+  select(): void {
+    this.shadowRoot?.querySelector('input')?.select();
   }
 
   override focus(options?: FocusOptions): void {
