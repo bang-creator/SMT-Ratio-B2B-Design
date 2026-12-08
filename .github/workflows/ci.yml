@@ -25,5 +25,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify tokens, hygiene, lifecycle, contract & Storybook
+      - name: Verify tokens, hygiene, lifecycle, contract & WC build
         run: CI=true npm run ds:verify
