@@ -1,17 +1,20 @@
 # Design System Changelog
 
-## Unreleased — P2 Complete Lit Catalog, Standalone Bundle & SMT Ratio Integration (`refactor/wc-lit-p2`)
+## Unreleased — Dead Code Purge, `!important <= 5` & `playground.html` (`refactor/wc-lit-p2`)
 
-- **Consolidated Tier 3 Lit Components (`11` modules -> `23` total `<ds-*>`)**: Added `ds-tabs`, `ds-segmented`, `ds-badge`, `ds-callout`, `ds-toast-region`, `ds-progress`, `ds-pagination`, `ds-date-picker`, `ds-file-uploader`, `ds-list`, and `ds-ai-status`.
-- **Standalone Bundle & Subpath Exports**: Added `vite.standalone.config.ts` (`dist/wc-standalone.js`, `~33 KB` gzip), full `./wc/*` subpath exports in `package.json`, and updated `scripts/check-bundle-size.mjs`.
-- **Live SMT Ratio Integration (Zero Visual Drift)**: Wired `<ds-toast-region id="smt-toast-region">` into `smt-ratio-prototype.html` + `smt-ratio-workflows.js` (`showUxToast`/`hideUxToast`) and updated `.github/workflows/deploy-pages.yml` to build & ship `dist/wc-standalone.js`.
+- **Dead Code & `!important` Purge (`vanilla/`)**:
+  - Trimmed `vanilla/base.css` (`3,415 -> 2,665` lines) and reduced `!important` declarations from `127` down to **`5`** (`[hidden]` + 2 reduced-motion blocks), locked by `MAX_LEGACY_IMPORTANT = 5` in `scripts/check-css-hygiene.mjs`.
+  - Trimmed dead handlers from `vanilla/design-system.js` (`2,057 -> 1,599` lines).
+- **Cohesive Lit Components**:
+  - Enhanced `<ds-input>` (`type="search"`, `stepper` min/max/step) and `<ds-select>` (`variant="filter"`, `clearable`).
+  - Added `<ds-stepper>` and `<ds-command-palette>` (`Cmd/Ctrl+K` with `AbortController`).
+- **Lightweight `playground.html`**: Replaced `tests/wc-harness.html` with root [`playground.html`](../playground.html) (and published via `.github/workflows/deploy-pages.yml`).
 
-## Unreleased — P1 Lit Web Components Core, Top Layer & ElementInternals (`refactor/wc-lit-p1`)
+## Unreleased — Storybook Removal & Complete Lit Catalog (`refactor/wc-lit-p2`)
 
-- **Core & Primitives (`src/`)**: `DsElement` (`AbortController` + auto-disconnected `ResizeObserver`), `DsFormControl` (`ElementInternals` `FormData` + validation + reset), `attachFloating` (`@floating-ui/dom`), `<ds-icon>`, `<ds-popover>` (Native Popover API), `<ds-listbox>`.
-- **Tier 1 & 2 Components**: `<ds-button>`, `<ds-input>`, `<ds-textarea>`, `<ds-checkbox>`, `<ds-radio-group>`/`<ds-radio>`, `<ds-switch>`, `<ds-select>`, `<ds-dialog>` (native `<dialog>.showModal()`), `<ds-menu>`/`<ds-menu-item>`, `<ds-tooltip>`.
-- **Multi-Entry Vite Build**: Tree-shakable per-component chunks (`<= 2.7 KB` gzip each) + Playwright E2E suite (`tests/wc.spec.mjs`).
+- Removed `.storybook/`, `storybook-static/`, `vanilla/stories/`, `stories/`, and uninstalled Storybook packages (`-77` packages).
+- Added 11 consolidated Tier 3 Lit components (`ds-tabs`, `ds-segmented`, `ds-badge`, `ds-callout`, `ds-toast-region`, `ds-progress`, `ds-pagination`, `ds-date-picker`, `ds-file-uploader`, `ds-list`, `ds-ai-status`), standalone bundle `dist/wc-standalone.js`, and wired `<ds-toast-region>` into `smt-ratio-prototype.html`.
 
-## Unreleased — P0 Clean-up, Boundary Separation & Lit Prep (`refactor/wc-lit-p0`)
+## Unreleased — P0 & P1 Foundation
 
-- Tagged `checkpoint/pre-wc-refactor`, separated `smt-ratio-analysing.{css,js}` & `stories/smt-ratio/` out of `vanilla/`, moved `tokens.json` to `tokens/` with `--z-*` & `@layer ds.tokens`, consolidated docs (`7` markdown files total), installed `lit` + `@floating-ui/dom`, and added `check-css-hygiene.mjs`, `check-lifecycle.mjs`, and `.github/workflows/ci.yml`.
+- Tagged `checkpoint/pre-wc-refactor`, separated `smt-ratio-analysing.{css,js}`, added `--z-*` & `@layer ds.tokens` (`:root, :host`), consolidated docs, and built Lit core + Form Internals + Top-Layer primitives.

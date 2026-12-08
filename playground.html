@@ -3,30 +3,61 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lit Web Components P2 — Standalone Verification Harness</title>
-  <link rel="stylesheet" href="/tokens/tokens.css" />
-  <link rel="stylesheet" href="/tokens/tokens.dark.css" />
+  <title>SMT Ratio Design System — Lit Web Components Playground</title>
+  <link rel="stylesheet" href="./tokens/tokens.css" />
+  <link rel="stylesheet" href="./tokens/tokens.dark.css" />
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: var(--space-6);
       background: var(--color-semantic-background-canvas);
       color: var(--color-semantic-text-primary);
       font-family: var(--font-family-sans);
     }
-    .harness-grid {
+    .pg-topbar {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-6);
+      border-bottom: 1px solid var(--color-semantic-border-subtle);
+      background: color-mix(in srgb, var(--color-semantic-background-canvas) 88%, transparent);
+      backdrop-filter: blur(8px);
+    }
+    .pg-title {
+      margin: 0;
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+    }
+    .pg-main {
       display: grid;
       gap: var(--space-5);
-      max-width: 860px;
+      max-width: 920px;
       margin: 0 auto;
+      padding: var(--space-6);
     }
-    .panel-card {
+    .pg-card {
       display: grid;
       gap: var(--space-4);
       padding: var(--space-5);
       border: 1px solid var(--color-semantic-border-subtle);
       border-radius: var(--radius-xl);
       background: var(--color-semantic-background-surface);
+    }
+    .pg-card h2 {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-normal);
+      color: var(--color-semantic-text-secondary);
+    }
+    .pg-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
     }
     .clip-container {
       box-sizing: border-box;
@@ -44,12 +75,6 @@
     .clip-container ds-date-picker {
       width: 190px;
     }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-3);
-    }
     .popover-box {
       padding: var(--space-3);
       border-radius: var(--radius-xl);
@@ -58,6 +83,15 @@
       box-shadow: var(--shadow-menu);
       font-size: var(--font-size-sm);
     }
+    .pg-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+    @media (max-width: 720px) {
+      .pg-form-grid { grid-template-columns: 1fr; }
+    }
+    .pg-span-2 { grid-column: 1 / -1; }
     pre {
       margin: 0;
       padding: var(--space-3);
@@ -65,74 +99,113 @@
       background: var(--color-semantic-background-surface-secondary);
       font-family: var(--font-family-mono);
       font-size: var(--font-size-xs);
+      overflow-x: auto;
     }
   </style>
 </head>
 <body>
-  <main class="harness-grid">
-    <div class="row">
+  <header class="pg-topbar">
+    <h1 class="pg-title">Lit Web Components Playground</h1>
+    <div class="pg-row">
+      <ds-button id="open-cmd-btn" variant="secondary" size="sm">Command Palette (⌘K)</ds-button>
       <ds-button id="theme-toggle" variant="secondary" size="sm">Toggle Light/Dark</ds-button>
       <ds-button id="open-dialog-btn" variant="primary" size="sm">Open Native Dialog</ds-button>
-      <ds-button id="open-drawer-btn" variant="outline" size="sm">Open Drawer</ds-button>
-      <ds-button id="toast-trigger" variant="ghost" size="sm">Show Toast</ds-button>
-      <ds-badge tone="cyan" pill dot>Analysing</ds-badge>
-      <ds-ai-status id="ai-status" variant="thinking" label="Thinking"></ds-ai-status>
+      <ds-button id="open-drawer-btn" variant="outline" size="sm">Drawer</ds-button>
+      <ds-button id="toast-trigger" variant="ghost" size="sm">Toast</ds-button>
     </div>
+  </header>
 
-    <section class="panel-card">
+  <main class="pg-main">
+    <section class="pg-card">
+      <h2>Actions, Badges & AI Status</h2>
+      <div class="pg-row">
+        <ds-button variant="primary">Primary</ds-button>
+        <ds-button variant="secondary">Secondary</ds-button>
+        <ds-button variant="outline">Outline</ds-button>
+        <ds-button variant="ghost">Ghost</ds-button>
+        <ds-button variant="danger">Danger</ds-button>
+        <ds-button variant="danger-solid">Delete</ds-button>
+        <ds-button variant="ultra" pill>Ultra</ds-button>
+        <ds-button variant="primary" loading>Saving</ds-button>
+      </div>
+      <div class="pg-row">
+        <ds-badge tone="purple" pill dot>Select scenario</ds-badge>
+        <ds-badge tone="orange" pill dot>Negotiating</ds-badge>
+        <ds-badge tone="green" pill dot>Settled</ds-badge>
+        <ds-badge tone="cyan" pill dot>Analysing</ds-badge>
+        <ds-badge tone="red" pill dot>Needs input</ds-badge>
+        <ds-ai-status id="ai-status" variant="thinking" label="Thinking"></ds-ai-status>
+        <ds-ai-status variant="typing" label="Drafting"></ds-ai-status>
+      </div>
+    </section>
+
+    <section class="pg-card">
+      <h2>Workflow Stepper, Tabs, Callout & List</h2>
+      <ds-stepper id="demo-stepper" active="evidence"></ds-stepper>
       <ds-tabs id="demo-tabs" value="one">
         <ds-tab id="tab-one" slot="tab" value="one">Overview</ds-tab>
         <ds-tab id="tab-two" slot="tab" value="two">Evidence</ds-tab>
         <ds-tab-panel value="one">
-          <ds-callout tone="info" title="Consolidated Catalog">23 framework-agnostic Lit Custom Elements.</ds-callout>
+          <ds-callout tone="info" title="100% Native Top Layer">Dialogs, Selects, Menus, Tooltips, DatePickers, and Toasts escape overflow containers cleanly.</ds-callout>
         </ds-tab-panel>
         <ds-tab-panel id="panel-two" value="two">
           <ds-list title="Evidence Clips">
             <ds-list-item label="Front">00:11.0 - 00:16.0</ds-list-item>
+            <ds-list-item label="CCTV">00:13.6 - 00:18.6</ds-list-item>
           </ds-list>
         </ds-tab-panel>
       </ds-tabs>
-      <ds-progress value="65" label="Analysis progress"></ds-progress>
+      <ds-progress value="65" label="Confidence"></ds-progress>
     </section>
 
-    <section class="panel-card">
-      <form id="test-form" class="harness-grid">
-        <ds-segmented id="seg-mode" name="mode" value="auto">
-          <button value="auto">Auto</button>
-          <button value="manual">Manual</button>
-        </ds-segmented>
+    <section class="pg-card">
+      <h2>Form Internals (ElementInternals + FormData + Reset)</h2>
+      <form id="test-form" class="pg-form-grid">
         <ds-input id="inp-case" name="caseId" label="Case ID" value="CASE-2026-0148" clearable required></ds-input>
+        <ds-input id="inp-search" name="query" type="search" pill placeholder="Search scenarios..." clearable></ds-input>
+        <ds-input id="inp-ratio" name="faultA" label="Fault A (%)" type="number" value="20" min="0" max="100" step="10" stepper></ds-input>
         <ds-date-picker id="dp-date" name="accidentDate" label="Accident date" value="2026-12-08"></ds-date-picker>
-        <ds-textarea id="txt-note" name="note" label="Analysis Note" value="Initial note" required></ds-textarea>
         <ds-select id="sel-stage" name="stage" label="Stage" value="analysing" required>
           <option value="select-scenario">Select scenario</option>
           <option value="analysing" selected>Analysing</option>
           <option value="settled">Settled</option>
         </ds-select>
-        <ds-file-uploader id="uploader" name="clip" accept=".mp4,.mov" label="Upload video clip"></ds-file-uploader>
+        <ds-segmented id="seg-mode" name="mode" label="Mode" value="auto">
+          <button value="auto">Auto</button>
+          <button value="manual">Manual</button>
+        </ds-segmented>
+        <ds-textarea id="txt-note" class="pg-span-2" name="note" label="Analysis Note" value="Initial note" required></ds-textarea>
+        <ds-file-uploader id="uploader" class="pg-span-2" name="clip" accept=".mp4,.mov" label="Upload video clip"></ds-file-uploader>
         <ds-radio-group id="rg-prio" name="priority" label="Priority" orientation="horizontal" value="normal" required>
           <ds-radio value="low">Low</ds-radio>
           <ds-radio value="normal">Normal</ds-radio>
           <ds-radio value="urgent">Urgent</ds-radio>
         </ds-radio-group>
-        <div class="row">
+        <div class="pg-row">
           <ds-checkbox id="chk-confirm" name="confirmed" value="yes" checked>Confirmed</ds-checkbox>
           <ds-switch id="sw-notify" name="notify" value="on" checked>Notify adjuster</ds-switch>
         </div>
-        <div class="row">
-          <ds-button id="btn-submit" type="submit" variant="primary">Submit</ds-button>
+        <div class="pg-row pg-span-2">
+          <ds-button id="btn-submit" type="submit" variant="primary">Submit FormData</ds-button>
           <ds-button id="btn-reset" type="reset" variant="secondary">Reset</ds-button>
         </div>
       </form>
       <pre id="form-result">pending</pre>
     </section>
 
-    <section class="panel-card">
+    <section class="pg-card">
+      <h2>Top-Layer Escape Inside overflow:hidden (height: 54px)</h2>
       <div id="clip-box" class="clip-container">
         <ds-select id="clip-select" name="clipCam" value="front">
           <option value="front">Front dashcam</option>
           <option value="rear">Rear dashcam</option>
           <option value="cctv">Intersection CCTV</option>
+        </ds-select>
+
+        <ds-select id="clip-filter" variant="filter" clearable placeholder="Stage">
+          <option value="analysing">Analysing</option>
+          <option value="negotiating">Negotiating</option>
+          <option value="settled">Settled</option>
         </ds-select>
 
         <ds-date-picker id="clip-dp" value="2026-12-08"></ds-date-picker>
@@ -156,7 +229,7 @@
       <ds-pagination id="pager" page="1" total-items="45" page-size="10"></ds-pagination>
     </section>
 
-    <section id="stress-host" class="panel-card"></section>
+    <section id="stress-host" class="pg-card"></section>
   </main>
 
   <ds-dialog id="modal-dialog" label="Confirm Change" description="Native modal dialog in Top Layer.">
@@ -171,14 +244,31 @@
     <p>Drawer body content</p>
   </ds-dialog>
 
+  <ds-command-palette id="cmd-palette"></ds-command-palette>
   <ds-toast-region id="toast-region"></ds-toast-region>
 
-  <script type="module" src="/dist/wc-standalone.js"></script>
+  <script type="module" src="./dist/wc-standalone.js"></script>
   <script type="module">
     document.getElementById('theme-toggle').addEventListener('click', () => {
       const html = document.documentElement;
       html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
     });
+
+    const stepper = document.getElementById('demo-stepper');
+    stepper.steps = [
+      { id: 'scenario', label: 'Accident scenario' },
+      { id: 'evidence', label: 'Validate evidence' },
+      { id: 'negotiation', label: 'Negotiation' },
+      { id: 'export', label: 'Export' },
+    ];
+
+    const cmd = document.getElementById('cmd-palette');
+    cmd.items = [
+      { value: 'home', label: 'Accident case queue', description: 'Return to cases' },
+      { value: 'history', label: 'Analysis history', description: 'Past evaluations' },
+      { value: 'rules', label: 'Rule management', description: 'KNIA thresholds' },
+    ];
+    document.getElementById('open-cmd-btn').addEventListener('click', () => cmd.show());
 
     const form = document.getElementById('test-form');
     const out = document.getElementById('form-result');

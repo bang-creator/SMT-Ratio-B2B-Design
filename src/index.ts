@@ -23,3 +23,5 @@ export { DsDatePicker } from './components/date-picker/ds-date-picker.js';
 export { DsFileUploader } from './components/file-uploader/ds-file-uploader.js';
 export { DsList, DsListItem } from './components/list/ds-list.js';
 export { DsAiStatus, type DsAiStatusVariant } from './components/ai/ds-ai-status.js';
+export { DsStepper, type StepItem } from './components/stepper/ds-stepper.js';
+export { DsCommandPalette } from './components/command-palette/ds-command-palette.js';

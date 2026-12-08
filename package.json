@@ -128,6 +128,14 @@
       "types": "./dist/components/ai/ds-ai-status.d.ts",
       "import": "./dist/components/ai/ds-ai-status.js"
     },
+    "./wc/stepper": {
+      "types": "./dist/components/stepper/ds-stepper.d.ts",
+      "import": "./dist/components/stepper/ds-stepper.js"
+    },
+    "./wc/command-palette": {
+      "types": "./dist/components/command-palette/ds-command-palette.d.ts",
+      "import": "./dist/components/command-palette/ds-command-palette.js"
+    },
     "./wc/standalone": {
       "types": "./dist/index.d.ts",
       "import": "./dist/wc-standalone.js"

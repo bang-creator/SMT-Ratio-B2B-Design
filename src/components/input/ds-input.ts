@@ -14,6 +14,10 @@ export class DsInput extends DsFormControl {
     size: { type: String, reflect: true },
     pill: { type: Boolean, reflect: true },
     clearable: { type: Boolean, reflect: true },
+    stepper: { type: Boolean, reflect: true },
+    min: { type: Number },
+    max: { type: Number },
+    step: { type: Number },
     autocomplete: { type: String },
   };
 
@@ -119,6 +123,44 @@ export class DsInput extends DsFormControl {
         background: color-mix(in srgb, currentColor 10%, transparent);
       }
 
+      .search-icon {
+        color: var(--color-semantic-text-tertiary);
+      }
+
+      .stepper-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-right: -4px;
+      }
+
+      .step-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--color-semantic-text-secondary);
+        font-family: inherit;
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-normal);
+        cursor: pointer;
+      }
+
+      .step-btn:hover:not(:disabled) {
+        background: var(--color-semantic-background-menu-hover);
+        color: var(--color-semantic-text-primary);
+      }
+
+      .step-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
       .hint {
         font-size: var(--font-size-xs);
         font-weight: var(--font-weight-normal);
@@ -140,6 +182,10 @@ export class DsInput extends DsFormControl {
   declare size: 'md' | 'sm';
   declare pill: boolean;
   declare clearable: boolean;
+  declare stepper: boolean;
+  declare min: number | undefined;
+  declare max: number | undefined;
+  declare step: number;
   declare autocomplete: string;
 
   private defaultCaptured = false;
@@ -153,6 +199,10 @@ export class DsInput extends DsFormControl {
     this.size = 'md';
     this.pill = false;
     this.clearable = false;
+    this.stepper = false;
+    this.min = undefined;
+    this.max = undefined;
+    this.step = 1;
     this.autocomplete = 'off';
   }
 
@@ -213,6 +263,19 @@ export class DsInput extends DsFormControl {
     this.shadowRoot?.querySelector('input')?.focus();
   }
 
+  private adjustStep(delta: number): void {
+    if (this.disabled || this.readonly) return;
+    const current = Number(this.value || 0);
+    const base = Number.isFinite(current) ? current : 0;
+    let next = base + delta * this.step;
+    if (typeof this.min === 'number') next = Math.max(this.min, next);
+    if (typeof this.max === 'number') next = Math.min(this.max, next);
+    this.value = String(next);
+    this.syncFormState();
+    this.emit('ds-input', { value: this.value });
+    this.emit('ds-change', { value: this.value });
+  }
+
   override focus(options?: FocusOptions): void {
     this.shadowRoot?.querySelector('input')?.focus(options);
   }
@@ -223,6 +286,7 @@ export class DsInput extends DsFormControl {
       <div part="base" class="field">
         ${this.label ? html`<label part="label" class="label" for="control">${this.label}</label>` : null}
         <div part="control" class="control">
+          ${this.type === 'search' ? html`<ds-icon class="search-icon" name="search" size="14"></ds-icon>` : null}
           <slot name="prefix"></slot>
           <input
             part="input"
@@ -249,6 +313,32 @@ export class DsInput extends DsFormControl {
                 >
                   <ds-icon name="close" size="12"></ds-icon>
                 </button>
+              `
+            : null}
+          ${this.stepper
+            ? html`
+                <span class="stepper-group">
+                  <button
+                    part="step-down"
+                    type="button"
+                    class="step-btn"
+                    aria-label="Decrease"
+                    ?disabled=${this.disabled || this.readonly || (typeof this.min === 'number' && Number(this.value || 0) <= this.min)}
+                    @click=${() => this.adjustStep(-1)}
+                  >
+                    &minus;
+                  </button>
+                  <button
+                    part="step-up"
+                    type="button"
+                    class="step-btn"
+                    aria-label="Increase"
+                    ?disabled=${this.disabled || this.readonly || (typeof this.max === 'number' && Number(this.value || 0) >= this.max)}
+                    @click=${() => this.adjustStep(1)}
+                  >
+                    +
+                  </button>
+                </span>
               `
             : null}
           <slot name="suffix"></slot>

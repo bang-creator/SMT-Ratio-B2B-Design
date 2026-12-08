@@ -24,6 +24,8 @@ export class DsSelect extends DsFormControl {
     searchable: { type: Boolean, reflect: true },
     placeholder: { type: String },
     size: { type: String, reflect: true },
+    variant: { type: String, reflect: true },
+    clearable: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
   };
 
@@ -112,6 +114,39 @@ export class DsSelect extends DsFormControl {
         transition: transform var(--motion-duration-basic) var(--motion-easing-enter);
       }
 
+      :host([variant='filter']) .trigger {
+        width: auto;
+        border-radius: var(--radius-full);
+        background: transparent;
+        box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
+        color: var(--color-semantic-text-secondary);
+      }
+
+      :host([variant='filter']) .trigger[data-active='true'] {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+        color: var(--color-semantic-text-primary);
+        box-shadow: 0 0 0 1px transparent inset;
+      }
+
+      .clear-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: transparent;
+        color: var(--color-semantic-text-secondary);
+        cursor: pointer;
+      }
+
+      .clear-btn:hover {
+        color: var(--color-semantic-text-primary);
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
+
       :host([open]) .chevron {
         transform: rotate(180deg);
       }
@@ -142,6 +177,8 @@ export class DsSelect extends DsFormControl {
   declare searchable: boolean;
   declare placeholder: string;
   declare size: 'md' | 'sm';
+  declare variant: 'default' | 'filter';
+  declare clearable: boolean;
   declare open: boolean;
 
   private slottedOptions: SelectOption[] = [];
@@ -157,6 +194,8 @@ export class DsSelect extends DsFormControl {
     this.searchable = false;
     this.placeholder = 'Select...';
     this.size = 'md';
+    this.variant = 'default';
+    this.clearable = false;
     this.open = false;
   }
 
@@ -275,6 +314,15 @@ export class DsSelect extends DsFormControl {
     }
   }
 
+  private onClearSelection(event: Event): void {
+    event.stopPropagation();
+    if (this.disabled || this.readonly) return;
+    this.value = '';
+    this.values = [];
+    this.syncFormState();
+    this.emit('ds-change', this.multiple ? { values: [] } : { value: '' });
+  }
+
   override focus(options?: FocusOptions): void {
     this.shadowRoot?.querySelector<HTMLButtonElement>('.trigger')?.focus(options);
   }
@@ -282,6 +330,7 @@ export class DsSelect extends DsFormControl {
   override render() {
     const resolved = this.getResolvedOptions();
     const isEmpty = this.multiple ? this.values.length === 0 : !this.value;
+    const showClear = this.clearable && !isEmpty && !this.disabled && !this.readonly;
     return html`
       <div part="base" class="field">
         ${this.label ? html`<span part="label" class="label">${this.label}</span>` : null}
@@ -289,7 +338,7 @@ export class DsSelect extends DsFormControl {
           <slot @slotchange=${this.readSlottedOptions}></slot>
         </div>
         <ds-popover
-          match-width
+          ?match-width=${this.variant !== 'filter'}
           .open=${this.open}
           @ds-open=${() => { this.open = true; }}
           @ds-close=${() => { this.open = false; }}
@@ -300,6 +349,7 @@ export class DsSelect extends DsFormControl {
             type="button"
             class="trigger"
             role="combobox"
+            data-active=${isEmpty ? 'false' : 'true'}
             aria-haspopup="listbox"
             aria-expanded=${this.open ? 'true' : 'false'}
             aria-label=${this.label || this.placeholder}
@@ -310,6 +360,20 @@ export class DsSelect extends DsFormControl {
             <span part="value" class="value-text" data-placeholder=${isEmpty ? 'true' : 'false'}>
               ${this.getDisplayLabel()}
             </span>
+            ${showClear
+              ? html`
+                  <span
+                    part="clear"
+                    class="clear-btn"
+                    role="button"
+                    tabindex="-1"
+                    aria-label="Clear selection"
+                    @click=${this.onClearSelection}
+                  >
+                    <ds-icon name="close" size="12"></ds-icon>
+                  </span>
+                `
+              : null}
             <ds-icon class="chevron" name="chevron-down" size="14"></ds-icon>
           </button>
 

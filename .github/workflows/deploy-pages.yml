@@ -35,11 +35,12 @@ jobs:
 
       - name: Assemble preview site
         run: |
-          mkdir -p _site/vanilla _site/assets _site/dist
+          mkdir -p _site/vanilla _site/assets _site/dist _site/tokens
           cp smt-ratio-prototype.html _site/index.html
-          cp smt-ratio-prototype.html _site/smt-ratio-prototype.html
+          cp smt-ratio-prototype.html playground.html _site/
           cp smt-ratio-workflows.css smt-ratio-workflows.js smt-ratio-analysing.css _site/
           cp dist/wc-standalone.js _site/dist/
+          cp tokens/tokens.css tokens/tokens.dark.css _site/tokens/
           cp vanilla/design-system.css vanilla/design-system.js _site/vanilla/
           cp -R assets/. _site/assets/
           touch _site/.nojekyll

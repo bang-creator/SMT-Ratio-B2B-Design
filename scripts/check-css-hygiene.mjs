@@ -47,7 +47,7 @@ if (fs.existsSync('vanilla/base.css')) {
   const baseCss = fs.readFileSync('vanilla/base.css', 'utf8');
   checkCssFile('vanilla/base.css', baseCss, { strictImportant: false });
   const importantCount = (baseCss.match(/!important/g) || []).length;
-  const MAX_LEGACY_IMPORTANT = 127;
+  const MAX_LEGACY_IMPORTANT = 5;
   if (importantCount > MAX_LEGACY_IMPORTANT) {
     errors.push(`vanilla/base.css: !important count (${importantCount}) exceeds P0 baseline (${MAX_LEGACY_IMPORTANT})`);
   }

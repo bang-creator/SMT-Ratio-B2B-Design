@@ -31,6 +31,11 @@ export default defineConfig({
         'components/file-uploader/ds-file-uploader': path.resolve(import.meta.dirname, 'src/components/file-uploader/ds-file-uploader.ts'),
         'components/list/ds-list': path.resolve(import.meta.dirname, 'src/components/list/ds-list.ts'),
         'components/ai/ds-ai-status': path.resolve(import.meta.dirname, 'src/components/ai/ds-ai-status.ts'),
+        'components/stepper/ds-stepper': path.resolve(import.meta.dirname, 'src/components/stepper/ds-stepper.ts'),
+        'components/command-palette/ds-command-palette': path.resolve(
+          import.meta.dirname,
+          'src/components/command-palette/ds-command-palette.ts',
+        ),
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
