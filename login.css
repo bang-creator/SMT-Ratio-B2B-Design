@@ -389,6 +389,26 @@ body {
   white-space: nowrap;
 }
 
+/* Soft see-through ring that breathes around the tag */
+.login-pointer__label::after {
+  position: absolute;
+  inset: -5px;
+  border: 5px solid color-mix(in srgb, var(--color-semantic-accent-control) 32%, transparent);
+  border-radius: calc(var(--radius-md) + 5px);
+  content: "";
+  animation: login-pointer-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes login-pointer-pulse {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .login-pointer.is-flipped .login-pointer__label {
   right: var(--space-2);
   left: auto;
