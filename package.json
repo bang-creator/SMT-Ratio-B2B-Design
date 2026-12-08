@@ -4,11 +4,18 @@
   "private": true,
   "description": "Token-backed OpenAI Platform design system for plain HTML, CSS, and JavaScript prototypes",
   "files": [
+    "dist",
     "vanilla",
     "tokens",
     "docs",
     "README.md",
     "AGENTS.md"
+  ],
+  "sideEffects": [
+    "./dist/components/**/*.js",
+    "./dist/primitives/**/*.js",
+    "./dist/icons/**/*.js",
+    "./tokens/*.css"
   ],
   "exports": {
     ".": "./vanilla/design-system.js",
@@ -16,17 +23,35 @@
     "./vanilla.css": "./vanilla/design-system.css",
     "./vanilla.js": "./vanilla/design-system.js",
     "./tokens.css": "./tokens/tokens.css",
-    "./tokens.dark.css": "./tokens/tokens.dark.css"
+    "./tokens.dark.css": "./tokens/tokens.dark.css",
+    "./wc": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./wc/core": { "types": "./dist/core/index.d.ts", "import": "./dist/core/index.js" },
+    "./wc/icon": { "types": "./dist/icons/ds-icon.d.ts", "import": "./dist/icons/ds-icon.js" },
+    "./wc/popover": { "types": "./dist/primitives/ds-popover.d.ts", "import": "./dist/primitives/ds-popover.js" },
+    "./wc/listbox": { "types": "./dist/primitives/ds-listbox.d.ts", "import": "./dist/primitives/ds-listbox.js" },
+    "./wc/button": { "types": "./dist/components/button/ds-button.d.ts", "import": "./dist/components/button/ds-button.js" },
+    "./wc/input": { "types": "./dist/components/input/ds-input.d.ts", "import": "./dist/components/input/ds-input.js" },
+    "./wc/textarea": { "types": "./dist/components/textarea/ds-textarea.d.ts", "import": "./dist/components/textarea/ds-textarea.js" },
+    "./wc/checkbox": { "types": "./dist/components/checkbox/ds-checkbox.d.ts", "import": "./dist/components/checkbox/ds-checkbox.js" },
+    "./wc/radio": { "types": "./dist/components/radio/ds-radio.d.ts", "import": "./dist/components/radio/ds-radio.js" },
+    "./wc/switch": { "types": "./dist/components/switch/ds-switch.d.ts", "import": "./dist/components/switch/ds-switch.js" },
+    "./wc/select": { "types": "./dist/components/select/ds-select.d.ts", "import": "./dist/components/select/ds-select.js" },
+    "./wc/dialog": { "types": "./dist/components/dialog/ds-dialog.d.ts", "import": "./dist/components/dialog/ds-dialog.js" },
+    "./wc/menu": { "types": "./dist/components/menu/ds-menu.d.ts", "import": "./dist/components/menu/ds-menu.js" },
+    "./wc/tooltip": { "types": "./dist/components/tooltip/ds-tooltip.d.ts", "import": "./dist/components/tooltip/ds-tooltip.js" }
   },
   "type": "module",
   "scripts": {
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "typecheck": "tsc --noEmit",
+    "build:wc": "vite build && tsc -p tsconfig.build.json",
+    "check:bundle": "node scripts/check-bundle-size.mjs",
     "build:vanilla": "node scripts/build_vanilla.mjs",
     "tokens:build": "node scripts/build_tokens.mjs",
     "tokens:check": "node scripts/check_tokens.mjs",
     "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs",
-    "ds:verify": "npm run tokens:check && npm run ds:check && npm run build:vanilla && npm run build-storybook"
+    "ds:verify": "npm run tokens:check && npm run ds:check && npm run typecheck && npm run build:wc && npm run check:bundle && npm run build:vanilla && npm run build-storybook"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

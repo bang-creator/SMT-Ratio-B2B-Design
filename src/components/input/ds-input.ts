@@ -1,0 +1,272 @@
+import { css, html } from 'lit';
+import { DsFormControl, defineElement } from '../../core/index.js';
+import { dsSharedStyles } from '../../styles/shared.js';
+import '../../icons/ds-icon.js';
+
+/** Form-associated single-line input control with tonal elevation and clear support. */
+export class DsInput extends DsFormControl {
+  static override properties = {
+    ...DsFormControl.properties,
+    type: { type: String, reflect: true },
+    value: { type: String },
+    defaultValue: { type: String, attribute: false },
+    placeholder: { type: String },
+    size: { type: String, reflect: true },
+    pill: { type: Boolean, reflect: true },
+    clearable: { type: Boolean, reflect: true },
+    autocomplete: { type: String },
+  };
+
+  static override styles = [
+    dsSharedStyles,
+    css`
+      :host {
+        display: block;
+        width: 100%;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+      }
+
+      .label {
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-secondary);
+      }
+
+      .control {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        width: 100%;
+        height: 32px;
+        min-height: 32px;
+        padding: 0 var(--space-3);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: var(--color-semantic-background-surface-secondary);
+        color: var(--color-semantic-text-primary);
+        transition:
+          background-color var(--motion-duration-basic) ease,
+          box-shadow var(--motion-duration-basic) ease;
+      }
+
+      :host([size='sm']) .control {
+        height: 28px;
+        min-height: 28px;
+        padding: 0 var(--space-2);
+      }
+
+      :host([pill]) .control {
+        border-radius: var(--radius-full);
+      }
+
+      .control:focus-within {
+        box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+      }
+
+      :host([invalid]) .control {
+        box-shadow: 0 0 0 1px var(--color-semantic-text-danger) inset;
+      }
+
+      :host([disabled]) .control {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      input {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+        border: 0;
+        outline: 0;
+        padding: 0;
+        margin: 0;
+        background: transparent;
+        color: inherit;
+        font-family: inherit;
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-normal);
+      }
+
+      input::placeholder {
+        color: var(--color-semantic-text-tertiary);
+      }
+
+      input:disabled {
+        cursor: not-allowed;
+      }
+
+      .clear-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: transparent;
+        color: var(--color-semantic-text-secondary);
+        cursor: pointer;
+      }
+
+      .clear-btn:hover {
+        color: var(--color-semantic-text-primary);
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
+
+      .hint {
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-secondary);
+      }
+
+      .error {
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-danger);
+      }
+    `,
+  ];
+
+  declare type: string;
+  declare value: string;
+  declare defaultValue: string;
+  declare placeholder: string;
+  declare size: 'md' | 'sm';
+  declare pill: boolean;
+  declare clearable: boolean;
+  declare autocomplete: string;
+
+  private defaultCaptured = false;
+
+  constructor() {
+    super();
+    this.type = 'text';
+    this.value = '';
+    this.defaultValue = '';
+    this.placeholder = '';
+    this.size = 'md';
+    this.pill = false;
+    this.clearable = false;
+    this.autocomplete = 'off';
+  }
+
+  override connectedCallback(): void {
+    if (!this.defaultCaptured) {
+      this.defaultValue = this.getAttribute('value') ?? this.value;
+      this.defaultCaptured = true;
+    }
+    super.connectedCallback();
+  }
+
+  protected override getFormValue(): string {
+    return this.value;
+  }
+
+  protected override syncValidity(): void {
+    const inputEl = this.shadowRoot?.querySelector('input');
+    if (this.error) {
+      this.internals.setValidity({ customError: true }, this.error, inputEl ?? undefined);
+      this.invalid = true;
+      return;
+    }
+    if (this.required && !this.value.trim()) {
+      this.internals.setValidity({ valueMissing: true }, 'This field is required.', inputEl ?? undefined);
+      return;
+    }
+    this.internals.setValidity({});
+  }
+
+  override formResetCallback(): void {
+    this.value = this.defaultValue;
+    this.invalid = false;
+    this.syncFormState();
+  }
+
+  override updated(): void {
+    this.syncFormState();
+  }
+
+  private onNativeInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.value = target.value;
+    this.syncFormState();
+    this.emit('ds-input', { value: this.value });
+  }
+
+  private onNativeChange(): void {
+    this.invalid = !this.checkValidity();
+    this.emit('ds-change', { value: this.value });
+  }
+
+  private onClear(): void {
+    if (this.disabled || this.readonly) return;
+    this.value = '';
+    this.syncFormState();
+    this.emit('ds-input', { value: '' });
+    this.emit('ds-change', { value: '' });
+    this.shadowRoot?.querySelector('input')?.focus();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.shadowRoot?.querySelector('input')?.focus(options);
+  }
+
+  override render() {
+    const showClear = this.clearable && Boolean(this.value) && !this.disabled && !this.readonly;
+    return html`
+      <div part="base" class="field">
+        ${this.label ? html`<label part="label" class="label" for="control">${this.label}</label>` : null}
+        <div part="control" class="control">
+          <slot name="prefix"></slot>
+          <input
+            part="input"
+            id="control"
+            type=${this.type}
+            .value=${this.value}
+            placeholder=${this.placeholder}
+            autocomplete=${this.autocomplete}
+            ?disabled=${this.disabled}
+            ?readonly=${this.readonly}
+            ?required=${this.required}
+            aria-invalid=${this.invalid || Boolean(this.error) ? 'true' : 'false'}
+            @input=${this.onNativeInput}
+            @change=${this.onNativeChange}
+          />
+          ${showClear
+            ? html`
+                <button
+                  part="clear"
+                  type="button"
+                  class="clear-btn"
+                  aria-label="Clear input"
+                  @click=${this.onClear}
+                >
+                  <ds-icon name="close" size="12"></ds-icon>
+                </button>
+              `
+            : null}
+          <slot name="suffix"></slot>
+        </div>
+        ${this.error
+          ? html`<div part="error" class="error">${this.error}</div>`
+          : this.hint
+            ? html`<div part="hint" class="hint">${this.hint}</div>`
+            : null}
+      </div>
+    `;
+  }
+}
+
+defineElement('ds-input', DsInput);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ds-input': DsInput;
+  }
+}
