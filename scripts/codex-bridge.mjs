@@ -695,6 +695,14 @@ function stripCodexAmbientBlocks(rawText) {
     .trim();
 }
 
+function isTargetPrototypeUrl(u) {
+  const raw = String(u || '');
+  if (/rms2-admin-mockup-v2\.html/i.test(raw)) return false;
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1):(?:4173|4175)(?:\/|$|\?|#)/i.test(raw)
+    || /^https?:\/\/(?:localhost|127\.0\.0\.1):\d+\/[^\s]*smt-ratio/i.test(raw)
+    || /^https?:\/\/bang-creator\.github\.io\/SMT-Ratio-B2B-Design(?:\/|$|\?|#)/i.test(raw);
+}
+
 function parseCodexBrowserComments(rawText) {
   if (typeof rawText !== 'string') return null;
   const markerIdx = rawText.indexOf('# Browser comments:');
@@ -704,7 +712,7 @@ function parseCodexBrowserComments(rawText) {
   const trimmed = rawText.slice(markerIdx);
   const urlMatch = trimmed.match(/^Page URL:\s*(.+)$/m);
   const detectedUrl = urlMatch ? urlMatch[1].trim() : '';
-  if (detectedUrl && !/^https?:\/\/(?:localhost|127\.0\.0\.1):4173(?:\/|$|\?|#)/i.test(detectedUrl)) {
+  if (detectedUrl && !isTargetPrototypeUrl(detectedUrl)) {
     return null;
   }
 
@@ -931,8 +939,6 @@ function scanCodexRollouts({ seedOnly = false, dryRun = false } = {}) {
       continue;
     }
 
-    const isTarget4173Url = (u) => /^https?:\/\/(?:localhost|127\.0\.0\.1):4173(?:\/|$|\?|#)/i.test(String(u || ''))
-      && !/rms2-admin-mockup-v2\.html/i.test(String(u || ''));
     const isWorkspaceSession = Boolean(sessionCwd) && path.resolve(sessionCwd) === WORKSPACE_ROOT;
     let lastCurrentUrl = '';
 
@@ -965,14 +971,14 @@ function scanCodexRollouts({ seedOnly = false, dryRun = false } = {}) {
         const beforeText = stripCodexAmbientBlocks(texts.slice(0, idx));
         const commentSection = texts.slice(idx).trim();
         const pageUrlMatch = commentSection.match(/^Page URL:\s*(https?:\/\/[^\s<]+)/im);
-        if (pageUrlMatch && !isTarget4173Url(pageUrlMatch[1].trim())) continue;
+        if (pageUrlMatch && !isTargetPrototypeUrl(pageUrlMatch[1].trim())) continue;
         const normalizedBlock = beforeText ? `${beforeText}\n\n${commentSection}` : commentSection;
         hash = crypto.createHash('sha256').update(normalizedBlock).digest('hex');
         if (!dryRun && seenSet.has(hash)) continue;
         parsed = parseCodexBrowserComments(normalizedBlock);
       } else {
-        const allowChat = isTarget4173Url(lastCurrentUrl)
-          || (isWorkspaceSession && (!lastCurrentUrl || isTarget4173Url(lastCurrentUrl)));
+        const allowChat = isTargetPrototypeUrl(lastCurrentUrl)
+          || (isWorkspaceSession && (!lastCurrentUrl || isTargetPrototypeUrl(lastCurrentUrl)));
         if (!allowChat) continue;
         const cleanedChat = stripCodexAmbientBlocks(texts);
         if (!cleanedChat) continue;
@@ -985,7 +991,7 @@ function scanCodexRollouts({ seedOnly = false, dryRun = false } = {}) {
           sourceAgent: 'codex-rollout-chat',
           globalPrompt: cleanedChat,
           pageContext: {
-            url: isTarget4173Url(lastCurrentUrl) ? lastCurrentUrl : 'http://localhost:4173/',
+            url: isTargetPrototypeUrl(lastCurrentUrl) ? lastCurrentUrl : 'http://127.0.0.1:4175/smt-ratio-prototype.html',
             theme: null,
             viewport: null,
             activeState: null,

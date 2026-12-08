@@ -1587,6 +1587,8 @@ export function initSmtWorkflows(bridge) {
   const ICON_Q_DOC_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.8 9.6C10 8.5 10.9 7.8 12 7.8C13.2 7.8 14.1 8.6 14.1 9.7C14.1 10.6 13.5 11.1 12.6 11.6C12.2 11.9 12 12.2 12 12.8V13.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1" fill="currentColor"/></svg>';
   const ICON_CHEVRON_DOWN_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_RETURN_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 6V12C19 13.6569 17.6569 15 16 15H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11L6 15L10 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_CAPTURE_TIME_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M22.2499 1.75V8.0952H20.2975V3.70242L14.9286 3.70259L14.9285 1.75023L22.2499 1.75ZM9.07134 1.75003L9.07138 3.70239L3.70239 3.70248L3.70247 8.09518L1.75011 8.09521L1.75 1.75015L9.07134 1.75003ZM1.75151 15.9046H3.70387V20.2975L9.07139 20.2976L9.07133 22.25L1.75151 22.2498V15.9046ZM20.2975 20.2976V15.9046H22.2499V22.25H14.9285V20.2976H20.2975Z" fill="currentColor"/><path d="M7.25 12C7.25 9.37665 9.37665 7.25 12 7.25C14.6234 7.25 16.75 9.37665 16.75 12C16.75 14.6234 14.6234 16.75 12 16.75C9.37665 16.75 7.25 14.6234 7.25 12Z" fill="currentColor"/></svg>';
+  const ICON_CAPTURE_CHECK_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.44242 15.6382L18.3058 5.5L19.7525 6.88095L8.4757 18.4999L4.25195 14.2762L5.66617 12.862L8.44242 15.6382Z" fill="currentColor"/></svg>';
   const ASK_AI_BUTTON_HTML = '<button type="button" class="ds-button ds-button--secondary ds-button--pill ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></button>';
 
   const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb }) => {
@@ -2747,7 +2749,7 @@ export function initSmtWorkflows(bridge) {
     if (navId === 'rule-management') return 'Sharing “Rule Management”';
     if (navId === 'case-detail' && c?.id) {
       const stepTitles = { 1: 'Accident scenario', 2: 'Validate evidence', 3: 'Negotiation', 4: 'Export' };
-      return `Sharing “${c.id} · ${stepTitles[stepNum] || 'Case workbench'}”`;
+      return `Sharing “${stepTitles[stepNum] || 'Case workbench'}”`;
     }
     return 'Sharing “Home · Accident cases”';
   };
@@ -2853,8 +2855,8 @@ export function initSmtWorkflows(bridge) {
     const cfg = getContextualAgentConfig(navId, store.activeStep, getCase());
     const listEl = bridge.agentWelcome?.querySelector('.ds-agent-panel__suggestions');
     if (listEl) {
-      listEl.innerHTML = (cfg.welcome || []).map(([prompt, label]) => (
-        `<button type="button" class="ds-agent-panel__suggestion" data-agent-prompt="${esc(prompt)}">${esc(label)}</button>`
+      listEl.innerHTML = (cfg.welcome || []).map(([prompt, label], idx) => (
+        `<button type="button" class="ds-agent-panel__suggestion" data-agent-prompt="${esc(prompt)}"${idx === 0 ? ' data-primary="true"' : ''}>${esc(label)}</button>`
       )).join('');
     }
   };
@@ -4229,11 +4231,9 @@ export function initSmtWorkflows(bridge) {
           </linearGradient>
           <path id="ux-knia-chevron" d="M -3.4 -4.8 L 3.8 0 L -3.4 4.8 L -1.1 0 Z" fill="url(#ux-knia-chevron-grad)" />
 
-          <radialGradient id="ux-knia-stage-mask-grad" cx="50%" cy="50%" r="64%">
+          <radialGradient id="ux-knia-stage-mask-grad" cx="50%" cy="50%" r="72%">
             <stop offset="0%" stop-color="var(--ux-sim-mask-white)" stop-opacity="1" />
-            <stop offset="74%" stop-color="var(--ux-sim-mask-white)" stop-opacity="0.98" />
-            <stop offset="92%" stop-color="var(--ux-sim-mask-white)" stop-opacity="0.66" />
-            <stop offset="100%" stop-color="var(--ux-sim-mask-white)" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="var(--ux-sim-mask-white)" stop-opacity="1" />
           </radialGradient>
           <mask id="ux-knia-road-mask">
             <rect x="0" y="0" width="320" height="180" fill="url(#ux-knia-stage-mask-grad)" />
@@ -5633,41 +5633,38 @@ export function initSmtWorkflows(bridge) {
       <div class="ux-as-detail" role="region" aria-label="${esc(label)} details">
         <div class="ux-as-hero">
           <div class="ux-as-sim">
-            <div class="ux-as-sim__head">
-              <span class="ux-as-detail__kicker">Simulation</span>
-              <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation">
+            <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(ch.code)}">
+              ${buildScenarioSimulationSvg(ch, { animated: isExpanded })}
+              <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                 </svg>
               </button>
             </div>
-            <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(ch.code)}">
-              ${buildScenarioSimulationSvg(ch, { animated: isExpanded })}
-            </div>
           </div>
 
           <div class="ux-as-ratio">
-            <div class="ux-as-ratio__summary">
-              <div class="ux-as-ratio__head">
-                <span class="ux-as-detail__kicker">Base ratio</span>
-                <span class="ux-as-ratio__big" aria-label="${esc(ch.baseRatio)}">
-                  <span class="ux-as-ratio__val ux-as-ratio__val--a">${esc(ch.insuredFault)}</span>
-                  <span class="ux-as-ratio__sep" aria-hidden="true">:</span>
-                  <span class="ux-as-ratio__val ux-as-ratio__val--b">${esc(ch.counterpartyFault)}</span>
-                </span>
+            <div class="ux-as-ratio__summary" aria-label="Base ratio ${esc(ch.baseRatio)}">
+              <div class="ux-split-header">
+                <div class="ux-split-side">
+                  <span class="ux-split-side__num">${esc(ch.insuredFault)}%</span>
+                </div>
+                <div class="ux-split-side ux-split-side--right">
+                  <span class="ux-split-side__num">${esc(ch.counterpartyFault)}%</span>
+                </div>
               </div>
               ${renderSplitBarHtml({ cls: 'ux-as-split-track' })}
-              <div class="ux-as-parties">
-                <div class="ux-as-party ux-as-party--a">
-                  <span class="ux-as-party__id"><span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span><span>A</span></span>
-                  <span class="ux-as-party__role">${esc(ch.partyARole || 'Insured')}</span>
-                  <span class="ux-as-party__pct">${esc(ch.insuredFault)}%</span>
-                </div>
-                <div class="ux-as-party ux-as-party--b">
-                  <span class="ux-as-party__id"><span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span><span>B</span></span>
-                  <span class="ux-as-party__role">${esc(ch.partyBRole || 'Counterparty')}</span>
-                  <span class="ux-as-party__pct">${esc(ch.counterpartyFault)}%</span>
-                </div>
+              <div class="ux-heading-block__parties">
+                <span class="ux-heading-block__party">
+                  <span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span>
+                  <span class="ux-heading-block__party-key">A</span>
+                  <span>${esc(ch.partyARole || 'Insured')}</span>
+                </span>
+                <span class="ux-heading-block__party">
+                  <span class="ux-heading-block__party-key">B</span>
+                  <span>${esc(ch.partyBRole || 'Counterparty')}</span>
+                  <span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span>
+                </span>
               </div>
             </div>
           </div>
@@ -5698,7 +5695,7 @@ export function initSmtWorkflows(bridge) {
       collapseEl.dataset.open = String(nextOpen);
       collapseEl.inert = !nextOpen;
     }
-    const simSvg = itemEl.querySelector('[data-ux-sim-stage] svg');
+    const simSvg = itemEl.querySelector('[data-ux-sim-stage] svg.ux-as-sim__svg');
     if (simSvg) {
       if (nextOpen) playScenarioSimulation(simSvg, { force: false });
       else stopScenarioSimulation(simSvg);
@@ -5914,16 +5911,17 @@ export function initSmtWorkflows(bridge) {
     mountScenarioSimulations(step1ChartsEl);
 
     step1ChartsEl.querySelectorAll('[data-ux-replay-sim]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const code = btn.dataset.uxReplaySim;
-        const svg = step1ChartsEl.querySelector(`[data-ux-sim-stage="${code}"] svg`);
+        const svg = step1ChartsEl.querySelector(`[data-ux-sim-stage="${code}"] svg.ux-as-sim__svg`);
         if (svg) playScenarioSimulation(svg, { force: true });
       });
     });
 
     step1ChartsEl.querySelectorAll('[data-ux-sim-stage]').forEach((stageEl) => {
       stageEl.addEventListener('click', () => {
-        const svg = stageEl.querySelector('svg');
+        const svg = stageEl.querySelector('svg.ux-as-sim__svg');
         if (svg) playScenarioSimulation(svg, { force: true });
       });
     });
@@ -6141,21 +6139,16 @@ export function initSmtWorkflows(bridge) {
           runningTitle: `Checking proof for ${ev0.title.toLowerCase()}`,
           durationMs: 2200,
           summary: `${ev0.conf}% conf`,
+          proseOnly: true,
           thinkingSteps: [
             guidance
               ? `Re-checking Cam ${ev0.cam} (${formatEvidenceCue(ev0)}) against ${label} with adjuster context "${guidance}"...`
               : `Inspecting Cam ${ev0.cam} to corroborate ${label} (${chart.category}) at ${formatEvidenceCue(ev0)}...`,
             `${ev0.supportText} Proof confidence verified at ${ev0.conf}%.`,
           ],
-          input: {
-            Scenario: `${label} (${chart.baseRatio})`,
-            Proof: ev0.title,
-            Source: `Cam ${ev0.cam} · ${formatEvidenceCue(ev0)}`,
-            ...(guidance ? { Guidance: guidance } : {}),
-          },
           output: {
-            type: 'list',
-            items: toStepOutputItems(ev0),
+            type: 'prose',
+            text: `Verified ${ev0.title} on Cam ${ev0.cam} at ${formatEvidenceCue(ev0)} (${ev0.conf}% confidence). ${ev0.supportText}${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
           },
         },
         {
@@ -6165,18 +6158,14 @@ export function initSmtWorkflows(bridge) {
           runningTitle: `Corroborating ${ev1.title.toLowerCase()}`,
           durationMs: 2400,
           summary: `${ev1.conf}% conf`,
+          proseOnly: true,
           thinkingSteps: [
             `Cross-checking trajectory continuity across Cam ${ev1.cam} (${formatEvidenceCue(ev1)}) for ${chart.partyARole} vs ${chart.partyBRole}...`,
             `${ev1.supportText} Finding reinforced at ${ev1.conf}% confidence.`,
           ],
-          input: {
-            Target: ev1.title,
-            Window: formatEvidenceCue(ev1),
-            Camera: `Cam ${ev1.cam}`,
-          },
           output: {
-            type: 'list',
-            items: toStepOutputItems(ev1),
+            type: 'prose',
+            text: `Corroborated ${ev1.title} on Cam ${ev1.cam} at ${formatEvidenceCue(ev1)} (${ev1.conf}% confidence). ${ev1.supportText}`,
           },
         },
         {
@@ -6186,20 +6175,14 @@ export function initSmtWorkflows(bridge) {
           runningTitle: `Consolidating ${label} proof & legal precedents`,
           durationMs: 2200,
           summary: `${avgConf}% avg`,
+          proseOnly: true,
           thinkingSteps: [
             `Aligning ${evList.length || 3} proof cues, matching cases, and rulings with ${label} (${chart.baseRatio})...`,
             `${ev2.supportText} Corroboration package ready (${avgConf}% mean confidence).`,
           ],
-          input: {
-            Scenario: label,
-            'Base ratio': chart.baseRatio,
-            Proof: `${evList.length} cues verified`,
-            ...(guidance ? { Guidance: guidance } : {}),
-          },
           output: {
-            type: 'table',
-            columns: ['Proof item', 'Source', 'Confidence'],
-            rows: evList.map((item) => [item.title, `${formatEvidenceCue(item)} · Cam ${item.cam}`, `${item.conf}%`]),
+            type: 'prose',
+            text: `Consolidated ${evList.length} verified proof items supporting ${label} (${chart.baseRatio}) at ${avgConf}% average confidence. ${ev2.supportText}`,
           },
         },
       ],
@@ -7417,6 +7400,10 @@ export function initSmtWorkflows(bridge) {
     const mods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence);
     const oppMods = mods.filter(isCounterpartyMod);
     const ourMods = mods.filter((m) => !isCounterpartyMod(m));
+    const cueSummary = selectedEvidence.length
+      ? selectedEvidence.slice(0, 3).map((ev) => `${ev.title} (${formatEvidenceCue(ev)}, Cam ${ev.cam})`).join('; ')
+      : `baseline scenario ${chart.title}`;
+    const modSummary = mods.map((m) => `${modifierPartyLabel(m)} ${m.title} (${formatAddPct(m.delta)})`).join('; ');
 
     return {
       caseId: c.id,
@@ -7433,26 +7420,16 @@ export function initSmtWorkflows(bridge) {
           runningTitle: 'Scanning selected proof for adjustment triggers',
           durationMs: 2100,
           summary: `${selectedEvidence.length} cues`,
+          proseOnly: true,
           thinkingSteps: [
             guidance
               ? `Applying adjuster context ("${guidance}") to ${selectedEvidence.length} proof cue(s) under ${label} (${chart.baseRatio})...`
               : `Scanning the ${selectedEvidence.length} selected proof cue(s) under ${label} (${chart.baseRatio}) for additive party fault triggers...`,
             `Matched ${selectedEvidence.map((e) => e.title).join(', ') || chart.title} against KNIA comparative fault rules.`,
           ],
-          input: {
-            Scenario: `${label} (${chart.baseRatio})`,
-            'Selected cues': `${selectedEvidence.length} from Step 2`,
-            ...(guidance ? { Guidance: guidance } : {}),
-          },
           output: {
-            type: 'list',
-            items: selectedEvidence.length
-              ? selectedEvidence.slice(0, 3).map((ev) => ({
-                  lead: formatEvidenceCue(ev),
-                  title: ev.title,
-                  tag: `Cam ${ev.cam}`,
-                }))
-              : [{ lead: 'Baseline', title: chart.title, tag: 'Scenario' }],
+            type: 'prose',
+            text: `Mapped ${selectedEvidence.length} Step 2 proof cue${selectedEvidence.length === 1 ? '' : 's'} under ${label} (${chart.baseRatio}): ${cueSummary}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
           },
         },
         {
@@ -7462,21 +7439,14 @@ export function initSmtWorkflows(bridge) {
           runningTitle: 'Evaluating additive fault modifiers',
           durationMs: 2300,
           summary: `${oppMods.length} Counterparty · ${ourMods.length} Insured`,
+          proseOnly: true,
           thinkingSteps: [
             'Scoring additive Counterparty (+%) and Insured (+%) fault modifiers...',
             `Balanced ${oppMods.length} Counterparty modifier(s) and ${ourMods.length} Insured modifier(s) relative to baseline ${chart.baseRatio}.`,
           ],
-          input: {
-            Counterparty: `${oppMods.length} modifier(s)`,
-            Insured: `${ourMods.length} modifier(s)`,
-          },
           output: {
-            type: 'list',
-            items: mods.map((m) => ({
-              lead: formatAddPct(m.delta),
-              title: m.title,
-              tag: modifierPartyLabel(m),
-            })),
+            type: 'prose',
+            text: `Evaluated ${oppMods.length} Counterparty and ${ourMods.length} Insured modifier${mods.length === 1 ? '' : 's'} against ${chart.baseRatio}: ${modSummary || 'no adjustments proposed'}.`,
           },
         },
         {
@@ -7486,24 +7456,14 @@ export function initSmtWorkflows(bridge) {
           runningTitle: 'Preparing additive modifier list',
           durationMs: 2000,
           summary: `${mods.length} modifiers`,
+          proseOnly: true,
           thinkingSteps: [
             `Finalizing additive modifier list with party allocation and rationale for adjuster review in Step 3...`,
             `Ready: ${mods.length} modifier(s) prepared without altering Step 1 scenario or Step 2 proof selection.`,
           ],
-          input: {
-            'Base ratio': chart.baseRatio,
-            Modifiers: `${mods.length} proposed`,
-            ...(guidance ? { Guidance: guidance } : {}),
-          },
           output: {
-            type: 'table',
-            columns: ['Add fault to', 'Type', 'Modifier', 'Points'],
-            rows: mods.map((m) => [
-              modifierPartyLabel(m),
-              isSituationalFactor(m) ? 'Situational' : 'General conduct',
-              m.title,
-              formatAddPct(m.delta),
-            ]),
+            type: 'prose',
+            text: `Prepared ${mods.length} fault adjustment modifier${mods.length === 1 ? '' : 's'} for adjuster negotiation relative to base ratio ${chart.baseRatio}, keeping Step 1 scenario and Step 2 proof selection unchanged.${guidance ? ` Guidance incorporated: ${guidance}.` : ''}`,
           },
         },
       ],
@@ -8195,14 +8155,15 @@ export function initSmtWorkflows(bridge) {
     if (!bodyEl) return;
     mountScenarioSimulations(bodyEl);
     bodyEl.querySelectorAll('[data-ux-replay-sim]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const svg = bodyEl.querySelector(`[data-ux-sim-stage="${btn.dataset.uxReplaySim}"] svg`);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const svg = bodyEl.querySelector(`[data-ux-sim-stage="${btn.dataset.uxReplaySim}"] svg.ux-as-sim__svg`);
         if (svg) playScenarioSimulation(svg, { force: true });
       });
     });
     bodyEl.querySelectorAll('[data-ux-sim-stage]').forEach((stageEl) => {
       stageEl.addEventListener('click', () => {
-        const svg = stageEl.querySelector('svg');
+        const svg = stageEl.querySelector('svg.ux-as-sim__svg');
         if (svg) playScenarioSimulation(svg, { force: true });
       });
     });
@@ -10637,6 +10598,18 @@ export function initSmtWorkflows(bridge) {
       renderBanners(c);
     };
 
+    const stopAllLibSims = () => {
+      dlg.querySelectorAll('.ux-lib-item').forEach((itemEl) => {
+        if (itemEl._uxLibHoverTimer) {
+          clearTimeout(itemEl._uxLibHoverTimer);
+          itemEl._uxLibHoverTimer = 0;
+        }
+      });
+      dlg.querySelectorAll('svg[data-ux-sim-type]').forEach((svgEl) => {
+        stopScenarioSimulation(svgEl);
+      });
+    };
+
     const renderLib = (q = '') => {
       const ql = q.trim().toLowerCase();
       const filtered = KNIA_CHART_CATALOG.filter((ch) => (
@@ -10645,6 +10618,7 @@ export function initSmtWorkflows(bridge) {
       ));
       const wrap = dlg.querySelector('[data-ux-library-list]');
       if (!wrap) return;
+      stopAllLibSims();
       wrap.innerHTML = filtered.length === 0 ? '<p class="ux-lib-empty">No matching scenarios</p>' : `
         <div class="ux-lib-list">
           ${filtered.map((ch) => {
@@ -10658,17 +10632,69 @@ export function initSmtWorkflows(bridge) {
                 </div>
                 <div class="ux-lib-item__end">
                   <span class="ux-metric-pair__val">${esc(ch.baseRatio)}</span>
-                  <button type="button" class="ds-button ${isSelected ? 'ds-button--ghost' : 'ds-button--secondary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</button>
+                  <button type="button" class="ds-button ds-button--sm ${isSelected ? 'ds-button--ghost' : 'ds-button--secondary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</button>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
       `;
+      mountScenarioSimulations(wrap);
+      wrap.querySelectorAll('.ux-lib-item').forEach((itemEl) => {
+        const svgEl = itemEl.querySelector('svg.ux-as-sim__svg');
+        const thumbEl = itemEl.querySelector('.ux-lib-thumb');
+        if (!svgEl) return;
+        const clearLoop = () => {
+          if (itemEl._uxLibHoverTimer) {
+            clearTimeout(itemEl._uxLibHoverTimer);
+            itemEl._uxLibHoverTimer = 0;
+          }
+        };
+        const scheduleReplay = () => {
+          clearLoop();
+          if (isSimReducedMotion()) return;
+          itemEl._uxLibHoverTimer = window.setTimeout(() => {
+            itemEl._uxLibHoverTimer = 0;
+            if (!itemEl.isConnected || !svgEl.isConnected) return;
+            if (!itemEl.matches(':hover') && !itemEl.matches(':focus-within')) return;
+            playScenarioSimulation(svgEl, { force: false });
+            scheduleReplay();
+          }, KNIA_SIM_PLAY_MS + 650);
+        };
+        const startHoverSim = () => {
+          playScenarioSimulation(svgEl, { force: false });
+          scheduleReplay();
+        };
+        const stopHoverSim = () => {
+          clearLoop();
+          stopScenarioSimulation(svgEl);
+        };
+        itemEl.addEventListener('mouseenter', startHoverSim);
+        itemEl.addEventListener('mouseleave', stopHoverSim);
+        itemEl.addEventListener('focusin', startHoverSim);
+        itemEl.addEventListener('focusout', (e) => {
+          if (e.relatedTarget && itemEl.contains(e.relatedTarget)) return;
+          stopHoverSim();
+        });
+        thumbEl?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clearLoop();
+          playScenarioSimulation(svgEl, { force: true });
+          if (itemEl.matches(':hover') || itemEl.matches(':focus-within')) {
+            scheduleReplay();
+          }
+        });
+      });
       wrap.querySelectorAll('[data-ux-lib-pick]').forEach((b) => {
         b.addEventListener('click', () => applyManualChartSelection(b.dataset.uxLibPick));
       });
     };
+
+    dlg._uxStopLibSims = stopAllLibSims;
+    if (!dlg.dataset.uxLibCloseBound) {
+      dlg.dataset.uxLibCloseBound = 'true';
+      dlg.addEventListener('ux-dialog-closed', () => dlg._uxStopLibSims?.());
+    }
 
     const resetTypeTabs = (nextType = 'all') => {
       activeLibType = nextType;
@@ -10858,11 +10884,10 @@ export function initSmtWorkflows(bridge) {
       const clips = Array.isArray(card.payload?.clips) ? card.payload.clips : [];
       return `
         <div class="ux-agent-card__file-list" data-card-clip-list>
-          ${clips.map((cl, idx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx })).join('')}
+          ${clips.map((cl, idx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', slotAttr: 'data-card-clip-slot', idx })).join('')}
         </div>
         <div class="ux-agent-card__upload-bar">
           <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-card-clip-upload-btn>Upload clip</button>
-          <span class="ux-agent-card__sublabel">.mp4, .mov, .avi, .mkv</span>
           <input type="file" data-card-clip-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
         </div>
       `;
@@ -10946,6 +10971,7 @@ export function initSmtWorkflows(bridge) {
         : status === 'canceled'
           ? 'Canceled'
           : 'Unconfirmed';
+    const badgeHtml = isPending ? '' : `<span class="ds-badge ds-badge--pill ${badgeClass}">${statusLabel}</span>`;
     const rowsHtml = (card.rows || []).map((row) => {
       const hideRow = row.dynKey === 'override-reason-row' && (isPending ? Boolean(row.hidden) : !card.payload?.isOverride);
       const isEditable = isPending && Boolean(row.edit);
@@ -10969,17 +10995,19 @@ export function initSmtWorkflows(bridge) {
         `;
       }
       return `
-        <div class="ux-agent-card__row"${rowDynAttr}${hideRow ? ' hidden' : ''}>
-          <div class="ux-agent-card__row-top">
-            <span class="ux-agent-card__label">${esc(row.label)}</span>
+        <div class="ux-agent-card__field"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+          <div class="ux-agent-card__field-head">
+            <span class="ds-label">${esc(row.label)}</span>
           </div>
-          ${row.oldValue !== undefined ? `
-            <div class="ux-agent-card__diff">
-              <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
-              <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-              <span class="ux-agent-card__new"${dynAttr}>${esc(row.value)}</span>
-            </div>
-          ` : `<div class="ux-agent-card__val"${dynAttr}>${esc(row.value)}</div>`}
+          <div class="ux-agent-card__value-box">
+            ${row.oldValue !== undefined ? `
+              <div class="ux-agent-card__diff">
+                <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
+                <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+                <span class="ux-agent-card__new"${dynAttr}>${esc(row.value)}</span>
+              </div>
+            ` : `<div class="ux-agent-card__val"${dynAttr}>${esc(row.value)}</div>`}
+          </div>
         </div>
       `;
     }).join('');
@@ -10993,19 +11021,21 @@ export function initSmtWorkflows(bridge) {
       </div>
     ` : '';
     return `
-      <div class="ux-agent-card" data-agent-card="${esc(card.id)}" data-status="${esc(status)}">
-        <div class="ux-agent-card__head">
-          <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
-          <span class="ds-badge ds-badge--pill ${badgeClass}">${statusLabel}</span>
-        </div>
-        ${card.subtitle ? `<p class="ux-agent-card__subtitle" data-card-subtitle>${esc(card.subtitle)}</p>` : ''}
+      <div class="ux-agent-card-wrap">
         <div class="ux-agent-card__warn" data-card-warn role="status"${card.warning ? '' : ' hidden'}>
           ${ICON_ALERT_TRIANGLE}
           <span data-card-warn-text>${esc(card.warning || '')}</span>
         </div>
-        ${rowsHtml ? `<div class="ux-agent-card__rows">${rowsHtml}</div>` : ''}
-        ${cuesHtml}
-        ${footHtml}
+        <div class="ux-agent-card" data-agent-card="${esc(card.id)}" data-status="${esc(status)}">
+          <div class="ux-agent-card__head">
+            <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
+            ${badgeHtml}
+          </div>
+          ${card.subtitle ? `<p class="ux-agent-card__subtitle" data-card-subtitle>${esc(card.subtitle)}</p>` : ''}
+          ${rowsHtml ? `<div class="ux-agent-card__rows">${rowsHtml}</div>` : ''}
+          ${cuesHtml}
+          ${footHtml}
+        </div>
       </div>
     `;
   };
@@ -11338,32 +11368,76 @@ export function initSmtWorkflows(bridge) {
     return null;
   };
 
-  const renderAgentClipItemHtml = (clip, { removeAttr = '', idx = 0 } = {}) => `
+  const shortClipAngleLabel = (slot) => (
+    Number(slot) === 4 ? 'CCTV' : Number(slot) === 3 ? 'Other' : Number(slot) === 2 ? 'Rear' : 'Front'
+  );
+
+  const reassignClipSlot = (clips, clipIdx, nextSlot) => {
+    if (!Array.isArray(clips) || !clips[clipIdx]) return;
+    const preset = SLOT_PRESETS.find((sp) => sp.slot === Number(nextSlot)) || SLOT_PRESETS[0];
+    const target = clips[clipIdx];
+    const prevSlot = target.slot;
+    const conflict = clips.find((x, i) => i !== clipIdx && Number(x.slot) === preset.slot);
+    target.slot = preset.slot;
+    target.label = preset.label;
+    if (conflict && prevSlot && Number(prevSlot) !== preset.slot) {
+      const prevPreset = SLOT_PRESETS.find((sp) => sp.slot === Number(prevSlot)) || SLOT_PRESETS[0];
+      conflict.slot = prevPreset.slot;
+      conflict.label = prevPreset.label;
+    }
+  };
+
+  const renderAgentClipItemHtml = (clip, { removeAttr = '', slotAttr = '', idx = 0 } = {}) => `
     <div class="ux-agent-clip-item" data-agent-clip-slot="${esc(clip.slot)}">
       <span class="ux-agent-clip-item__icon" aria-hidden="true">${ICON_FILE_VIDEO}</span>
       <div class="ux-agent-clip-item__info">
         <div class="ux-agent-clip-item__name">${esc(clip.name)}</div>
-        <div class="ux-agent-clip-item__meta">${esc(clip.label)} · ${esc(clip.durationSec || 24)}s · ${esc(clip.sizeMb || 12)}MB</div>
       </div>
+      ${slotAttr ? `
+        <span class="ux-agent-clip-item__angle-wrap">
+          <select class="ux-agent-clip-item__angle" ${slotAttr}="${idx}" aria-label="Camera angle for ${esc(clip.name)}">
+            ${SLOT_PRESETS.map((sp) => `<option value="${sp.slot}"${Number(clip.slot) === sp.slot ? ' selected' : ''}>${shortClipAngleLabel(sp.slot)}</option>`).join('')}
+          </select>
+          <span class="ux-agent-clip-item__angle-chev" aria-hidden="true">${ICON_CHEVRON_DOWN_SM}</span>
+        </span>
+      ` : `<span class="ux-agent-clip-item__angle-tag">${esc(shortClipAngleLabel(clip.slot))}</span>`}
       ${removeAttr ? `<button type="button" class="ux-agent-clip-item__del" ${removeAttr}="${idx}" aria-label="Remove ${esc(clip.name)}" title="Remove">${ICON_CLOSE_SM}</button>` : ''}
     </div>
   `;
 
-  const makeBlankQuestionAnswer = () => ({
+  const makeBlankQuestionAnswer = (q = null) => ({
     selectedIdx: null,
     selectedIndices: [],
-    customText: '',
+    customText: q?.initialValue != null ? String(q.initialValue) : '',
+    timeStart: '',
+    timeEnd: '',
     clips: [],
     skipped: false,
     error: '',
     okHint: '',
   });
 
+  const formatQpopPlayheadTime = () => {
+    const ph = bridge.getVideoPlayheadState?.();
+    const rawSec = Number.isFinite(ph?.masterSec) ? ph.masterSec : 15.0;
+    const clamped = Math.max(0, Math.min(30, rawSec));
+    const mins = Math.floor(clamped / 60);
+    const secs = (clamped % 60).toFixed(1).padStart(4, '0');
+    return `${String(mins).padStart(2, '0')}:${secs}`;
+  };
+
+  const syncQpopRangeCustomText = (ans) => {
+    if (!ans) return;
+    const s = String(ans.timeStart || '').trim();
+    const e = String(ans.timeEnd || '').trim();
+    ans.customText = s && e ? `${s}–${e}` : (s || e);
+  };
+
   const isQuestionAnswered = (q, a) => {
     if (!a) return false;
     const opts = Array.isArray(q?.options) ? q.options : [];
     if (q?.mode === 'clips') return Array.isArray(a.clips) && a.clips.length > 0;
-    if (q?.mode === 'input') return Boolean((a.customText || '').trim());
+    if (q?.mode === 'input' || q?.mode === 'timestamp-range') return Boolean((a.customText || '').trim());
     if (q?.multi) {
       const hasMulti = Array.isArray(a.selectedIndices) && a.selectedIndices.some((i) => Boolean(opts[i]));
       return hasMulti || (q.mode === 'options-or-input' && Boolean((a.customText || '').trim()));
@@ -11388,7 +11462,7 @@ export function initSmtWorkflows(bridge) {
     aq.prompt.questions = [baseQ, ...followUps];
     aq.answers = [
       aq.answers[0],
-      ...followUps.map((fq) => aq.answerCache[fq.answerKey] || makeBlankQuestionAnswer()),
+      ...followUps.map((fq) => aq.answerCache[fq.answerKey] || makeBlankQuestionAnswer(fq)),
     ];
     const popEl = bridge.agentQuestionPopoverEl;
     if (!popEl) return;
@@ -11524,12 +11598,12 @@ export function initSmtWorkflows(bridge) {
           </div>
           ${(ans.clips || []).length ? `
             <div class="ux-agent-qpop__file-list">
-              ${ans.clips.map((cl, cIdx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-qpop-clip-del', idx: cIdx })).join('')}
+              ${ans.clips.map((cl, cIdx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-qpop-clip-del', slotAttr: 'data-qpop-clip-slot', idx: cIdx })).join('')}
             </div>
           ` : ''}
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
         ` : ''}
-        ${mode !== 'input' && mode !== 'clips' && opts.length ? `
+        ${mode !== 'input' && mode !== 'timestamp-range' && mode !== 'clips' && opts.length ? `
           <div class="ux-agent-qpop__opts">
             ${q.multi ? opts.map((opt, oIdx) => {
               const isChecked = Array.isArray(ans.selectedIndices) && ans.selectedIndices.includes(oIdx);
@@ -11550,7 +11624,20 @@ export function initSmtWorkflows(bridge) {
             `).join('')}
           </div>
         ` : ''}
-        ${mode === 'input' ? `
+        ${mode === 'timestamp-range' ? `
+          <div class="ux-agent-qpop__range-row">
+            <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
+              <input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-start value="${esc(ans.timeStart || '')}" placeholder="00:09.6" aria-label="Start timestamp" />
+              <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="start" aria-label="Capture current video timestamp for start" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
+            </div>
+            <span class="ux-agent-qpop__range-sep" aria-hidden="true">to</span>
+            <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
+              <input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-end value="${esc(ans.timeEnd || '')}" placeholder="00:11.2" aria-label="End timestamp (optional)" />
+              <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="end" aria-label="Capture current video timestamp for end" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
+            </div>
+          </div>
+          ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
+        ` : (mode === 'input' ? `
           <div class="ux-agent-qpop__field">
             <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Enter value...')}" aria-label="${esc(q.text)}" />
           </div>
@@ -11561,7 +11648,7 @@ export function initSmtWorkflows(bridge) {
             <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Type your own answer...')}" aria-label="${esc(q.placeholder || 'Type your own answer')}" />
           </div>
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
-        ` : (mode !== 'clips' && q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''))}
+        ` : (mode !== 'clips' && q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : '')))}
         <div class="ux-agent-qpop__ok" data-qpop-ok>${(!ans.error && ans.okHint) ? esc(ans.okHint) : ''}</div>
         <div class="ux-agent-qpop__error" data-qpop-error role="alert">${esc(ans.error || '')}</div>
         <div class="ux-agent-qpop__foot">
@@ -11580,8 +11667,8 @@ export function initSmtWorkflows(bridge) {
         </div>
       </div>
     `;
-    if (mode === 'input' && !aq.collapsed) {
-      const inp = el.querySelector('[data-qpop-custom]');
+    if ((mode === 'input' || mode === 'timestamp-range') && !aq.collapsed) {
+      const inp = el.querySelector(mode === 'timestamp-range' ? '[data-qpop-time-start]' : '[data-qpop-custom]');
       if (inp) {
         inp.focus({ preventScroll: true });
         const len = inp.value.length;
@@ -11600,7 +11687,7 @@ export function initSmtWorkflows(bridge) {
       answerCache: {},
       currentIdx: 0,
       collapsed: false,
-      answers: questionPrompt.questions.map(() => makeBlankQuestionAnswer()),
+      answers: questionPrompt.questions.map((q) => makeBlankQuestionAnswer(q)),
     };
     renderAgentQuestionPopover();
     scrollAgentToBottom();
@@ -11627,7 +11714,7 @@ export function initSmtWorkflows(bridge) {
           skipped: false,
         };
       }
-      if (q.mode !== 'input' && q.mode !== 'clips' && q.multi) {
+      if (q.mode !== 'input' && q.mode !== 'timestamp-range' && q.mode !== 'clips' && q.multi) {
         const indices = Array.isArray(a.selectedIndices) ? a.selectedIndices : [];
         const selOpts = indices.map((idx) => opts[idx]).filter(Boolean);
         if (selOpts.length) {
@@ -11641,7 +11728,7 @@ export function initSmtWorkflows(bridge) {
           };
         }
       }
-      if (q.mode !== 'input' && q.mode !== 'clips' && typeof a.selectedIdx === 'number' && opts[a.selectedIdx]) {
+      if (q.mode !== 'input' && q.mode !== 'timestamp-range' && q.mode !== 'clips' && typeof a.selectedIdx === 'number' && opts[a.selectedIdx]) {
         const opt = opts[a.selectedIdx];
         return {
           text: q.text,
@@ -11655,7 +11742,7 @@ export function initSmtWorkflows(bridge) {
         };
       }
       const typed = (a.customText || '').trim();
-      if (typed && (q.mode === 'input' || a.selectedIdx === 'custom')) {
+      if (typed && (q.mode === 'input' || q.mode === 'timestamp-range' || a.selectedIdx === 'custom')) {
         return {
           text: q.text,
           shortLabel: q.shortLabel || q.text,
@@ -11698,8 +11785,9 @@ export function initSmtWorkflows(bridge) {
           sess,
           msg: echoMsg,
           replyObj: { text: `Re-running analysis for ${target.id}.` },
-          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', target, null, { fast: true }),
+          meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', target, null, { fast: true, omitThought: true }),
           fast: true,
+          qaSummaryMsgId: qaMsg.id,
         });
       }
       return;
@@ -11711,8 +11799,9 @@ export function initSmtWorkflows(bridge) {
         sess,
         msg: echoMsg,
         replyObj: { text: 'Kept without re-running.' },
-        meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true }),
+        meta: buildAgentStreamMeta('__confirm', store.activeNav || 'home', getCase(), null, { fast: true, omitThought: true }),
         fast: true,
+        qaSummaryMsgId: qaMsg.id,
       });
       return;
     }
@@ -11722,7 +11811,7 @@ export function initSmtWorkflows(bridge) {
     }
     const combinedPrompt = answered.filter((x) => !x.omitFromPrompt).map((x) => x.value).filter(Boolean).join('; ');
     if (combinedPrompt) {
-      appendCustomAgentMsg(combinedPrompt, getCase(), { skipUserBubble: true });
+      appendCustomAgentMsg(combinedPrompt, getCase(), { skipUserBubble: true, qaSummaryMsgId: qaMsg.id });
     }
   };
 
@@ -11782,11 +11871,53 @@ export function initSmtWorkflows(bridge) {
       renderAgentQuestionPopover();
       return;
     }
+    const captureBtn = e.target.closest('[data-qpop-capture-time]');
+    if (captureBtn) {
+      const which = captureBtn.dataset.qpopCaptureTime;
+      const ans = aq.answers[aq.currentIdx];
+      if (ans) {
+        const snapped = formatQpopPlayheadTime();
+        if (which === 'end') ans.timeEnd = snapped;
+        else ans.timeStart = snapped;
+        syncQpopRangeCustomText(ans);
+        ans.skipped = false;
+        const popEl = bridge.agentQuestionPopoverEl;
+        const targetInp = popEl?.querySelector(which === 'end' ? '[data-qpop-time-end]' : '[data-qpop-time-start]');
+        if (targetInp) {
+          targetInp.value = snapped;
+          targetInp.focus({ preventScroll: true });
+        }
+        const fieldEl = captureBtn.closest('.ux-agent-qpop__field--time');
+        if (captureBtn._uxCapTimer) clearTimeout(captureBtn._uxCapTimer);
+        if (fieldEl) {
+          delete fieldEl.dataset.captured;
+          void fieldEl.offsetWidth;
+          fieldEl.dataset.captured = 'true';
+        }
+        delete captureBtn.dataset.captured;
+        void captureBtn.offsetWidth;
+        captureBtn.dataset.captured = 'true';
+        captureBtn.innerHTML = ICON_CAPTURE_CHECK_SM;
+        captureBtn._uxCapTimer = window.setTimeout(() => {
+          captureBtn._uxCapTimer = 0;
+          if (fieldEl?.isConnected) delete fieldEl.dataset.captured;
+          if (captureBtn.isConnected) {
+            delete captureBtn.dataset.captured;
+            captureBtn.innerHTML = ICON_CAPTURE_TIME_SM;
+          }
+        }, 650);
+        runQuestionStepValidation(aq, aq.currentIdx, { showError: false });
+        syncQuestionSubmitState(aq);
+      }
+      return;
+    }
     if (e.target.closest('[data-qpop-skip]')) {
       const ans = aq.answers[aq.currentIdx];
       if (ans) {
         ans.selectedIdx = null;
         ans.customText = '';
+        ans.timeStart = '';
+        ans.timeEnd = '';
         ans.clips = [];
         ans.error = '';
         ans.skipped = true;
@@ -11834,6 +11965,17 @@ export function initSmtWorkflows(bridge) {
       }
       return;
     }
+    const slotSel = e.target.closest?.('[data-qpop-clip-slot]');
+    if (slotSel && activeAgentQuestion) {
+      const cIdx = Number(slotSel.dataset.qpopClipSlot);
+      const ans = activeAgentQuestion.answers[activeAgentQuestion.currentIdx];
+      if (ans && Array.isArray(ans.clips) && ans.clips[cIdx]) {
+        reassignClipSlot(ans.clips, cIdx, Number(slotSel.value));
+        ans.clips.sort((a, b) => a.slot - b.slot);
+        renderAgentQuestionPopover();
+      }
+      return;
+    }
     const fileInp = e.target.closest?.('[data-qpop-file-input]');
     if (!fileInp || !activeAgentQuestion) return;
     handleQuestionUploadFiles(fileInp.files);
@@ -11861,6 +12003,20 @@ export function initSmtWorkflows(bridge) {
   });
 
   bridge.agentQuestionPopoverEl?.addEventListener('input', (e) => {
+    const timeStartEl = e.target.closest?.('[data-qpop-time-start]');
+    const timeEndEl = e.target.closest?.('[data-qpop-time-end]');
+    if ((timeStartEl || timeEndEl) && activeAgentQuestion) {
+      const aq = activeAgentQuestion;
+      const ans = aq.answers[aq.currentIdx];
+      if (!ans) return;
+      if (timeStartEl) ans.timeStart = timeStartEl.value;
+      if (timeEndEl) ans.timeEnd = timeEndEl.value;
+      syncQpopRangeCustomText(ans);
+      ans.skipped = false;
+      runQuestionStepValidation(aq, aq.currentIdx, { showError: Boolean(ans.error) });
+      syncQuestionSubmitState(aq);
+      return;
+    }
     const inputEl = e.target.closest?.('[data-qpop-custom]');
     if (!inputEl || !activeAgentQuestion) return;
     const aq = activeAgentQuestion;
@@ -11895,14 +12051,23 @@ export function initSmtWorkflows(bridge) {
     }
   });
 
-  const buildAgentStreamMeta = (trimmed, activeView, c, replyObj, { fast = false } = {}) => {
+  const buildAgentStreamMeta = (trimmed, activeView, c, replyObj, { fast = false, omitThought = false } = {}) => {
     const reduced = isAgentReducedMotion();
     const card = replyObj?.card;
     if (fast || card?.uc === undefined && (trimmed || '').startsWith('__confirm')) {
       return {
         thinkMs: reduced ? 50 : 180,
         thoughtSec: 1,
-        reasoning: `Synced ${c?.id || activeView}.`,
+        reasoning: (fast || omitThought) ? '' : `Synced ${c?.id || activeView}.`,
+        tool: null,
+        toolMs: 0,
+      };
+    }
+    if (omitThought) {
+      return {
+        thinkMs: reduced ? 40 : 120,
+        thoughtSec: 1,
+        reasoning: '',
         tool: null,
         toolMs: 0,
       };
@@ -12058,7 +12223,7 @@ export function initSmtWorkflows(bridge) {
     scrollAgentToBottom({ immediate: true });
   };
 
-  const startAgentStreamTurn = ({ sess, msg, replyObj, meta, existingTurnEl = null, draftRestored = undefined, fast = false }) => {
+  const startAgentStreamTurn = ({ sess, msg, replyObj, meta, existingTurnEl = null, draftRestored = undefined, fast = false, qaSummaryMsgId = null }) => {
     stopAgentStream({ silent: true });
     dismissAgentQuestion();
     if (!bridge.agentMessages || !bridge.agentWelcome) return;
@@ -12105,6 +12270,7 @@ export function initSmtWorkflows(bridge) {
       revealedText: '',
       cardShown: false,
       draftRestored,
+      qaSummaryMsgId,
     };
     activeAgentStream = st;
     setAgentStreamingUi(true);
@@ -12117,7 +12283,8 @@ export function initSmtWorkflows(bridge) {
       st.timers.push(id);
     };
 
-    if (thoughtSlot) {
+    const hasThought = Boolean(msg.thoughtText);
+    if (thoughtSlot && hasThought) {
       thoughtSlot.innerHTML = renderThoughtHtml(msg, true);
       mountThoughtOrb(thoughtSlot, { running: true });
     }
@@ -12168,10 +12335,16 @@ export function initSmtWorkflows(bridge) {
 
     const finishStreamTurn = () => {
       if (st.aborted) return;
+      if (st.qaSummaryMsgId) {
+        const qaIdx = (sess.messages || []).findIndex((m) => m.id === st.qaSummaryMsgId);
+        if (qaIdx >= 0) sess.messages.splice(qaIdx, 1);
+        bridge.agentMessages?.querySelector(`.ux-agent-turn[data-msg-id="${CSS.escape(st.qaSummaryMsgId)}"]`)?.remove();
+        st.qaSummaryMsgId = null;
+      }
       if (msg.card && cardSlot) {
         st.cardShown = true;
         cardSlot.innerHTML = renderAgentCardHtml(msg.card);
-        const cardNode = cardSlot.firstElementChild;
+        const cardNode = cardSlot.querySelector('.ux-agent-card') || cardSlot.firstElementChild;
         if (cardNode && !isAgentReducedMotion()) cardNode.classList.add('ux-agent-card--enter');
         scrollAgentToBottom();
       }
@@ -12195,7 +12368,7 @@ export function initSmtWorkflows(bridge) {
 
     const beginToolOrProse = () => {
       if (st.aborted) return;
-      if (thoughtSlot) settleThoughtElementInPlace(thoughtSlot, msg);
+      if (thoughtSlot && hasThought) settleThoughtElementInPlace(thoughtSlot, msg);
       if (msg.tool && toolSlot) {
         toolSlot.innerHTML = renderToolHtml(msg.tool, msg.id);
         scrollAgentToBottom();
@@ -12210,7 +12383,7 @@ export function initSmtWorkflows(bridge) {
       }
     };
 
-    schedule(beginToolOrProse, meta.thinkMs || 380);
+    schedule(beginToolOrProse, hasThought ? (meta.thinkMs || 380) : 80);
   };
 
   const getScopedAgentSessions = (navId = store.activeNav || 'home', caseId = store.activeCaseId) => {
@@ -12254,15 +12427,6 @@ export function initSmtWorkflows(bridge) {
             : 'Home');
 
     agentHistoryMenuEl.innerHTML = `
-      ${expanded ? `
-        <div class="ux-agent-history-subhead">
-          <button type="button" class="ds-button ds-button--ghost ds-button--sm ux-agent-history-back" data-agent-history-back aria-label="Back to recent chats">
-            <span class="ux-agent-history-back__chev" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-            <span>Recent</span>
-          </button>
-          <span class="ux-agent-history-count ux-num">${sessions.length} chats</span>
-        </div>
-      ` : ''}
       <div class="ux-agent-history-list ds-scrollbar" role="none">
         ${visibleSessions.length ? visibleSessions.map((s) => `
           <button type="button" class="ux-agent-history-item" role="menuitemradio" aria-checked="${s.id === store.activeAgentSessionId}" data-active="${s.id === store.activeAgentSessionId}" data-agent-session-id="${esc(s.id)}">
@@ -12374,7 +12538,7 @@ export function initSmtWorkflows(bridge) {
     const card = cardObj || findAgentCardById(cardId);
     if (card) {
       card.status = nextStatus;
-      cardEl.outerHTML = renderAgentCardHtml(card);
+      (cardEl.closest('.ux-agent-card-wrap') || cardEl).outerHTML = renderAgentCardHtml(card);
       return;
     }
     cardEl.dataset.status = nextStatus;
@@ -12496,7 +12660,7 @@ export function initSmtWorkflows(bridge) {
       if (s1 >= 60 || s2 >= 60 || t1 < 0 || t2 > 30 || t2 <= t1) {
         return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
       }
-      return { ok: true, cue: { type: 'range', startMasterSec: Math.min(28, t1 + 2.6), endMasterSec: Math.min(30, t2 + 2.6), masterSec: t1 + 2.6 } };
+      return { ok: true, cue: { type: 'range', startMasterSec: t1, endMasterSec: t2, masterSec: t1 } };
     }
     const mmssM = s.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
     if (mmssM) {
@@ -12506,7 +12670,7 @@ export function initSmtWorkflows(bridge) {
       if (s1 >= 60 || t < 0 || t > 30) {
         return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
       }
-      return { ok: true, cue: { type: 'keyframe', masterSec: Math.min(30, t <= 24 ? t + 2.6 : t) } };
+      return { ok: true, cue: { type: 'keyframe', masterSec: t } };
     }
     const secM = s.match(/^(\d{1,2}(?:\.\d+)?)\s*s?$/i);
     if (secM) {
@@ -12514,7 +12678,7 @@ export function initSmtWorkflows(bridge) {
       if (!Number.isFinite(t) || t < 0 || t > 30) {
         return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
       }
-      return { ok: true, cue: { type: 'keyframe', masterSec: Math.min(30, t <= 24 ? t + 2.6 : t) } };
+      return { ok: true, cue: { type: 'keyframe', masterSec: t } };
     }
     return { ok: false, error: 'Invalid timestamp (00:00–00:30).' };
   };
@@ -12591,21 +12755,21 @@ export function initSmtWorkflows(bridge) {
     const s = String(text || '');
     const rangeM = s.match(/(\d{1,2}:\d{2}(?:\.\d+)?)\s*(?:-|–|to|đến)\s*(\d{1,2}:\d{2}(?:\.\d+)?)/i);
     if (rangeM) {
-      const a = Math.max(0, Math.min(28, parseDraftSec(rangeM[1], 10) + 2.6));
-      const b = Math.max(a + 0.5, Math.min(30, parseDraftSec(rangeM[2], 12) + 2.6));
+      const a = Math.max(0, Math.min(29.5, parseDraftSec(rangeM[1], 10)));
+      const b = Math.max(a + 0.5, Math.min(30, parseDraftSec(rangeM[2], 12)));
       return { type: 'range', startMasterSec: a, endMasterSec: b, masterSec: a };
     }
     const mmssM = s.match(/\b(\d{1,2}:\d{2}(?:\.\d+)?)\b/);
     if (mmssM) {
-      const cam1 = parseDraftSec(mmssM[1], 12.4);
-      const mSec = Math.max(0, Math.min(30, cam1 <= 24 ? cam1 + 2.6 : cam1));
+      const parsed = parseDraftSec(mmssM[1], 15.0);
+      const mSec = Math.max(0, Math.min(30, parsed));
       return { type: 'keyframe', masterSec: mSec };
     }
     const secM = s.match(/(?:at|giây|tại)\s*(\d{1,2}(?:\.\d+)?)s?\b/i);
     if (secM) {
-      const cam1 = parseFloat(secM[1]);
-      if (Number.isFinite(cam1)) {
-        const mSec = Math.max(0, Math.min(30, cam1 <= 24 ? cam1 + 2.6 : cam1));
+      const parsed = parseFloat(secM[1]);
+      if (Number.isFinite(parsed)) {
+        const mSec = Math.max(0, Math.min(30, parsed));
         return { type: 'keyframe', masterSec: mSec };
       }
     }
@@ -12803,11 +12967,11 @@ export function initSmtWorkflows(bridge) {
           ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
           : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
         const rawCueText = op.cueType === 'range'
-          ? `${formatSecMMSS(Math.max(0, op.startMasterSec - 2.6))}-${formatSecMMSS(Math.max(0, op.endMasterSec - 2.6))}`
-          : formatSecMMSS(Math.max(0, op.masterSec - 2.6));
+          ? `${formatSecMMSS(Math.max(0, op.startMasterSec))}-${formatSecMMSS(Math.max(0, op.endMasterSec))}`
+          : formatSecMMSS(Math.max(0, op.masterSec));
         return {
           label: `Add · ${op.title}`,
-          value: `${cueTxt} · ${op.supportText} (Conf: ${op.confLabel})`,
+          value: op.supportText || cueTxt,
           provenance: 'User + AI',
           errorKey: `ev-${idx}`,
           edit: {
@@ -12825,12 +12989,12 @@ export function initSmtWorkflows(bridge) {
           ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
           : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
         const rawCueText = op.cueType === 'range'
-          ? `${formatSecMMSS(Math.max(0, op.startMasterSec - 2.6))}-${formatSecMMSS(Math.max(0, op.endMasterSec - 2.6))}`
-          : formatSecMMSS(Math.max(0, op.masterSec - 2.6));
+          ? `${formatSecMMSS(Math.max(0, op.startMasterSec))}-${formatSecMMSS(Math.max(0, op.endMasterSec))}`
+          : formatSecMMSS(Math.max(0, op.masterSec));
         return {
           label: `Edit · ${op.targetTitle}`,
-          oldValue: op.oldCueLabel,
-          value: `${cueTxt}${op.supportText ? ` · ${op.supportText}` : ''}`,
+          ...(op.supportText ? {} : { oldValue: op.oldCueLabel }),
+          value: op.supportText || cueTxt,
           provenance: 'User',
           errorKey: `ev-${idx}`,
           edit: {
@@ -13405,13 +13569,13 @@ export function initSmtWorkflows(bridge) {
                 mode: 'input',
                 shortLabel: 'Policy',
                 text: 'Policy number',
-                placeholder: 'POL-2026-8801',
+                placeholder: 'Enter policy number...',
                 validate: (ans) => {
                   const raw = (ans?.customText || '').trim();
                   if (!raw) return { error: 'Required.' };
                   const code = parsePolicyInText(raw);
                   const dir = code ? POLICY_DIRECTORY[code] : null;
-                  if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                  if (!dir) return { error: 'Policy not found.' };
                   return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
                 },
               }],
@@ -13427,13 +13591,13 @@ export function initSmtWorkflows(bridge) {
               mode: 'input',
               shortLabel: 'Policy',
               text: 'Policy number',
-              placeholder: 'POL-2026-8801',
+              placeholder: 'Enter policy number...',
               validate: (ans) => {
                 const raw = (ans?.customText || '').trim();
                 if (!raw) return { error: 'Required.' };
                 const code = parsePolicyInText(raw);
                 const dir = code ? POLICY_DIRECTORY[code] : null;
-                if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                if (!dir) return { error: 'Policy not found.' };
                 return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
               },
             }],
@@ -13484,13 +13648,13 @@ export function initSmtWorkflows(bridge) {
         mode: 'input',
         shortLabel: 'Policy',
         text: 'Policy number',
-        placeholder: 'POL-2026-8801',
+        placeholder: 'Enter policy number...',
         validate: (ans) => {
           const raw = (ans?.customText || '').trim();
           if (!raw) return { error: 'Required.' };
           const code = parsePolicyInText(raw);
           const dir = code ? POLICY_DIRECTORY[code] : null;
-          if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+          if (!dir) return { error: 'Policy not found.' };
           return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
         },
       };
@@ -13572,7 +13736,7 @@ export function initSmtWorkflows(bridge) {
               mode: 'input',
               shortLabel: 'Policy',
               text: 'New policy number',
-              placeholder: 'POL-2026-7742',
+              placeholder: 'Enter policy number...',
               valuePrefix: 'Update policy to ',
             }],
           },
@@ -13598,7 +13762,7 @@ export function initSmtWorkflows(bridge) {
                 mode: 'input',
                 shortLabel: 'Policy',
                 text: 'New policy number',
-                placeholder: 'POL-2026-8801',
+                placeholder: 'Enter policy number...',
                 valuePrefix: 'Update policy to ',
               }],
             },
@@ -13627,15 +13791,15 @@ export function initSmtWorkflows(bridge) {
               answerKey: 'policyNo',
               shortLabel: 'Policy',
               text: 'New policy number',
-              placeholder: 'POL-2026-7742',
-              hint: targetCase.policyNo ? `Current: ${targetCase.policyNo}` : '',
+              placeholder: 'Enter policy number...',
+              initialValue: targetCase.policyNo || '',
               valuePrefix: 'Update policy to ',
               validate: (ans) => {
                 const raw = (ans?.customText || '').trim();
                 if (!raw) return { error: 'Required.' };
                 const code = parsePolicyInText(raw);
                 const dir = code ? POLICY_DIRECTORY[code] : null;
-                if (!dir) return { error: 'Policy not found (e.g. POL-2026-8801).' };
+                if (!dir) return { error: 'Policy not found.' };
                 if (code === targetCase.policyNo) return { error: `Already ${code}.` };
                 return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
               },
@@ -13976,7 +14140,7 @@ export function initSmtWorkflows(bridge) {
         }
         if (!nextDraft.cue) {
           questions.push({
-            mode: 'input',
+            mode: 'timestamp-range',
             shortLabel: 'Timestamp',
             text: 'Timestamp',
             placeholder: '00:11.6 or 00:09.6–00:11.2',
@@ -14045,7 +14209,7 @@ export function initSmtWorkflows(bridge) {
           options: getCaseCameraOptions(targetCase),
         });
         editQuestions.push({
-          mode: 'input',
+          mode: 'timestamp-range',
           shortLabel: 'Timestamp',
           text: 'Timestamp',
           placeholder: '00:11.6 or 00:09.6–00:11.2',
@@ -14480,7 +14644,7 @@ export function initSmtWorkflows(bridge) {
     return { text: replyText };
   };
 
-  const appendCustomAgentMsg = (userText, c = getCase(), { regenerateMsg = null, skipUserBubble = false } = {}) => {
+  const appendCustomAgentMsg = (userText, c = getCase(), { regenerateMsg = null, skipUserBubble = false, qaSummaryMsgId = null } = {}) => {
     const trimmed = (userText || '').trim();
     if (!trimmed || !bridge.agentMessages || !bridge.agentWelcome) return;
     closeAgentHistoryMenu();
@@ -14536,7 +14700,7 @@ export function initSmtWorkflows(bridge) {
     }
 
     const replyObj = resolveCopilotOrFallbackReply(trimmed, activeView, effectiveCase, activeSess);
-    const meta = buildAgentStreamMeta(trimmed, activeView, effectiveCase, replyObj);
+    const meta = buildAgentStreamMeta(trimmed, activeView, effectiveCase, replyObj, { omitThought: Boolean(skipUserBubble) });
     const qPrompt = normalizeReplyQuestionPrompt(replyObj);
 
     const verSnapshot = {
@@ -14560,6 +14724,7 @@ export function initSmtWorkflows(bridge) {
       meta,
       existingTurnEl,
       draftRestored: prevDraft,
+      qaSummaryMsgId,
     });
 
     if (agentHistoryMenuEl && !agentHistoryMenuEl.hidden) renderAgentHistoryMenu();
@@ -14674,7 +14839,7 @@ export function initSmtWorkflows(bridge) {
         p.clips.splice(idx, 1);
         const listEl = cardEl.querySelector('[data-card-clip-list]');
         if (listEl) {
-          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx: i })).join('');
+          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', slotAttr: 'data-card-clip-slot', idx: i })).join('');
         }
         updateAgentCardField(card, cardEl, 'clips', p.clips);
       }
@@ -14926,8 +15091,9 @@ export function initSmtWorkflows(bridge) {
 
   const setCardWarnUi = (card, cardEl, warningText) => {
     card.warning = warningText || '';
-    const warnEl = cardEl?.querySelector('[data-card-warn]');
-    const warnTxt = cardEl?.querySelector('[data-card-warn-text]');
+    const scopeEl = cardEl?.closest?.('.ux-agent-card-wrap') || cardEl;
+    const warnEl = scopeEl?.querySelector('[data-card-warn]');
+    const warnTxt = scopeEl?.querySelector('[data-card-warn-text]');
     if (warnTxt) warnTxt.textContent = card.warning;
     if (warnEl) warnEl.hidden = !card.warning;
   };
@@ -15168,9 +15334,7 @@ export function initSmtWorkflows(bridge) {
       const cueTxt = op.cueType === 'range'
         ? `${getCamShortName(op.cam)} · ${formatMasterShort(op.startMasterSec)}–${formatMasterShort(op.endMasterSec)}`
         : `${getCamShortName(op.cam)} · ${formatMasterShort(op.masterSec)}`;
-      row.value = op.op === 'add'
-        ? `${cueTxt} · ${op.supportText} (Conf: ${op.confLabel})`
-        : `${cueTxt}${op.supportText ? ` · ${op.supportText}` : ''}`;
+      row.value = op.supportText || cueTxt;
       card.cues = (p.ops || []).filter((x) => x.op === 'add' || x.op === 'update').map((x) => ({
         label: x.cueType === 'range'
           ? `${getCamShortName(x.cam)} · ${formatMasterShort(x.startMasterSec)}–${formatMasterShort(x.endMasterSec)}`
@@ -15262,6 +15426,21 @@ export function initSmtWorkflows(bridge) {
     const card = findAgentCardById(cardEl.dataset.agentCard);
     if (!card || card.status !== 'pending') return;
 
+    if (target.matches?.('[data-card-clip-slot]') && card.uc === 'uc50') {
+      const cIdx = Number(target.dataset.cardClipSlot);
+      const p = card.payload;
+      if (Array.isArray(p?.clips) && p.clips[cIdx]) {
+        reassignClipSlot(p.clips, cIdx, Number(target.value));
+        p.clips.sort((a, b) => a.slot - b.slot);
+        const listEl = cardEl.querySelector('[data-card-clip-list]');
+        if (listEl) {
+          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', slotAttr: 'data-card-clip-slot', idx: i })).join('');
+        }
+        updateAgentCardField(card, cardEl, 'clips', p.clips);
+      }
+      return;
+    }
+
     if (target.matches?.('[data-card-clip-file-input]')) {
       const files = target.files;
       if (files?.length && card.uc === 'uc50') {
@@ -15282,7 +15461,7 @@ export function initSmtWorkflows(bridge) {
         p.clips.sort((a, b) => a.slot - b.slot);
         const listEl = cardEl.querySelector('[data-card-clip-list]');
         if (listEl) {
-          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', idx: i })).join('');
+          listEl.innerHTML = p.clips.map((cl, i) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', slotAttr: 'data-card-clip-slot', idx: i })).join('');
         }
         if (firstErr) {
           setCardError(card, cardEl, 'clips', firstErr);

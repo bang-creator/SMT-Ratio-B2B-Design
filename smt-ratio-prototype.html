@@ -774,7 +774,7 @@
 
     /* Home Page — Accident Case (100% platform.openai.com/settings/organization/projects) */
     .ds-main {
-      --agent-panel-w: clamp(320px, 26vw, 380px);
+      --agent-panel-w: min(550px, 46vw);
       position: relative;
       display: flex;
       flex-direction: column;
@@ -1325,7 +1325,7 @@
     }
 
     .ds-detail-workspaces {
-      --agent-panel-w: clamp(320px, 26vw, 380px);
+      --agent-panel-w: min(550px, 46vw);
       --video-panel-w: 40%;
       position: relative;
       display: flex;
@@ -1976,7 +1976,7 @@
       bottom: 0;
       z-index: 30;
       width: var(--agent-panel-w);
-      max-width: 42%;
+      max-width: 52%;
       height: auto;
       min-width: 0;
       min-height: 0;
@@ -5156,6 +5156,12 @@
       };
 
       const renderOutputNode = (output) => {
+        if (output.type === 'prose') {
+          const p = document.createElement('p');
+          p.className = 'ds-tool-run__prose';
+          p.textContent = String(output.text || '');
+          return p;
+        }
         if (output.type === 'json') {
           const lines = (JSON.stringify(output.value, null, 2) ?? '').split('\n');
           const pre = document.createElement('pre');
@@ -5194,6 +5200,7 @@
 
       const formatOutputCopyText = (output) => {
         if (!output) return '';
+        if (output.type === 'prose') return String(output.text || '');
         if (output.type === 'json') return JSON.stringify(output.value, null, 2) ?? '';
         if (output.type === 'list') return output.items.map((item) => `${item.lead} ${item.title} (${item.tag})`).join('\n');
         if (output.type === 'table') return [output.columns, ...output.rows].map((r) => r.join('\t')).join('\n');
@@ -5214,7 +5221,6 @@
         const guidanceLines = cleanGuidance ? cleanGuidance.split(/\s*\|\s*/).filter(Boolean) : [];
         const allNotes = contextLines.length ? contextLines : guidanceLines;
         const hasContext = allNotes.length > 0;
-        const primaryNote = allNotes[0] || '';
         const confNum = hasContext ? Math.min(99.4, 96.4 + allNotes.length * 1.1) : 96.4;
         const fitNum = hasContext ? Math.min(99.2, 94.2 + allNotes.length * 1.6) : 94.2;
         const confVal = `${confNum.toFixed(1)}% conf`;
@@ -5227,25 +5233,14 @@
             runningTitle: 'Synchronizing 4 camera streams and IMU telemetry',
             durationMs: 2800,
             summary: '4 feeds',
+            proseOnly: true,
             thinkingSteps: [
               `Aligning 24.0s timecodes across CAM 01 front dashcam, CAM 02 rear camera, CAM 03 counterparty feed, and CAM 04 intersection CCTV for ${caseId} (${plate})...`,
               'Frame lock verified within 16ms across all 4 synchronized feeds; peak triaxial deceleration impulse detected at timestamp 00:12.4.'
             ],
-            input: {
-              Case: caseId,
-              Cameras: '4 feeds (Cam 1–4)',
-              Window: '00:00.0 – 00:24.0',
-              Sampling: '60 fps · 100 Hz telemetry',
-            },
             output: {
-              type: 'table',
-              columns: ['Camera', 'Angle', 'Speed', 'Offset'],
-              rows: [
-                ['Cam 1', 'Insured front', `${profile.insuredSpeed} km/h`, '0.00s'],
-                ['Cam 2', 'Insured rear', `${profile.insuredSpeed} km/h`, '+0.01s'],
-                ['Cam 3', 'Counterparty front', `${profile.counterpartySpeed} km/h`, '+0.02s'],
-                ['Cam 4', 'Intersection overhead', 'Fixed', '0.00s'],
-              ],
+              type: 'prose',
+              text: `Synchronized 4 feeds (Cam 1–4) over 00:00.0–00:24.0 at 60 fps / 100 Hz telemetry for ${caseId} (${plate}): Cam 1 Insured front ${profile.insuredSpeed} km/h (0.00s), Cam 2 Insured rear ${profile.insuredSpeed} km/h (+0.01s), Cam 3 Counterparty front ${profile.counterpartySpeed} km/h (+0.02s), and Cam 4 Intersection overhead fixed (0.00s).`,
             },
           },
           {
@@ -5255,24 +5250,14 @@
             runningTitle: 'Detecting vehicle trajectories and impact frame',
             durationMs: 3000,
             summary: '4 keyframes',
+            proseOnly: true,
             thinkingSteps: [
               `Running multi-frame object tracking for insured vehicle (${plate}) and counterparty across approach, entry, braking, and collision frames...`,
               `Locked ${scenario.toLowerCase()} trajectory markers: entry transition at 00:09.8, braking onset at 00:11.6, primary contact impact at 00:12.4.`
             ],
-            input: {
-              Detector: 'SMT Vision',
-              Vehicle: plate,
-              Scenario: scenario,
-              'Focus window': '00:08.5 – 00:15.5',
-            },
             output: {
-              type: 'list',
-              items: [
-                { lead: '00:09.8', title: `Pre-impact lane and signal approach (${scenario})`, tag: 'Entry' },
-                { lead: '00:11.6', title: profile.signalState, tag: 'Signal' },
-                { lead: '00:12.4', title: `Primary contact frame verified (${plate})`, tag: 'Impact' },
-                { lead: '00:14.8', title: 'Post-impact resting trajectory stabilized', tag: 'Rest' },
-              ],
+              type: 'prose',
+              text: `Detected 4 trajectory keyframes across 00:08.5–00:15.5 for ${plate}: entry approach at 00:09.8 (${scenario}), signal phase at 00:11.6 (${profile.signalState}), primary contact impact at 00:12.4, and post-impact resting trajectory at 00:14.8.`,
             },
           },
           {
@@ -5286,31 +5271,16 @@
               : 'Evaluating speed, lane state, and right-of-way',
             durationMs: 3000,
             summary: confVal,
+            proseOnly: true,
             thinkingSteps: [
               hasContext
                 ? `Incorporating adjuster context (${allNotes.join('; ')}) into optical-flow velocity vectors, braking latency, and right-of-way alignment...`
                 : 'Reconstructing optical-flow velocity vectors, braking reaction latency, and lane boundary compliance leading into contact at 00:12.4...',
               `${profile.violation}. Geometric reconstruction confirms right-of-way attribution at ${confVal}.`
             ],
-            input: {
-              Impact: '00:12.4',
-              'Insured speed': `${profile.insuredSpeed} km/h`,
-              'Counterparty speed': `${profile.counterpartySpeed} km/h`,
-              ...(hasContext ? { Contexts: `${allNotes.length} applied (${primaryNote.slice(0, 48)})` } : { Checks: 'Right-of-way, signal phase, braking' }),
-            },
             output: {
-              type: 'list',
-              items: [
-                { lead: `${profile.insuredSpeed} km/h`, title: 'Insured approach speed', tag: 'Insured' },
-                { lead: `${profile.counterpartySpeed} km/h`, title: 'Counterparty approach speed', tag: 'Counterparty' },
-                ...(cleanContexts.length
-                  ? cleanContexts.map((ctx) => ({
-                      lead: ctx.mode === 'none' ? 'Context' : (ctx.cueLabel || 'Video'),
-                      title: ctx.text,
-                      tag: 'User cue',
-                    }))
-                  : [{ lead: '00:12.4', title: hasContext ? `${profile.violation} · Refined (${primaryNote})` : profile.violation, tag: 'Verified' }]),
-              ],
+              type: 'prose',
+              text: `Evaluated approach kinematics (Insured ${profile.insuredSpeed} km/h, Counterparty ${profile.counterpartySpeed} km/h) leading into 00:12.4 impact (${confVal}). ${profile.violation}.${hasContext ? ` Adjuster context applied: ${allNotes.join('; ')}.` : ''}`,
             },
           },
           {
@@ -5320,26 +5290,14 @@
             runningTitle: 'Matching KNIA accident scenario and base ratio',
             durationMs: 2800,
             summary: baseRatio,
+            proseOnly: true,
             thinkingSteps: [
               `Cross-referencing collision vector against ${profile.chart} (${scenario}) and checking applicable speed/reaction negligence modifiers...`,
               `Matched ${profile.chart} with ${matchFit} precedent fit; ${profile.modifierSummary.toLowerCase()}, yielding finalized base ratio ${baseRatio}.`
             ],
-            input: {
-              Standard: 'KNIA Assessment Guide',
-              'Accident scenario': profile.chart,
-              Type: scenario,
-              'Base ratio': baseRatio,
-              ...(hasContext ? { Context: allNotes.join(' · ').slice(0, 72) } : {}),
-            },
             output: {
-              type: 'table',
-              columns: ['Item', 'Finding', 'Adjustment', 'Ratio'],
-              rows: [
-                [profile.chart, scenario, 'Baseline', profile.baseSplit],
-                ['Signal & lane', profile.signalState.slice(0, 34), '0%', baseRatio],
-                ['Speed & reaction', profile.modifierSummary.slice(0, 34), '0%', baseRatio],
-                ['Base fault ratio', `Confidence ${confVal} (${caseId})`, 'Ready', baseRatio],
-              ],
+              type: 'prose',
+              text: `Matched ${profile.chart} (${scenario}) under the KNIA Assessment Guide (${matchFit} fit): ${profile.signalState}; ${profile.modifierSummary.toLowerCase()}, yielding finalized base ratio ${baseRatio} (${confVal}).${hasContext ? ` Context: ${allNotes.join(' · ')}.` : ''}`,
             },
           },
         ];
