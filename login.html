@@ -69,7 +69,7 @@
         <form class="login-form" action="./smt-ratio-prototype.html" method="get">
           <div class="login-field">
             <label class="ds-label" for="email" data-i18n="email">이메일</label>
-            <input class="ds-input" id="email" type="email" autocomplete="email" placeholder="you@company.com" aria-describedby="email-error" aria-invalid="false" required />
+            <input class="ds-input" id="email" type="text" inputmode="email" autocomplete="email" placeholder="you@company.com" aria-describedby="email-error" aria-invalid="false" required />
             <p class="login-error" id="email-error" aria-live="polite" hidden></p>
           </div>
 
@@ -191,7 +191,6 @@
         opening: '여는 중…',
         needEmail: '이메일 주소를 입력해 주세요.',
         needPassword: '비밀번호를 입력해 주세요.',
-        badEmail: '올바른 이메일 주소를 입력해 주세요.',
         language: '언어',
         languageHeader: '언어 선택',
         about: 'SMT Ratio 소개',
@@ -224,7 +223,6 @@
         opening: 'Opening…',
         needEmail: 'Enter your email address.',
         needPassword: 'Enter your password.',
-        badEmail: 'Enter a valid email address.',
         language: 'Language',
         languageHeader: 'Choose language',
         about: 'About SMT Ratio',
@@ -257,7 +255,6 @@
         opening: 'Đang mở…',
         needEmail: 'Nhập địa chỉ email.',
         needPassword: 'Nhập mật khẩu.',
-        badEmail: 'Email không hợp lệ.',
         language: 'Ngôn ngữ',
         languageHeader: 'Chọn ngôn ngữ',
         about: 'Giới thiệu SMT Ratio',
@@ -358,8 +355,7 @@
     let isSubmitting = false;
 
     const getErrorKey = (field) => {
-      if (!field.value) return field.id === 'email' ? 'needEmail' : 'needPassword';
-      if (field.type === 'email' && !field.validity.valid) return 'badEmail';
+      if (!field.value.trim()) return field.id === 'email' ? 'needEmail' : 'needPassword';
       return '';
     };
 
