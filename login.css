@@ -243,7 +243,8 @@ body {
 
 .login-wall img {
   display: block;
-  width: 370px;
+  /* Grows with very wide windows so the wall still covers the panel */
+  width: max(370px, 20vw);
   height: auto;
   border: 1px solid var(--color-semantic-border-subtle);
   border-radius: var(--radius-md);
@@ -457,8 +458,8 @@ body {
 
 @media (min-width: 900px) {
   .login-page {
-    /* 55 / 45, and the panel stops growing at 720px; the floor keeps the panel usable on small screens */
-    grid-template-columns: minmax(0, 1fr) clamp(320px, 45%, 720px);
+    /* 55 / 45; the floor keeps the panel usable on small screens */
+    grid-template-columns: minmax(0, 55fr) minmax(320px, 45fr);
     align-items: stretch;
     padding: 0;
   }
@@ -474,7 +475,11 @@ body {
     align-self: stretch;
     min-width: 0;
     border-left: 1px solid var(--color-semantic-border-subtle);
-    background: var(--color-semantic-background-surface-secondary);
+    /* Very faint dot grid behind the screens */
+    background:
+      radial-gradient(color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent) 1px, transparent 1.5px)
+        0 0 / var(--space-5) var(--space-5),
+      var(--color-semantic-background-surface-secondary);
   }
 }
 
