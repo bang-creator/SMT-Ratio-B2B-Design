@@ -443,6 +443,11 @@ body {
   border-top: 1px solid color-mix(in srgb, var(--login-ink) 16%, transparent);
 }
 
+/* Hidden for now: remove the attribute in login.html to bring it back */
+.login-features[hidden] {
+  display: none;
+}
+
 .login-features p {
   margin: 0;
 }
