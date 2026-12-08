@@ -16,23 +16,23 @@ const nowStamp = () => {
 };
 
 const STAGE_META = {
-  pending_analysis: { label: 'Queued', badge: 'ds-badge--default', step: 1 },
-  analyzing: { label: 'Analysing', badge: 'ds-badge--blue', step: 1 },
-  undetermined: { label: 'Needs input', badge: 'ds-badge--red', step: 1 },
-  pending_chart: { label: 'Select scenario', badge: 'ds-badge--purple', step: 1 },
-  pending_report: { label: 'Validate evidence', badge: 'ds-badge--cyan', step: 2 },
-  negotiating: { label: 'Negotiating', badge: 'ds-badge--orange', step: 3 },
-  agreed: { label: 'Settled', badge: 'ds-badge--green', step: 4 },
-  closed: { label: 'Closed', badge: 'ds-badge--neutral', step: 4 },
+  pending_analysis: { label: 'Queued', badge: 'default', step: 1 },
+  analyzing: { label: 'Analysing', badge: 'blue', step: 1 },
+  undetermined: { label: 'Needs input', badge: 'red', step: 1 },
+  pending_chart: { label: 'Select scenario', badge: 'purple', step: 1 },
+  pending_report: { label: 'Validate evidence', badge: 'cyan', step: 2 },
+  negotiating: { label: 'Negotiating', badge: 'orange', step: 3 },
+  agreed: { label: 'Settled', badge: 'green', step: 4 },
+  closed: { label: 'Closed', badge: 'neutral', step: 4 },
 };
 
 const ACTIVITY_CATEGORY_BADGES = {
-  ANALYSIS: 'ds-badge--blue',
-  REPORT: 'ds-badge--cyan',
-  NEGO: 'ds-badge--orange',
-  NOTIFY: 'ds-badge--green',
-  CHAT: 'ds-badge--purple',
-  OTHER: 'ds-badge--default',
+  ANALYSIS: 'blue',
+  REPORT: 'cyan',
+  NEGO: 'orange',
+  NOTIFY: 'green',
+  CHAT: 'purple',
+  OTHER: 'default',
 };
 
 export const POLICY_DIRECTORY = {
@@ -965,7 +965,7 @@ const getChartDefaultEvSig = (chartCode) => {
   return `${ch.code}:${(ch.evidenceTemplate || []).map((e, idx) => e.id || idx).join(',')}`;
 };
 
-const getActivityCategoryBadge = (type) => ACTIVITY_CATEGORY_BADGES[String(type || '').toUpperCase()] || 'ds-badge--default';
+const getActivityCategoryBadge = (type) => ACTIVITY_CATEGORY_BADGES[String(type || '').toUpperCase()] || 'default';
 
 const SIMILAR_RESOLVED_CASES = {
   'KNIA-205': [
@@ -1060,7 +1060,7 @@ const formatKniaScenarioTooltip = (c) => {
 const renderScenarioPillTooltipHtml = (c, placement = 'top-start') => {
   const kniaPill = formatKniaScenarioPill(c);
   const kniaTooltip = formatKniaScenarioTooltip(c);
-  return `<span class="ds-tooltip ds-tooltip--${placement} ux-case-knia-tooltip"><span class="ds-badge ds-badge--pill ds-badge--default ux-case-knia-pill" tabindex="0"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></span><span class="ds-tooltip__content" role="tooltip">${esc(kniaTooltip)}</span></span>`;
+  return `<ds-tooltip class="ux-case-knia-tooltip" placement="${placement}" text="${esc(kniaTooltip)}"><ds-badge pill tone="default" class="ux-case-knia-pill" tabindex="0"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></ds-badge></ds-tooltip>`;
 };
 
 const buildInitialCases = () => {
@@ -1589,7 +1589,7 @@ export function initSmtWorkflows(bridge) {
   const ICON_RETURN_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 6V12C19 13.6569 17.6569 15 16 15H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11L6 15L10 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_CAPTURE_TIME_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M22.2499 1.75V8.0952H20.2975V3.70242L14.9286 3.70259L14.9285 1.75023L22.2499 1.75ZM9.07134 1.75003L9.07138 3.70239L3.70239 3.70248L3.70247 8.09518L1.75011 8.09521L1.75 1.75015L9.07134 1.75003ZM1.75151 15.9046H3.70387V20.2975L9.07139 20.2976L9.07133 22.25L1.75151 22.2498V15.9046ZM20.2975 20.2976V15.9046H22.2499V22.25H14.9285V20.2976H20.2975Z" fill="currentColor"/><path d="M7.25 12C7.25 9.37665 9.37665 7.25 12 7.25C14.6234 7.25 16.75 9.37665 16.75 12C16.75 14.6234 14.6234 16.75 12 16.75C9.37665 16.75 7.25 14.6234 7.25 12Z" fill="currentColor"/></svg>';
   const ICON_CAPTURE_CHECK_SM = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.44242 15.6382L18.3058 5.5L19.7525 6.88095L8.4757 18.4999L4.25195 14.2762L5.66617 12.862L8.44242 15.6382Z" fill="currentColor"/></svg>';
-  const ASK_AI_BUTTON_HTML = '<button type="button" class="ds-button ds-button--secondary ds-button--pill ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></button>';
+  const ASK_AI_BUTTON_HTML = '<ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';
 
   const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb }) => {
     if (error) return `<span class="ux-video-slot__meta ux-video-slot__meta--error">${esc(error)}</span>`;
@@ -1794,9 +1794,9 @@ export function initSmtWorkflows(bridge) {
   };
 
   const fitTier = (fit) => {
-    if (fit >= 70) return { label: `${fit}%`, cls: 'ds-badge--green', meterCls: '' };
-    if (fit >= 40) return { label: `${fit}%`, cls: 'ds-badge--yellow', meterCls: 'ux-fit-meter--med' };
-    return { label: `${fit}%`, cls: 'ds-badge--red', meterCls: 'ux-fit-meter--low' };
+    if (fit >= 70) return { label: `${fit}%`, cls: 'green', meterCls: '' };
+    if (fit >= 40) return { label: `${fit}%`, cls: 'yellow', meterCls: 'ux-fit-meter--med' };
+    return { label: `${fit}%`, cls: 'red', meterCls: 'ux-fit-meter--low' };
   };
 
   const parseRatioInsuredPct = (ratioStr, fallback = 20) => {
@@ -2076,7 +2076,7 @@ export function initSmtWorkflows(bridge) {
       <div class="ux-case-grid-card__body">
         <div class="ux-case-grid-card__head">
           <code class="ux-case-grid-card__code">${esc(c.id)}</code>
-          <span class="ds-badge ds-badge--pill ${stageInfo.badge}">${esc(stageInfo.label)}</span>
+          <ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge>
         </div>
         <p class="ux-case-grid-card__summary">${esc(c.summary || getCaseScenarioTitle(c))}</p>
         <div class="ux-case-grid-card__meta">
@@ -2379,22 +2379,22 @@ export function initSmtWorkflows(bridge) {
       const faultBias = getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct);
       const rowActionsHtml = `
         <div class="ux-case-row-actions">
-          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
+          <ds-button variant="ghost" size="sm" icon-only data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
             ${ICON_EDIT_CASE}
-          </button>
-          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
+          </ds-button>
+          <ds-button variant="ghost" size="sm" icon-only data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
-          </button>
+          </ds-button>
         </div>
       `;
       const cardActionsHtml = `
         <div class="ux-case-grid-card__actions">
-          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
+          <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
             ${ICON_EDIT_CASE}
-          </button>
-          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
+          </ds-button>
+          <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
-          </button>
+          </ds-button>
         </div>
       `;
 
@@ -2418,7 +2418,7 @@ export function initSmtWorkflows(bridge) {
           </div>
         </td>
         <td>${esc(c.plate)}</td>
-        <td><span class="ds-badge ds-badge--pill ${stageInfo.badge}">${esc(stageInfo.label)}</span></td>
+        <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
         <td>
           <div class="ux-case-scenario-cell">
             ${renderScenarioPillTooltipHtml(c, rowPlacement)}
@@ -3473,23 +3473,23 @@ export function initSmtWorkflows(bridge) {
           `}
           <div class="ux-lb-bar-actions">
             <div class="ux-lb-step-btns" role="group" aria-label="Navigate keyframes">
-              <button type="button" class="ds-button ds-button--secondary ds-button--icon" data-ux-lb-prev-moment aria-label="Previous keyframe">
+              <ds-button variant="secondary" icon-only data-ux-lb-prev-moment aria-label="Previous keyframe">
                 ${LB_ARROW_LEFT_SVG}
-              </button>
+              </ds-button>
               <span class="ux-lb-step-pos ux-num" data-ux-lb-pos>1/${st.moments.length}</span>
-              <button type="button" class="ds-button ds-button--secondary ds-button--icon" data-ux-lb-next-moment aria-label="Next keyframe">
+              <ds-button variant="secondary" icon-only data-ux-lb-next-moment aria-label="Next keyframe">
                 ${LB_ARROW_RIGHT_SVG}
-              </button>
+              </ds-button>
             </div>
             <div class="ux-lb-view-toggle" role="tablist" aria-label="Camera layout">
-              <button type="button" class="ds-button ds-button--ghost" role="tab" data-ux-lb-view="single" aria-selected="${!isGrid}" aria-pressed="${!isGrid}" data-active="${!isGrid}">
+              <ds-button variant="ghost" role="tab" data-ux-lb-view="single" aria-selected="${!isGrid}" aria-pressed="${!isGrid}" data-active="${!isGrid}">
                 ${LB_IMAGE_SVG}
                 <span>1 cam</span>
-              </button>
-              <button type="button" class="ds-button ds-button--ghost" role="tab" data-ux-lb-view="grid" aria-selected="${isGrid}" aria-pressed="${isGrid}" data-active="${isGrid}">
+              </ds-button>
+              <ds-button variant="ghost" role="tab" data-ux-lb-view="grid" aria-selected="${isGrid}" aria-pressed="${isGrid}" data-active="${isGrid}">
                 ${LB_GRID_SVG}
                 <span>4 cams</span>
-              </button>
+              </ds-button>
             </div>
           </div>
         </div>
@@ -3498,12 +3498,12 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-lb-single-pane" data-ux-lb-single-pane>
             <div class="ux-lb-stage">
               <img class="ux-lb-stage__img" data-ux-lb-main-img src="" alt="" decoding="async" />
-              <button type="button" class="ds-button ds-button--ghost ds-button--icon ux-lb-stage__nav ux-lb-stage__nav--prev" data-ux-lb-stage-prev aria-label="${isRangeGallery ? 'Previous keyframe' : 'Previous camera frame'}">
+              <ds-button variant="ghost" icon-only class="ux-lb-stage__nav ux-lb-stage__nav--prev" data-ux-lb-stage-prev aria-label="${isRangeGallery ? 'Previous keyframe' : 'Previous camera frame'}">
                 ${LB_ARROW_LEFT_SVG}
-              </button>
-              <button type="button" class="ds-button ds-button--ghost ds-button--icon ux-lb-stage__nav ux-lb-stage__nav--next" data-ux-lb-stage-next aria-label="${isRangeGallery ? 'Next keyframe' : 'Next camera frame'}">
+              </ds-button>
+              <ds-button variant="ghost" icon-only class="ux-lb-stage__nav ux-lb-stage__nav--next" data-ux-lb-stage-next aria-label="${isRangeGallery ? 'Next keyframe' : 'Next camera frame'}">
                 ${LB_ARROW_RIGHT_SVG}
-              </button>
+              </ds-button>
               <div class="ux-lb-stage__hud-top">
                 <span class="ux-lb-pill" data-ux-lb-hud-cam></span>
                 <span class="ux-lb-pill ux-num" data-ux-lb-hud-time></span>
@@ -3994,24 +3994,18 @@ export function initSmtWorkflows(bridge) {
     const parts = [];
     if (c.isClosed && store.activeStep !== 4) {
       parts.push(`
-        <div class="ds-callout ds-callout--warning ux-callout" role="status">
-          <span class="ds-callout__icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
-          <div class="ds-callout__content">
-            <span class="ds-callout__title">Closed (${esc(c.closeReason || 'Mutual settlement')}) · Read-only</span>
-          </div>
-          <button type="button" class="ds-button ds-button--secondary" data-ux-reopen-case>Reopen case</button>
-        </div>
+        <ds-callout tone="warning" title="Closed (${esc(c.closeReason || 'Mutual settlement')}) · Read-only" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          <ds-button slot="action" variant="secondary" data-ux-reopen-case>Reopen case</ds-button>
+        </ds-callout>
       `);
     }
     if (c.stage === 'undetermined' && store.activeStep !== 1) {
       parts.push(`
-        <div class="ds-callout ds-callout--danger ux-callout" role="alert">
-          <span class="ds-callout__icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
-          <div class="ds-callout__content">
-            <span class="ds-callout__title">Paused · ${esc(c.haltStage || 'Unclear lane marking')}</span>
-          </div>
-          <button type="button" class="ds-button ds-button--secondary" data-ux-go-step1>Resume in Step 1</button>
-        </div>
+        <ds-callout tone="danger" title="Paused · ${esc(c.haltStage || 'Unclear lane marking')}" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
+          <ds-button slot="action" variant="secondary" data-ux-go-step1>Resume in Step 1</ds-button>
+        </ds-callout>
       `);
     }
     bannersEl.innerHTML = parts.join('');
@@ -4974,7 +4968,7 @@ export function initSmtWorkflows(bridge) {
     if (!ctx) return '';
     const camName = getCamShortName(ctx.cam || 1);
     if (ctx.mode === 'none') {
-      return '<span class="ds-badge ds-badge--default ds-badge--pill">General</span>';
+      return '<ds-badge pill tone="default">General</ds-badge>';
     }
     if (ctx.mode === 'range') {
       const sSec = Math.max(0, Math.min(29.5, Number(ctx.startMasterSec) || 0));
@@ -5228,10 +5222,10 @@ export function initSmtWorkflows(bridge) {
                   ${renderStep2ContextBadgeHtml(draft, { interactive: false, active: draft.mode !== 'none' })}
                 </div>
                 <div class="ux-reanalyse-composer__actions">
-                  ${draft.editingId ? `<button type="button" class="ds-button ds-button--ghost ds-button--sm" data-ux-reanalyse-cancel-edit>Cancel</button>` : ''}
-                  <button type="submit" class="ds-button ds-button--outline ds-button--sm" data-ux-reanalyse-add${hasDraftText ? '' : ' disabled'}>
+                  ${draft.editingId ? `<ds-button variant="ghost" size="sm" data-ux-reanalyse-cancel-edit>Cancel</ds-button>` : ''}
+                  <ds-button type="submit" variant="outline" size="sm" data-ux-reanalyse-add${hasDraftText ? '' : ' disabled'}>
                     <span>${draft.editingId ? 'Update' : 'Save'}</span>
-                  </button>
+                  </ds-button>
                 </div>
               </div>
             </div>
@@ -5241,7 +5235,7 @@ export function initSmtWorkflows(bridge) {
         <div class="ux-reanalyse-added">
           <div class="ux-reanalyse-added__head">
             <span class="ds-label">Saved contexts</span>
-            <span class="ds-badge ds-badge--pill ds-badge--default ux-num" data-ux-reanalyse-saved-count>${items.length}</span>
+            <ds-badge pill tone="default" class="ux-num" data-ux-reanalyse-saved-count>${items.length}</ds-badge>
           </div>
           <div class="ux-reanalyse-added__list" data-ux-reanalyse-list>
             ${items.length ? items.map((item) => {
@@ -5252,12 +5246,12 @@ export function initSmtWorkflows(bridge) {
                   <div class="ux-reanalyse-card__head">
                     <p class="ux-reanalyse-card__text">${esc(item.text)}</p>
                     <div class="ux-reanalyse-card__actions">
-                      <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-ux-reanalyse-edit="${esc(item.id)}" aria-label="Edit context" title="Edit">
+                      <ds-button variant="ghost" size="sm" icon-only data-ux-reanalyse-edit="${esc(item.id)}" aria-label="Edit context" title="Edit">
                         ${ICON_EDIT_SM}
-                      </button>
-                      <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-ux-reanalyse-del="${esc(item.id)}" aria-label="Remove context" title="Remove">
+                      </ds-button>
+                      <ds-button variant="ghost" size="sm" icon-only data-ux-reanalyse-del="${esc(item.id)}" aria-label="Remove context" title="Remove">
                         ${ICON_TRASH_SM}
-                      </button>
+                      </ds-button>
                     </div>
                   </div>
                   <div class="ux-reanalyse-card__meta">
@@ -5271,10 +5265,10 @@ export function initSmtWorkflows(bridge) {
       </div>
 
       <div class="ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-reanalyse-close>Cancel</button>
-        <button type="button" class="ds-button ds-button--primary" data-ux-reanalyse-run>
+        <ds-button variant="secondary" data-ux-reanalyse-close>Cancel</ds-button>
+        <ds-button variant="primary" data-ux-reanalyse-run>
           <span>${pendingCount > 0 ? `Re-analyse (${pendingCount})` : 'Re-analyse'}</span>
-        </button>
+        </ds-button>
       </div>
     `;
 
@@ -5644,11 +5638,11 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-as-sim">
             <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(ch.code)}">
               ${buildScenarioSimulationSvg(ch, { animated: isExpanded })}
-              <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
+              <ds-button variant="ghost" size="sm" icon-only class="ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                 </svg>
-              </button>
+              </ds-button>
             </div>
           </div>
 
@@ -5781,7 +5775,7 @@ export function initSmtWorkflows(bridge) {
         <div class="ux-card ux-card--muted ux-reveal">
           <div class="ux-section-head">
             <span class="ux-title">${esc(c.haltStage || 'Unclear lane marking')}</span>
-            <span class="ds-badge ds-badge--pill ds-badge--red">Paused</span>
+            <ds-badge pill tone="red">Paused</ds-badge>
           </div>
           <p class="ux-subtitle">${esc(c.haltReason || 'Confirm impact timestamp to resume.')}</p>
           <form class="ux-form" data-ux-recovery-form>
@@ -5796,8 +5790,8 @@ export function initSmtWorkflows(bridge) {
               </div>
             </div>
             <div class="ux-toolbar-group">
-              <button type="submit" class="ds-button ds-button--primary">Resume</button>
-              <button type="button" class="ds-button ds-button--secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</button>
+              <ds-button type="submit" variant="primary">Resume</ds-button>
+              <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
             </div>
           </form>
         </div>
@@ -5835,25 +5829,22 @@ export function initSmtWorkflows(bridge) {
       <div class="ux-section ${animateReveal ? (candidates.length > 0 ? 'ux-reveal-cards' : 'ux-reveal') : ''}">
         <section class="ux-info-canvas" aria-label="Matched accident scenarios">
           ${candidates.length === 0 ? `
-            <div class="ds-callout ds-callout--danger ux-callout" role="alert">
-              <span class="ds-callout__icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
-              <div class="ds-callout__content">
-                <span class="ds-callout__title">No match &ge;20%</span>
-              </div>
-              <button type="button" class="ds-button ds-button--primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</button>
-            </div>
+            <ds-callout tone="danger" title="No match &ge;20%" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
+          <ds-button slot="action" variant="primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+        </ds-callout>
           ` : `
             <div class="ux-canvas-head">
               <div class="ux-canvas-head__title-group">
                 <h3 class="ux-canvas-head__title">Matched scenarios</h3>
-                <span class="ds-badge ds-badge--pill ds-badge--default ux-num">${candidates.length}</span>
+                <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
               </div>
               <div class="ux-toolbar-group">
-                <button type="button" class="ds-button ds-button--ghost" data-ux-open-compare>Compare</button>
-                <button type="button" class="ds-button ds-button--secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
+                <ds-button variant="ghost" data-ux-open-compare>Compare</ds-button>
+                <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
                   ${ICON_PLUS}
                   <span>Add scenario</span>
-                </button>
+                </ds-button>
               </div>
             </div>
             <div class="ux-chart-list ${animateReveal ? 'ux-chart-list--animate' : ''}" aria-label="Matched accident scenarios" data-has-selection="${Boolean(selectedObj)}">
@@ -5878,7 +5869,7 @@ export function initSmtWorkflows(bridge) {
                           </span>
                         </div>
                         <div class="ux-chart-card__metrics">
-                          ${ch.manual ? `<span class="ds-badge ds-badge--pill ds-badge--neutral">Manual</span>` : `<span class="ux-metric-meter">${renderRingMeterHtml(ch.fit, { tone: ch.fit >= 70 ? 'success' : ch.fit >= 40 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ch.fit)}%</span></span>`}
+                          ${ch.manual ? `<ds-badge pill tone="neutral">Manual</ds-badge>` : `<span class="ux-metric-meter">${renderRingMeterHtml(ch.fit, { tone: ch.fit >= 70 ? 'success' : ch.fit >= 40 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ch.fit)}%</span></span>`}
                           <svg class="ux-chart-card__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
                           </svg>
@@ -6397,15 +6388,15 @@ export function initSmtWorkflows(bridge) {
           const tLabel = formatMasterShort(m.masterSec);
           return `
             <span class="ux-ev-moment-chip" data-ux-s2-moment-chip="${esc(m.id)}" data-active="${isActive}">
-              <button type="button" class="ds-button ds-button--ghost ux-ev-moment-chip__pick" data-ux-s2-moment-pick="${esc(m.id)}" aria-pressed="${isActive}" aria-label="Select moment ${idx + 1}: ${esc(camName)} at ${esc(tLabel)}">
+              <ds-button variant="ghost" class="ux-ev-moment-chip__pick" data-ux-s2-moment-pick="${esc(m.id)}" aria-pressed="${isActive}" aria-label="Select moment ${idx + 1}: ${esc(camName)} at ${esc(tLabel)}">
                 ${ICON_CLOCK_SM}
                 <span class="ux-num" data-ux-s2-moment-label>${esc(camName)} · ${esc(tLabel)}</span>
-              </button>
-              ${canDelete ? `<button type="button" class="ds-button ds-button--ghost ds-button--icon ux-ev-moment-chip__del" data-ux-s2-moment-del="${esc(m.id)}" aria-label="Remove moment ${esc(tLabel)}">${ICON_CLOSE_SM}</button>` : ''}
+              </ds-button>
+              ${canDelete ? `<ds-button variant="ghost" size="xs" icon-only class="ux-ev-moment-chip__del" data-ux-s2-moment-del="${esc(m.id)}" aria-label="Remove moment ${esc(tLabel)}">${ICON_CLOSE_SM}</ds-button>` : ''}
             </span>
           `;
         }).join('')}
-        <button type="button" class="ds-button ds-button--outline ds-button--sm ux-ev-moment-add" data-ux-s2-moment-add aria-label="Add another moment">${ICON_PLUS}<span>Add</span></button>
+        <ds-button variant="outline" size="sm" class="ux-ev-moment-add" data-ux-s2-moment-add aria-label="Add another moment">${ICON_PLUS}<span>Add</span></ds-button>
       </div>
     `;
   };
@@ -6595,10 +6586,10 @@ export function initSmtWorkflows(bridge) {
       </div>
 
       <div class="ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-s2-ev-close>Cancel</button>
-        <button type="submit" form="ux-s2-evidence-form" class="ds-button ds-button--primary" data-ux-s2-ev-submit${hasTitle ? '' : ' disabled'}>
+        <ds-button variant="secondary" data-ux-s2-ev-close>Cancel</ds-button>
+        <ds-button type="submit" form="ux-s2-evidence-form" variant="primary" data-ux-s2-ev-submit${hasTitle ? '' : ' disabled'}>
           <span>${draft.editId ? 'Save changes' : 'Add evidence'}</span>
-        </button>
+        </ds-button>
       </div>
     `;
 
@@ -6942,8 +6933,8 @@ export function initSmtWorkflows(bridge) {
                     <span class="ux-ev-item__title">${esc(ev.title)}</span>
                   </span>
                   <span class="ux-ev-item__actions">
-                    ${ev.manual ? '<span class="ds-badge ds-badge--pill ds-badge--neutral">Manual</span>' : `<span class="ux-metric-meter">${renderRingMeterHtml(ev.conf || 0, { tone: (ev.conf || 0) >= 90 ? 'success' : (ev.conf || 0) >= 75 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ev.conf)}%</span></span>`}
-                    ${c.isClosed ? '' : `<button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-ev-item__edit-btn" data-ux-ev-edit="${esc(evId)}" aria-label="Edit ${esc(ev.title)}" title="Edit evidence">${ICON_EDIT_SM}</button>`}
+                    ${ev.manual ? '<ds-badge pill tone="neutral">Manual</ds-badge>' : `<span class="ux-metric-meter">${renderRingMeterHtml(ev.conf || 0, { tone: (ev.conf || 0) >= 90 ? 'success' : (ev.conf || 0) >= 75 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ev.conf)}%</span></span>`}
+                    ${c.isClosed ? '' : `<ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-ev-edit="${esc(evId)}" aria-label="Edit ${esc(ev.title)}" title="Edit evidence">${ICON_EDIT_SM}</ds-button>`}
                   </span>
                 </div>
                 <p class="ux-ev-item__desc">${esc(ev.supportText)}</p>
@@ -6991,11 +6982,11 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-heading-block__hero">
             <div class="ux-heading-block__thumb" data-ux-s2-sim-stage>
               ${buildScenarioSimulationSvg(chart, { animated: true })}
-              <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-heading-block__replay" data-ux-s2-replay-sim aria-label="Replay simulation" title="Replay">
+              <ds-button variant="ghost" size="sm" icon-only class="ux-heading-block__replay" data-ux-s2-replay-sim aria-label="Replay simulation" title="Replay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                 </svg>
-              </button>
+              </ds-button>
             </div>
             <div class="ux-heading-block__summary">
               <div class="ux-split-header">
@@ -7027,13 +7018,13 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-s2-tabs-row">
             <div class="ds-tabs ux-s2-tabs" data-ds-tabs role="tablist" aria-label="Corroboration sections">
               <button type="button" class="ds-tab" role="tab" data-value="supporting" data-panel="ux-s2-panel-supporting" aria-controls="ux-s2-panel-supporting" aria-selected="${store.step2SubTab === 'supporting'}">
-                <span class="ds-tab__content">Evidences <span class="ds-badge ds-badge--pill ds-badge--default ux-num" data-ux-s2-ev-count>${selectedList.length}</span></span>
+                <span class="ds-tab__content">Evidences <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length}</ds-badge></span>
               </button>
               <button type="button" class="ds-tab" role="tab" data-value="references" data-panel="ux-s2-panel-references" aria-controls="ux-s2-panel-references" aria-selected="${store.step2SubTab === 'references'}">
-                <span class="ds-tab__content">Matching cases <span class="ds-badge ds-badge--pill ds-badge--default ux-num">${similarCases.length}</span></span>
+                <span class="ds-tab__content">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></span>
               </button>
               <button type="button" class="ds-tab" role="tab" data-value="precedents" data-panel="ux-s2-panel-precedents" aria-controls="ux-s2-panel-precedents" aria-selected="${store.step2SubTab === 'precedents'}">
-                <span class="ds-tab__content">Legal rulings <span class="ds-badge ds-badge--pill ds-badge--default ux-num">${allRefsCount}</span></span>
+                <span class="ds-tab__content">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></span>
               </button>
               <span class="ds-tabs__indicator" aria-hidden="true"></span>
             </div>
@@ -7042,7 +7033,7 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-tab-stage" data-ux-s2-tabstage>
           <div id="ux-s2-panel-supporting" class="ds-tabpanel ux-tabpanel" role="tabpanel" ${store.step2SubTab === 'supporting' ? '' : 'hidden'}>
             <div class="ux-s2-ev-toolbar">
-              <button type="button" class="ds-button ds-button--secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></button>
+              <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
             </div>
             ${renderSupportingEvidenceHtml()}
           </div>
@@ -8001,7 +7992,7 @@ export function initSmtWorkflows(bridge) {
 
     boardEl.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 || activeDrag || pending) return;
-      if (ev.target.closest('button, input, textarea, select, a, summary, [contenteditable]')) return;
+      if (ev.target.closest('button, ds-button, input, textarea, select, a, summary, [contenteditable]')) return;
       const cardEl = ev.target.closest('.ux-mcard');
       if (!cardEl || !boardEl.contains(cardEl)) return;
 
@@ -8214,7 +8205,7 @@ export function initSmtWorkflows(bridge) {
           </div>
           <div class="ux-mcard__title">${esc(f.title)}</div>
           <div class="ux-mcard__foot">
-            <button type="button" class="ds-button ds-button--ghost ds-button--sm ux-mcard__note-btn" data-ux-toggle-note="${esc(f.id)}" aria-expanded="${noteOpen}">${ICON_DETAILS}<span class="ux-mcard__note-label">Details</span></button>
+            <ds-button variant="ghost" size="sm" class="ux-mcard__note-btn" data-ux-toggle-note="${esc(f.id)}" aria-expanded="${noteOpen}">${ICON_DETAILS}<span class="ux-mcard__note-label">Details</span></ds-button>
           </div>
           <div class="ux-collapse ux-mcard__note-wrap" data-open="${noteOpen}" ${noteOpen ? '' : 'inert'}>
             <div class="ux-collapse__inner">
@@ -8236,7 +8227,7 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-kb-colhead" data-status="${status}">
             ${colIcon}
             <span>${colLabel}</span>
-            <span class="ds-badge ds-badge--pill ds-badge--neutral ux-kb-colhead__count ux-num" data-ux-kb-col-count="${status}">${colItems.length}</span>
+            <ds-badge pill tone="neutral" class="ux-kb-colhead__count ux-num" data-ux-kb-col-count="${status}">${colItems.length}</ds-badge>
           </div>
           <div class="ux-kb-col" role="list" aria-label="Modifiers · ${colLabel}" data-ux-kb-col data-nature="all" data-status="${status}">
             ${colItems.map((f) => renderMatrixCardHtml(f)).join('')}
@@ -8250,7 +8241,7 @@ export function initSmtWorkflows(bridge) {
         <section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
           <div class="ux-heading-block__head">
             <span class="ux-heading-block__kicker ux-num">${esc(scenarioLabel(chart))} · ${esc(chart.title)}</span>
-            <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-ux-open-as-ref aria-haspopup="dialog"><span>Scenario reference</span></button>
+            <ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>Scenario reference</span></ds-button>
           </div>
           <div class="ux-split-header">
             <div class="ux-split-side">
@@ -8280,9 +8271,9 @@ export function initSmtWorkflows(bridge) {
             <div class="ux-kb-topbar">
               <div class="ux-canvas-head__title-group">
                 <h3 class="ux-title">Modifiers</h3>
-                ${archivedFactors.length > 0 ? `<span class="ds-badge ds-badge--pill ds-badge--neutral ux-num">${archivedFactors.length} archived</span>` : ''}
+                ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
               </div>
-              <button type="button" class="ds-button ds-button--secondary" data-ux-open-add-modifier ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add modifier</span></button>
+              <ds-button variant="secondary" data-ux-open-add-modifier ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add modifier</span></ds-button>
             </div>
 
             <div class="ux-kb-lane" data-nature="all" data-ux-tier="all">
@@ -8291,7 +8282,7 @@ export function initSmtWorkflows(bridge) {
               </div>
             </div>
 
-            <div class="ds-button__sr-only" role="status" aria-live="polite" aria-atomic="true" data-ux-kb-live></div>
+            <div class="ux-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ux-kb-live></div>
           </div>
         </section>
       </div>
@@ -8525,7 +8516,7 @@ export function initSmtWorkflows(bridge) {
             </div>
             ${c.isClosed ? `
               <div class="ux-toolbar-group">
-                <button type="button" class="ds-button ds-button--secondary" data-ux-reopen-case>Reopen case</button>
+                <ds-button variant="secondary" data-ux-reopen-case>Reopen case</ds-button>
               </div>
             ` : ''}
           </div>
@@ -8612,7 +8603,7 @@ export function initSmtWorkflows(bridge) {
     floatBarDockEl.innerHTML = `
       <div class="ux-float-bar" role="region" aria-label="Step actions" data-ux-float-bar data-phase="idle" data-has-danger="false">
         <span class="ux-float-bar__danger-slot" data-ux-fab-danger-slot data-folded="true" aria-hidden="true">
-          <button type="button" class="ds-button ds-button--danger ds-button--pill ux-float-bar__danger" data-ux-fab-close disabled>Complete &amp; close</button>
+          <ds-button variant="danger" pill class="ux-float-bar__danger" data-ux-fab-close disabled>Complete &amp; close</ds-button>
         </span>
         <span class="ux-float-bar__context ux-num" data-ux-fab-context>
           <span class="ux-float-bar__lead" data-ux-fab-lead data-has-content="false" aria-hidden="true"></span>
@@ -8621,11 +8612,11 @@ export function initSmtWorkflows(bridge) {
           <span class="ux-float-bar__morph ux-float-bar__suffix" data-ux-fab-ctx-suffix data-has-content="false"></span>
         </span>
         <span class="ux-float-bar__cta-slot" data-ux-fab-cta-slot data-folded="false">
-          <button type="button" class="ds-button ds-button--pill ux-float-bar__cta" data-ux-fab-primary>
+          <ds-button variant="accent" pill class="ux-float-bar__cta" data-ux-fab-primary>
             <span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--lead" data-ux-fab-icon-lead data-has-content="false" aria-hidden="true"></span>
             <span class="ux-float-bar__morph" data-ux-fab-cta-label></span>
             <span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--trail" data-ux-fab-icon-trail data-has-content="false" aria-hidden="true"></span>
-          </button>
+          </ds-button>
         </span>
         <span class="ux-sr-only" role="status" aria-live="polite" data-ux-fab-live></span>
       </div>
@@ -9697,7 +9688,7 @@ export function initSmtWorkflows(bridge) {
       wrap.className = 'ux-verify-btn__phase';
       wrap.dataset.phase = state;
       if (state === 'pending') {
-        wrap.innerHTML = '<span class="ds-button__action-spinner" aria-hidden="true"></span>';
+        wrap.innerHTML = '<span class="ux-action-spinner" aria-hidden="true"></span>';
       } else if (state === 'verified') {
         wrap.innerHTML = ICON_VERIFY_OK;
       } else if (state === 'error') {
@@ -9963,7 +9954,7 @@ export function initSmtWorkflows(bridge) {
     if (ccHoursBoxEl && !ccHoursBoxEl.children.length) {
       ccHoursBoxEl.innerHTML = Array.from({ length: 24 }, (_, h) => {
         const val = String(h).padStart(2, '0');
-        return `<button type="button" role="option" class="ds-button ds-button--ghost ux-datetime-picker__time-opt ux-num" data-ux-cc-hour="${val}" aria-selected="${val === newCaseState.accidentHour}">${val}</button>`;
+        return `<button type="button" role="option" class="ux-datetime-picker__time-opt ux-num" data-ux-cc-hour="${val}" aria-selected="${val === newCaseState.accidentHour}">${val}</button>`;
       }).join('');
       ccHoursBoxEl.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-ux-cc-hour]');
@@ -9977,7 +9968,7 @@ export function initSmtWorkflows(bridge) {
     if (ccMinutesBoxEl && !ccMinutesBoxEl.children.length) {
       ccMinutesBoxEl.innerHTML = Array.from({ length: 12 }, (_, idx) => {
         const val = String(idx * 5).padStart(2, '0');
-        return `<button type="button" role="option" class="ds-button ds-button--ghost ux-datetime-picker__time-opt ux-num" data-ux-cc-minute="${val}" aria-selected="${val === newCaseState.accidentMinute}">${val}</button>`;
+        return `<button type="button" role="option" class="ux-datetime-picker__time-opt ux-num" data-ux-cc-minute="${val}" aria-selected="${val === newCaseState.accidentMinute}">${val}</button>`;
       }).join('');
       ccMinutesBoxEl.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-ux-cc-minute]');
@@ -10058,13 +10049,13 @@ export function initSmtWorkflows(bridge) {
       const container = createDlg?.querySelector('[data-ux-create-slots]');
       if (!container) return;
       container.innerHTML = newCaseState.slots.map((s) => {
-        const badgeClass = !s.file ? 'ds-badge--default' : (s.valid ? 'ds-badge--green' : 'ds-badge--red');
+        const badgeTone = !s.file ? 'default' : (s.valid ? 'green' : 'red');
         const badgeText = !s.file ? 'Empty' : (s.valid ? 'Ready' : 'Invalid');
         return `
           <div class="ux-video-slot" data-ux-slot="${s.slot}" data-has-file="${Boolean(s.file)}" data-invalid="${!s.valid}">
             <div class="ux-video-slot__head">
               <span class="ux-label ux-video-slot__title">${esc(s.label)}</span>
-              <span class="ds-badge ds-badge--pill ${badgeClass}">${badgeText}</span>
+              <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
             </div>
             ${renderVideoSlotMetaHtml({
               hasFile: Boolean(s.file),
@@ -10074,8 +10065,8 @@ export function initSmtWorkflows(bridge) {
               sizeMb: s.file?.sizeMb || 0,
             })}
             <div class="ux-video-slot__actions">
-              <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-ux-slot-valid="${s.slot}">${s.file ? 'Replace' : 'Upload'}</button>
-              ${s.file ? `<button type="button" class="ds-button ds-button--danger ds-button--sm" data-ux-slot-clear="${s.slot}">Remove</button>` : ''}
+              <ds-button variant="secondary" size="sm" data-ux-slot-valid="${s.slot}">${s.file ? 'Replace' : 'Upload'}</ds-button>
+              ${s.file ? `<ds-button variant="danger" size="sm" data-ux-slot-clear="${s.slot}">Remove</ds-button>` : ''}
             </div>
           </div>
         `;
@@ -10426,7 +10417,7 @@ export function initSmtWorkflows(bridge) {
               <div class="ux-video-slot" data-has-file="${v.present}">
                 <div class="ux-video-slot__head">
                   <span class="ux-label ux-video-slot__title ux-num">CAM 0${v.slot} · ${esc(v.label)}</span>
-                  <span class="ds-badge ds-badge--pill ${v.present ? 'ds-badge--green' : 'ds-badge--default'}">${v.present ? 'Active' : 'Empty'}</span>
+                  <ds-badge pill tone="${v.present ? 'green' : 'default'}">${v.present ? 'Active' : 'Empty'}</ds-badge>
                 </div>
                 ${renderVideoSlotMetaHtml({
                   hasFile: v.present,
@@ -10436,8 +10427,8 @@ export function initSmtWorkflows(bridge) {
                   sizeMb: v.sizeMb,
                 })}
                 <div class="ux-video-slot__actions">
-                  <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Attach MP4'}</button>
-                  ${v.present && presentCount > 1 ? `<button type="button" class="ds-button ds-button--danger ds-button--sm" data-ux-mv-remove="${v.slot}" ${c.isClosed ? 'disabled' : ''}>Remove</button>` : ''}
+                  <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Attach MP4'}</ds-button>
+                  ${v.present && presentCount > 1 ? `<ds-button variant="danger" size="sm" data-ux-mv-remove="${v.slot}" ${c.isClosed ? 'disabled' : ''}>Remove</ds-button>` : ''}
                 </div>
               </div>
             `).join('')}
@@ -10516,7 +10507,7 @@ export function initSmtWorkflows(bridge) {
               ${logs.length ? logs.map((l) => `
                 <tr>
                   <td class="ux-mono">${esc(l.time)}</td>
-                  <td><span class="ds-badge ds-badge--pill ${getActivityCategoryBadge(l.type)}">${esc(l.type)}</span></td>
+                  <td><ds-badge pill tone="${getActivityCategoryBadge(l.type)}">${esc(l.type)}</ds-badge></td>
                   <td>${esc(l.actor)}</td>
                   <td>${esc(l.action)}</td>
                 </tr>
@@ -10547,8 +10538,8 @@ export function initSmtWorkflows(bridge) {
                   <td><span class="ux-num">${esc(ev.time)}</span> · ${esc(ev.shortTag)}</td>
                   ${candidates.map((ch, cIdx) => {
                     const verdict = cIdx === 0 ? 'Supports' : (rIdx % 2 === 0 ? 'Unclear' : 'Conflicts');
-                    const badge = verdict === 'Supports' ? 'ds-badge--green' : verdict === 'Unclear' ? 'ds-badge--yellow' : 'ds-badge--red';
-                    return `<td><span class="ds-badge ds-badge--pill ${badge}">${verdict}</span></td>`;
+                    const badge = verdict === 'Supports' ? 'green' : verdict === 'Unclear' ? 'yellow' : 'red';
+                    return `<td><ds-badge pill tone="${badge}">${verdict}</ds-badge></td>`;
                   }).join('')}
                 </tr>
               `).join('')}
@@ -10641,7 +10632,7 @@ export function initSmtWorkflows(bridge) {
                 </div>
                 <div class="ux-lib-item__end">
                   <span class="ux-metric-pair__val">${esc(ch.baseRatio)}</span>
-                  <button type="button" class="ds-button ds-button--sm ${isSelected ? 'ds-button--ghost' : 'ds-button--secondary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</button>
+                  <ds-button variant="${isSelected ? 'ghost' : 'secondary'}" size="sm" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>
                 </div>
               </div>
             `;
@@ -10896,7 +10887,7 @@ export function initSmtWorkflows(bridge) {
           ${clips.map((cl, idx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-card-clip-remove', slotAttr: 'data-card-clip-slot', idx })).join('')}
         </div>
         <div class="ux-agent-card__upload-bar">
-          <button type="button" class="ds-button ds-button--secondary ds-button--sm" data-card-clip-upload-btn>Upload clip</button>
+          <ds-button variant="secondary" size="sm" data-card-clip-upload-btn>Upload clip</ds-button>
           <input type="file" data-card-clip-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
         </div>
       `;
@@ -10969,10 +10960,10 @@ export function initSmtWorkflows(bridge) {
     const status = card.status || 'pending';
     const isPending = status === 'pending';
     const badgeClass = status === 'applied'
-      ? 'ds-badge--green'
+      ? 'green'
       : status === 'superseded' || status === 'canceled'
-        ? 'ds-badge--default'
-        : 'ds-badge--yellow';
+        ? 'default'
+        : 'yellow';
     const statusLabel = status === 'applied'
       ? 'Applied'
       : status === 'superseded'
@@ -10980,7 +10971,7 @@ export function initSmtWorkflows(bridge) {
         : status === 'canceled'
           ? 'Canceled'
           : 'Unconfirmed';
-    const badgeHtml = isPending ? '' : `<span class="ds-badge ds-badge--pill ${badgeClass}">${statusLabel}</span>`;
+    const badgeHtml = isPending ? '' : `<ds-badge pill tone="${badgeClass}">${statusLabel}</ds-badge>`;
     const rowsHtml = (card.rows || []).map((row) => {
       const hideRow = row.dynKey === 'override-reason-row' && (isPending ? Boolean(row.hidden) : !card.payload?.isOverride);
       const isEditable = isPending && Boolean(row.edit);
@@ -11025,8 +11016,8 @@ export function initSmtWorkflows(bridge) {
     const cuesHtml = hasCuesSlot ? `<div class="ux-agent-card__cues" data-card-cues>${cuesInner}</div>` : '';
     const footHtml = isPending ? `
       <div class="ux-agent-card__foot">
-        <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-agent-card-cancel="${esc(card.id)}">Cancel</button>
-        <button type="button" class="ds-button ds-button--primary ds-button--sm" data-agent-card-confirm="${esc(card.id)}"${card.hasErrors ? ' disabled' : ''}>${esc(card.confirmLabel || 'Confirm')}</button>
+        <ds-button variant="ghost" size="sm" data-agent-card-cancel="${esc(card.id)}">Cancel</ds-button>
+        <ds-button variant="primary" size="sm" data-agent-card-confirm="${esc(card.id)}"${card.hasErrors ? ' disabled' : ''}>${esc(card.confirmLabel || 'Confirm')}</ds-button>
       </div>
     ` : '';
     return `
@@ -11667,11 +11658,11 @@ export function initSmtWorkflows(bridge) {
             <button type="button" class="ux-agent-qpop__hbtn" data-qpop-next aria-label="Next question"${isLast ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</button>
           </span>
           <div class="ux-agent-qpop__foot-actions">
-            ${q.optional ? '<button type="button" class="ds-button ds-button--ghost ds-button--sm" data-qpop-skip>Skip</button>' : ''}
-            <button type="button" class="ds-button ds-button--primary ds-button--sm ds-button--pill ux-agent-qpop__submit" data-qpop-submit${canProceed ? '' : ' disabled'}>
+            ${q.optional ? '<ds-button variant="ghost" size="sm" data-qpop-skip>Skip</ds-button>' : ''}
+            <ds-button variant="primary" size="sm" pill class="ux-agent-qpop__submit" data-qpop-submit${canProceed ? '' : ' disabled'}>
               <span>${isLast ? 'Submit' : 'Next'}</span>
               ${isLast ? ICON_RETURN_SM : ICON_ARROW_RIGHT}
-            </button>
+            </ds-button>
           </div>
         </div>
       </div>
@@ -12541,7 +12532,7 @@ export function initSmtWorkflows(bridge) {
     return null;
   };
 
-  const markAgentCardStatusInDom = (cardId, nextStatus, { badgeText, badgeCls, card: cardObj } = {}) => {
+  const markAgentCardStatusInDom = (cardId, nextStatus, { badgeText, badgeTone, card: cardObj } = {}) => {
     const cardEl = bridge.agentMessages?.querySelector(`[data-agent-card="${cardId}"]`);
     if (!cardEl) return;
     const card = cardObj || findAgentCardById(cardId);
@@ -12551,9 +12542,9 @@ export function initSmtWorkflows(bridge) {
       return;
     }
     cardEl.dataset.status = nextStatus;
-    const badge = cardEl.querySelector('.ux-agent-card__head .ds-badge');
+    const badge = cardEl.querySelector('.ux-agent-card__head ds-badge, .ux-agent-card__head .ds-badge');
     if (badge) {
-      badge.className = `ds-badge ds-badge--pill ${badgeCls}`;
+      if ('tone' in badge) badge.tone = badgeTone || 'default';
       badge.textContent = badgeText;
     }
     cardEl.querySelector('.ux-agent-card__foot')?.remove();
@@ -12564,13 +12555,13 @@ export function initSmtWorkflows(bridge) {
     (sess.messages || []).forEach((m) => {
       if (m.card && m.card.status === 'pending') {
         m.card.status = 'superseded';
-        markAgentCardStatusInDom(m.card.id, 'superseded', { badgeText: 'Superseded', badgeCls: 'ds-badge--default' });
+        markAgentCardStatusInDom(m.card.id, 'superseded', { badgeText: 'Superseded', badgeTone: 'default' });
       }
       if (Array.isArray(m.versions)) {
         m.versions.forEach((v) => {
           if (v.card && v.card.status === 'pending') {
             v.card.status = 'superseded';
-            markAgentCardStatusInDom(v.card.id, 'superseded', { badgeText: 'Superseded', badgeCls: 'ds-badge--default' });
+            markAgentCardStatusInDom(v.card.id, 'superseded', { badgeText: 'Superseded', badgeTone: 'default' });
           }
         });
       }
@@ -14862,7 +14853,7 @@ export function initSmtWorkflows(bridge) {
       if (msgWithCard?.card?.status === 'pending') {
         msgWithCard.card.status = 'canceled';
         delete store.agentDraftBySession[activeSess.id];
-        markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeCls: 'ds-badge--default' });
+        markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeTone: 'default' });
         const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
         startAgentStreamTurn({
@@ -14886,8 +14877,8 @@ export function initSmtWorkflows(bridge) {
           cardId,
           msgWithCard.card.status,
           msgWithCard.card.status === 'applied'
-            ? { badgeText: 'Applied', badgeCls: 'ds-badge--green' }
-            : { badgeText: 'Superseded', badgeCls: 'ds-badge--default' }
+            ? { badgeText: 'Applied', badgeTone: 'green' }
+            : { badgeText: 'Superseded', badgeTone: 'default' }
         );
         const echoMsg = { id: makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
@@ -15011,8 +15002,8 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-agent-edit-box" data-agent-edit-box="${esc(msg.id)}">
             <textarea rows="2" class="ux-agent-edit-box__input" aria-label="Edit message">${esc(msg.text)}</textarea>
             <div class="ux-agent-edit-box__foot">
-              <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-agent-edit-cancel="${esc(msg.id)}">Cancel</button>
-              <button type="button" class="ds-button ds-button--primary ds-button--sm" data-agent-edit-submit="${esc(msg.id)}">Send</button>
+              <ds-button variant="ghost" size="sm" data-agent-edit-cancel="${esc(msg.id)}">Cancel</ds-button>
+              <ds-button variant="primary" size="sm" data-agent-edit-submit="${esc(msg.id)}">Send</ds-button>
             </div>
           </div>
         `;
@@ -15587,8 +15578,8 @@ export function initSmtWorkflows(bridge) {
         : filtered.map((l) => `
           <tr>
             <td class="ux-mono">${esc(l.time)}</td>
-            <td><button type="button" class="ds-button ds-button--ghost ds-button--sm ux-mono ux-hist-case-link" data-ux-open-case="${esc(l.caseId)}">${esc(l.caseId)}</button></td>
-            <td><span class="ds-badge ds-badge--pill ${getActivityCategoryBadge(l.type)}">${esc(l.type)}</span></td>
+            <td><ds-button variant="ghost" size="sm" class="ux-mono ux-hist-case-link" data-ux-open-case="${esc(l.caseId)}">${esc(l.caseId)}</ds-button></td>
+            <td><ds-badge pill tone="${getActivityCategoryBadge(l.type)}">${esc(l.type)}</ds-badge></td>
             <td>${esc(l.actor)}</td>
             <td>${esc(l.action)}</td>
           </tr>
@@ -15922,14 +15913,14 @@ export function initSmtWorkflows(bridge) {
     });
 
     const restoreBtnHtml = (caseId) => `
-      <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-ux-restore="${esc(caseId)}" aria-label="Restore ${esc(caseId)}" title="Restore">
+      <ds-button variant="ghost" size="sm" icon-only data-ux-restore="${esc(caseId)}" aria-label="Restore ${esc(caseId)}" title="Restore">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-      </button>
+      </ds-button>
     `;
     const cardRestoreBtnHtml = (caseId) => `
-      <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-case-grid-card__action" data-ux-restore="${esc(caseId)}" aria-label="Restore ${esc(caseId)}" title="Restore">
+      <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-ux-restore="${esc(caseId)}" aria-label="Restore ${esc(caseId)}" title="Restore">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-      </button>
+      </ds-button>
     `;
 
     const gridCardsHtml = [];
@@ -15952,7 +15943,7 @@ export function initSmtWorkflows(bridge) {
           </div>
         </td>
         <td>${esc(c.plate)}</td>
-        <td><span class="ds-badge ds-badge--pill ${stageInfo.badge}">${esc(stageInfo.label)}</span></td>
+        <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
         <td>
           <div class="ux-case-scenario-cell">
             ${renderScenarioPillTooltipHtml(c, rowPlacement)}
@@ -16015,12 +16006,12 @@ export function initSmtWorkflows(bridge) {
 
     sec.querySelectorAll('tr[data-arch-row], [data-arch-card]').forEach((el) => {
       el.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
         if (el.dataset.caseId) openCaseWorkbench(el.dataset.caseId, true);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+        if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
         e.preventDefault();
         if (el.dataset.caseId) openCaseWorkbench(el.dataset.caseId, true);
       });
@@ -16122,7 +16113,7 @@ export function initSmtWorkflows(bridge) {
       if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
       return;
     }
-    if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const row = e.target.closest('tr[data-case-row]');
     const caseId = row?.dataset.caseId || row?.querySelector('code')?.textContent?.trim();
     if (caseId) openCaseWorkbench(caseId, true);
@@ -16130,7 +16121,7 @@ export function initSmtWorkflows(bridge) {
 
   tableBody?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const row = e.target.closest('tr[data-case-row]');
     if (!row) return;
     e.preventDefault();
@@ -16156,7 +16147,7 @@ export function initSmtWorkflows(bridge) {
       if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
       return;
     }
-    if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const card = e.target.closest('[data-case-card]');
     const caseId = card?.dataset.caseId;
     if (caseId) openCaseWorkbench(caseId, true);
@@ -16164,7 +16155,7 @@ export function initSmtWorkflows(bridge) {
 
   caseGridEl?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    if (e.target.closest('button, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
+    if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, label, [role="tooltip"], .ux-case-knia-pill')) return;
     const card = e.target.closest('[data-case-card]');
     if (!card) return;
     e.preventDefault();

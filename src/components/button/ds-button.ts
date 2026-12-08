@@ -39,6 +39,11 @@ export class DsButton extends DsElement {
         width: 100%;
       }
 
+      ::slotted(svg) {
+        flex-shrink: 0;
+        display: block;
+      }
+
       button {
         position: relative;
         display: inline-flex;
@@ -248,10 +253,14 @@ export class DsButton extends DsElement {
       event.stopPropagation();
       return;
     }
+    const formId = this.getAttribute('form');
+    const targetForm =
+      this.internals.form ??
+      (formId ? (document.getElementById(formId) as HTMLFormElement | null) : null);
     if (this.type === 'submit') {
-      this.internals.form?.requestSubmit();
+      targetForm?.requestSubmit();
     } else if (this.type === 'reset') {
-      this.internals.form?.reset();
+      targetForm?.reset();
     }
   }
 

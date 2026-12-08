@@ -996,15 +996,6 @@
       }
     }
 
-    .ds-workspace-table td.ds-table__col-actions .ds-tooltip:hover,
-    .ds-workspace-table td.ds-table__col-actions .ds-tooltip:focus-within {
-      z-index: 60;
-    }
-
-    .ds-workspace-table td.ds-table__col-actions .ds-tooltip__content {
-      white-space: nowrap;
-    }
-
     .ux-case-scenario-cell {
       display: flex;
       align-items: center;
@@ -1083,26 +1074,8 @@
       }
     }
 
-    .ds-button.ux-hist-case-link {
-      height: auto;
-      min-height: 0;
-      max-width: 100%;
-      padding: 0;
-      justify-content: flex-start;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--color-semantic-text-primary);
-      background: transparent;
+    .ux-hist-case-link {
       font-family: var(--font-family-mono);
-      font-size: var(--font-size-xs);
-      font-weight: var(--font-weight-normal);
-    }
-
-    .ds-button.ux-hist-case-link:hover:not(:disabled) {
-      background: transparent;
-      text-decoration: underline;
-      text-underline-offset: 2px;
     }
 
     .ds-workspace-table[data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row) td {
@@ -1114,14 +1087,6 @@
 
     .ds-workspace-table[data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row):hover td {
       background: var(--color-semantic-table-row-hover-background);
-    }
-
-    .ds-workspace-table .ds-table td.ds-table__col-actions .ds-button--icon {
-      color: var(--color-semantic-text-secondary);
-    }
-
-    .ds-workspace-table .ds-table td.ds-table__col-actions .ds-button--icon:hover {
-      color: var(--color-semantic-text-primary);
     }
 
     .ds-workspace-pagination {
@@ -1676,63 +1641,24 @@
       gap: var(--space-2);
     }
 
-    .ds-button.ux-video-step-btn,
-    .ds-button.ux-video-full-btn {
-      width: var(--height-control-sm);
-      min-width: var(--height-control-sm);
-      height: var(--height-control-sm);
-      min-height: var(--height-control-sm);
-      padding: 0;
-      border-radius: var(--radius-md);
-      color: var(--color-semantic-text-secondary);
-      background: transparent;
-      box-shadow: none;
-    }
-
-    .ds-button.ux-video-step-btn:hover:not(:disabled),
-    .ds-button.ux-video-full-btn:hover:not(:disabled) {
-      background: color-mix(in srgb, currentColor 8%, transparent);
-      color: var(--color-semantic-text-primary);
-    }
-
-    .ds-button.ux-video-step-btn svg,
-    .ds-button.ux-video-full-btn svg {
+    .ux-video-step-btn svg,
+    .ux-video-full-btn svg,
+    .ux-video-exit-full-btn svg {
       width: 14px;
       height: 14px;
     }
 
-    .ds-button.ux-video-full-btn svg[hidden],
-    .ds-button.ux-video-exit-full-btn[hidden] {
+    .ux-video-full-btn svg[hidden],
+    .ux-video-exit-full-btn[hidden] {
       display: none;
     }
 
-    .ds-button.ux-video-exit-full-btn {
+    .ux-video-exit-full-btn {
       position: absolute;
       top: auto;
       bottom: 12px;
       right: 12px;
       z-index: 6;
-      width: 32px;
-      min-width: 32px;
-      height: 32px;
-      min-height: 32px;
-      padding: 0;
-      border-radius: var(--radius-full);
-      background: var(--ux-video-badge-bg);
-      color: var(--ux-video-badge-fg);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: var(--ux-video-badge-ring);
-    }
-
-    .ds-button.ux-video-exit-full-btn:hover:not(:disabled) {
-      background: var(--ux-video-badge-bg-hover);
-      color: var(--ux-video-badge-fg);
-    }
-
-    .ds-button.ux-video-exit-full-btn svg {
-      width: 14px;
-      height: 14px;
     }
 
     .ds-video-panel:has(.ds-video-player[data-fullscreen="true"]) {
@@ -1786,24 +1712,6 @@
 
     .ux-nle-ruler__track:focus-visible {
       box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
-    }
-
-    .ds-button.ux-video-play-btn {
-      color: var(--color-semantic-text-secondary);
-      background: transparent;
-      box-shadow: none;
-      transition: color var(--motion-duration-basic) ease,
-                  transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .ds-button.ux-video-play-btn:hover:not(:disabled),
-    .ds-button.ux-video-play-btn:active:not(:disabled) {
-      background: transparent;
-      color: var(--color-semantic-text-primary);
-    }
-
-    .ds-button.ux-video-play-btn:active:not(:disabled) svg {
-      transform: scale(0.92);
     }
 
     .ux-video-play-btn svg {
@@ -2788,7 +2696,6 @@
       [data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row) td,
       .ds-ratio-cell .ux-ratio-bar__seg,
       .ux-cam-tile,
-      .ds-button.ux-video-play-btn,
       .ux-video-play-btn svg,
       .ds-agent-panel,
       .ds-agent-panel__icon-btn,
@@ -2827,7 +2734,6 @@
     [data-reduced-motion="true"] [data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row) td,
     [data-reduced-motion="true"] .ds-ratio-cell .ux-ratio-bar__seg,
     [data-reduced-motion="true"] .ux-cam-tile,
-    [data-reduced-motion="true"] .ds-button.ux-video-play-btn,
     [data-reduced-motion="true"] .ux-video-play-btn svg,
     [data-reduced-motion="true"] .ds-agent-panel,
     [data-reduced-motion="true"] .ds-agent-panel__icon-btn,
@@ -3078,16 +2984,16 @@
       <header class="ds-workspace-header">
         <h1 class="ds-workspace-header__title">Accident case</h1>
         <div class="ds-workspace-header__actions">
-          <button type="button" class="ds-button ds-button--ghost ds-button--icon" data-action="reload-cases" aria-label="Reload cases" title="Reload">
+          <ds-button variant="ghost" icon-only data-action="reload-cases" aria-label="Reload cases" title="Reload">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.9686 1.25098L16.6528 3.9152C16.7487 4.28871 16.6213 4.6841 16.3254 4.93135C16.0294 5.1786 15.6177 5.23366 15.2672 5.07284C14.2759 4.61801 13.1696 4.36336 12 4.36336C7.70743 4.36336 4.25 7.79455 4.25 11.9997C4.25 13.4732 4.67255 14.847 5.40528 16.0131L3.71183 17.0772C2.7854 15.6028 2.25 13.8619 2.25 11.9997C2.25 6.66542 6.62759 2.36336 12 2.36336C12.7758 2.36336 13.5313 2.4531 14.256 2.62284L14.0314 1.74846L15.9686 1.25098ZM19.75 11.9997C19.75 10.5263 19.3275 9.15243 18.5947 7.9863L20.2882 6.92223C21.2146 8.39664 21.75 10.1376 21.75 11.9997C21.75 17.334 17.3724 21.6361 12 21.6361C11.2242 21.6361 10.4687 21.5463 9.74402 21.3766L9.96857 22.251L8.03143 22.7485L7.34722 20.0842C7.2513 19.7107 7.37869 19.3153 7.67463 19.0681C7.97057 18.8208 8.38231 18.7658 8.73281 18.9266C9.72411 19.3814 10.8304 19.6361 12 19.6361C16.2926 19.6361 19.75 16.2049 19.75 11.9997Z" fill="currentColor"/></svg>
-          </button>
-          <button type="button" class="ds-button ds-button--primary" data-action="create-case">
+          </ds-button>
+          <ds-button variant="primary" data-action="create-case">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 12H20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             <span>Create new case</span>
-          </button>
-          <button type="button" class="ds-button ds-button--secondary ds-button--pill ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
+          </ds-button>
+          <ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
             <span>Ask AI</span>
-          </button>
+          </ds-button>
         </div>
       </header>
 
@@ -3202,8 +3108,8 @@
             <tr data-case-row data-state="1" data-scenario-key="Intersection T-bone">
               <td><code>CASE-2026-0148</code></td>
               <td>51K-892.41</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--blue">1</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 205</span></td>
+              <td><ds-badge pill tone="blue">1</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 205</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100">
@@ -3216,19 +3122,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0148">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0148">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="2" data-scenario-key="Lane change cut-in">
               <td><code>CASE-2026-0147</code></td>
               <td>30H-441.20</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--cyan">2</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 252</span></td>
+              <td><ds-badge pill tone="cyan">2</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 252</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 30 to 70" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100">
@@ -3241,19 +3146,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0147">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0147">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="3" data-scenario-key="Rear-end collision">
               <td><code>CASE-2026-0146</code></td>
               <td>12가 3456</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--orange">3</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Pending</span></td>
+              <td><ds-badge pill tone="orange">3</ds-badge></td>
+              <td><ds-badge pill tone="default">Pending</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 0 to 100" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
@@ -3266,19 +3170,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0146">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0146">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="4" data-scenario-key="Unprotected left turn">
               <td><code>CASE-2026-0145</code></td>
               <td>43A-558.19</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--green">4</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 221</span></td>
+              <td><ds-badge pill tone="green">4</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 221</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 40 to 60" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100">
@@ -3291,19 +3194,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0145">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0145">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="2" data-scenario-key="Signal violation">
               <td><code>CASE-2026-0144</code></td>
               <td>28나 7812</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--cyan">2</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 203</span></td>
+              <td><ds-badge pill tone="cyan">2</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 203</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 10 to 90" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100">
@@ -3316,19 +3218,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0144">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0144">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="1" data-scenario-key="Roundabout merge">
               <td><code>CASE-2026-0143</code></td>
               <td>15B-904.33</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--blue">1</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 263</span></td>
+              <td><ds-badge pill tone="blue">1</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 263</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 50 to 50" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">
@@ -3341,19 +3242,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0143">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0143">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="3" data-scenario-key="U-turn conflict">
               <td><code>CASE-2026-0142</code></td>
               <td>79하 2109</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--orange">3</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 246</span></td>
+              <td><ds-badge pill tone="orange">3</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 246</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100">
@@ -3366,19 +3266,18 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0142">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0142">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr data-case-row data-state="4" data-scenario-key="Parking lot backing">
               <td><code>CASE-2026-0141</code></td>
               <td>29A-612.88</td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--green">4</span></td>
-              <td><span class="ds-badge ds-badge--pill ds-badge--default">Scenario 504</span></td>
+              <td><ds-badge pill tone="green">4</ds-badge></td>
+              <td><ds-badge pill tone="default">Scenario 504</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
                   <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 70 to 30" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">
@@ -3391,12 +3290,11 @@
                 </div>
               </td>
               <td class="ds-table__col-actions">
-                <span class="ds-tooltip ds-tooltip--left ux-case-action-tooltip">
-                  <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm" data-action="view-case" aria-label="View CASE-2026-0141">
+                <ds-tooltip class="ux-case-action-tooltip" placement="left" text="View case">
+                  <ds-button variant="ghost" size="sm" icon-only data-action="view-case" aria-label="View CASE-2026-0141">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg>
-                  </button>
-                  <span class="ds-tooltip__content" role="tooltip">View case</span>
-                </span>
+                  </ds-button>
+                </ds-tooltip>
               </td>
             </tr>
             <tr class="ds-table__empty-row" data-case-empty hidden>
@@ -3537,12 +3435,12 @@
           </div>
 
           <div class="ds-detail-header__actions">
-            <button type="button" class="ds-button ds-button--ghost ds-button--icon" data-action="detail-history" aria-label="Activity history">
+            <ds-button variant="ghost" icon-only data-action="detail-history" aria-label="Activity history">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 8.45376L2.53784 8.45376C4.33712 3.70477 9.503 0.999914 14.5396 2.34474C19.904 3.77711 23.0904 9.26107 21.6565 14.5935C20.2227 19.926 14.7116 23.0876 9.3472 21.6553C5.36419 20.5917 2.58192 17.2946 2 13.4844" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7V12L14.5 14.5" stroke="currentColor" stroke-width="1.5"/></svg>
-            </button>
-            <button type="button" class="ds-button ds-button--secondary ds-button--pill ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
+            </ds-button>
+            <ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
               <span>Ask AI</span>
-            </button>
+            </ds-button>
           </div>
         </header>
 
@@ -3554,9 +3452,9 @@
                   <div class="ds-video-panel__title-group">
                     <h2 class="ds-video-panel__title">Videos</h2>
                   </div>
-                  <button type="button" class="ds-button ds-button--secondary" data-action="manage-videos">
+                  <ds-button variant="secondary" data-action="manage-videos">
                     <span>Manage</span>
-                  </button>
+                  </ds-button>
                 </div>
 
                 <div class="ds-video-player">
@@ -3581,37 +3479,37 @@
                         <span>CCTV</span>
                       </span>
                     </div>
-                    <button type="button" class="ds-button ds-button--ghost ds-button--icon ux-video-exit-full-btn" data-action="video-exit-full" aria-label="Exit full view" title="Exit full view" hidden>
+                    <ds-button variant="ghost" icon-only class="ux-video-exit-full-btn" data-action="video-exit-full" aria-label="Exit full view" title="Exit full view" hidden>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.08564 9.49979L2 3.41421L3.41421 2L9.5 8.08572L9.5 3.49979H11.5V11.4998H3.5V9.49979L8.08564 9.49979Z" fill="currentColor"/><path d="M15.9144 14.5L22 20.5856L20.5858 21.9998L14.5 15.9141L14.5 20.5H12.5V12.5H20.5V14.5L15.9144 14.5Z" fill="currentColor"/></svg>
-                    </button>
+                    </ds-button>
                   </div>
 
                   <div class="ds-video-timeline" aria-label="Video playback timeline">
                     <div class="ds-video-timeline__controls">
                       <div class="ds-video-timeline__left">
                         <div class="ux-video-step-group" role="group" aria-label="Step 1 second">
-                          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-video-step-btn" data-action="video-step-back" aria-label="Back 1 second" title="Back 1s">
+                          <ds-button variant="ghost" size="sm" icon-only class="ux-video-step-btn" data-action="video-step-back" aria-label="Back 1 second" title="Back 1s">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12.3695 5.34735C12.6047 5.48048 12.75 5.7298 12.75 6V18C12.75 18.2702 12.6047 18.5195 12.3695 18.6526C12.1344 18.7858 11.8458 18.7821 11.6141 18.6431L1.61413 12.6431C1.38822 12.5076 1.25 12.2634 1.25 12C1.25 11.7366 1.38822 11.4924 1.61413 11.3569L11.6141 5.35688C11.8458 5.21786 12.1344 5.21422 12.3695 5.34735Z" fill="currentColor"/><path d="M22.3695 5.34735C22.6047 5.48048 22.75 5.7298 22.75 6V18C22.75 18.2702 22.6047 18.5195 22.3695 18.6526C22.1344 18.7858 21.8458 18.7821 21.6141 18.6431L11.6141 12.6431C11.3882 12.5076 11.25 12.2634 11.25 12C11.25 11.7366 11.3882 11.4924 11.6141 11.3569L21.6141 5.35688C21.8458 5.21786 22.1344 5.21422 22.3695 5.34735Z" fill="currentColor"/></svg>
-                          </button>
-                          <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-video-step-btn" data-action="video-step-forward" aria-label="Forward 1 second" title="Forward 1s">
+                          </ds-button>
+                          <ds-button variant="ghost" size="sm" icon-only class="ux-video-step-btn" data-action="video-step-forward" aria-label="Forward 1 second" title="Forward 1s">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11.6305 5.34735C11.3953 5.48048 11.25 5.7298 11.25 6V18C11.25 18.2702 11.3953 18.5195 11.6305 18.6526C11.8656 18.7858 12.1542 18.7821 12.3859 18.6431L22.3859 12.6431C22.6118 12.5076 22.75 12.2634 22.75 12C22.75 11.7366 22.6118 11.4924 22.3859 11.3569L12.3859 5.35688C12.1542 5.21786 11.8656 5.21422 11.6305 5.34735Z" fill="currentColor"/><path d="M1.63048 5.34735C1.39534 5.48048 1.25 5.7298 1.25 6V18C1.25 18.2702 1.39534 18.5195 1.63048 18.6526C1.86561 18.7858 2.15417 18.7821 2.38587 18.6431L12.3859 12.6431C12.6118 12.5076 12.75 12.2634 12.75 12C12.75 11.7366 12.6118 11.4924 12.3859 11.3569L2.38587 5.35688C2.15417 5.21786 1.86561 5.21422 1.63048 5.34735Z" fill="currentColor"/></svg>
-                          </button>
+                          </ds-button>
                         </div>
-                        <button type="button" class="ds-button ds-button--ghost ds-button--icon ux-video-play-btn" data-action="video-play-toggle" aria-label="Play video" aria-pressed="false">
+                        <ds-button variant="ghost" icon-only class="ux-video-play-btn" data-action="video-play-toggle" aria-label="Play video" aria-pressed="false">
                           <svg class="ds-video-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.62355 3.35132C4.85479 3.21713 5.13998 3.21617 5.3721 3.34882L19.3721 11.3488C19.6058 11.4824 19.75 11.7309 19.75 12C19.75 12.2691 19.6058 12.5177 19.3721 12.6512L5.3721 20.6512C5.13998 20.7838 4.85479 20.7829 4.62355 20.6487C4.39232 20.5145 4.25 20.2674 4.25 20V4C4.25 3.73265 4.39232 3.48551 4.62355 3.35132Z" fill="currentColor"/></svg>
                           <svg class="ds-video-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.25 4C3.25 3.58579 3.58579 3.25 4 3.25H10C10.4142 3.25 10.75 3.58579 10.75 4V20C10.75 20.4142 10.4142 20.75 10 20.75H4C3.58579 20.75 3.25 20.4142 3.25 20V4Z" fill="currentColor"/><path d="M13.25 4C13.25 3.58579 13.5858 3.25 14 3.25H20C20.4142 3.25 20.75 3.58579 20.75 4V20C20.75 20.4142 20.4142 20.75 20 20.75H14C13.5858 20.75 13.25 20.4142 13.25 20V4Z" fill="currentColor"/></svg>
-                        </button>
+                        </ds-button>
                         <span class="ds-video-timeline__time">
                           <span class="ds-video-timeline__current" data-video-time-current>0:15.00</span><span class="ds-video-timeline__total"><span class="ds-video-timeline__sep" aria-hidden="true">/</span><span data-video-time-total>0:30.00</span></span>
                         </span>
                       </div>
                       <div class="ds-video-timeline__right">
-                        <button type="button" class="ds-button ds-button--outline ds-button--sm" data-action="video-jump-impact" aria-label="Jump to impact at 0:15.00">
+                        <ds-button variant="outline" size="sm" data-action="video-jump-impact" aria-label="Jump to impact at 0:15.00">
                           <span>Impact</span>
-                        </button>
-                        <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-action="video-speed" aria-label="Playback speed">
+                        </ds-button>
+                        <ds-button variant="ghost" size="sm" data-action="video-speed" aria-label="Playback speed">
                           <span data-video-speed-label>1x</span>
-                        </button>
+                        </ds-button>
                         <div class="ds-segmented ux-video-view-tabs" data-ds-segmented data-video-view-tabs role="radiogroup" aria-label="Video display mode">
                           <div class="ds-segmented__thumb"></div>
                           <button type="button" role="radio" aria-checked="true" aria-pressed="true" data-state="on" data-value="single" aria-label="1 video" title="1 video">
@@ -3621,10 +3519,10 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M1.25 2C1.25 1.58579 1.58579 1.25 2 1.25H10C10.4142 1.25 10.75 1.58579 10.75 2V10C10.75 10.4142 10.4142 10.75 10 10.75H2C1.58579 10.75 1.25 10.4142 1.25 10V2Z" fill="currentColor"/><path d="M13.25 2C13.25 1.58579 13.5858 1.25 14 1.25H22C22.4142 1.25 22.75 1.58579 22.75 2V10C22.75 10.4142 22.4142 10.75 22 10.75H14C13.5858 10.75 13.25 10.4142 13.25 10V2Z" fill="currentColor"/><path d="M13.25 14C13.25 13.5858 13.5858 13.25 14 13.25H22C22.4142 13.25 22.75 13.5858 22.75 14V22C22.75 22.4142 22.4142 22.75 22 22.75H14C13.5858 22.75 13.25 22.4142 13.25 22V14Z" fill="currentColor"/><path d="M1.25 14C1.25 13.5858 1.58579 13.25 2 13.25H10C10.4142 13.25 10.75 13.5858 10.75 14V22C10.75 22.4142 10.4142 22.75 10 22.75H2C1.58579 22.75 1.25 22.4142 1.25 22V14Z" fill="currentColor"/></svg>
                           </button>
                         </div>
-                        <button type="button" class="ds-button ds-button--ghost ds-button--icon ds-button--sm ux-video-full-btn" data-action="video-view-full" aria-label="View full" aria-pressed="false" title="View full">
+                        <ds-button variant="ghost" size="sm" icon-only class="ux-video-full-btn" data-action="video-view-full" aria-label="View full" aria-pressed="false" title="View full">
                           <svg data-full-icon="expand" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.0001 2H15.0001V4H18.5861L12.4995 10.0859L13.9137 11.5002L20.0001 5.41436V9H22.0001V2Z" fill="currentColor"/><path d="M5.41436 19.9998L11.5 13.9142L10.0858 12.5L4 18.5857L4 13.9998H2V21.9998H10V19.9998L5.41436 19.9998Z" fill="currentColor"/></svg>
                           <svg data-full-icon="shrink" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="M8.08564 9.49979L2 3.41421L3.41421 2L9.5 8.08572L9.5 3.49979H11.5V11.4998H3.5V9.49979L8.08564 9.49979Z" fill="currentColor"/><path d="M15.9144 14.5L22 20.5856L20.5858 21.9998L14.5 15.9141L14.5 20.5H12.5V12.5H20.5V14.5L15.9144 14.5Z" fill="currentColor"/></svg>
-                        </button>
+                        </ds-button>
                       </div>
                     </div>
                     <div class="ux-nle-timeline" data-ux-grid-timeline data-view-mode="single" aria-label="Synchronized 4-camera timeline"></div>
@@ -3801,16 +3699,16 @@
               <label class="ux-label" for="ux-cc-policy">Policy number</label>
               <div class="ux-input-row">
                 <input id="ux-cc-policy" class="ds-input" type="text" placeholder="POL-2026-8801" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus />
-                <button type="button" class="ds-button ds-button--secondary ux-verify-btn" data-ux-lookup-policy data-state="idle" aria-busy="false">
+                <ds-button variant="secondary" class="ux-verify-btn" data-ux-lookup-policy data-state="idle" aria-busy="false">
                   <span class="ux-verify-btn__track" aria-hidden="true">
                     <span class="ux-verify-btn__icon-slot" data-has-icon="false"></span>
                     <span class="ux-verify-btn__morph">
                       <span class="ux-verify-btn__label">Verify</span>
                     </span>
                   </span>
-                </button>
+                </ds-button>
               </div>
-              <span class="ds-button__sr-only" data-ux-verify-sr role="status"></span>
+              <span class="ux-sr-only" data-ux-verify-sr role="status"></span>
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-id">Case ID</label>
@@ -3900,8 +3798,8 @@
                   </div>
                   <div class="ux-datetime-picker__footer">
                     <div class="ux-datetime-picker__actions">
-                      <button type="button" class="ds-button ds-button--ghost ds-button--sm" data-ux-cc-datetime-cancel>Cancel</button>
-                      <button type="button" class="ds-button ds-button--primary ds-button--sm" data-ux-cc-datetime-done>Done</button>
+                      <ds-button variant="ghost" size="sm" data-ux-cc-datetime-cancel>Cancel</ds-button>
+                      <ds-button variant="primary" size="sm" data-ux-cc-datetime-done>Done</ds-button>
                     </div>
                   </div>
                 </div>
@@ -3926,10 +3824,10 @@
                 <span>Summary</span>
               </label>
               <div class="ux-cc-summary-meta">
-                <button type="button" class="ds-button ds-button--ghost ds-button--sm ux-cc-summary-done" data-ux-cc-summary-done hidden>
+                <ds-button variant="ghost" size="sm" class="ux-cc-summary-done" data-ux-cc-summary-done hidden>
                   <svg class="ux-cc-summary-done__check" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.44242 15.6382L18.3058 5.5L19.7525 6.88095L8.4757 18.4999L4.25195 14.2762L5.66617 12.862L8.44242 15.6382Z" fill="currentColor"/></svg>
                   <span>Done</span>
-                </button>
+                </ds-button>
               </div>
             </div>
             <div class="ux-cc-summary-editor">
@@ -3944,8 +3842,8 @@
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
         <p class="ux-dialog__footer-error ux-error" role="alert" data-ux-create-error></p>
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</button>
-        <button type="submit" form="ux-create-case-form" class="ds-button ds-button--primary" data-ux-create-submit>Create case</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
+        <ds-button type="submit" form="ux-create-case-form" variant="primary" data-ux-create-submit>Create case</ds-button>
       </div>
     </div>
   </div>
@@ -3959,8 +3857,8 @@
         </div>
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-closed-view>View read-only</button>
-        <button type="button" class="ds-button ds-button--primary" data-ux-closed-reopen autofocus>Reopen case</button>
+        <ds-button variant="secondary" data-ux-closed-view>View read-only</ds-button>
+        <ds-button variant="primary" data-ux-closed-reopen autofocus>Reopen case</ds-button>
       </div>
     </div>
   </div>
@@ -3975,7 +3873,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-manage-videos-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -3990,7 +3888,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-lightbox-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -4005,7 +3903,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-as-ref-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -4019,7 +3917,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-compare-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -4047,7 +3945,7 @@
         </div>
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close data-ux-lib-dismiss>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close data-ux-lib-dismiss>Close</ds-button>
       </div>
     </div>
   </div>
@@ -4110,8 +4008,8 @@
         </form>
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</button>
-        <button type="submit" form="ux-add-modifier-form" class="ds-button ds-button--primary">Add modifier</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
+        <ds-button type="submit" form="ux-add-modifier-form" variant="primary">Add modifier</ds-button>
       </div>
     </div>
   </div>
@@ -4125,8 +4023,8 @@
         </div>
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close autofocus>Cancel</button>
-        <button type="button" class="ds-button ds-button--primary" data-ux-confirm-v2>Create new version</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close autofocus>Cancel</ds-button>
+        <ds-button variant="primary" data-ux-confirm-v2>Create new version</ds-button>
       </div>
     </div>
   </div>
@@ -4144,8 +4042,8 @@
         </form>
       </div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</button>
-        <button type="submit" form="ux-close-case-form" class="ds-button ds-button--primary">Close case</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
+        <ds-button type="submit" form="ux-close-case-form" variant="primary">Close case</ds-button>
       </div>
     </div>
   </div>
@@ -4159,7 +4057,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-case-history-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -4173,7 +4071,7 @@
       </div>
       <div class="ds-dialog__body ux-dialog__body" data-ux-pdf-body></div>
       <div class="ds-dialog__footer ux-dialog__footer">
-        <button type="button" class="ds-button ds-button--secondary" data-ux-dialog-close data-ds-dialog-close>Close</button>
+        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
       </div>
     </div>
   </div>
@@ -5100,9 +4998,11 @@
       };
 
       const createCopyBtn = (getVal, label) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'ds-button ds-button--ghost ds-button--icon ds-button--sm ds-tool-run__copy';
+        const btn = document.createElement('ds-button');
+        btn.variant = 'ghost';
+        btn.size = 'sm';
+        btn.iconOnly = true;
+        btn.className = 'ds-tool-run__copy';
         btn.setAttribute('aria-label', label);
         btn.dataset.copyState = 'idle';
 
@@ -5181,7 +5081,7 @@
             `<li class="ds-tool-run__list-row">` +
             `<span class="ds-tool-run__list-lead">${escHtml(item.lead || '')}</span>` +
             `<span class="ds-tool-run__list-title">${escHtml(item.title)}</span>` +
-            `<span class="ds-badge ds-badge--sm ds-badge--default ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escHtml(item.tag || '')}</span>` +
+            `<ds-badge size="sm" tone="default" class="ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escHtml(item.tag || '')}</ds-badge>` +
             `</li>`
           )).join('');
           foldBody.appendChild(ul);
@@ -5423,9 +5323,10 @@
           groupActionsEl.className = 'ux-tool-run__actions';
           groupActionsEl.hidden = !instantCollapsed;
 
-          rerunBtn = document.createElement('button');
-          rerunBtn.type = 'button';
-          rerunBtn.className = 'ds-button ds-button--ghost ds-button--sm ux-tool-run__rerun';
+          rerunBtn = document.createElement('ds-button');
+          rerunBtn.variant = 'ghost';
+          rerunBtn.size = 'sm';
+          rerunBtn.className = 'ux-tool-run__rerun';
           rerunBtn.dataset.uxToolRerun = 'true';
           rerunBtn.setAttribute('aria-label', 'Re-analyse');
           rerunBtn.setAttribute('aria-expanded', 'false');
@@ -6526,10 +6427,10 @@
         if (m.mode === 'range') {
           const startPct = Math.max(0, Math.min(100, ((Number(m.startMasterSec) || 0) / MASTER_TOTAL_SEC) * 100));
           const spanPct = Math.max(1.2, Math.min(100 - startPct, (((Number(m.endMasterSec) || 0) - (Number(m.startMasterSec) || 0)) / MASTER_TOTAL_SEC) * 100));
-          return `<button type="button" class="ds-button ds-button--ghost ux-nle-ctx-span" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context range')}" style="--ctx-start:${startPct.toFixed(2)}%;--ctx-span:${spanPct.toFixed(2)}%"></button>`;
+          return `<button type="button" class="ux-nle-ctx-span" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context range')}" style="--ctx-start:${startPct.toFixed(2)}%;--ctx-span:${spanPct.toFixed(2)}%"></button>`;
         }
         const xPct = Math.max(0, Math.min(100, ((Number(m.masterSec) || 0) / MASTER_TOTAL_SEC) * 100));
-        return `<button type="button" class="ds-button ds-button--ghost ux-nle-ctx-pin" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context moment')}" style="--ctx-x:${xPct.toFixed(2)}%"><span class="ux-nle-ctx-pin__dot" aria-hidden="true"></span></button>`;
+        return `<button type="button" class="ux-nle-ctx-pin" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context moment')}" style="--ctx-x:${xPct.toFixed(2)}%"><span class="ux-nle-ctx-pin__dot" aria-hidden="true"></span></button>`;
       }).join('');
       nleCtxMarkersEl.querySelectorAll('[data-nle-ctx-id]').forEach((btn) => {
         btn.addEventListener('pointerdown', (event) => event.stopPropagation());
@@ -7249,7 +7150,7 @@
 
     agentInput?.addEventListener('input', syncAgentComposerState);
     agentComposer?.addEventListener('click', (e) => {
-      if (!e.target.closest('button')) agentInput?.focus();
+      if (!e.target.closest('button, ds-button')) agentInput?.focus();
     });
     agentAttachBtn?.addEventListener('click', () => agentFileInput?.click());
     agentFileInput?.addEventListener('change', () => {

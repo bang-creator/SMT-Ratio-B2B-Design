@@ -671,9 +671,10 @@ export function mountAnalysing(scope = document) {
     body.style.setProperty('height', `${collapsedHeight}px`);
     body.innerHTML = contentHtml(true);
 
-    const moreBtn = document.createElement('button');
-    moreBtn.type = 'button';
-    moreBtn.className = 'ds-button ds-button--ghost ds-button--sm ds-tool-run__more';
+    const moreBtn = document.createElement('ds-button');
+    moreBtn.variant = 'ghost';
+    moreBtn.size = 'sm';
+    moreBtn.className = 'ds-tool-run__more';
     moreBtn.setAttribute('aria-expanded', 'false');
     moreBtn.setAttribute('aria-controls', foldId);
     const labelText = `Show ${pluralizeAnalysing(total - visible, unit)}`;
@@ -771,7 +772,7 @@ export function mountAnalysing(scope = document) {
           `<li class="ds-tool-run__list-row"${folded && i >= 5 ? ' data-fold-extra="true" aria-hidden="true"' : ''}>` +
           `<span class="ds-tool-run__list-lead">${escapeAnalysingHtml(item.lead || '')}</span>` +
           `<span class="ds-tool-run__list-title">${escapeAnalysingHtml(item.title)}</span>` +
-          `<span class="ds-badge ds-badge--sm ds-badge--default ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escapeAnalysingHtml(item.tag || '')}</span>` +
+          `<ds-badge size="sm" tone="default" class="ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escapeAnalysingHtml(item.tag || '')}</ds-badge>` +
           `</li>`
         )).join('')}</ul>`,
       });
@@ -797,9 +798,11 @@ export function mountAnalysing(scope = document) {
   };
 
   const createCopyButton = (getCopyValue, label, root) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ds-button ds-button--ghost ds-button--icon ds-button--sm ds-tool-run__copy';
+    const btn = document.createElement('ds-button');
+    btn.variant = 'ghost';
+    btn.size = 'sm';
+    btn.iconOnly = true;
+    btn.className = 'ds-tool-run__copy';
     btn.setAttribute('aria-label', label);
     btn.dataset.copyState = 'idle';
 
@@ -991,9 +994,9 @@ export function mountAnalysing(scope = document) {
     const againWrap = document.createElement('div');
     againWrap.className = 'ds-tool-run__again-wrap';
     againWrap.hidden = true;
-    const againBtn = document.createElement('button');
-    againBtn.type = 'button';
-    againBtn.className = 'ds-button ds-button--ghost ds-button--sm';
+    const againBtn = document.createElement('ds-button');
+    againBtn.variant = 'ghost';
+    againBtn.size = 'sm';
     againBtn.innerHTML = `${ANALYSING_UI_SVGS.rotateMd}<span>Run again</span>`;
     againWrap.appendChild(againBtn);
 
@@ -1113,7 +1116,7 @@ export function mountAnalysing(scope = document) {
       if (prevMeta !== metaText) {
         groupMetaEl.dataset.meta = metaText;
         const reduced = isAnalysingReducedMotion(root);
-        const existingSpan = groupMetaEl.querySelector('span');
+        const existingSpan = groupMetaEl.querySelector('span, ds-badge');
         if (existingSpan && !reduced) {
           const outSpan = existingSpan;
           outSpan.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: ANALYSING_EASE_STANDARD, fill: 'forwards' }).onfinish = () => outSpan.remove();
@@ -1122,8 +1125,11 @@ export function mountAnalysing(scope = document) {
         }
 
         if (metaText) {
-          const span = document.createElement('span');
-          if (errorCount) span.className = 'ds-badge ds-badge--sm ds-badge--red';
+          const span = document.createElement(errorCount ? 'ds-badge' : 'span');
+          if (errorCount) {
+            span.size = 'sm';
+            span.tone = 'red';
+          }
           span.textContent = metaText;
           groupMetaEl.appendChild(span);
           if (!reduced) {
@@ -1461,9 +1467,9 @@ export function mountAnalysing(scope = document) {
             const actions = document.createElement('span');
             actions.className = 'ds-tool-run__actions';
 
-            const denyBtn = document.createElement('button');
-            denyBtn.type = 'button';
-            denyBtn.className = 'ds-button ds-button--secondary ds-button--sm';
+            const denyBtn = document.createElement('ds-button');
+            denyBtn.variant = 'secondary';
+            denyBtn.size = 'sm';
             denyBtn.setAttribute('aria-label', `Deny: ${nextTitle}`);
             denyBtn.textContent = 'Deny';
             denyBtn.addEventListener('click', (e) => {
@@ -1473,9 +1479,9 @@ export function mountAnalysing(scope = document) {
               res?.('deny');
             });
 
-            const allowBtn = document.createElement('button');
-            allowBtn.type = 'button';
-            allowBtn.className = 'ds-button ds-button--primary ds-button--sm';
+            const allowBtn = document.createElement('ds-button');
+            allowBtn.variant = 'primary';
+            allowBtn.size = 'sm';
             allowBtn.setAttribute('aria-label', `Allow: ${nextTitle}`);
             allowBtn.textContent = 'Allow';
             allowBtn.addEventListener('click', (e) => {
@@ -1491,9 +1497,9 @@ export function mountAnalysing(scope = document) {
           } else if (asideKey === 'error') {
             const actions = document.createElement('span');
             actions.className = 'ds-tool-run__actions';
-            const retryBtn = document.createElement('button');
-            retryBtn.type = 'button';
-            retryBtn.className = 'ds-button ds-button--secondary ds-button--sm';
+            const retryBtn = document.createElement('ds-button');
+            retryBtn.variant = 'secondary';
+            retryBtn.size = 'sm';
             retryBtn.setAttribute('aria-label', `Retry: ${nextTitle}`);
             retryBtn.innerHTML = `${ANALYSING_UI_SVGS.rotateSm}<span>Retry</span>`;
             retryBtn.addEventListener('click', (e) => {
@@ -1508,8 +1514,9 @@ export function mountAnalysing(scope = document) {
             const meta = document.createElement('span');
             meta.className = 'ds-tool-run__meta';
             meta.setAttribute('aria-hidden', 'true');
-            const badge = document.createElement('span');
-            badge.className = 'ds-badge ds-badge--sm ds-badge--default';
+            const badge = document.createElement('ds-badge');
+            badge.size = 'sm';
+            badge.tone = 'default';
             badge.textContent = 'Denied';
             meta.appendChild(badge);
             inner.appendChild(meta);

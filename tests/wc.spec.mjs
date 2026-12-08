@@ -252,9 +252,13 @@ await page.goto(PROTO_URL, { waitUntil: 'networkidle' });
 const protoInfo = await page.evaluate(() => {
   const sb = document.querySelector('.ds-sidebar')?.getBoundingClientRect();
   const row = document.querySelector('.ds-table tbody tr')?.getBoundingClientRect();
-  const btn = document.querySelector('.ds-button')?.getBoundingClientRect();
+  const btn = document.querySelector('ds-button')?.getBoundingClientRect();
   return {
     hasToastRegion: Boolean(customElements.get('ds-toast-region')) && Boolean(document.getElementById('smt-toast-region')?.show),
+    hasDsButton: Boolean(document.querySelector('ds-button')),
+    hasDsBadge: Boolean(document.querySelector('ds-badge')),
+    legacyBtnCount: document.querySelectorAll('.ds-button').length,
+    legacyBadgeCount: document.querySelectorAll('.ds-badge').length,
     sidebarW: sb?.width,
     sidebarH: sb?.height,
     rowH: row?.height,
@@ -262,6 +266,10 @@ const protoInfo = await page.evaluate(() => {
   };
 });
 assert.equal(protoInfo.hasToastRegion, true);
+assert.equal(protoInfo.hasDsButton, true);
+assert.equal(protoInfo.hasDsBadge, true);
+assert.equal(protoInfo.legacyBtnCount, 0);
+assert.equal(protoInfo.legacyBadgeCount, 0);
 assert.equal(protoInfo.sidebarW, 260);
 assert.equal(protoInfo.sidebarH, 800);
 assert.equal(protoInfo.rowH, 56);
