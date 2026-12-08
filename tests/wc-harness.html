@@ -3,25 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lit Web Components P1 — Verification Harness</title>
+  <title>Lit Web Components P2 — Standalone Verification Harness</title>
   <link rel="stylesheet" href="/tokens/tokens.css" />
   <link rel="stylesheet" href="/tokens/tokens.dark.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "lit": "/node_modules/lit/index.js",
-        "lit-html": "/node_modules/lit-html/lit-html.js",
-        "lit-html/": "/node_modules/lit-html/",
-        "lit-element/": "/node_modules/lit-element/",
-        "@lit/reactive-element": "/node_modules/@lit/reactive-element/reactive-element.js",
-        "@lit/reactive-element/": "/node_modules/@lit/reactive-element/",
-        "@floating-ui/dom": "/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs",
-        "@floating-ui/core": "/node_modules/@floating-ui/core/dist/floating-ui.core.mjs",
-        "@floating-ui/utils": "/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs",
-        "@floating-ui/utils/dom": "/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs"
-      }
-    }
-  </script>
   <style>
     body {
       margin: 0;
@@ -32,8 +16,8 @@
     }
     .harness-grid {
       display: grid;
-      gap: var(--space-6);
-      max-width: 840px;
+      gap: var(--space-5);
+      max-width: 860px;
       margin: 0 auto;
     }
     .panel-card {
@@ -56,8 +40,9 @@
       align-items: center;
       gap: var(--space-3);
     }
-    .clip-container ds-select {
-      width: 220px;
+    .clip-container ds-select,
+    .clip-container ds-date-picker {
+      width: 190px;
     }
     .row {
       display: flex;
@@ -89,17 +74,42 @@
       <ds-button id="theme-toggle" variant="secondary" size="sm">Toggle Light/Dark</ds-button>
       <ds-button id="open-dialog-btn" variant="primary" size="sm">Open Native Dialog</ds-button>
       <ds-button id="open-drawer-btn" variant="outline" size="sm">Open Drawer</ds-button>
+      <ds-button id="toast-trigger" variant="ghost" size="sm">Show Toast</ds-button>
+      <ds-badge tone="cyan" pill dot>Analysing</ds-badge>
+      <ds-ai-status id="ai-status" variant="thinking" label="Thinking"></ds-ai-status>
     </div>
 
     <section class="panel-card">
+      <ds-tabs id="demo-tabs" value="one">
+        <ds-tab id="tab-one" slot="tab" value="one">Overview</ds-tab>
+        <ds-tab id="tab-two" slot="tab" value="two">Evidence</ds-tab>
+        <ds-tab-panel value="one">
+          <ds-callout tone="info" title="Consolidated Catalog">23 framework-agnostic Lit Custom Elements.</ds-callout>
+        </ds-tab-panel>
+        <ds-tab-panel id="panel-two" value="two">
+          <ds-list title="Evidence Clips">
+            <ds-list-item label="Front">00:11.0 - 00:16.0</ds-list-item>
+          </ds-list>
+        </ds-tab-panel>
+      </ds-tabs>
+      <ds-progress value="65" label="Analysis progress"></ds-progress>
+    </section>
+
+    <section class="panel-card">
       <form id="test-form" class="harness-grid">
+        <ds-segmented id="seg-mode" name="mode" value="auto">
+          <button value="auto">Auto</button>
+          <button value="manual">Manual</button>
+        </ds-segmented>
         <ds-input id="inp-case" name="caseId" label="Case ID" value="CASE-2026-0148" clearable required></ds-input>
+        <ds-date-picker id="dp-date" name="accidentDate" label="Accident date" value="2026-12-08"></ds-date-picker>
         <ds-textarea id="txt-note" name="note" label="Analysis Note" value="Initial note" required></ds-textarea>
         <ds-select id="sel-stage" name="stage" label="Stage" value="analysing" required>
           <option value="select-scenario">Select scenario</option>
           <option value="analysing" selected>Analysing</option>
           <option value="settled">Settled</option>
         </ds-select>
+        <ds-file-uploader id="uploader" name="clip" accept=".mp4,.mov" label="Upload video clip"></ds-file-uploader>
         <ds-radio-group id="rg-prio" name="priority" label="Priority" orientation="horizontal" value="normal" required>
           <ds-radio value="low">Low</ds-radio>
           <ds-radio value="normal">Normal</ds-radio>
@@ -125,6 +135,8 @@
           <option value="cctv">Intersection CCTV</option>
         </ds-select>
 
+        <ds-date-picker id="clip-dp" value="2026-12-08"></ds-date-picker>
+
         <ds-menu id="clip-menu" label="Case actions">
           <ds-button id="clip-menu-trigger" slot="trigger" variant="secondary">Actions</ds-button>
           <ds-menu-item value="rerun" shortcut="⌘R">Re-analyse</ds-menu-item>
@@ -140,6 +152,8 @@
           <ds-button id="clip-tooltip-trigger" variant="ghost">Tooltip</ds-button>
         </ds-tooltip>
       </div>
+
+      <ds-pagination id="pager" page="1" total-items="45" page-size="10"></ds-pagination>
     </section>
 
     <section id="stress-host" class="panel-card"></section>
@@ -157,9 +171,10 @@
     <p>Drawer body content</p>
   </ds-dialog>
 
-  <script type="module">
-    import '/dist/index.js';
+  <ds-toast-region id="toast-region"></ds-toast-region>
 
+  <script type="module" src="/dist/wc-standalone.js"></script>
+  <script type="module">
     document.getElementById('theme-toggle').addEventListener('click', () => {
       const html = document.documentElement;
       html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -184,8 +199,11 @@
     document.getElementById('open-drawer-btn').addEventListener('click', () => drawer.showModal());
 
     document.getElementById('clip-popover-trigger').addEventListener('click', () => {
-      const pop = document.getElementById('clip-popover');
-      pop.toggle();
+      document.getElementById('clip-popover').toggle();
+    });
+
+    document.getElementById('toast-trigger').addEventListener('click', () => {
+      document.getElementById('toast-region').show({ text: 'Saved scenario update', tone: 'success' });
     });
   </script>
 </body>

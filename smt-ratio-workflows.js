@@ -1610,11 +1610,20 @@ export function initSmtWorkflows(bridge) {
       clearTimeout(activeUxToastTimer);
       activeUxToastTimer = null;
     }
+    const wcToast = document.getElementById('smt-toast-region');
+    if (typeof wcToast?.clear === 'function') {
+      wcToast.clear();
+    }
     document.querySelector('[data-ux-active-toast]')?.remove();
   };
 
   const showUxToast = (htmlContent, durationMs = 4200) => {
     hideUxToast();
+    const wcToast = document.getElementById('smt-toast-region');
+    if (typeof wcToast?.show === 'function') {
+      wcToast.show({ html: htmlContent, tone: 'info', duration: durationMs });
+      return;
+    }
     const toast = document.createElement('div');
     toast.className = 'ds-toast ds-toast--default ux-toast';
     toast.setAttribute('role', 'status');

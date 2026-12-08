@@ -1,22 +1,42 @@
-# Component Catalog & Web Components Contract
+# Component Catalog & Lit Web Components Reference
 
 ## Boundary Architecture
 
-- **Design System Core** (`vanilla/base.css`, `vanilla/design-system.js`, `vanilla/stories/`, `tokens/`): `33` shared `.ds-*` components + `5` AI indicator patterns (`01`–`05`). Must contain zero product-specific logic, branding, or Storybook showcase CSS.
-- **SMT Ratio Application** (`smt-ratio-prototype.html`, `smt-ratio-workflows.{css,js}`, `smt-ratio-analysing.{css,js}`, `stories/smt-ratio/`, `assets/`): Product UI and interactive AI workflows consuming DS core tokens and components.
+- **Web Components Package (`src/`, `dist/`)**: `23` Lit Custom Elements (`<ds-*>`) built as tree-shakable per-component ESM chunks (`<= 2.7 KB` gzip each) plus a standalone browser bundle (`./wc/standalone`, ~`33 KB` gzip) and DTCG tokens (`./tokens.css`, `./tokens.dark.css` inside `@layer ds.tokens` for `:root, :host`).
+- **Legacy Vanilla Layer (`vanilla/`)**: Retained for untouched prototype markup (`vanilla/base.css`, `vanilla/design-system.js`, `vanilla/stories/{shared,default}/`).
+- **SMT Ratio Application (`smt-ratio-*`, `stories/smt-ratio/`, `assets/`)**: Product prototype consuming DS tokens and integrating Lit `<ds-toast-region>`.
 
-## Shared Components (`33` Shared + `5` AI States)
+## Complete Lit Custom Elements (`23` tags)
 
-- **Actions & Navigation**: `Button` (`.ds-button--{primary,secondary,outline,ghost,danger,danger-solid,danger-soft,ultra,action}`), `Link` (`.ds-link`), `Breadcrumb` (`.ds-breadcrumb`), `Sidebar` (`.ds-shell`, `.ds-sidebar`, `.ds-nav`), `Tabs` (`.ds-tabs`, `.ds-tabpanel`), `ContentSwitcher` (`.ds-segmented`), `Pagination` (`.ds-pagination`).
-- **Forms & Selection**: `TextInput` / `Textarea` (`.ds-input`, `.ds-textarea`), `NumberInput` (`.ds-number-stepper`), `SearchInput` / `SearchTrigger`, `Checkbox` (`.ds-checkbox`), `RadioButton` (`.ds-radio`), `Toggle` (`.ds-switch`), `Slider` (`.ds-slider`), `Dropdown` (`.ds-dropdown` / `.ds-select`), `Filter` (`.ds-filter`, `.ds-filter-bar`), `DatePicker` (`.ds-date-picker`), `FileUploader` (`.ds-dropzone`), `Form` (`.ds-form-panel`, `.ds-form-section`, `.ds-form-row`).
-- **Data & Layout**: `DataTable` (`.ds-table-wrap` > `.ds-table`), `ContainedList`, `StructuredList`, `CodeSnippet`, `ScrollBar` (`.ds-scroll-area`).
-- **Overlays & Feedback**: `Modal` (`.ds-dialog`), `Menu` (`.ds-menu`), `Popover` (`.ds-popover`), `Tooltip` (`.ds-tooltip`), `Badge` (`.ds-badge`), `Notification` (`.ds-callout`, `.ds-toast`), `ProgressBar`, `ProgressIndicator`.
-- **AI Status (`vanilla/stories/default/`)**: `LoadingState`, `ThinkingIndicator`, `StreamingText`, `TypingIndicator`, `ReasoningEffort`.
+| Subpath | Tags | Key Capabilities |
+| :--- | :--- | :--- |
+| `./wc/core` | `DsElement`, `DsFormControl`, `attachFloating` | `AbortController` + `ResizeObserver` cleanup, `ElementInternals` base |
+| `./wc/icon` | `<ds-icon>` | Stroke SVG icon (`currentColor`, `chevron-down`, `check`, `minus`, `close`, `search`) |
+| `./wc/popover` | `<ds-popover>` | Native Popover API + `@floating-ui/dom` (`flip`, `shift`, `autoUpdate`) |
+| `./wc/listbox` | `<ds-listbox>` | Searchable single/multi-select listbox with roving keyboard navigation |
+| `./wc/button` | `<ds-button>` | 7 variants (`primary`..`ultra`), `sm`/`pill`/`loading`, `<form>` submit/reset |
+| `./wc/input` | `<ds-input>` | `DsFormControl`, `clearable`, `sm`/`pill`, prefix/suffix slots |
+| `./wc/textarea` | `<ds-textarea>` | `DsFormControl`, tonal surface, fixed/vertical resize |
+| `./wc/checkbox` | `<ds-checkbox>` | `DsFormControl`, `checked`/`indeterminate`/`defaultChecked` reset |
+| `./wc/radio` | `<ds-radio-group>`, `<ds-radio>` | `DsFormControl`, roving `tabindex` + Arrow navigation |
+| `./wc/switch` | `<ds-switch>` | `DsFormControl`, `role="switch"`, transform thumb motion |
+| `./wc/select` | `<ds-select>` | `DsFormControl`, Top-Layer `<ds-popover>` + `<ds-listbox>`, slotted `<option>` |
+| `./wc/dialog` | `<ds-dialog>` | Native `<dialog>.showModal()` + `::backdrop`, `modal`/`drawer`, focus return |
+| `./wc/menu` | `<ds-menu>`, `<ds-menu-item>` | Top-Layer `<ds-popover>` menu + shortcuts + danger variant |
+| `./wc/tooltip` | `<ds-tooltip>` | Top-Layer `popover="manual"` + Floating UI (`Escape` close) |
+| `./wc/tabs` | `<ds-tabs>`, `<ds-tab>`, `<ds-tab-panel>` | Animated active indicator + `ResizeObserver` cleanup |
+| `./wc/segmented` | `<ds-segmented>` | `DsFormControl`, sliding tonal thumb, `sm`/`pill`/`ghost` |
+| `./wc/badge` | `<ds-badge>` | Borderless token palette (`12` semantic tones), `pill`/`sm`/`dot` |
+| `./wc/callout` | `<ds-callout>` | Consolidated banner (Alert + Callout + State Banner), `dismissible` |
+| `./wc/toast` | `<ds-toast-region>` | Top-Layer `popover="manual"` toast stack + timer cleanup |
+| `./wc/progress` | `<ds-progress>` | GPU `scaleX()` progress bar + `spinner` variant |
+| `./wc/pagination` | `<ds-pagination>` | Uses Top-Layer `<ds-select size="sm">` for rows-per-page |
+| `./wc/date-picker` | `<ds-date-picker>` | `DsFormControl`, Top-Layer calendar, strict `400` font-weight cells |
+| `./wc/file-uploader` | `<ds-file-uploader>` | `DsFormControl`, drag/drop + instant extension & size validation |
+| `./wc/list` | `<ds-list>`, `<ds-list-item>` | Consolidated Contained + Structured list variants |
+| `./wc/ai` | `<ds-ai-status>` | Consolidated `thinking` / `typing` / `generating` status + clean timer |
 
-## Upcoming Lit Web Components Conventions (P1–P2)
+## Framework Integration
 
-- **Tags & Encapsulation**: `<ds-*>` Custom Elements backed by **Lit** + Shadow DOM + shared `adoptedStyleSheets` (`tokens.css` uses `@layer ds.tokens` + `:root, :host`).
-- **Lifecycle**: Manage all DOM listeners and observers via `AbortController` (`connectedCallback` / `disconnectedCallback`); zero leaked `document`/`window` listeners.
-- **Overlays**: Native `<dialog>.showModal()` for modals/drawers and Native Popover API (`popover="auto"`) + `@floating-ui/dom` (`flip`, `shift`, `autoUpdate`) for menus/selects/popovers/tooltips.
-- **Forms & A11y**: `static formAssociated = true` with `ElementInternals` for form participation and validation; roving `tabindex` + `Escape`/`Tab` focus trapping; never call `.blur()` on pointer interactions.
-- **Public API**: Attribute/property reflection, named `slot`s, `::part(...)` hooks, and `bubbles: true, composed: true` `CustomEvent`s (`ds-change`, `ds-open`, `ds-close`, `ds-select`).
+- **Plain HTML / Static Sites**: Load `tokens/tokens.css`, `tokens/tokens.dark.css`, and `<script type="module" src="./dist/wc-standalone.js"></script>`.
+- **Vite / React 19 / Vue 3**: Import tokens once and import only needed tags (`import '@openai-platform-design-system/wc/button';`), listening to standard composed events (`ds-change`, `ds-select`, `ds-open`, `ds-close`, `ds-page-change`, `ds-error`).

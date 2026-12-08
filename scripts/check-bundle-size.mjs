@@ -3,6 +3,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const MAX_GZIP_BYTES = 6144; // 6 KB gzip budget per component chunk
+const MAX_STANDALONE_GZIP_BYTES = 35840; // 35 KB gzip budget for self-contained browser bundle
 
 function walkJs(dir) {
   const out = [];
@@ -24,9 +25,21 @@ const errors = [];
 for (const file of files) {
   const buf = fs.readFileSync(file);
   const gz = zlib.gzipSync(buf, { level: 9 }).length;
-  console.log(`  ${file.padEnd(42)} raw=${String(buf.length).padStart(5)} B  gzip=${String(gz).padStart(5)} B`);
+  console.log(`  ${file.padEnd(46)} raw=${String(buf.length).padStart(5)} B  gzip=${String(gz).padStart(5)} B`);
   if (gz > MAX_GZIP_BYTES) {
     errors.push(`${file}: gzipped size ${gz} B exceeds ${MAX_GZIP_BYTES} B budget`);
+  }
+}
+
+const standalone = 'dist/wc-standalone.js';
+if (!fs.existsSync(standalone)) {
+  errors.push(`${standalone}: missing standalone browser bundle`);
+} else {
+  const buf = fs.readFileSync(standalone);
+  const gz = zlib.gzipSync(buf, { level: 9 }).length;
+  console.log(`  ${standalone.padEnd(46)} raw=${String(buf.length).padStart(5)} B  gzip=${String(gz).padStart(5)} B`);
+  if (gz > MAX_STANDALONE_GZIP_BYTES) {
+    errors.push(`${standalone}: gzipped size ${gz} B exceeds ${MAX_STANDALONE_GZIP_BYTES} B budget`);
   }
 }
 
