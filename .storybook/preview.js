@@ -1,4 +1,5 @@
 import '../vanilla/design-system.css';
+import './preview.css';
 
 export const globalTypes = {
   theme: {

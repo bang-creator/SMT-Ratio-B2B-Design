@@ -6,11 +6,9 @@
   "files": [
     "vanilla",
     "tokens",
-    "docs/design-system",
-    "scripts",
+    "docs",
     "README.md",
-    "AGENTS.md",
-    "CONTRIBUTING.md"
+    "AGENTS.md"
   ],
   "exports": {
     ".": "./vanilla/design-system.js",
@@ -27,7 +25,7 @@
     "build:vanilla": "node scripts/build_vanilla.mjs",
     "tokens:build": "node scripts/build_tokens.mjs",
     "tokens:check": "node scripts/check_tokens.mjs",
-    "ds:check": "node scripts/check-literals.mjs && node scripts/check-ui-contract.mjs",
+    "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs",
     "ds:verify": "npm run tokens:check && npm run ds:check && npm run build:vanilla && npm run build-storybook"
   },
   "devDependencies": {
@@ -37,6 +35,12 @@
     "dembrandt": "^0.39.2",
     "playwright": "^1.65.0",
     "pngjs": "^7.0.0",
-    "storybook": "10.6.7"
+    "storybook": "10.6.7",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
+    "lit": "^3.3.3"
   }
 }

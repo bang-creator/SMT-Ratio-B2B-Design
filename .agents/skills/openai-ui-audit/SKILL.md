@@ -20,7 +20,7 @@ Every component must satisfy **all 101 criteria across 11 foundational categorie
 > 1. **Locate on Live Platform First**: Never attempt to approximate or recreate a component purely from visual appearance in a screenshot. You MUST determine where that component resides on `https://platform.openai.com` (e.g., Usage filter at `/usage`, API keys management at `/api-keys`, storage buckets at `/storage`, project/org settings at `/settings`).
 > 2. **Extract Authentic Platform Design Contracts**:
 >    - Determine the exact DOM structure, hierarchy, and ARIA roles used by OpenAI Platform.
->    - Map styling to verified design tokens from `docs/design-system/tokens.json`.
+>    - Map styling to verified design tokens from `tokens/tokens.json`.
 > 3. **Strict Typography Ground-Truth (Full 400 Weight Rule)**:
 >    - OpenAI Platform uses an understated, clean aesthetic with **`font-weight: 400` (normal)** across almost all secondary and tertiary UI elements:
 >      - Calendar month/year headers: `font-size: var(--font-size-sm)` (14px), **`font-weight: 400`** (`var(--font-weight-normal)`). Do NOT make them bold/semibold.
@@ -219,7 +219,7 @@ Use `get_css_styles` or `evaluate_script` through the `chrome-devtools-plugin` t
 ## 3. Strict Verification & Sign-off Checklist
 
 Before approving any component clone:
-1. **Source of Truth Check**: If tokens on platform differ from `tokens.json`, update `docs/design-system/tokens.json` first, run `npm run tokens:build`.
+1. **Source of Truth Check**: If tokens on platform differ from `tokens.json`, update `tokens/tokens.json` first, run `npm run tokens:build`.
 2. **Zero Color Literals**: Run `npm run ds:check` (0 inline styles, 0 hex/rgb literals in `vanilla/`).
 3. **No Dummy State Stories**: Component story file must organize stories by **Variants & Properties** (`Default`, `Small`, `Pill`, `Block`, `WithIcons`, `Ghost`). All states (resting, hover, focus, active, disabled) must be demonstrated **interactively via behavior**.
 4. **Full Verification Pipeline**: `npm run ds:verify` must exit with code 0.

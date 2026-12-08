@@ -1,4 +1,5 @@
-:root[data-theme="dark"], :root.dark, .dark {
+@layer ds.tokens {
+:root[data-theme="dark"], :root.dark, .dark, :host([data-theme="dark"]), :host(.dark) {
   --color-primitive-gray-0: #0d0d0d;
   --color-primitive-gray-25: #101010;
   --color-primitive-gray-50: #131313;
@@ -139,7 +140,7 @@
   --color-semantic-badge-info-halo: rgba(51, 156, 255, 0.2);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]), :host(:not([data-theme="light"])) {
   --color-primitive-gray-0: #0d0d0d;
   --color-primitive-gray-25: #101010;
   --color-primitive-gray-50: #131313;
@@ -279,4 +280,5 @@
   --color-semantic-badge-info-dot: #339cff;
   --color-semantic-badge-info-halo: rgba(51, 156, 255, 0.2);
   }
+}
 }

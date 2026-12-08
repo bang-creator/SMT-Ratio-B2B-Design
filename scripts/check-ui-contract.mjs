@@ -13,11 +13,16 @@ function walkFiles(dir, filter) {
   return out;
 }
 
-// 1. Collect all canonical .ds-* class definitions from vanilla/base.css
+// 1. Collect all canonical .ds-* class definitions from vanilla/base.css (core) and smt-ratio-analysing.css (product analysing)
 const baseCss = fs.readFileSync('vanilla/base.css', 'utf8');
 const definedDsClasses = new Set(baseCss.match(/\.ds-[a-zA-Z0-9_-]+/g)?.map((s) => s.slice(1)) || []);
+const analysingCss = fs.existsSync('smt-ratio-analysing.css') ? fs.readFileSync('smt-ratio-analysing.css', 'utf8') : '';
+const productDefinedDsClasses = new Set([
+  ...definedDsClasses,
+  ...(analysingCss.match(/\.ds-[a-zA-Z0-9_-]+/g)?.map((s) => s.slice(1)) || []),
+]);
 
-// 2. Forbid ad-hoc product prefixes anywhere in vanilla/
+// 2. Forbid ad-hoc product prefixes anywhere in vanilla/ and keep SMT Ratio product logic out of DS core
 const vanillaFiles = walkFiles('vanilla', (f) => /\.(js|html|css)$/.test(f));
 for (const file of vanillaFiles) {
   if (file.endsWith('/design-system.css') || file.endsWith('\\design-system.css')) continue;
@@ -28,11 +33,14 @@ for (const file of vanillaFiles) {
   if (/\bds-analysing[a-zA-Z0-9_-]*/.test(source)) {
     errors.push(`${file}: forbidden ad-hoc class "ds-analysing*"`);
   }
+  if (/(?:smt[-_ ]?ratio|ds-tool-run)/i.test(source)) {
+    errors.push(`${file}: product-specific SMT Ratio / tool-run code must stay outside vanilla/ DS core`);
+  }
 }
 
-// 3. Validate product stories (vanilla/stories/smt-ratio/**) and shared sidebar story
+// 3. Validate product stories (stories/smt-ratio/**) and shared sidebar story
 const guardedStories = [
-  ...walkFiles('vanilla/stories/smt-ratio', (f) => f.endsWith('.stories.js')),
+  ...walkFiles('stories/smt-ratio', (f) => f.endsWith('.stories.js')),
   ...(fs.existsSync('vanilla/stories/shared/sidebar.stories.js') ? ['vanilla/stories/shared/sidebar.stories.js'] : []),
 ];
 
@@ -60,7 +68,8 @@ for (const file of guardedStories) {
     for (const cls of tokens) {
       if (cls.includes('${')) continue;
       if (cls.startsWith('ds-')) {
-        if (!definedDsClasses.has(cls)) {
+        const registry = isProductStory ? productDefinedDsClasses : definedDsClasses;
+        if (!registry.has(cls)) {
           errors.push(`${file}: unknown design-system class "${cls}" (not defined in vanilla/base.css)`);
         }
       } else if (isProductStory && !ALLOWED_NON_DS_CLASSES.has(cls)) {
@@ -114,8 +123,8 @@ for (const file of guardedStories) {
   }
 }
 
-// 4. Verify SVG assets in vanilla/assets/ use theme-aware colors (no hardcoded white/black/hex)
-for (const svgFile of walkFiles('vanilla/assets', (f) => f.endsWith('.svg'))) {
+// 4. Verify SVG assets in assets/ use theme-aware colors (no hardcoded white/black/hex)
+for (const svgFile of walkFiles('assets', (f) => f.endsWith('.svg'))) {
   const source = fs.readFileSync(svgFile, 'utf8');
   if (HARDCODED_SVG_COLORS.test(source)) {
     errors.push(`${svgFile}: hardcoded SVG fill/stroke color detected; use currentColor`);

@@ -29,7 +29,7 @@ jobs:
           mkdir -p _site/vanilla _site/assets
           cp smt-ratio-prototype.html _site/index.html
           cp smt-ratio-prototype.html _site/smt-ratio-prototype.html
-          cp smt-ratio-workflows.css smt-ratio-workflows.js _site/
+          cp smt-ratio-workflows.css smt-ratio-workflows.js smt-ratio-analysing.css _site/
           cp vanilla/design-system.css vanilla/design-system.js _site/vanilla/
           cp -R assets/. _site/assets/
           touch _site/.nojekyll
