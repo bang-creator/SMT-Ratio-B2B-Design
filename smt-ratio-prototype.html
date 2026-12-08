@@ -3198,62 +3198,29 @@
           <div class="ds-detail-workspace ds-detail-workspace--primary ds-scrollbar" aria-label="Primary workspace">
             <div class="ux-primary-shell" data-ux-primary-shell>
               <nav class="ux-stepper ds-scrollbar" aria-label="Case workflow steps" data-ux-stepper>
-                <div class="ux-stepper__rail" data-ux-stepper-rail data-active-step="1" data-instant="true">
-                  <div class="ux-stepper__halo-track" aria-hidden="true">
-                    <span class="ux-stepper__halo-ring"></span>
-                  </div>
-                  <ol class="ds-progress-indicator ds-progress-indicator--horizontal" data-ds-progress-indicator>
-                    <li class="ds-progress-step" id="ux-step-tab-1" data-ux-step="1" data-step="1" data-state="current" data-show-check="false" aria-current="step">
-                      <span class="ds-progress-step__marker" data-step-num="1" aria-hidden="true"><span class="ux-step-icon ux-step-icon--base ux-step-num">1</span><span class="ux-step-icon ux-step-icon--check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></span>
-                      <div class="ds-progress-step__content">
-                        <span class="ds-progress-step__title">Accident scenario</span>
-                      </div>
-                      <span class="ds-progress-step__line" aria-hidden="true"></span>
-                    </li>
-                    <li class="ds-progress-step" id="ux-step-tab-2" data-ux-step="2" data-step="2" data-state="upcoming" data-show-check="false">
-                      <span class="ds-progress-step__marker" data-step-num="2" aria-hidden="true"><span class="ux-step-icon ux-step-icon--base ux-step-num">2</span><span class="ux-step-icon ux-step-icon--check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></span>
-                      <div class="ds-progress-step__content">
-                        <span class="ds-progress-step__title">Validate evidence</span>
-                      </div>
-                      <span class="ds-progress-step__line" aria-hidden="true"></span>
-                    </li>
-                    <li class="ds-progress-step" id="ux-step-tab-3" data-ux-step="3" data-step="3" data-state="upcoming" data-show-check="false" data-locked="true">
-                      <span class="ds-progress-step__marker" data-step-num="3" aria-hidden="true"><span class="ux-step-icon ux-step-icon--base ux-step-num">3</span><span class="ux-step-icon ux-step-icon--check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></span>
-                      <div class="ds-progress-step__content">
-                        <span class="ds-progress-step__title">Negotiation</span>
-                      </div>
-                      <span class="ds-progress-step__line" aria-hidden="true"></span>
-                    </li>
-                    <li class="ds-progress-step" id="ux-step-tab-4" data-ux-step="4" data-step="4" data-state="upcoming" data-show-check="false" data-locked="true">
-                      <span class="ds-progress-step__marker" data-step-num="4" aria-hidden="true"><span class="ux-step-icon ux-step-icon--base ux-step-num">4</span><span class="ux-step-icon ux-step-icon--check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></span>
-                      <div class="ds-progress-step__content">
-                        <span class="ds-progress-step__title">Export</span>
-                      </div>
-                    </li>
-                  </ol>
-                </div>
+                <ds-stepper class="ux-stepper__control" variant="workflow" data-ux-stepper-control active="1" instant></ds-stepper>
               </nav>
               <div class="ux-banners-slot" data-ux-banners></div>
               <div class="ux-step-panels">
-                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-1" aria-labelledby="ux-step-tab-1" data-ux-step-panel="1">
+                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-1" aria-label="Step 1: Accident scenario" data-ux-step-panel="1">
                   <div class="ds-tool-run-canvas" data-ux-analysing-wrap>
                     <div class="ds-tool-run" data-case-analysing data-analysing-mounted="true"></div>
                   </div>
                   <div data-ux-step1-charts></div>
                 </div>
-                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-2" aria-labelledby="ux-step-tab-2" data-ux-step-panel="2" hidden>
+                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-2" aria-label="Step 2: Validate evidence" data-ux-step-panel="2" hidden>
                   <div class="ds-tool-run-canvas" data-ux-step2-analysing-wrap>
                     <div class="ds-tool-run" data-step2-analysing data-analysing-mounted="true"></div>
                   </div>
                   <div data-ux-step2-body></div>
                 </div>
-                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-3" aria-labelledby="ux-step-tab-3" data-ux-step-panel="3" hidden>
+                <div class="ux-step-panel ux-step-panel--analysis" role="tabpanel" id="ux-step-panel-3" aria-label="Step 3: Negotiation" data-ux-step-panel="3" hidden>
                   <div class="ds-tool-run-canvas" data-ux-step3-analysing-wrap>
                     <div class="ds-tool-run" data-step3-analysing data-analysing-mounted="true"></div>
                   </div>
                   <div data-ux-step3-body></div>
                 </div>
-                <div class="ux-step-panel" role="tabpanel" id="ux-step-panel-4" aria-labelledby="ux-step-tab-4" data-ux-step-panel="4" hidden></div>
+                <div class="ux-step-panel" role="tabpanel" id="ux-step-panel-4" aria-label="Step 4: Export" data-ux-step-panel="4" hidden></div>
               </div>
               <div class="ux-float-bar-dock" data-ux-float-bar-dock></div>
             </div>
@@ -3386,87 +3353,16 @@
               <ds-input id="ux-cc-plate" class="ux-input--locked" type="text" placeholder="Verified from policy" disabled></ds-input>
             </div>
             <div class="ux-field">
-              <label class="ux-label" id="ux-cc-time-label" for="ux-cc-time-trigger">Accident time</label>
+              <label class="ux-label" id="ux-cc-time-label" for="ux-cc-datetime-picker">Accident time</label>
               <input id="ux-cc-time" type="hidden" value="2026-11-18 09:30" />
-              <div class="ds-date-picker ds-date-picker--single-month ux-datetime-picker" id="ux-cc-datetime-picker" data-ds-date-picker data-date="2026-11-18">
-                <button type="button" id="ux-cc-time-trigger" class="ds-date-picker__trigger ux-datetime-picker__trigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="ux-cc-time-label ux-cc-time-trigger">
-                  <span class="ux-datetime-picker__value ux-num">
-                    <span class="ds-date-picker__label" data-date-label>Nov 18, 2026</span>
-                    <span class="ux-datetime-picker__sep" aria-hidden="true">·</span>
-                    <span data-ux-cc-time-label>09:30</span>
-                  </span>
-                  <svg class="ds-date-picker__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 1.5V3H16.5V1.5H18.5V3H21C21.4142 3 21.75 3.33579 21.75 3.75V21.525C21.75 22.0635 21.3135 22.5 20.775 22.5H3.225C2.68652 22.5 2.25 22.0635 2.25 21.525V3.75C2.25 3.33579 2.58579 3 3 3H5.5V1.5H7.5ZM19.8 20.55V9.5H4.2V20.55H19.8Z" fill="currentColor"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7 12.0254H9.00897V14.0254H7V12.0254ZM10.9955 12.0254H13.0045V14.0254H10.9955V12.0254ZM14.991 12.0254H17V14.0254H14.991V12.0254ZM7 16.0254H9.00897V18.0254H7V16.0254ZM10.9955 16.0254H13.0045V18.0254H10.9955V16.0254Z" fill="currentColor"/></svg>
-                </button>
-                <div class="ds-date-picker__dialog ux-datetime-picker__dialog" hidden>
-                  <div class="ux-datetime-picker__body">
-                    <div class="ds-date-picker__single-calendar">
-                      <div class="ds-date-picker__nav-bar">
-                        <button type="button" class="ds-date-picker__nav-btn ds-date-picker__nav-btn--prev" aria-label="Previous month">
-                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13 5 8l5-5"/></svg>
-                        </button>
-                        <span class="ds-date-picker__month-title">November 2026</span>
-                        <button type="button" class="ds-date-picker__nav-btn ds-date-picker__nav-btn--next" aria-label="Next month">
-                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
-                        </button>
-                      </div>
-                      <div class="ds-date-picker__weekday-row">
-                        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-                      </div>
-                      <div class="ds-date-picker__days-grid">
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-01">1</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-02">2</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-03">3</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-04">4</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-05">5</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-06">6</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-07">7</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-08">8</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-09">9</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-10">10</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-11">11</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-12">12</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-13"><span>13</span><span class="ds-date-picker__today-dot"></span></button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-14">14</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-15">15</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-16">16</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-17">17</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day ds-date-picker__day--start ds-date-picker__day--end" data-date="2026-11-18">18</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-19">19</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-20">20</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-21">21</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-22">22</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-23">23</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-24">24</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-25">25</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-26">26</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-27">27</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-28">28</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-29">29</button></div>
-                        <div class="ds-date-picker__cell"><button type="button" class="ds-date-picker__day" data-date="2026-11-30">30</button></div>
-                      </div>
-                    </div>
-                    <div class="ux-datetime-picker__time-pane">
-                      <div class="ux-datetime-picker__time-head">
-                        <span class="ux-datetime-picker__date-heading ux-num" data-ux-cc-date-heading>Nov 18, 2026</span>
-                      </div>
-                      <div class="ux-datetime-picker__time-subhead" aria-hidden="true">
-                        <span>HH</span>
-                        <span>MM</span>
-                      </div>
-                      <div class="ux-datetime-picker__time-cols">
-                        <div class="ux-datetime-picker__time-col ds-scrollbar" role="listbox" aria-label="Hour" data-ux-cc-hours></div>
-                        <div class="ux-datetime-picker__time-col ds-scrollbar" role="listbox" aria-label="Minute" data-ux-cc-minutes></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="ux-datetime-picker__footer">
-                    <div class="ux-datetime-picker__actions">
-                      <ds-button variant="ghost" size="sm" data-ux-cc-datetime-cancel>Cancel</ds-button>
-                      <ds-button variant="primary" size="sm" data-ux-cc-datetime-done>Done</ds-button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <ds-date-picker
+                id="ux-cc-datetime-picker"
+                class="ux-datetime-picker"
+                time
+                value="2026-11-18 09:30"
+                label=""
+                aria-labelledby="ux-cc-time-label"
+              ></ds-date-picker>
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-location">Location</label>

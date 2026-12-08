@@ -3,7 +3,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const MAX_GZIP_BYTES = 6144; // 6 KB gzip budget per component chunk
-const MAX_STANDALONE_GZIP_BYTES = 38912; // 38 KB gzip budget for self-contained browser bundle
+const MAX_STANDALONE_GZIP_BYTES = 46080; // 45 KB gzip budget for self-contained browser bundle
 
 function walkJs(dir) {
   const out = [];

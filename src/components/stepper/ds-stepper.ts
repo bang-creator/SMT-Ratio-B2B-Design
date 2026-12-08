@@ -1,5 +1,5 @@
 import { css, html } from 'lit';
-import { DsElement, defineElement } from '../../core/index.js';
+import { DsElement, defineElement, getNextIndex } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
 import '../../icons/ds-icon.js';
 
@@ -8,14 +8,19 @@ export interface StepItem {
   label: string;
   description?: string;
   status?: 'completed' | 'current' | 'upcoming';
+  done?: boolean;
+  locked?: boolean;
+  showCheck?: boolean;
 }
 
-/** Multi-step workflow progress indicator (horizontal or vertical). */
+/** Multi-step workflow progress indicator (default or workflow bar). */
 export class DsStepper extends DsElement {
   static override properties = {
     steps: { type: Array },
     active: { type: String, reflect: true },
     orientation: { type: String, reflect: true },
+    variant: { type: String, reflect: true },
+    instant: { type: Boolean, reflect: true },
   };
 
   static override styles = [
@@ -23,6 +28,17 @@ export class DsStepper extends DsElement {
     css`
       :host {
         display: block;
+        width: 100%;
+        --_brand: var(--ux-active-brand, var(--color-semantic-accent-control));
+        --_brand-ink: var(--ux-active-brand-ink, var(--color-semantic-text-inverse));
+        --_halo: var(--ux-stepper-halo, color-mix(in srgb, var(--color-semantic-accent-control) 18%, transparent));
+        --_idle: var(--ux-stepper-idle-marker, var(--color-semantic-background-surface-secondary));
+        --_line-bg: var(--ux-stepper-line-bg, var(--color-semantic-border-subtle));
+      }
+
+      .rail {
+        position: relative;
+        width: 100%;
       }
 
       .list {
@@ -53,6 +69,7 @@ export class DsStepper extends DsElement {
         font-family: inherit;
         text-align: left;
         cursor: pointer;
+        outline: 0;
       }
 
       .step:last-child {
@@ -136,18 +153,282 @@ export class DsStepper extends DsElement {
         font-size: var(--font-size-xs);
         color: var(--color-semantic-text-tertiary);
       }
+
+      .step[data-locked='true'] {
+        cursor: not-allowed;
+      }
+
+      /* ── Workflow Variant (4-step workbench header rail) ── */
+      .halo-track {
+        display: none;
+      }
+
+      :host([variant='workflow']) .halo-track {
+        position: absolute;
+        top: -4px;
+        left: -4px;
+        width: calc((100% - 28px) / var(--_step-segs, 3));
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        pointer-events: none;
+        z-index: 2;
+        transform: translate3d(calc(var(--_active-idx, 0) * 100%), 0, 0);
+        transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      :host([variant='workflow']) .halo-ring {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: var(--_halo);
+        transition:
+          transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 220ms ease;
+      }
+
+      :host([variant='workflow']) .list {
+        display: grid;
+        grid-template-columns: repeat(var(--_step-segs, 3), minmax(0, 1fr)) 28px;
+        align-items: start;
+        justify-content: initial;
+        gap: 0;
+      }
+
+      :host([variant='workflow']) .step {
+        position: relative;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 8px;
+        flex: none;
+        overflow: visible;
+      }
+
+      :host([variant='workflow']) .step:last-child {
+        align-items: flex-end;
+        text-align: right;
+      }
+
+      :host([variant='workflow']) .marker {
+        z-index: 3;
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        background: var(--_idle);
+        color: var(--color-semantic-text-secondary);
+        box-shadow: none;
+        overflow: hidden;
+        font-weight: var(--font-weight-normal);
+        transition:
+          background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      :host([variant='workflow']) .marker::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: var(--radius-full);
+        background: var(--_brand);
+        z-index: 1;
+        opacity: 0;
+        transform: scale(0.5);
+        pointer-events: none;
+        transition:
+          transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .step-icon {
+        grid-area: 1 / 1;
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .step-icon--num {
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+
+      .step-icon--check {
+        opacity: 0;
+        transform: scale(0.55) rotate(-14deg);
+      }
+
+      .step[data-show-check='true'] .step-icon--num {
+        opacity: 0;
+        transform: scale(0.55) rotate(12deg);
+      }
+
+      .step[data-show-check='true'] .step-icon--check {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+
+      :host([variant='workflow']) .step:hover:not([data-locked='true']) .marker {
+        transform: scale(1.07);
+      }
+
+      :host([variant='workflow']) .step:active:not([data-locked='true']) .marker {
+        transform: scale(0.93);
+        transition-duration: 120ms;
+      }
+
+      :host([variant='workflow']) .step[data-status='upcoming']:hover:not([data-locked='true']) .marker {
+        background: var(--color-semantic-button-secondary-background-hover);
+        color: var(--color-semantic-text-primary);
+      }
+
+      :host([variant='workflow']) .step[data-status='completed'] .marker,
+      :host([variant='workflow']) .step[data-status='current'] .marker {
+        background: var(--_idle);
+        color: var(--_brand-ink);
+        box-shadow: none;
+        font-weight: var(--font-weight-normal);
+      }
+
+      :host([variant='workflow']) .step[data-status='completed'] .marker::after,
+      :host([variant='workflow']) .step[data-status='current'] .marker::after {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      :host([variant='workflow']) .step[data-locked='true'][data-status='upcoming'] .marker {
+        color: var(--color-semantic-text-tertiary);
+      }
+
+      :host([variant='workflow']) .line {
+        position: absolute;
+        top: 12px;
+        left: 27px;
+        right: -1px;
+        height: 4px;
+        min-width: 0;
+        margin: 0;
+        flex: none;
+        z-index: 1;
+        border-radius: var(--radius-full);
+        overflow: hidden;
+        background: var(--_line-bg);
+      }
+
+      :host([variant='workflow']) .line::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--_brand);
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      :host([variant='workflow']) .line::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--_brand) 55%, transparent) 0%,
+          color-mix(in srgb, var(--_brand) 18%, transparent) 46%,
+          transparent 78%
+        );
+        transform-origin: left center;
+        transform: scaleX(0);
+        opacity: 0;
+        transition:
+          transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 220ms ease;
+      }
+
+      :host([variant='workflow']) .step[data-done='true'] .line::before {
+        transform: scaleX(1);
+      }
+
+      :host([variant='workflow']) .step[data-status='current']:not([data-done='true']) .line::after {
+        transform: scaleX(1);
+        opacity: 1;
+        transition-delay: 60ms;
+      }
+
+      :host([variant='workflow']) .label-wrap {
+        width: max-content;
+        max-width: none;
+        overflow: visible;
+      }
+
+      :host([variant='workflow']) .step:not(:first-child):not(:last-child) .label-wrap {
+        transform: translateX(calc(-50% + 14px));
+        text-align: center;
+      }
+
+      :host([variant='workflow']) .label {
+        display: block;
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-secondary);
+        transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      :host([variant='workflow']) .step[data-status='current'] .label,
+      :host([variant='workflow']) .step:hover:not([data-locked='true']) .label {
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-primary);
+      }
+
+      :host([variant='workflow']) .step[data-locked='true'][data-status='upcoming'] .label {
+        color: var(--color-semantic-text-tertiary);
+        opacity: 0.85;
+      }
+
+      :host([variant='workflow']) .step:focus-visible .marker {
+        outline: 2px solid var(--color-semantic-ring-focus);
+        outline-offset: 4px;
+      }
+
+      :host([variant='workflow'][instant]) .halo-track,
+      :host([variant='workflow'][instant]) .halo-ring,
+      :host([variant='workflow'][instant]) .marker,
+      :host([variant='workflow'][instant]) .marker::after,
+      :host([variant='workflow'][instant]) .step-icon,
+      :host([variant='workflow'][instant]) .line::before,
+      :host([variant='workflow'][instant]) .line::after,
+      :host([variant='workflow'][instant]) .label {
+        transition: none;
+        animation: none;
+      }
     `,
   ];
 
   declare steps: StepItem[];
   declare active: string;
   declare orientation: 'horizontal' | 'vertical';
+  declare variant: 'default' | 'workflow';
+  declare instant: boolean;
 
   constructor() {
     super();
     this.steps = [];
     this.active = '';
     this.orientation = 'horizontal';
+    this.variant = 'default';
+    this.instant = false;
   }
 
   private resolveStatus(step: StepItem, idx: number): 'completed' | 'current' | 'upcoming' {
@@ -163,38 +444,100 @@ export class DsStepper extends DsElement {
     return idx === 0 ? 'current' : 'upcoming';
   }
 
+  override updated(): void {
+    const rail = this.shadowRoot?.querySelector<HTMLElement>('.rail');
+    if (!rail) return;
+    const segs = Math.max(1, this.steps.length - 1);
+    const activeIdx = Math.max(
+      0,
+      this.steps.findIndex((s, i) => this.resolveStatus(s, i) === 'current'),
+    );
+    rail.style.setProperty('--_step-segs', String(segs));
+    rail.style.setProperty('--_active-idx', String(activeIdx));
+  }
+
   private selectStep(step: StepItem, idx: number): void {
+    if (step.locked) return;
     this.active = step.id;
     this.emit('ds-step-change', { id: step.id, index: idx });
   }
 
+  private onKeyDown(event: KeyboardEvent, currentStep: StepItem): void {
+    const unlocked = this.steps.filter((s) => !s.locked);
+    if (!unlocked.length) return;
+    const curPos = unlocked.findIndex((s) => s.id === currentStep.id);
+    if (curPos < 0) return;
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.selectStep(currentStep, this.steps.indexOf(currentStep));
+      return;
+    }
+
+    const dir = this.orientation === 'vertical' ? 'vertical' : 'horizontal';
+    const nextPos = getNextIndex(curPos, unlocked.length, event.key, dir);
+    if (nextPos >= 0) {
+      event.preventDefault();
+      const target = unlocked[nextPos];
+      const fullIdx = this.steps.indexOf(target);
+      this.selectStep(target, fullIdx);
+      const btn = this.shadowRoot?.querySelector<HTMLButtonElement>(`.step[data-step-id="${CSS.escape(target.id)}"]`);
+      btn?.focus();
+    }
+  }
+
   override render() {
+    const workflow = this.variant === 'workflow';
     return html`
-      <div part="base" class="list" role="list">
-        ${this.steps.map((step, idx) => {
-          const status = this.resolveStatus(step, idx);
-          return html`
-            <button
-              part="step"
-              type="button"
-              class="step"
-              role="listitem"
-              data-step-id=${step.id}
-              data-status=${status}
-              aria-current=${status === 'current' ? 'step' : 'false'}
-              @click=${() => this.selectStep(step, idx)}
-            >
-              <span part="marker" class="marker">
-                ${status === 'completed'
-                  ? html`<ds-icon name="check" size="12"></ds-icon>`
-                  : idx + 1}
-              </span>
-              <span part="label" class="label">${step.label}</span>
-              ${step.description ? html`<span class="desc">${step.description}</span>` : null}
-              <span class="line" aria-hidden="true"></span>
-            </button>
-          `;
-        })}
+      <div class="rail">
+        <div class="halo-track" aria-hidden="true">
+          <span class="halo-ring"></span>
+        </div>
+        <div part="base" class="list" role="list">
+          ${this.steps.map((step, idx) => {
+            const status = this.resolveStatus(step, idx);
+            const showCheck = workflow
+              ? Boolean(step.showCheck ?? (status === 'completed'))
+              : status === 'completed';
+            const done = Boolean(step.done ?? (status === 'completed'));
+            return html`
+              <button
+                part="step"
+                type="button"
+                class="step"
+                role="listitem"
+                data-step-id=${step.id}
+                data-status=${status}
+                data-done=${done ? 'true' : 'false'}
+                data-locked=${step.locked ? 'true' : 'false'}
+                data-show-check=${showCheck ? 'true' : 'false'}
+                aria-disabled=${step.locked ? 'true' : 'false'}
+                aria-current=${status === 'current' ? 'step' : 'false'}
+                aria-label=${workflow ? `Step ${idx + 1}: ${step.label}` : step.label}
+                @click=${() => this.selectStep(step, idx)}
+                @keydown=${(e: KeyboardEvent) => this.onKeyDown(e, step)}
+              >
+                <span part="marker" class="marker" aria-hidden="true">
+                  ${workflow
+                    ? html`
+                        <span class="step-icon step-icon--num">${idx + 1}</span>
+                        <span class="step-icon step-icon--check">
+                          <ds-icon name="check" size="14"></ds-icon>
+                        </span>
+                      `
+                    : showCheck
+                      ? html`<ds-icon name="check" size="12"></ds-icon>`
+                      : idx + 1}
+                </span>
+                <span class="label-wrap">
+                  <span part="label" class="label">${step.label}</span>
+                  ${step.description ? html`<span class="desc">${step.description}</span>` : null}
+                </span>
+                <span class="line" aria-hidden="true"></span>
+              </button>
+            `;
+          })}
+        </div>
       </div>
     `;
   }

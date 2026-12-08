@@ -254,7 +254,7 @@ const protoInfo = await page.evaluate(() => {
   const row = document.querySelector('.ds-table tbody tr')?.getBoundingClientRect();
   const btn = document.querySelector('ds-button')?.getBoundingClientRect();
   const hostLeaks = [];
-  for (const el of document.querySelectorAll('ds-button, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, ds-pagination, ds-segmented, ds-tabs, ds-tab, ds-menu, ds-menu-item')) {
+  for (const el of document.querySelectorAll('ds-button, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, ds-pagination, ds-segmented, ds-tabs, ds-tab, ds-menu, ds-menu-item, ds-stepper, ds-date-picker')) {
     const cs = getComputedStyle(el);
     if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
       hostLeaks.push(`${el.tagName}.${el.className}:bg=${cs.backgroundColor}`);
@@ -275,12 +275,15 @@ const protoInfo = await page.evaluate(() => {
     hasDsPagination: Boolean(document.querySelector('ds-pagination')),
     hasDsSegmented: Boolean(document.querySelector('ds-segmented')),
     hasDsMenu: Boolean(document.querySelector('ds-menu')),
+    hasDsStepper: Boolean(document.querySelector('ds-stepper[data-ux-stepper-control]')),
+    hasDsDatePicker: Boolean(document.querySelector('ds-date-picker#ux-cc-datetime-picker')),
     hasScrollClassListbox: Boolean(scenListbox?.classList.contains('ds-scroll')),
     hasScrollClassMenu: Boolean(themeMenuSurface?.classList.contains('ds-scroll')),
     legacyBtnCount: document.querySelectorAll('.ds-button').length,
     legacyBadgeCount: document.querySelectorAll('.ds-badge').length,
     legacyWave2ACount: document.querySelectorAll('.ds-input, .ds-textarea, [data-ds-filter], [data-ds-search-input], [data-ds-number-stepper], .ds-checkbox, .ds-radio').length,
     legacyWave2BCount: document.querySelectorAll('.ds-segmented, .ds-tabs, .ds-tab, .ds-tabpanel, .ds-menu, .ds-dropdown, .ds-select, [data-ds-segmented], [data-ds-tabs], [data-ds-menu], [data-ds-dropdown]').length,
+    legacyWave2CCount: document.querySelectorAll('[data-ds-progress-indicator], .ds-progress-indicator, .ds-progress-step, [data-ds-date-picker], .ds-date-picker').length,
     hostLeaks,
     sidebarW: sb?.width,
     sidebarH: sb?.height,
@@ -297,12 +300,15 @@ assert.equal(protoInfo.hasDsSelect, true);
 assert.equal(protoInfo.hasDsPagination, true);
 assert.equal(protoInfo.hasDsSegmented, true);
 assert.equal(protoInfo.hasDsMenu, true);
+assert.equal(protoInfo.hasDsStepper, true);
+assert.equal(protoInfo.hasDsDatePicker, true);
 assert.equal(protoInfo.hasScrollClassListbox, true);
 assert.equal(protoInfo.hasScrollClassMenu, true);
 assert.equal(protoInfo.legacyBtnCount, 0);
 assert.equal(protoInfo.legacyBadgeCount, 0);
 assert.equal(protoInfo.legacyWave2ACount, 0);
 assert.equal(protoInfo.legacyWave2BCount, 0);
+assert.equal(protoInfo.legacyWave2CCount, 0);
 assert.deepEqual(protoInfo.hostLeaks, [], `Shadow host CSS leaks: ${protoInfo.hostLeaks.join('; ')}`);
 assert.equal(protoInfo.sidebarW, 260);
 assert.equal(protoInfo.sidebarH, 800);
@@ -343,6 +349,36 @@ await page.waitForFunction(() => document.documentElement.dataset.theme === 'lig
 await page.locator('[data-ux-theme-menu] [data-ux-theme-trigger]').click();
 await page.locator('[data-ux-theme-menu] ds-menu-item[value="dark"]').click();
 await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+
+// Wave 2C: Workflow <ds-stepper variant="workflow"> in Case Detail
+await page.locator('#accident-case-table tbody tr[data-case-row]', { hasText: 'CASE-2026-0147' }).click();
+await page.waitForFunction(() => document.querySelector('[data-view="case-detail"]')?.hidden === false);
+const stepperBtnCount = await page.locator('ds-stepper[data-ux-stepper-control] button.step').count();
+assert.equal(stepperBtnCount, 4);
+await page.locator('ds-stepper[data-ux-stepper-control] button.step[data-step-id="1"]').click();
+await page.waitForFunction(() => {
+  const st = document.querySelector('ds-stepper[data-ux-stepper-control]');
+  const panel1 = document.querySelector('[data-ux-step-panel="1"]');
+  return st?.active === '1' && panel1?.hidden === false;
+});
+await page.locator('.ds-breadcrumb__link[data-action="back-to-cases"]').click();
+await page.waitForFunction(() => document.querySelector('[data-view="cases"]')?.hidden === false);
+
+// Wave 2C: Create Case <ds-date-picker time>
+await page.locator('[data-action="create-case"]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-create-case')?.hidden);
+const ccPicker = page.locator('#ux-cc-datetime-picker');
+await ccPicker.locator('button.trigger').click();
+await ccPicker.locator('button.day[data-date="2026-11-22"]').click();
+await ccPicker.locator('.time-col[data-col="hours"] button.time-opt[data-val="14"]').click();
+await ccPicker.locator('button.footer-btn--primary').click();
+await page.waitForFunction(() => {
+  const dp = document.querySelector('#ux-cc-datetime-picker');
+  const hiddenVal = document.querySelector('#ux-cc-time')?.value;
+  return dp && !dp.open && dp.value === '2026-11-22 14:30' && hiddenVal === '2026-11-22 14:30';
+});
+await page.locator('#modal-create-case [data-ux-dialog-close]').first().click();
+await page.waitForFunction(() => Boolean(document.querySelector('#modal-create-case')?.hidden));
 
 assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
 assert.deepEqual(failedRequests, [], `Failed HTTP requests: ${failedRequests.join('; ')}`);

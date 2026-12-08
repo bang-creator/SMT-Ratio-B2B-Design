@@ -1996,6 +1996,14 @@ export function initSmtWorkflows(bridge) {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const openDatePicker = document.querySelector('#ux-cc-datetime-picker[open]');
+      if (openDatePicker) {
+        openDatePicker.hide?.(true);
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        return;
+      }
       const nonEscModal = Object.values(dialogs).find((dlg) => isDialogOpen(dlg) && dlg.dataset.closedby === 'none');
       if (nonEscModal) {
         e.stopPropagation();
@@ -3733,10 +3741,9 @@ export function initSmtWorkflows(bridge) {
   });
 
   // ── 4-Step Workbench Stepper & Banners ──
-  const STEPPER_CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>';
-
+  const STEP_LABELS = ['Accident scenario', 'Validate evidence', 'Negotiation', 'Export'];
   const stepperEl = document.querySelector('[data-ux-stepper]');
-  const stepperRailEl = stepperEl?.querySelector('[data-ux-stepper-rail]');
+  const stepperControlEl = stepperEl?.querySelector('[data-ux-stepper-control]');
   let lastStepperCaseId = null;
   const bannersEl = document.querySelector('[data-ux-banners]');
   const stepPanels = {
@@ -3744,12 +3751,6 @@ export function initSmtWorkflows(bridge) {
     2: document.querySelector('[data-ux-step-panel="2"]'),
     3: document.querySelector('[data-ux-step-panel="3"]'),
     4: document.querySelector('[data-ux-step-panel="4"]'),
-  };
-
-  const ensureStepMarkerLayers = (markerEl, s) => {
-    if (!markerEl || markerEl.querySelector('.ux-step-num')) return;
-    const numLabel = esc(markerEl.dataset.stepNum || String(s));
-    markerEl.innerHTML = `<span class="ux-step-icon ux-step-icon--base ux-step-num">${numLabel}</span><span class="ux-step-icon ux-step-icon--check">${STEPPER_CHECK_SVG}</span>`;
   };
 
   const getFurthestStep = (c) => {
@@ -3762,61 +3763,42 @@ export function initSmtWorkflows(bridge) {
 
   const syncStepperUI = (c) => {
     const isCaseSwitch = Boolean(c?.id && c.id !== lastStepperCaseId);
-    if (isCaseSwitch && stepperRailEl) stepperRailEl.dataset.instant = 'true';
-    if (stepperRailEl) stepperRailEl.dataset.activeStep = String(store.activeStep || 1);
+    if (stepperControlEl) {
+      if (isCaseSwitch) stepperControlEl.instant = true;
 
-    const lockedAfterReport = c.versions.length === 0 && !c.isClosed;
-    const furthestStep = getFurthestStep(c);
-    stepperEl?.querySelectorAll('[data-ux-step]').forEach((stepEl) => {
-      const s = Number(stepEl.dataset.uxStep);
-      const selected = s === store.activeStep;
-      const isLocked = (s === 3 || s === 4) && lockedAfterReport;
-      if (isLocked) {
-        stepEl.dataset.locked = 'true';
-        stepEl.setAttribute('aria-disabled', 'true');
-      } else {
-        delete stepEl.dataset.locked;
-        stepEl.removeAttribute('aria-disabled');
-      }
+      const lockedAfterReport = c.versions.length === 0 && !c.isClosed;
+      const furthestStep = getFurthestStep(c);
+      const activeId = String(store.activeStep || 1);
 
-      let isDone = false;
-      if (s === 1 && (c.analysisDone || furthestStep >= 2 || store.activeStep >= 2) && Boolean(c.selectedChart) && c.stage !== 'undetermined') isDone = true;
-      else if (s === 2 && c.versions.length > 0) isDone = true;
-      else if (s === 3 && (c.stage === 'agreed' || c.stage === 'closed')) isDone = true;
-      else if (s === 4 && c.isClosed) isDone = true;
+      stepperControlEl.active = activeId;
+      stepperControlEl.steps = STEP_LABELS.map((label, idx) => {
+        const s = idx + 1;
+        const selected = s === (store.activeStep || 1);
+        const locked = (s === 3 || s === 4) && lockedAfterReport;
+        let done = false;
+        if (s === 1 && (c.analysisDone || furthestStep >= 2 || store.activeStep >= 2) && Boolean(c.selectedChart) && c.stage !== 'undetermined') done = true;
+        else if (s === 2 && c.versions.length > 0) done = true;
+        else if (s === 3 && (c.stage === 'agreed' || c.stage === 'closed')) done = true;
+        else if (s === 4 && c.isClosed) done = true;
 
-      if (isDone) stepEl.dataset.done = 'true';
-      else delete stepEl.dataset.done;
-
-      if (selected) {
-        stepEl.dataset.state = 'current';
-        stepEl.setAttribute('aria-current', 'step');
-      } else if (isDone) {
-        stepEl.dataset.state = 'completed';
-        stepEl.removeAttribute('aria-current');
-      } else {
-        stepEl.dataset.state = 'upcoming';
-        stepEl.removeAttribute('aria-current');
-      }
-
-      const titleText = stepEl.querySelector('.ds-progress-step__title')?.textContent?.trim() || '';
-      if (titleText) stepEl.setAttribute('aria-label', `Step ${s}: ${titleText}`);
-
-      const showCheck = stepEl.dataset.state === 'completed' || (isDone && c.isClosed && selected);
-      stepEl.dataset.showCheck = String(showCheck);
-
-      const markerEl = stepEl.querySelector('.ds-progress-step__marker');
-      if (markerEl) {
-        ensureStepMarkerLayers(markerEl, s);
-        markerEl.setAttribute('aria-hidden', 'true');
-      }
-    });
+        const status = selected ? 'current' : (done ? 'completed' : 'upcoming');
+        const showCheck = status === 'completed' || (done && c.isClosed && selected);
+        return {
+          id: String(s),
+          label,
+          status,
+          done,
+          locked,
+          showCheck,
+        };
+      });
+    }
 
     if (isCaseSwitch) {
       lastStepperCaseId = c.id;
-      if (stepperRailEl) {
+      if (stepperControlEl) {
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (stepperRailEl) delete stepperRailEl.dataset.instant;
+          if (stepperControlEl) stepperControlEl.instant = false;
         }));
       }
     }
@@ -9202,84 +9184,9 @@ export function initSmtWorkflows(bridge) {
     syncAgentWelcomePrompts(store.activeNav);
   };
 
-  const isStepElDisabled = (rootEl, stepEl) => Boolean(
-    !stepEl
-    || rootEl?.dataset.disabled === 'true'
-    || rootEl?.hasAttribute('data-disabled')
-    || stepEl.hasAttribute('disabled')
-    || stepEl.dataset.locked === 'true'
-    || stepEl.getAttribute('aria-disabled') === 'true'
-  );
-
-  stepperEl?.addEventListener('click', (e) => {
-    const stepEl = e.target.closest('.ds-progress-step[data-ux-step]');
-    if (!stepEl) return;
-    const rootEl = stepperEl.querySelector('[data-ds-progress-indicator]');
-    if (isStepElDisabled(rootEl, stepEl)) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    e.stopPropagation();
-    stepEl.blur();
-    const nextStep = Number(stepEl.dataset.uxStep);
+  stepperControlEl?.addEventListener('ds-step-change', (e) => {
+    const nextStep = Number(e.detail?.id);
     if (!nextStep) return;
-    if (nextStep !== store.activeStep) {
-      selectStep(nextStep);
-    } else {
-      syncStepperUI(getCase());
-    }
-  }, { capture: true });
-
-  stepperEl?.addEventListener('keydown', (e) => {
-    const stepEl = e.target.closest('.ds-progress-step[data-ux-step]');
-    if (!stepEl) return;
-    const rootEl = stepperEl.querySelector('[data-ds-progress-indicator]');
-    if (rootEl?.dataset.disabled === 'true' || rootEl?.hasAttribute('data-disabled')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && isStepElDisabled(rootEl, stepEl)) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    const steps = Array.from(stepperEl.querySelectorAll('.ds-progress-step[data-ux-step]'))
-      .filter((el) => !isStepElDisabled(rootEl, el));
-    const idx = steps.indexOf(stepEl);
-    if (idx < 0) return;
-
-    let targetIdx = null;
-    if (e.key === 'Enter' || e.key === ' ') {
-      targetIdx = idx;
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-      targetIdx = Math.min(steps.length - 1, idx + 1);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      targetIdx = Math.max(0, idx - 1);
-    } else if (e.key === 'Home') {
-      targetIdx = 0;
-    } else if (e.key === 'End') {
-      targetIdx = steps.length - 1;
-    }
-    if (targetIdx === null) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    if (targetIdx !== idx) steps[targetIdx].focus();
-    const nextStep = Number(steps[targetIdx].dataset.uxStep);
-    if (nextStep !== store.activeStep) {
-      selectStep(nextStep);
-    } else {
-      syncStepperUI(getCase());
-    }
-  }, { capture: true });
-
-  stepperEl?.addEventListener('stepchange', (e) => {
-    const nextStep = Number(e.detail?.step);
-    if (!nextStep) return;
-    const rootEl = stepperEl.querySelector('[data-ds-progress-indicator]');
-    const targetEl = stepperEl.querySelector(`.ds-progress-step[data-ux-step="${nextStep}"]`);
-    if (isStepElDisabled(rootEl, targetEl)) {
-      syncStepperUI(getCase());
-      return;
-    }
     if (nextStep !== store.activeStep) {
       selectStep(nextStep);
     } else {
@@ -9627,195 +9534,31 @@ export function initSmtWorkflows(bridge) {
 
     const ccPicker = createDlg?.querySelector('#ux-cc-datetime-picker');
     const ccTimeHiddenEl = createDlg?.querySelector('#ux-cc-time');
-    const ccTimeTriggerEl = createDlg?.querySelector('#ux-cc-time-trigger');
-    const ccDateLabelEl = ccPicker?.querySelector('[data-date-label]');
-    const ccTimeLabelEl = createDlg?.querySelector('[data-ux-cc-time-label]');
-    const ccDateHeadingEl = createDlg?.querySelector('[data-ux-cc-date-heading]');
-    const ccHoursBoxEl = createDlg?.querySelector('[data-ux-cc-hours]');
-    const ccMinutesBoxEl = createDlg?.querySelector('[data-ux-cc-minutes]');
-    const ccPickerDialogEl = ccPicker?.querySelector('.ux-datetime-picker__dialog');
-    const CC_MONTH_SHORTS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-    const formatCcDateLabel = (isoDate) => {
-      const parts = String(isoDate || '').split('-').map(Number);
-      if (parts.length !== 3 || parts.some(Number.isNaN)) return 'Nov 18, 2026';
-      return `${CC_MONTH_SHORTS[parts[1] - 1] || 'Nov'} ${parts[2]}, ${parts[0]}`;
-    };
-
-    const syncCcCalendarSelection = (isoDate) => {
-      if (!ccPicker) return;
-      ccPicker.dataset.date = isoDate;
-      ccPicker.querySelectorAll('.ds-date-picker__day[data-date]').forEach((dayBtn) => {
-        const isSel = dayBtn.dataset.date === isoDate;
-        dayBtn.classList.toggle('ds-date-picker__day--start', isSel);
-        dayBtn.classList.toggle('ds-date-picker__day--end', isSel);
-      });
-    };
 
     const syncCreateDateTimeUI = () => {
       const timeStr = `${newCaseState.accidentHour}:${newCaseState.accidentMinute}`;
-      const dateStr = formatCcDateLabel(newCaseState.accidentDate);
-      if (ccTimeHiddenEl) ccTimeHiddenEl.value = `${newCaseState.accidentDate} ${timeStr}`;
-      if (ccDateLabelEl) ccDateLabelEl.textContent = dateStr;
-      if (ccTimeLabelEl) ccTimeLabelEl.textContent = timeStr;
-      if (ccDateHeadingEl) ccDateHeadingEl.textContent = dateStr;
-    };
-
-    const syncDraftDateTimeUI = () => {
-      const timeStr = `${newCaseState.draftAccidentHour}:${newCaseState.draftAccidentMinute}`;
-      const dateStr = formatCcDateLabel(newCaseState.draftAccidentDate);
-      if (ccDateLabelEl) ccDateLabelEl.textContent = dateStr;
-      if (ccTimeLabelEl) ccTimeLabelEl.textContent = timeStr;
-      if (ccDateHeadingEl) ccDateHeadingEl.textContent = dateStr;
-      syncCcCalendarSelection(newCaseState.draftAccidentDate);
-      ccHoursBoxEl?.querySelectorAll('[data-ux-cc-hour]').forEach((btn) => {
-        btn.setAttribute('aria-selected', String(btn.dataset.uxCcHour === newCaseState.draftAccidentHour));
-      });
-      ccMinutesBoxEl?.querySelectorAll('[data-ux-cc-minute]').forEach((btn) => {
-        btn.setAttribute('aria-selected', String(btn.dataset.uxCcMinute === newCaseState.draftAccidentMinute));
-      });
+      const val = `${newCaseState.accidentDate} ${timeStr}`;
+      if (ccTimeHiddenEl) ccTimeHiddenEl.value = val;
+      if (ccPicker) ccPicker.value = val;
     };
 
     const closeCcDateTimePicker = () => {
-      if (!ccPicker) return;
-      ccPicker.dataset.dsOpen = 'false';
-      ccTimeTriggerEl?.setAttribute('aria-expanded', 'false');
-      if (ccPickerDialogEl) ccPickerDialogEl.hidden = true;
+      ccPicker?.hide?.(false);
     };
-
-    const cancelCcDateTimePicker = ({ returnFocus = false } = {}) => {
-      newCaseState.draftAccidentDate = newCaseState.accidentDate;
-      newCaseState.draftAccidentHour = newCaseState.accidentHour;
-      newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
-      syncCcCalendarSelection(newCaseState.accidentDate);
-      syncCreateDateTimeUI();
-      closeCcDateTimePicker();
-      if (returnFocus) ccTimeTriggerEl?.focus({ preventScroll: true });
-    };
-
-    const commitCcDateTimePicker = ({ returnFocus = false } = {}) => {
-      newCaseState.accidentDate = newCaseState.draftAccidentDate;
-      newCaseState.accidentHour = newCaseState.draftAccidentHour;
-      newCaseState.accidentMinute = newCaseState.draftAccidentMinute;
-      syncCcCalendarSelection(newCaseState.accidentDate);
-      syncCreateDateTimeUI();
-      closeCcDateTimePicker();
-      if (returnFocus) ccTimeTriggerEl?.focus({ preventScroll: true });
-    };
-
-    const positionCcDateTimePicker = () => {
-      if (!ccPicker || !ccTimeTriggerEl || !ccPickerDialogEl || ccPickerDialogEl.hidden) return;
-      const trRect = ccTimeTriggerEl.getBoundingClientRect();
-      const dlgRect = ccPickerDialogEl.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const margin = 12;
-      const width = dlgRect.width || 416;
-      const height = dlgRect.height || 360;
-      let left = trRect.left;
-      if (left + width > vw - margin) left = Math.max(margin, vw - width - margin);
-      if (left < margin) left = margin;
-      let top = trRect.bottom + 6;
-      if (top + height > vh - margin && trRect.top - height - 6 >= margin) {
-        top = trRect.top - height - 6;
-      }
-      ccPickerDialogEl.style.left = `${Math.round(left)}px`;
-      ccPickerDialogEl.style.top = `${Math.round(top)}px`;
-    };
-
-    if (ccHoursBoxEl && !ccHoursBoxEl.children.length) {
-      ccHoursBoxEl.innerHTML = Array.from({ length: 24 }, (_, h) => {
-        const val = String(h).padStart(2, '0');
-        return `<button type="button" role="option" class="ux-datetime-picker__time-opt ux-num" data-ux-cc-hour="${val}" aria-selected="${val === newCaseState.accidentHour}">${val}</button>`;
-      }).join('');
-      ccHoursBoxEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-ux-cc-hour]');
-        if (!btn) return;
-        e.stopPropagation();
-        newCaseState.draftAccidentHour = btn.dataset.uxCcHour;
-        syncDraftDateTimeUI();
-      });
-    }
-
-    if (ccMinutesBoxEl && !ccMinutesBoxEl.children.length) {
-      ccMinutesBoxEl.innerHTML = Array.from({ length: 12 }, (_, idx) => {
-        const val = String(idx * 5).padStart(2, '0');
-        return `<button type="button" role="option" class="ux-datetime-picker__time-opt ux-num" data-ux-cc-minute="${val}" aria-selected="${val === newCaseState.accidentMinute}">${val}</button>`;
-      }).join('');
-      ccMinutesBoxEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-ux-cc-minute]');
-        if (!btn) return;
-        e.stopPropagation();
-        newCaseState.draftAccidentMinute = btn.dataset.uxCcMinute;
-        syncDraftDateTimeUI();
-      });
-    }
 
     ccPicker?.addEventListener('ds-change', (e) => {
-      if (e.detail?.date) {
-        newCaseState.draftAccidentDate = e.detail.date;
-        syncDraftDateTimeUI();
+      const nextVal = String(e.detail?.value || '').trim();
+      const match = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2})$/.exec(nextVal);
+      if (match) {
+        newCaseState.accidentDate = match[1];
+        newCaseState.accidentHour = match[2];
+        newCaseState.accidentMinute = match[3];
+        newCaseState.draftAccidentDate = match[1];
+        newCaseState.draftAccidentHour = match[2];
+        newCaseState.draftAccidentMinute = match[3];
+        if (ccTimeHiddenEl) ccTimeHiddenEl.value = nextVal;
       }
     });
-
-    ccPicker?.querySelectorAll('.ds-date-picker__nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        window.requestAnimationFrame(positionCcDateTimePicker);
-      });
-    });
-
-    const scrollCcTimeColumnsToSelection = () => {
-      const activeHour = ccHoursBoxEl?.querySelector('[aria-selected="true"]');
-      if (activeHour && ccHoursBoxEl) {
-        ccHoursBoxEl.scrollTop = Math.max(0, activeHour.offsetTop - ccHoursBoxEl.clientHeight / 2 + activeHour.clientHeight / 2);
-      }
-      const activeMinute = ccMinutesBoxEl?.querySelector('[aria-selected="true"]');
-      if (activeMinute && ccMinutesBoxEl) {
-        ccMinutesBoxEl.scrollTop = Math.max(0, activeMinute.offsetTop - ccMinutesBoxEl.clientHeight / 2 + activeMinute.clientHeight / 2);
-      }
-    };
-
-    ccTimeTriggerEl?.addEventListener('click', () => {
-      window.requestAnimationFrame(() => {
-        if (ccPicker?.dataset.dsOpen === 'true') {
-          newCaseState.draftAccidentDate = newCaseState.accidentDate;
-          newCaseState.draftAccidentHour = newCaseState.accidentHour;
-          newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
-          syncDraftDateTimeUI();
-          positionCcDateTimePicker();
-          scrollCcTimeColumnsToSelection();
-        } else {
-          cancelCcDateTimePicker({ returnFocus: false });
-        }
-      });
-    });
-
-    createDlg?.querySelector('[data-ux-cc-datetime-cancel]')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      cancelCcDateTimePicker({ returnFocus: true });
-    });
-
-    createDlg?.querySelector('[data-ux-cc-datetime-done]')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      commitCcDateTimePicker({ returnFocus: true });
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && ccPicker?.dataset.dsOpen === 'true') {
-        e.preventDefault();
-        e.stopPropagation();
-        cancelCcDateTimePicker({ returnFocus: true });
-      }
-    }, true);
-
-    document.addEventListener('click', (e) => {
-      if (ccPicker?.dataset.dsOpen === 'true' && !ccPicker.contains(e.target)) {
-        cancelCcDateTimePicker({ returnFocus: false });
-      }
-    });
-
-    createDlg?.querySelector('.ux-dialog__body')?.addEventListener('scroll', positionCcDateTimePicker, { passive: true });
-    window.addEventListener('resize', positionCcDateTimePicker, { passive: true });
 
     const renderCreateSlots = () => {
       const container = createDlg?.querySelector('[data-ux-create-slots]');
@@ -9940,9 +9683,7 @@ export function initSmtWorkflows(bridge) {
       newCaseState.draftAccidentDate = newCaseState.accidentDate;
       newCaseState.draftAccidentHour = newCaseState.accidentHour;
       newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
-      syncCcCalendarSelection(newCaseState.accidentDate);
       syncCreateDateTimeUI();
-      syncDraftDateTimeUI();
 
       newCaseState.slots.forEach((s) => {
         const matchVid = (c.videos || []).find((v) => Number(v.slot) === s.slot);
@@ -9997,9 +9738,7 @@ export function initSmtWorkflows(bridge) {
       newCaseState.draftAccidentDate = '2026-11-18';
       newCaseState.draftAccidentHour = '09';
       newCaseState.draftAccidentMinute = '30';
-      syncCcCalendarSelection(newCaseState.accidentDate);
       syncCreateDateTimeUI();
-      syncDraftDateTimeUI();
       autoSizeSummaryTextarea();
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
