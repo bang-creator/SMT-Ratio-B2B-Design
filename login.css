@@ -108,6 +108,20 @@ body {
   font-weight: var(--font-weight-normal);
 }
 
+.login-field .ds-input:invalid:not(:user-invalid) {
+  box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .login-field .ds-input:invalid:not(:user-invalid):hover {
+    box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset;
+  }
+}
+
+.login-field .ds-input:invalid:not(:user-invalid):focus {
+  box-shadow: 0 0 0 1px var(--color-semantic-ring-focus) inset;
+}
+
 .login-password {
   display: flex;
   align-items: center;
