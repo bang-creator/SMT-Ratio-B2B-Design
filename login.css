@@ -219,187 +219,182 @@ body {
   --login-deep: var(--color-primitive-gray-0);
 }
 
-/* Both layers travel across the streaks; moving along them would look still */
-@keyframes login-drift {
-  from {
-    transform: translate3d(-16%, -10%, 0) scale(1.02);
-  }
-
-  to {
-    transform: translate3d(16%, 10%, 0) scale(1.16);
-  }
-}
-
-@keyframes login-swirl {
-  from {
-    opacity: 0.2;
-    transform: translate3d(14%, 10%, 0) rotate(180deg) scale(1.2);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(-14%, -10%, 0) rotate(180deg) scale(1.02);
-  }
-}
-
-.login-visual__inner {
-  /* No overlay on the artwork, so the text carries its own soft shadow */
-  text-shadow: 0 1px 12px color-mix(in srgb, var(--login-deep) 24%, transparent);
-  display: grid;
-  gap: var(--space-5);
-  width: min(calc(100% - var(--space-8)), 520px);
-}
-
-.login-visual__inner > * {
-  animation: login-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.login-visual__inner > :nth-child(2) {
-  animation-delay: 80ms;
-}
-
-.login-visual__inner > :nth-child(3) {
-  animation-delay: 160ms;
-}
-
-.login-visual__title {
-  margin: 0;
-  color: var(--login-ink);
-  /* Same size as the form heading, one step lighter */
-  font-size: var(--font-size-heading-xl);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--font-line-height-tight);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.login-visual__intro {
-  /* Sits closer to the title than the dots do */
-  margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--login-ink);
-  font-size: var(--font-size-md);
-  line-height: var(--font-line-height-body);
-  text-wrap: balance;
-}
-
-.login-dots {
-  position: relative;
+/* Tilted wall of product screens; it assembles once on load, then rests */
+.login-wall {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  gap: var(--space-5);
+  transform: translate(-50%, -50%) rotate(30deg);
 }
 
-.login-dots span {
-  width: 24px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--login-ink) 40%, transparent);
+.login-wall__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  animation: login-column-up 2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* One marker that slides sideways, in step with the screens */
-.login-dots::after {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 24px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--login-ink);
-  content: "";
-  animation: login-marker 22.5s cubic-bezier(0.65, 0, 0.35, 1) -1.75s infinite;
+.login-wall__col:nth-child(even) {
+  margin-top: calc(var(--space-10) * -2);
+  animation-name: login-column-down;
 }
 
-@keyframes login-marker {
-  0%,
-  74.45%,
-  100% {
-    transform: translateX(calc((24px + var(--space-2)) * 2));
+.login-wall img {
+  display: block;
+  width: 300px;
+  height: auto;
+  border: 1px solid var(--color-semantic-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--login-deep) 14%, transparent);
+  animation: login-screen-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(2) {
+  animation-delay: 110ms;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(3) {
+  animation-delay: 220ms;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(4) {
+  animation-delay: 330ms;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(5) {
+  animation-delay: 440ms;
+}
+
+.login-wall__col:nth-child(1) img:nth-child(6) {
+  animation-delay: 550ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(1) {
+  animation-delay: 90ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(3) {
+  animation-delay: 310ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(4) {
+  animation-delay: 420ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(5) {
+  animation-delay: 530ms;
+}
+
+.login-wall__col:nth-child(2) img:nth-child(6) {
+  animation-delay: 640ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(1) {
+  animation-delay: 180ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(2) {
+  animation-delay: 290ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(4) {
+  animation-delay: 510ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(5) {
+  animation-delay: 620ms;
+}
+
+.login-wall__col:nth-child(3) img:nth-child(6) {
+  animation-delay: 730ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(1) {
+  animation-delay: 270ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(2) {
+  animation-delay: 380ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(3) {
+  animation-delay: 490ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(4) {
+  animation-delay: 600ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(5) {
+  animation-delay: 710ms;
+}
+
+.login-wall__col:nth-child(4) img:nth-child(6) {
+  animation-delay: 820ms;
+}
+
+@keyframes login-column-up {
+  from {
+    transform: translateY(160px);
   }
 
-  7.78%,
-  33.33% {
-    transform: translateX(0);
-  }
-
-  41.11%,
-  66.67% {
-    transform: translateX(calc(24px + var(--space-2)));
+  to {
+    transform: translateY(0);
   }
 }
 
-/* Isometric product screen that bleeds off the right and bottom edges */
-.login-demo {
+@keyframes login-column-down {
+  from {
+    transform: translateY(-160px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes login-screen-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* One dark glass group over the foot of the screen */
+.login-features {
   position: relative;
-  /* No drift here: resampling a tilted screenshot every frame softens it */
-  min-height: 0;
-}
-
-.login-demo__screen {
-  /* Out of flow, so the tall screenshot never makes the page scroll */
-  position: absolute;
-  top: var(--space-8);
-  left: 48%;
-  width: max(165%, 610px);
-  aspect-ratio: 1200 / 1084;
-  overflow: hidden;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0;
+  margin: 0 var(--space-6) 0 0;
+  /* Pulled in so the group has equal insets on both sides */
+  margin-left: calc(var(--space-6) - var(--space-8));
+  padding: var(--space-1) var(--space-5);
   border-radius: var(--radius-xl);
-  background: var(--color-primitive-gray-0);
-  box-shadow:
-    0 0 0 14px color-mix(in srgb, var(--login-ink) 12%, transparent),
-    0 24px 64px color-mix(in srgb, var(--login-deep) 44%, transparent);
-  transform: rotate(24deg) skewX(-18deg);
-  transform-origin: top left;
-}
-
-:root[data-theme="dark"] .login-demo__screen {
-  background: var(--color-primitive-gray-1000);
-}
-
-.login-demo__screen img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: left top;
-  opacity: 0;
-}
-
-/* The first screen stays on when motion is reduced */
-.login-demo__screen img:first-child {
-  opacity: 1;
-}
-
-.login-demo__screen img {
-  animation: login-slide 22.5s cubic-bezier(0.65, 0, 0.35, 1) -1.75s infinite;
-}
-
-.login-demo__screen img:nth-child(2) {
-  animation-delay: 5.75s;
-}
-
-.login-demo__screen img:nth-child(3) {
-  animation-delay: 13.25s;
-}
-
-/* Each screen enters from the right, holds a third of the loop, leaves left */
-@keyframes login-slide {
-  0% {
-    opacity: 1;
-    transform: translateX(100%);
-  }
-
-  7.78%,
-  33.33% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  41.11%,
-  100% {
-    opacity: 1;
-    transform: translateX(-100%);
-  }
+  background: color-mix(in srgb, var(--login-deep) 65%, transparent);
+  color: var(--login-ink);
+  list-style: none;
+  backdrop-filter: blur(16px);
 }
 
 .login-features li {
@@ -446,18 +441,6 @@ body {
   line-height: var(--font-line-height-body);
 }
 
-@keyframes login-rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-5));
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes login-enter {
   from {
     opacity: 0;
@@ -484,44 +467,12 @@ body {
   }
 
   .login-visual {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: var(--space-8);
+    display: block;
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
-    padding: var(--space-10) 0 var(--space-6) var(--space-8);
     border-left: 1px solid var(--color-semantic-border-subtle);
-    background: var(--login-deep);
-    box-sizing: border-box;
-    animation: login-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
-  }
-
-  /* Two copies of the gradient drift against each other, so the colours flow.
-     Declared here so small screens never download the artwork. */
-  .login-visual::before,
-  .login-visual::after {
-    position: absolute;
-    inset: -30%;
-    background: url("./assets/login/gradient-streak.jpg?v=2") center / cover;
-    content: "";
-    /* The artwork is near white in places; dimming it keeps white text legible */
-    filter: brightness(0.86) contrast(1.15) saturate(1.3);
-    /* Keeps the filtered layers on the compositor while they move */
-    will-change: transform;
-    pointer-events: none;
-  }
-
-  .login-visual::before {
-    z-index: -2;
-    animation: login-drift 12s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-  }
-
-  .login-visual::after {
-    z-index: -1;
-    opacity: 0.2;
-    mix-blend-mode: soft-light;
-    animation: login-swirl 17s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+    background: var(--color-semantic-background-surface-secondary);
   }
 }
 
