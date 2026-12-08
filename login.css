@@ -339,8 +339,8 @@ body {
   position: absolute;
   top: var(--space-8);
   left: 48%;
-  width: max(134%, 494px);
-  aspect-ratio: 1100 / 1110;
+  width: max(165%, 610px);
+  aspect-ratio: 1440 / 1300;
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--color-primitive-gray-0);
