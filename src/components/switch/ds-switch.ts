@@ -48,6 +48,11 @@ export class DsSwitch extends DsFormControl {
         transition: background-color var(--motion-duration-basic) ease;
       }
 
+      .track:focus-visible {
+        outline: 2px solid var(--color-semantic-ring-focus);
+        outline-offset: 2px;
+      }
+
       :host([checked]) .track {
         background: var(--color-semantic-text-primary);
       }

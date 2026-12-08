@@ -18,27 +18,17 @@ export class DsCallout extends DsElement {
     css`
       :host {
         display: block;
-        --_bg: var(--color-semantic-background-surface-secondary);
+        --_border: var(--color-semantic-border-subtle);
         --_fg: var(--color-semantic-text-primary);
       }
 
-      :host([tone='info']) {
-        --_bg: var(--color-semantic-badge-info-background);
-        --_fg: var(--color-semantic-text-info);
-      }
-
+      :host([tone='warning']),
       :host([tone='success']) {
-        --_bg: var(--color-semantic-badge-success-background);
-        --_fg: var(--color-semantic-text-success);
-      }
-
-      :host([tone='warning']) {
-        --_bg: var(--color-semantic-badge-warning-background);
-        --_fg: var(--color-semantic-text-warning);
+        --_border: var(--color-semantic-border-strong);
       }
 
       :host([tone='danger']) {
-        --_bg: var(--color-semantic-badge-danger-background);
+        --_border: var(--color-semantic-text-danger);
         --_fg: var(--color-semantic-text-danger);
       }
 
@@ -48,8 +38,9 @@ export class DsCallout extends DsElement {
         justify-content: space-between;
         gap: var(--space-3);
         padding: var(--space-3) var(--space-4);
-        border-radius: var(--radius-lg);
-        background: var(--_bg);
+        border: 1px solid var(--_border);
+        border-radius: var(--radius-xl);
+        background: var(--color-semantic-background-surface);
         color: var(--_fg);
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);

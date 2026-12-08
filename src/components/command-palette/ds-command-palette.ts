@@ -51,14 +51,19 @@ export class DsCommandPalette extends DsElement {
         color: var(--color-semantic-text-tertiary);
       }
 
+      .cmd-input:focus,
+      .cmd-input:focus-visible {
+        outline: 0;
+      }
+
       .esc-key {
         border: 0;
         border-radius: var(--radius-sm);
         padding: 2px 6px;
         background: var(--color-semantic-background-surface-secondary);
         color: inherit;
-        font: inherit;
-        font-size: var(--font-size-xs);
+        font-family: var(--font-family-mono);
+        font-size: var(--font-size-2xs);
         cursor: pointer;
       }
 
@@ -156,6 +161,7 @@ export class DsCommandPalette extends DsElement {
     return html`
       <ds-dialog
         label="Command palette"
+        size="sm"
         bare
         .open=${this.open}
         @ds-open=${this.onDialogOpen}

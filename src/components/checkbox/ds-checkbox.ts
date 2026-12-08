@@ -49,10 +49,10 @@ export class DsCheckbox extends DsFormControl {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
         flex-shrink: 0;
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         border: 1px solid var(--color-semantic-border-strong);
         background: transparent;
         color: var(--color-semantic-background-canvas);

@@ -39,7 +39,7 @@ export class DsTextarea extends DsFormControl {
         padding: var(--space-2) var(--space-3);
         border: 0;
         outline: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-xl);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         font-family: inherit;
@@ -59,7 +59,8 @@ export class DsTextarea extends DsFormControl {
       }
 
       textarea:hover:not(:disabled),
-      textarea:focus {
+      textarea:focus,
+      textarea:focus-visible {
         background: var(--_ds-tonal-hover);
         outline: 0;
       }

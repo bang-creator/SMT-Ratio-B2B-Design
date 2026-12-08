@@ -20,11 +20,6 @@ export const dsSharedStyles = css`
     display: none !important;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--color-semantic-ring-focus);
-    outline-offset: 2px;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

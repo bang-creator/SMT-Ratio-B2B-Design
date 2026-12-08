@@ -31,7 +31,9 @@ export class DsPagination extends DsElement {
         align-items: center;
         justify-content: space-between;
         gap: var(--space-3);
-        font-size: var(--font-size-xs);
+        padding: 0;
+        background: transparent;
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         color: var(--color-semantic-text-secondary);
       }
@@ -78,8 +80,10 @@ export class DsPagination extends DsElement {
       }
 
       .page-btn[aria-current='page'] {
-        background: var(--color-semantic-background-surface-secondary);
+        background: transparent;
         color: var(--color-semantic-text-primary);
+        font-weight: var(--font-weight-medium);
+        cursor: default;
       }
 
       .page-btn:disabled {

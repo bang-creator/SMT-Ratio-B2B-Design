@@ -43,7 +43,7 @@ export class DsSegmented extends DsFormControl {
         gap: 2px;
         width: 100%;
         padding: 2px;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--color-semantic-background-segmented);
       }
 
@@ -62,7 +62,7 @@ export class DsSegmented extends DsFormControl {
         left: 0;
         width: var(--ds-thumb-w, 0px);
         transform: translateX(var(--ds-thumb-x, 0px));
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: var(--color-semantic-background-segmented-thumb);
         box-shadow: var(--shadow-thumb);
         pointer-events: none;
@@ -86,7 +86,7 @@ export class DsSegmented extends DsFormControl {
         min-height: 28px;
         padding: 0 var(--space-3);
         border: 0;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-md);
         background: transparent;
         color: var(--color-semantic-text-secondary);
         font-family: inherit;
@@ -95,6 +95,11 @@ export class DsSegmented extends DsFormControl {
         white-space: nowrap;
         cursor: pointer;
         transition: color var(--motion-duration-basic) ease;
+      }
+
+      :host([size='sm']) .thumb,
+      :host([size='sm']) .seg-btn {
+        border-radius: var(--radius-sm);
       }
 
       :host([size='sm']) .seg-btn {

@@ -94,11 +94,11 @@ export class DsBadge extends DsElement {
       .badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         height: 22px;
         padding: 0 var(--space-2);
         border: 0;
-        border-radius: var(--radius-xs);
+        border-radius: var(--radius-sm);
         background: var(--_bg);
         color: var(--_fg);
         font-family: inherit;
@@ -111,18 +111,26 @@ export class DsBadge extends DsElement {
       :host([size='sm']) .badge {
         height: 18px;
         padding: 0 6px;
+        border-radius: var(--radius-xs);
         font-size: var(--font-size-2xs);
       }
 
       :host([pill]) .badge {
         border-radius: var(--radius-full);
+        padding: 0 10px;
+      }
+
+      :host([size='sm'][pill]) .badge {
+        padding: 0 8px;
       }
 
       .dot {
         width: 6px;
         height: 6px;
+        margin: 0 2px;
         border-radius: var(--radius-full);
         background: var(--_dot);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--_dot) 22%, transparent);
         flex-shrink: 0;
       }
     `,

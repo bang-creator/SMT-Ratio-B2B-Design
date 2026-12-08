@@ -64,7 +64,7 @@ export class DsSelect extends DsFormControl {
         padding: 0 var(--space-3);
         border: 0;
         outline: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         font-family: inherit;
@@ -78,6 +78,7 @@ export class DsSelect extends DsFormControl {
       :host([size='sm']) .trigger {
         height: 28px;
         padding: 0 var(--space-2);
+        border-radius: var(--radius-md);
         font-size: var(--font-size-xs);
       }
 

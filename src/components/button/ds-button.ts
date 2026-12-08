@@ -49,7 +49,7 @@ export class DsButton extends DsElement {
         height: 32px;
         padding: 0 var(--space-3);
         border: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         font-family: inherit;
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-medium);
@@ -68,6 +68,11 @@ export class DsButton extends DsElement {
           filter var(--motion-duration-basic) ease;
       }
 
+      button:focus-visible {
+        outline: 2px solid var(--color-semantic-ring-focus);
+        outline-offset: 2px;
+      }
+
       button:active:not(:disabled) {
         transform: scale(0.98);
       }
@@ -80,6 +85,7 @@ export class DsButton extends DsElement {
       :host([size='xs']) button {
         height: 24px;
         padding: 0 var(--space-2);
+        border-radius: var(--radius-md);
         font-size: var(--font-size-xs);
         gap: var(--space-1);
       }
@@ -87,6 +93,7 @@ export class DsButton extends DsElement {
       :host([size='sm']) button {
         height: 28px;
         padding: 0 var(--space-2);
+        border-radius: var(--radius-md);
         font-size: var(--font-size-xs);
       }
 
@@ -103,6 +110,11 @@ export class DsButton extends DsElement {
       :host([icon-only]) button {
         width: 32px;
         padding: 0;
+        border-radius: var(--radius-full);
+      }
+
+      :host([icon-only][variant='danger-solid']) button {
+        border-radius: var(--radius-lg);
       }
 
       :host([icon-only][size='xs']) button {
@@ -132,7 +144,7 @@ export class DsButton extends DsElement {
       :host([variant='secondary']) button {
         background: var(--color-semantic-button-secondary-background);
         color: var(--color-semantic-text-primary);
-        box-shadow: 0 0 0 1px var(--color-semantic-button-secondary-border) inset;
+        font-weight: var(--font-weight-normal);
       }
       :host([variant='secondary']) button:hover:not(:disabled) {
         background: var(--color-semantic-button-secondary-background-hover);

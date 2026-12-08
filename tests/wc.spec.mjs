@@ -161,7 +161,30 @@ assert.equal(sizeChecks.accentH, 32);
 assert.equal(sizeChecks.xsH, 24);
 assert.equal(sizeChecks.lgH, 36);
 
-await page.locator('#inp-case').locator('input').focus();
+await page.locator('#inp-case').locator('input').click();
+const caseOutline = await page.locator('#inp-case').locator('input').evaluate((el) => getComputedStyle(el).outlineStyle);
+assert.equal(caseOutline, 'none', 'Focused ds-input inner <input> must not inherit a focus-visible outline box');
+
+await page.locator('#inp-ratio').locator('input').click();
+const ratioChecks = await page.locator('#inp-ratio').evaluate((el) => {
+  const sr = el.shadowRoot;
+  const input = sr?.querySelector('input');
+  const down = sr?.querySelector('button[part="step-down"]');
+  const up = sr?.querySelector('button[part="step-up"]');
+  const inCs = input ? getComputedStyle(input) : null;
+  return {
+    outlineStyle: inCs?.outlineStyle,
+    appearance: inCs?.appearance,
+    downRect: down?.getBoundingClientRect().toJSON(),
+    inRect: input?.getBoundingClientRect().toJSON(),
+    upRect: up?.getBoundingClientRect().toJSON(),
+  };
+});
+assert.equal(ratioChecks.outlineStyle, 'none', 'Focused number stepper inner <input> must not show a focus-visible outline');
+assert.equal(ratioChecks.appearance, 'textfield', 'Number input must suppress native spin buttons');
+assert.ok(ratioChecks.downRect.right <= ratioChecks.inRect.left + 2, 'step-down must sit left of number input');
+assert.ok(ratioChecks.upRect.left >= ratioChecks.inRect.right - 2, 'step-up must sit right of number input');
+
 await page.locator('#txt-note').locator('textarea').focus();
 const tonalChecks = await page.evaluate(() => {
   const inpCtrl = document.getElementById('inp-case')?.shadowRoot?.querySelector('.control');

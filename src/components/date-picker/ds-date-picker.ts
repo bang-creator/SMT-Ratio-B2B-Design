@@ -36,6 +36,7 @@ export class DsDatePicker extends DsFormControl {
     defaultValue: { type: String, attribute: false },
     placeholder: { type: String },
     size: { type: String, reflect: true },
+    pill: { type: Boolean, reflect: true },
     presets: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
     viewYear: { state: true },
@@ -77,7 +78,7 @@ export class DsDatePicker extends DsFormControl {
         padding: 0 var(--space-3);
         border: 0;
         outline: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         font-family: inherit;
@@ -90,7 +91,23 @@ export class DsDatePicker extends DsFormControl {
       :host([size='sm']) .trigger {
         height: 28px;
         padding: 0 var(--space-2);
+        border-radius: var(--radius-md);
         font-size: var(--font-size-xs);
+      }
+
+      :host([pill]) .trigger {
+        border-radius: var(--radius-full);
+      }
+
+      .trigger-main {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-width: 0;
+      }
+
+      .trigger-icon {
+        color: var(--color-semantic-text-secondary);
       }
 
       .trigger:hover:not(:disabled),
@@ -112,8 +129,8 @@ export class DsDatePicker extends DsFormControl {
         display: flex;
         gap: var(--space-3);
         padding: var(--space-3);
-        border-radius: var(--radius-xl);
-        border: 1px solid var(--color-semantic-border-subtle);
+        border-radius: var(--radius-2xl);
+        border: 0;
         background: var(--color-semantic-background-menu);
         box-shadow: var(--shadow-menu);
       }
@@ -185,8 +202,8 @@ export class DsDatePicker extends DsFormControl {
 
       .grid {
         display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 2px;
+        grid-template-columns: repeat(7, 32px);
+        gap: 2px 0;
         text-align: center;
       }
 
@@ -201,26 +218,28 @@ export class DsDatePicker extends DsFormControl {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
-        border: 0;
+        width: 32px;
+        height: 32px;
+        border: 1px solid transparent;
         border-radius: var(--radius-full);
         background: transparent;
         color: var(--color-semantic-text-secondary);
         font-family: inherit;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         cursor: pointer;
       }
 
-      .day:hover:not(:disabled) {
-        background: var(--color-semantic-background-menu-hover);
+      .day:hover:not(:disabled):not([aria-selected='true']) {
+        border-color: var(--color-semantic-border-strong);
+        background: transparent;
         color: var(--color-semantic-text-primary);
       }
 
       .day[aria-selected='true'] {
         background: var(--color-primitive-gray-1000);
         color: var(--color-primitive-gray-0);
+        border-color: transparent;
       }
 
       .day[data-outside='true'] {
@@ -238,6 +257,7 @@ export class DsDatePicker extends DsFormControl {
   declare defaultValue: string;
   declare placeholder: string;
   declare size: 'md' | 'sm';
+  declare pill: boolean;
   declare presets: boolean;
   declare open: boolean;
   declare viewYear: number;
@@ -252,6 +272,7 @@ export class DsDatePicker extends DsFormControl {
     this.defaultValue = '';
     this.placeholder = 'YYYY-MM-DD';
     this.size = 'md';
+    this.pill = false;
     this.presets = true;
     this.open = false;
     this.viewYear = now.getFullYear();
@@ -356,8 +377,11 @@ export class DsDatePicker extends DsFormControl {
             ?disabled=${this.disabled}
             @click=${() => { if (!this.disabled) this.open = !this.open; }}
           >
-            <span class="val" data-empty=${this.value ? 'false' : 'true'}>
-              ${this.value || this.placeholder}
+            <span class="trigger-main">
+              <ds-icon class="trigger-icon" name="calendar" size="14"></ds-icon>
+              <span class="val" data-empty=${this.value ? 'false' : 'true'}>
+                ${this.value || this.placeholder}
+              </span>
             </span>
             <ds-icon name="chevron-down" size="14"></ds-icon>
           </button>

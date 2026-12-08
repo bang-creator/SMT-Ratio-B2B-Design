@@ -40,8 +40,8 @@ export class DsListbox extends DsElement {
         flex-direction: column;
         gap: var(--space-1);
         padding: 6px;
-        border-radius: var(--radius-xl);
-        border: 1px solid var(--color-semantic-border-subtle);
+        border-radius: var(--radius-2xl);
+        border: 0;
         background: var(--color-semantic-background-menu);
         box-shadow: var(--shadow-menu);
         min-width: 180px;
@@ -99,7 +99,7 @@ export class DsListbox extends DsElement {
         min-height: 32px;
         padding: 6px var(--space-2);
         border: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: transparent;
         color: var(--color-semantic-text-primary);
         font-family: inherit;

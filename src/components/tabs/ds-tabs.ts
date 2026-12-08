@@ -144,14 +144,15 @@ export class DsTabs extends DsElement {
         display: flex;
         align-items: center;
         gap: var(--space-4);
-        border-bottom: 1px solid var(--color-semantic-border-subtle);
+        border-bottom: 0;
       }
 
       .indicator {
         position: absolute;
-        bottom: -1px;
+        bottom: 0;
         left: 0;
-        height: 1.5px;
+        height: 2px;
+        border-radius: var(--radius-full);
         width: var(--ds-ind-w, 0px);
         transform: translateX(var(--ds-ind-x, 0px));
         background: var(--color-semantic-text-primary);

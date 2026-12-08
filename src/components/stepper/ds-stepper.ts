@@ -27,52 +27,58 @@ export class DsStepper extends DsElement {
 
       .list {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: var(--space-3);
+        gap: var(--space-2);
+        width: 100%;
       }
 
       :host([orientation='vertical']) .list {
         flex-direction: column;
-        gap: var(--space-2);
+        align-items: stretch;
+        gap: var(--space-3);
       }
 
       .step {
         flex: 1 1 0;
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         align-items: center;
-        gap: var(--space-1);
-        position: relative;
+        gap: var(--space-2);
+        min-width: 0;
         padding: 0;
         border: 0;
         background: transparent;
         color: var(--color-semantic-text-secondary);
         font-family: inherit;
-        text-align: center;
+        text-align: left;
         cursor: pointer;
       }
 
+      .step:last-child {
+        flex: 0 0 auto;
+      }
+
       :host([orientation='vertical']) .step {
-        flex-direction: row;
-        text-align: left;
         width: 100%;
         gap: var(--space-3);
       }
 
-      .step:not(:last-child)::after {
-        content: '';
-        position: absolute;
-        top: 12px;
-        left: calc(50% + 16px);
-        right: calc(-50% + 16px);
+      .line {
+        flex: 1;
         height: 1px;
-        background: var(--color-semantic-border-default);
-        pointer-events: none;
+        min-width: 16px;
+        margin: 0 var(--space-2);
+        background: var(--color-semantic-border-subtle);
       }
 
-      :host([orientation='vertical']) .step:not(:last-child)::after {
+      .step:last-child .line,
+      :host([orientation='vertical']) .line {
         display: none;
+      }
+
+      .step[data-status='completed'] .line {
+        background: var(--color-semantic-text-primary);
       }
 
       .marker {
@@ -84,11 +90,11 @@ export class DsStepper extends DsElement {
         width: 24px;
         height: 24px;
         border-radius: var(--radius-full);
-        border: 1px solid var(--color-semantic-border-strong);
-        background: var(--color-semantic-background-canvas);
+        border: 1px solid var(--color-semantic-border-default);
+        background: var(--color-semantic-background-surface);
         color: var(--color-semantic-text-secondary);
         font-size: var(--font-size-xs);
-        font-weight: var(--font-weight-normal);
+        font-weight: var(--font-weight-medium);
         flex-shrink: 0;
         transition:
           background-color var(--motion-duration-basic) ease,
@@ -96,24 +102,32 @@ export class DsStepper extends DsElement {
           color var(--motion-duration-basic) ease;
       }
 
-      .step[data-status='current'] .marker {
+      .step[data-status='completed'] .marker {
         border-color: var(--color-semantic-text-primary);
         background: var(--color-semantic-text-primary);
         color: var(--color-semantic-background-canvas);
       }
 
-      .step[data-status='completed'] .marker {
+      .step[data-status='current'] .marker {
         border-color: var(--color-semantic-text-primary);
+        background: var(--color-semantic-background-surface);
+        box-shadow: 0 0 0 1px var(--color-semantic-text-primary);
         color: var(--color-semantic-text-primary);
+        font-weight: var(--font-weight-semibold);
       }
 
       .label {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         color: var(--color-semantic-text-secondary);
+        white-space: nowrap;
       }
 
-      .step[data-status='current'] .label,
+      .step[data-status='current'] .label {
+        color: var(--color-semantic-text-primary);
+        font-weight: var(--font-weight-medium);
+      }
+
       .step[data-status='completed'] .label {
         color: var(--color-semantic-text-primary);
       }
@@ -177,6 +191,7 @@ export class DsStepper extends DsElement {
               </span>
               <span part="label" class="label">${step.label}</span>
               ${step.description ? html`<span class="desc">${step.description}</span>` : null}
+              <span class="line" aria-hidden="true"></span>
             </button>
           `;
         })}

@@ -51,7 +51,7 @@ export class DsInput extends DsFormControl {
         padding: 0 var(--space-3);
         border: 0;
         outline: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         transition: background-color var(--motion-duration-basic) ease;
@@ -60,6 +60,7 @@ export class DsInput extends DsFormControl {
       :host([size='sm']) .control {
         height: 28px;
         padding: 0 var(--space-2);
+        border-radius: var(--radius-md);
       }
 
       :host([pill]) .control {
@@ -95,6 +96,35 @@ export class DsInput extends DsFormControl {
         font-weight: var(--font-weight-normal);
       }
 
+      input:focus,
+      input:focus-visible {
+        outline: 0;
+      }
+
+      input[type='number'] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+
+      input[type='number']::-webkit-outer-spin-button,
+      input[type='number']::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      :host([stepper]) .control {
+        display: inline-flex;
+        align-self: flex-start;
+        width: auto;
+        padding: 2px;
+        gap: 0;
+      }
+
+      :host([stepper]) input {
+        width: 56px;
+        text-align: center;
+      }
+
       input::placeholder {
         color: var(--color-semantic-text-tertiary);
       }
@@ -126,19 +156,12 @@ export class DsInput extends DsFormControl {
         color: var(--color-semantic-text-tertiary);
       }
 
-      .stepper-group {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        margin-right: -4px;
-      }
-
       .step-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 22px;
-        height: 22px;
+        width: 28px;
+        height: 28px;
         padding: 0;
         border: 0;
         border-radius: var(--radius-sm);
@@ -151,7 +174,7 @@ export class DsInput extends DsFormControl {
       }
 
       .step-btn:hover:not(:disabled) {
-        background: var(--color-semantic-background-menu-hover);
+        background: var(--color-semantic-background-surface);
         color: var(--color-semantic-text-primary);
       }
 
@@ -291,6 +314,20 @@ export class DsInput extends DsFormControl {
         <div part="control" class="control">
           ${this.type === 'search' ? html`<ds-icon class="search-icon" name="search" size="14"></ds-icon>` : null}
           <slot name="prefix"></slot>
+          ${this.stepper
+            ? html`
+                <button
+                  part="step-down"
+                  type="button"
+                  class="step-btn"
+                  aria-label="Decrease"
+                  ?disabled=${this.disabled || this.readonly || (typeof this.min === 'number' && Number(this.value || 0) <= this.min)}
+                  @click=${() => this.adjustStep(-1)}
+                >
+                  &minus;
+                </button>
+              `
+            : null}
           <input
             part="input"
             id="control"
@@ -305,6 +342,20 @@ export class DsInput extends DsFormControl {
             @input=${this.onNativeInput}
             @change=${this.onNativeChange}
           />
+          ${this.stepper
+            ? html`
+                <button
+                  part="step-up"
+                  type="button"
+                  class="step-btn"
+                  aria-label="Increase"
+                  ?disabled=${this.disabled || this.readonly || (typeof this.max === 'number' && Number(this.value || 0) >= this.max)}
+                  @click=${() => this.adjustStep(1)}
+                >
+                  +
+                </button>
+              `
+            : null}
           ${isPassword && !this.disabled
             ? html`
                 <button
@@ -332,32 +383,6 @@ export class DsInput extends DsFormControl {
                 >
                   <ds-icon name="close" size="12"></ds-icon>
                 </button>
-              `
-            : null}
-          ${this.stepper
-            ? html`
-                <span class="stepper-group">
-                  <button
-                    part="step-down"
-                    type="button"
-                    class="step-btn"
-                    aria-label="Decrease"
-                    ?disabled=${this.disabled || this.readonly || (typeof this.min === 'number' && Number(this.value || 0) <= this.min)}
-                    @click=${() => this.adjustStep(-1)}
-                  >
-                    &minus;
-                  </button>
-                  <button
-                    part="step-up"
-                    type="button"
-                    class="step-btn"
-                    aria-label="Increase"
-                    ?disabled=${this.disabled || this.readonly || (typeof this.max === 'number' && Number(this.value || 0) >= this.max)}
-                    @click=${() => this.adjustStep(1)}
-                  >
-                    +
-                  </button>
-                </span>
               `
             : null}
           <slot name="suffix"></slot>
