@@ -62,7 +62,7 @@ body {
 }
 
 .login-shell {
-  width: min(100%, 360px);
+  width: min(100%, 440px);
   min-width: 0;
   animation: login-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -132,6 +132,11 @@ body {
   box-shadow: 0 0 0 1.5px var(--color-semantic-ring-focus) inset;
 }
 
+/* The field focused after a failed Sign in stays red, not blue */
+.login-field .ds-input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 1.5px var(--color-semantic-text-danger) inset;
+}
+
 /* Primary button, as in the prototype: blue in light, white in dark */
 .login-form .ds-button--primary {
   height: 40px;
@@ -173,6 +178,33 @@ body {
   text-decoration: underline;
 }
 
+.login-language {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-10);
+}
+
+.login-language .ds-menu__trigger {
+  gap: var(--space-2);
+  color: var(--color-semantic-text-secondary);
+  font-weight: var(--font-weight-normal);
+}
+
+.login-language .ds-menu > .ds-menu__content {
+  top: calc(100% + var(--space-2));
+  right: auto;
+  bottom: auto;
+  left: calc(50% - 90px);
+  width: 180px;
+  min-width: 180px;
+  transform-origin: top center;
+}
+
+/* Korean breaks between words, not inside them */
+:root[lang="ko"] .login-page {
+  word-break: keep-all;
+}
+
 .login-visual {
   display: none;
   position: relative;
@@ -180,57 +212,42 @@ body {
   isolation: isolate;
   --login-ink: var(--color-primitive-gray-0);
   --login-deep: var(--color-primitive-gray-1000);
-  --login-strength: 100%;
 }
 
 :root[data-theme="dark"] .login-visual {
   --login-ink: var(--color-primitive-gray-1000);
   --login-deep: var(--color-primitive-gray-0);
-  --login-strength: 68%;
 }
 
-.login-aurora {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+/* Both layers travel across the streaks; moving along them would look still */
+@keyframes login-drift {
+  from {
+    transform: translate3d(-16%, -10%, 0) scale(1.02);
+  }
+
+  to {
+    transform: translate3d(16%, 10%, 0) scale(1.16);
+  }
 }
 
-.login-aurora span {
-  position: absolute;
-  width: max(120%, 80vh);
-  aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--login-color) var(--login-strength), var(--login-deep)), transparent);
-  will-change: transform;
-}
+@keyframes login-swirl {
+  from {
+    opacity: 0.2;
+    transform: translate3d(14%, 10%, 0) rotate(180deg) scale(1.2);
+  }
 
-.login-aurora span:nth-child(1) {
-  --login-color: var(--color-semantic-badge-blue-dot);
-  top: -20%;
-  left: -40%;
-  animation: login-orbit-a 9s ease-in-out infinite alternate;
-}
-
-.login-aurora span:nth-child(2) {
-  --login-color: var(--color-semantic-badge-purple-dot);
-  right: -50%;
-  bottom: -10%;
-  animation: login-orbit-b 11s ease-in-out infinite alternate;
-}
-
-.login-aurora span:nth-child(3) {
-  --login-color: var(--color-semantic-badge-cyan-dot);
-  bottom: -30%;
-  left: -50%;
-  animation: login-orbit-c 7s ease-in-out infinite alternate;
+  to {
+    opacity: 1;
+    transform: translate3d(-14%, -10%, 0) rotate(180deg) scale(1.02);
+  }
 }
 
 .login-visual__inner {
+  /* No overlay on the artwork, so the text carries its own soft shadow */
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--login-deep) 24%, transparent);
   display: grid;
   gap: var(--space-5);
-  width: min(100%, 520px);
-  margin-inline: auto;
+  width: min(calc(100% - var(--space-8)), 520px);
 }
 
 .login-visual__inner > * {
@@ -238,92 +255,218 @@ body {
 }
 
 .login-visual__inner > :nth-child(2) {
-  animation-delay: 100ms;
+  animation-delay: 80ms;
 }
 
 .login-visual__inner > :nth-child(3) {
-  animation-delay: 200ms;
+  animation-delay: 160ms;
 }
 
 .login-visual__title {
   margin: 0;
   color: var(--login-ink);
-  font-size: clamp(var(--font-size-heading-xl), 3.4vw, var(--font-size-heading3xl));
-  font-weight: var(--font-weight-semibold);
+  /* Same size as the form heading, one step lighter */
+  font-size: var(--font-size-heading-xl);
+  font-weight: var(--font-weight-medium);
   line-height: var(--font-line-height-tight);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .login-visual__intro {
-  margin: 0;
+  /* Sits closer to the title than the dots do */
+  margin: calc(var(--space-2) * -1) 0 0;
   color: var(--login-ink);
-  font-size: var(--font-size-heading-sm);
+  font-size: var(--font-size-md);
   line-height: var(--font-line-height-body);
+  text-wrap: balance;
 }
 
-.login-flow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.login-flow li {
+.login-dots {
   position: relative;
-  isolation: isolate;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--login-ink) 36%, transparent);
-  border-radius: var(--radius-full);
-  color: var(--login-ink);
-  font-size: var(--font-size-sm);
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.login-flow li::before {
+.login-dots span {
+  width: 24px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--login-ink) 40%, transparent);
+}
+
+/* One marker that slides sideways, in step with the screens */
+.login-dots::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--login-ink);
+  content: "";
+  animation: login-marker 22.5s cubic-bezier(0.65, 0, 0.35, 1) -1.75s infinite;
+}
+
+@keyframes login-marker {
+  0%,
+  74.45%,
+  100% {
+    transform: translateX(calc((24px + var(--space-2)) * 2));
+  }
+
+  7.78%,
+  33.33% {
+    transform: translateX(0);
+  }
+
+  41.11%,
+  66.67% {
+    transform: translateX(calc(24px + var(--space-2)));
+  }
+}
+
+/* Isometric product screen that bleeds off the right and bottom edges */
+.login-demo {
+  position: relative;
+  min-height: 0;
+  animation: login-float 7s ease-in-out infinite alternate;
+}
+
+.login-demo__screen {
+  /* Out of flow, so the tall screenshot never makes the page scroll */
+  position: absolute;
+  top: var(--space-8);
+  left: 48%;
+  width: max(134%, 494px);
+  aspect-ratio: 1100 / 1110;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-primitive-gray-0);
+  box-shadow:
+    0 0 0 14px color-mix(in srgb, var(--login-ink) 12%, transparent),
+    0 24px 64px color-mix(in srgb, var(--login-deep) 44%, transparent);
+  transform: rotate(24deg) skewX(-18deg);
+  transform-origin: top left;
+}
+
+:root[data-theme="dark"] .login-demo__screen {
+  background: var(--color-primitive-gray-1000);
+}
+
+.login-demo__screen img {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--login-ink) 22%, transparent);
-  content: "";
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
   opacity: 0;
-  animation: login-step 10s ease-in-out infinite;
 }
 
-.login-flow li:nth-child(2)::before {
-  animation-delay: 2s;
+/* The first screen stays on when motion is reduced */
+.login-demo__screen img:first-child {
+  opacity: 1;
 }
 
-.login-flow li:nth-child(3)::before {
-  animation-delay: 4s;
+.login-demo__screen img {
+  animation: login-slide 22.5s cubic-bezier(0.65, 0, 0.35, 1) -1.75s infinite;
 }
 
-.login-flow li:nth-child(4)::before {
-  animation-delay: 6s;
+.login-demo__screen img:nth-child(2) {
+  animation-delay: 5.75s;
 }
 
-.login-flow li:nth-child(5)::before {
-  animation-delay: 8s;
+.login-demo__screen img:nth-child(3) {
+  animation-delay: 13.25s;
 }
 
-@keyframes login-orbit-a {
-  0% { transform: translate3d(0, 0, 0) scale(0.9); }
-  50% { transform: translate3d(45%, 12%, 0) scale(1.15); }
-  100% { transform: translate3d(20%, 48%, 0) scale(1); }
+/* Each screen enters from the right, holds a third of the loop, leaves left */
+@keyframes login-slide {
+  0% {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+
+  7.78%,
+  33.33% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  41.11%,
+  100% {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
 }
 
-@keyframes login-orbit-b {
-  0% { transform: translate3d(0, 0, 0) scale(1.1); }
-  50% { transform: translate3d(-48%, -22%, 0) scale(0.85); }
-  100% { transform: translate3d(-18%, -50%, 0) scale(1.1); }
+@keyframes login-float {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-8px, -14px, 0);
+  }
 }
 
-@keyframes login-orbit-c {
-  0% { transform: translate3d(0, 0, 0) scale(0.85); }
-  50% { transform: translate3d(30%, -45%, 0) scale(1.1); }
-  100% { transform: translate3d(55%, -8%, 0) scale(0.95); }
+/* One dark glass group over the foot of the screen */
+.login-features {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0;
+  margin: 0 var(--space-6) 0 0;
+  /* Pulled in so the group has equal insets on both sides */
+  margin-left: calc(var(--space-6) - var(--space-8));
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--login-deep) 65%, transparent);
+  color: var(--login-ink);
+  list-style: none;
+  backdrop-filter: blur(16px);
+}
+
+.login-features li {
+  padding-block: var(--space-4);
+}
+
+/* Space between columns is padding, so the divider stays one line */
+.login-features li:nth-child(odd) {
+  padding-right: var(--space-4);
+}
+
+.login-features li:nth-child(n + 3) {
+  border-top: 1px solid color-mix(in srgb, var(--login-ink) 16%, transparent);
+}
+
+.login-features p {
+  margin: 0;
+}
+
+.login-features__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--login-ink);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.login-features__title svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.login-features .login-features__text {
+  margin-top: var(--space-1);
+  color: color-mix(in srgb, var(--login-ink) 64%, transparent);
+  font-size: var(--font-size-xs);
+  line-height: var(--font-line-height-body);
 }
 
 @keyframes login-rise {
@@ -335,19 +478,6 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes login-step {
-  0%,
-  24%,
-  100% {
-    opacity: 0;
-  }
-
-  6%,
-  18% {
-    opacity: 1;
   }
 }
 
@@ -365,26 +495,56 @@ body {
 
 @media (min-width: 900px) {
   .login-page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* 60 / 40, and the panel stops growing at 640px; the floor keeps the headline readable on small screens */
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 40%, 640px);
     align-items: stretch;
     padding: 0;
   }
 
   .login-shell {
     place-self: center;
+    width: min(calc(100% - var(--space-8) * 2), 440px);
   }
 
   .login-visual {
     display: grid;
-    align-items: center;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--space-8);
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
-    padding: var(--space-10);
+    padding: var(--space-10) 0 var(--space-6) var(--space-8);
     border-left: 1px solid var(--color-semantic-border-subtle);
-    background: linear-gradient(150deg, color-mix(in srgb, var(--color-semantic-badge-blue-dot) 55%, var(--login-deep)), color-mix(in srgb, var(--color-semantic-badge-purple-dot) 30%, var(--login-deep)));
+    background: var(--login-deep);
     box-sizing: border-box;
     animation: login-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+  }
+
+  /* Two copies of the gradient drift against each other, so the colours flow.
+     Declared here so small screens never download the artwork. */
+  .login-visual::before,
+  .login-visual::after {
+    position: absolute;
+    inset: -30%;
+    background: url("./assets/login/gradient-streak.jpg?v=2") center / cover;
+    content: "";
+    /* The artwork is near white in places; dimming it keeps white text legible */
+    filter: brightness(0.86) contrast(1.15) saturate(1.3);
+    /* Keeps the filtered layers on the compositor while they move */
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  .login-visual::before {
+    z-index: -2;
+    animation: login-drift 12s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+
+  .login-visual::after {
+    z-index: -1;
+    opacity: 0.2;
+    mix-blend-mode: soft-light;
+    animation: login-swirl 17s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
   }
 }
 
