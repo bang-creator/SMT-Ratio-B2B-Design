@@ -219,44 +219,6 @@ body {
   --login-deep: var(--color-primitive-gray-0);
 }
 
-/* Headline sits over the wall, on a fade of the panel colour */
-.login-visual__inner {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  padding: var(--space-10) var(--space-8) calc(var(--space-10) * 3);
-  /* Several stops so the fade has no visible edge */
-  background: linear-gradient(
-    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 82%, transparent),
-    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 68%, transparent) 36%,
-    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 44%, transparent) 56%,
-    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 20%, transparent) 74%,
-    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 6%, transparent) 88%,
-    transparent
-  );
-  /* A halo in the panel colour keeps the text readable through the thinner fade */
-  text-shadow: 0 0 12px var(--color-semantic-background-surface-secondary), 0 0 4px var(--color-semantic-background-surface-secondary);
-  pointer-events: none;
-}
-
-.login-visual__title {
-  margin: 0;
-  color: var(--color-semantic-text-primary);
-  font-size: var(--font-size-heading-xl);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--font-line-height-tight);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.login-visual__intro {
-  margin: var(--space-3) 0 0;
-  color: var(--color-semantic-text-secondary);
-  font-size: var(--font-size-md);
-  line-height: var(--font-line-height-body);
-  text-wrap: balance;
-}
-
 /* Tilted wall of product screens; it assembles once on load, then rests */
 .login-wall {
   position: absolute;
@@ -495,7 +457,7 @@ body {
 
 @media (min-width: 900px) {
   .login-page {
-    /* 60 / 40, and the panel stops growing at 640px; the floor keeps the headline readable on small screens */
+    /* 60 / 40, and the panel stops growing at 640px; the floor keeps the panel usable on small screens */
     grid-template-columns: minmax(0, 1fr) clamp(320px, 40%, 640px);
     align-items: stretch;
     padding: 0;
