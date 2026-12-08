@@ -32,8 +32,8 @@ body {
 
 .login-brand img {
   display: block;
-  width: 103px;
-  height: 26px;
+  width: 116px;
+  height: auto;
 }
 
 .login-card {
