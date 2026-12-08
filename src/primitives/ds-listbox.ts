@@ -21,6 +21,7 @@ export class DsListbox extends DsElement {
     values: { type: Array },
     multiple: { type: Boolean, reflect: true },
     searchable: { type: Boolean, reflect: true },
+    bare: { type: Boolean, reflect: true },
     searchPlaceholder: { type: String, attribute: 'search-placeholder' },
     label: { type: String },
     query: { state: true },
@@ -44,6 +45,14 @@ export class DsListbox extends DsElement {
         background: var(--color-semantic-background-menu);
         box-shadow: var(--shadow-menu);
         min-width: 180px;
+      }
+
+      :host([bare]) .listbox-wrap {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        padding: var(--space-2);
       }
 
       .search-box {
@@ -150,6 +159,7 @@ export class DsListbox extends DsElement {
   declare values: string[];
   declare multiple: boolean;
   declare searchable: boolean;
+  declare bare: boolean;
   declare searchPlaceholder: string;
   declare label: string;
   declare query: string;
@@ -162,6 +172,7 @@ export class DsListbox extends DsElement {
     this.values = [];
     this.multiple = false;
     this.searchable = false;
+    this.bare = false;
     this.searchPlaceholder = 'Filter options...';
     this.label = 'Options';
     this.query = '';
@@ -217,27 +228,47 @@ export class DsListbox extends DsElement {
     }
   }
 
-  private onListKeyDown(event: KeyboardEvent): void {
+  private navigateKey(key: string, focusButton: boolean): boolean {
     const opts = this.getFilteredOptions();
     const enabled = opts.filter((o) => !o.disabled);
-    if (!enabled.length) return;
+    if (!enabled.length) return false;
 
     const currentEnabledIdx = enabled.findIndex((o) => opts.indexOf(o) === this.activeIndex);
-    const nextEnabledIdx = getNextIndex(currentEnabledIdx, enabled.length, event.key, 'vertical');
+    const nextEnabledIdx = getNextIndex(currentEnabledIdx, enabled.length, key, 'vertical');
 
     if (nextEnabledIdx >= 0) {
-      event.preventDefault();
       const targetOpt = enabled[nextEnabledIdx];
       const realIdx = opts.indexOf(targetOpt);
       this.activeIndex = realIdx;
-      const btn = this.shadowRoot?.querySelector<HTMLButtonElement>(`[data-opt-index="${realIdx}"]`);
-      btn?.focus({ preventScroll: true });
-    } else if (event.key === 'Enter' || event.key === ' ') {
+      void this.updateComplete.then(() => {
+        const btn = this.shadowRoot?.querySelector<HTMLButtonElement>(`[data-opt-index="${realIdx}"]`);
+        if (focusButton) {
+          btn?.focus({ preventScroll: true });
+        } else {
+          btn?.scrollIntoView({ block: 'nearest' });
+        }
+      });
+      return true;
+    }
+
+    if (key === 'Enter' || (focusButton && key === ' ')) {
       const focused = opts[this.activeIndex];
-      if (focused && !this.searchable) {
-        event.preventDefault();
-        this.selectOption(focused);
+      const target = focused && !focused.disabled ? focused : !focusButton ? enabled[0] : null;
+      if (target && (!focusButton || !this.searchable)) {
+        this.selectOption(target);
+        return true;
       }
+    }
+    return false;
+  }
+
+  handleExternalKey(key: string): boolean {
+    return this.navigateKey(key, false);
+  }
+
+  private onListKeyDown(event: KeyboardEvent): void {
+    if (this.navigateKey(event.key, true)) {
+      event.preventDefault();
     }
   }
 

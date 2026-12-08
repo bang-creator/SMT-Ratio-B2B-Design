@@ -140,8 +140,60 @@ assert.equal(await page.locator('#panel-two').evaluate((el) => Boolean(el.active
 await page.locator('#open-cmd-btn').click();
 const cmdModal = await page.locator('#cmd-palette').evaluate((el) => Boolean(el.shadowRoot?.querySelector('ds-dialog')?.open));
 assert.equal(cmdModal, true, 'Command palette must open in Top Layer dialog');
-await page.keyboard.press('Escape');
+const cmdHeadingCount = await page.locator('#cmd-palette').evaluate((el) => {
+  const dlg = el.shadowRoot?.querySelector('ds-dialog');
+  return dlg?.shadowRoot?.querySelectorAll('h2').length ?? -1;
+});
+assert.equal(cmdHeadingCount, 0, 'Command palette must render compact bare header without h2 title');
+await page.locator('#cmd-palette').locator('input[part="search"]').fill('Rule');
+const filteredCmdCount = await page.locator('#cmd-palette').locator('ds-listbox').locator('button.option').count();
+assert.equal(filteredCmdCount, 1, 'Command palette search must filter matching options');
+await page.locator('#cmd-palette').locator('button[part="esc"]').click();
 await page.waitForFunction(() => !document.querySelector('#cmd-palette')?.open);
+
+// Zero-border tonal elevation & button sizing + password visibility toggle checks
+const sizeChecks = await page.evaluate(() => ({
+  accentH: document.getElementById('btn-accent')?.getBoundingClientRect().height,
+  xsH: document.getElementById('btn-xs')?.getBoundingClientRect().height,
+  lgH: document.getElementById('btn-lg')?.getBoundingClientRect().height,
+}));
+assert.equal(sizeChecks.accentH, 32);
+assert.equal(sizeChecks.xsH, 24);
+assert.equal(sizeChecks.lgH, 36);
+
+await page.locator('#inp-case').locator('input').focus();
+await page.locator('#txt-note').locator('textarea').focus();
+const tonalChecks = await page.evaluate(() => {
+  const inpCtrl = document.getElementById('inp-case')?.shadowRoot?.querySelector('.control');
+  const txtArea = document.getElementById('txt-note')?.shadowRoot?.querySelector('textarea');
+  const filterTrig = document.getElementById('clip-filter')?.shadowRoot?.querySelector('button.trigger');
+  const inpStyle = inpCtrl ? getComputedStyle(inpCtrl) : null;
+  const txtStyle = txtArea ? getComputedStyle(txtArea) : null;
+  const filterStyle = filterTrig ? getComputedStyle(filterTrig) : null;
+  return {
+    inpShadow: inpStyle?.boxShadow,
+    inpBorder: inpStyle?.borderTopWidth,
+    txtShadow: txtStyle?.boxShadow,
+    txtBorder: txtStyle?.borderTopWidth,
+    filterShadow: filterStyle?.boxShadow,
+    filterBorder: filterStyle?.borderTopWidth,
+  };
+});
+assert.equal(tonalChecks.inpShadow, 'none');
+assert.equal(tonalChecks.inpBorder, '0px');
+assert.equal(tonalChecks.txtShadow, 'none');
+assert.equal(tonalChecks.txtBorder, '0px');
+assert.equal(tonalChecks.filterShadow, 'none');
+assert.equal(tonalChecks.filterBorder, '0px');
+
+const pwTypeInitial = await page.locator('#inp-password').locator('input').getAttribute('type');
+assert.equal(pwTypeInitial, 'password');
+await page.locator('#inp-password').locator('button[part="password-toggle"]').click();
+const pwTypeVisible = await page.locator('#inp-password').locator('input').getAttribute('type');
+assert.equal(pwTypeVisible, 'text');
+await page.locator('#inp-password').locator('button[part="password-toggle"]').click();
+const pwTypeHidden = await page.locator('#inp-password').locator('input').getAttribute('type');
+assert.equal(pwTypeHidden, 'password');
 
 await page.locator('#toast-trigger').click();
 const toastText = await page.locator('#toast-region').evaluate((el) => el.shadowRoot?.querySelector('.toast')?.textContent?.trim() || '');

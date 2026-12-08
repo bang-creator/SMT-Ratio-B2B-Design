@@ -61,9 +61,9 @@ export class DsSelect extends DsFormControl {
         gap: var(--space-2);
         width: 100%;
         height: 32px;
-        min-height: 32px;
         padding: 0 var(--space-3);
         border: 0;
+        outline: 0;
         border-radius: var(--radius-md);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
@@ -72,20 +72,19 @@ export class DsSelect extends DsFormControl {
         font-weight: var(--font-weight-normal);
         text-align: left;
         cursor: pointer;
-        transition:
-          background-color var(--motion-duration-basic) ease,
-          box-shadow var(--motion-duration-basic) ease;
+        transition: background-color var(--motion-duration-basic) ease;
       }
 
       :host([size='sm']) .trigger {
         height: 28px;
-        min-height: 28px;
         padding: 0 var(--space-2);
         font-size: var(--font-size-xs);
       }
 
-      .trigger:hover:not(:disabled) {
-        background: var(--color-semantic-background-menu-hover);
+      .trigger:hover:not(:disabled),
+      .trigger:focus-visible {
+        background: var(--_ds-tonal-hover);
+        outline: 0;
       }
 
       .trigger:disabled {
@@ -94,7 +93,7 @@ export class DsSelect extends DsFormControl {
       }
 
       :host([invalid]) .trigger {
-        box-shadow: 0 0 0 1px var(--color-semantic-text-danger) inset;
+        background: var(--_ds-tonal-danger);
       }
 
       .value-text {
@@ -117,15 +116,19 @@ export class DsSelect extends DsFormControl {
       :host([variant='filter']) .trigger {
         width: auto;
         border-radius: var(--radius-full);
-        background: transparent;
-        box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
+        background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-secondary);
       }
 
-      :host([variant='filter']) .trigger[data-active='true'] {
-        background: color-mix(in srgb, currentColor 12%, transparent);
+      :host([variant='filter']) .trigger:hover:not(:disabled),
+      :host([variant='filter']) .trigger:focus-visible {
+        background: var(--_ds-tonal-hover);
         color: var(--color-semantic-text-primary);
-        box-shadow: 0 0 0 1px transparent inset;
+      }
+
+      :host([variant='filter']) .trigger[data-active='true'] {
+        background: color-mix(in srgb, var(--color-semantic-accent-control) 14%, var(--color-semantic-background-surface-secondary));
+        color: var(--color-semantic-text-primary);
       }
 
       .clear-btn {

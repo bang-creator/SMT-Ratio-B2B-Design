@@ -1,12 +1,13 @@
 import { css, html } from 'lit';
 import { DsElement, defineElement } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
+import '../../icons/ds-icon.js';
 import '../dialog/ds-dialog.js';
 import '../../primitives/ds-listbox.js';
 import type { DsListbox, ListboxOption } from '../../primitives/ds-listbox.js';
 
 /**
- * Top-Layer Command Palette composing <ds-dialog> + <ds-listbox searchable>
+ * Top-Layer Command Palette composing bare <ds-dialog> + compact search header + bare <ds-listbox>
  * with AbortController-managed Cmd/Ctrl+K shortcut.
  */
 export class DsCommandPalette extends DsElement {
@@ -15,6 +16,7 @@ export class DsCommandPalette extends DsElement {
     items: { type: Array },
     placeholder: { type: String },
     hotkey: { type: Boolean },
+    query: { state: true },
   };
 
   static override styles = [
@@ -23,6 +25,46 @@ export class DsCommandPalette extends DsElement {
       :host {
         display: contents;
       }
+
+      .cmd-header {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--color-semantic-border-subtle);
+        color: var(--color-semantic-text-tertiary);
+      }
+
+      .cmd-input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--color-semantic-text-primary);
+        font: inherit;
+        font-size: var(--font-size-sm);
+      }
+
+      .cmd-input::placeholder {
+        color: var(--color-semantic-text-tertiary);
+      }
+
+      .esc-key {
+        border: 0;
+        border-radius: var(--radius-sm);
+        padding: 2px 6px;
+        background: var(--color-semantic-background-surface-secondary);
+        color: inherit;
+        font: inherit;
+        font-size: var(--font-size-xs);
+        cursor: pointer;
+      }
+
+      .esc-key:hover {
+        color: var(--color-semantic-text-primary);
+      }
     `,
   ];
 
@@ -30,6 +72,7 @@ export class DsCommandPalette extends DsElement {
   declare items: ListboxOption[];
   declare placeholder: string;
   declare hotkey: boolean;
+  declare query: string;
 
   constructor() {
     super();
@@ -37,6 +80,7 @@ export class DsCommandPalette extends DsElement {
     this.items = [];
     this.placeholder = 'Search for anything...';
     this.hotkey = true;
+    this.query = '';
   }
 
   override connectedCallback(): void {
@@ -58,17 +102,47 @@ export class DsCommandPalette extends DsElement {
     this.open = false;
   }
 
+  private getFilteredItems(): ListboxOption[] {
+    const q = this.query.trim().toLowerCase();
+    if (!q) return this.items;
+    return this.items.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        Boolean(opt.description && opt.description.toLowerCase().includes(q)),
+    );
+  }
+
   private onDialogOpen(): void {
     this.open = true;
+    this.query = '';
     void this.updateComplete.then(() => {
-      this.shadowRoot?.querySelector<DsListbox>('ds-listbox')?.focusSelectedOrFirst();
+      const listbox = this.shadowRoot?.querySelector<DsListbox>('ds-listbox');
+      if (listbox) listbox.activeIndex = this.items.length > 0 ? 0 : -1;
+      this.shadowRoot?.querySelector<HTMLInputElement>('.cmd-input')?.focus({ preventScroll: true });
     });
     this.emit('ds-open');
   }
 
   private onDialogClose(): void {
     this.open = false;
+    this.query = '';
     this.emit('ds-close');
+  }
+
+  private onQueryInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.query = target.value;
+    const listbox = this.shadowRoot?.querySelector<DsListbox>('ds-listbox');
+    if (listbox) {
+      listbox.activeIndex = this.getFilteredItems().length > 0 ? 0 : -1;
+    }
+  }
+
+  private onInputKeyDown(event: KeyboardEvent): void {
+    const listbox = this.shadowRoot?.querySelector<DsListbox>('ds-listbox');
+    if (listbox?.handleExternalKey(event.key)) {
+      event.preventDefault();
+    }
   }
 
   private onSelect(event: CustomEvent<{ value: string; option: ListboxOption }>): void {
@@ -78,18 +152,32 @@ export class DsCommandPalette extends DsElement {
   }
 
   override render() {
+    const filteredItems = this.getFilteredItems();
     return html`
       <ds-dialog
         label="Command palette"
-        hide-close
+        bare
         .open=${this.open}
         @ds-open=${this.onDialogOpen}
         @ds-close=${this.onDialogClose}
       >
+        <div part="header" class="cmd-header">
+          <ds-icon name="search" size="14"></ds-icon>
+          <input
+            part="search"
+            class="cmd-input"
+            type="text"
+            .value=${this.query}
+            placeholder=${this.placeholder}
+            aria-label="Search commands"
+            @input=${this.onQueryInput}
+            @keydown=${this.onInputKeyDown}
+          />
+          <button part="esc" type="button" class="esc-key" @click=${() => this.close()}>esc</button>
+        </div>
         <ds-listbox
-          searchable
-          .options=${this.items}
-          .searchPlaceholder=${this.placeholder}
+          bare
+          .options=${filteredItems}
           label="Command items"
           @ds-select=${this.onSelect}
         ></ds-listbox>

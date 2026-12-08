@@ -6,6 +6,8 @@ export const dsSharedStyles = css`
     box-sizing: border-box;
     font-family: var(--font-family-sans);
     color: var(--color-semantic-text-primary);
+    --_ds-tonal-hover: color-mix(in srgb, var(--color-semantic-text-primary) 6%, var(--color-semantic-background-surface-secondary));
+    --_ds-tonal-danger: color-mix(in srgb, var(--color-semantic-text-danger) 10%, var(--color-semantic-background-surface-secondary));
   }
 
   *,

@@ -117,8 +117,9 @@
 
   <main class="pg-main">
     <section class="pg-card">
-      <h2>Actions, Badges & AI Status</h2>
+      <h2>Actions, Sizes, Badges & AI Status</h2>
       <div class="pg-row">
+        <ds-button id="btn-accent" variant="accent" pill>+ Create new case</ds-button>
         <ds-button variant="primary">Primary</ds-button>
         <ds-button variant="secondary">Secondary</ds-button>
         <ds-button variant="outline">Outline</ds-button>
@@ -127,6 +128,21 @@
         <ds-button variant="danger-solid">Delete</ds-button>
         <ds-button variant="ultra" pill>Ultra</ds-button>
         <ds-button variant="primary" loading>Saving</ds-button>
+      </div>
+      <div class="pg-row">
+        <ds-button id="btn-xs" variant="secondary" size="xs">Size XS</ds-button>
+        <ds-button variant="secondary" size="sm">Size SM</ds-button>
+        <ds-button variant="secondary" size="md">Size MD</ds-button>
+        <ds-button id="btn-lg" variant="secondary" size="lg">Size LG</ds-button>
+        <ds-button variant="ghost" size="sm" icon-only aria-label="Search"><ds-icon name="search" size="14"></ds-icon></ds-button>
+        <ds-button variant="secondary" size="md" icon-only aria-label="Close"><ds-icon name="close" size="14"></ds-icon></ds-button>
+      </div>
+      <div class="pg-row">
+        <ds-badge tone="purple" pill>Select scenario</ds-badge>
+        <ds-badge tone="orange" pill>Negotiating</ds-badge>
+        <ds-badge tone="green" pill>Settled</ds-badge>
+        <ds-badge tone="cyan" pill>Analysing</ds-badge>
+        <ds-badge tone="red" pill>Needs input</ds-badge>
       </div>
       <div class="pg-row">
         <ds-badge tone="purple" pill dot>Select scenario</ds-badge>
@@ -191,6 +207,28 @@
         </div>
       </form>
       <pre id="form-result">pending</pre>
+    </section>
+
+    <section class="pg-card">
+      <h2>Zero-Border Tonal Controls (Password & Filter Chips)</h2>
+      <div class="pg-form-grid">
+        <ds-input id="inp-password" type="password" label="API Key" value="smt_live_9921"></ds-input>
+        <ds-date-picker id="dp-small" size="sm" label="Small DatePicker" value="2026-12-08"></ds-date-picker>
+      </div>
+      <div class="pg-row">
+        <ds-select id="sel-filter-active" variant="filter" value="analysing" clearable>
+          <option value="select-scenario">Select scenario</option>
+          <option value="analysing" selected>Analysing</option>
+          <option value="negotiating">Negotiating</option>
+          <option value="settled">Settled</option>
+        </ds-select>
+        <ds-select id="sel-filter-idle" variant="filter" clearable placeholder="Stage">
+          <option value="select-scenario">Select scenario</option>
+          <option value="analysing">Analysing</option>
+          <option value="negotiating">Negotiating</option>
+          <option value="settled">Settled</option>
+        </ds-select>
+      </div>
     </section>
 
     <section class="pg-card">

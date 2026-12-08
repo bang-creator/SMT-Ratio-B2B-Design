@@ -47,9 +47,7 @@ export class DsTextarea extends DsFormControl {
         font-weight: var(--font-weight-normal);
         line-height: var(--font-line-height-body);
         resize: none;
-        transition:
-          background-color var(--motion-duration-basic) ease,
-          box-shadow var(--motion-duration-basic) ease;
+        transition: background-color var(--motion-duration-basic) ease;
       }
 
       :host([resize='vertical']) textarea {
@@ -60,12 +58,14 @@ export class DsTextarea extends DsFormControl {
         color: var(--color-semantic-text-tertiary);
       }
 
+      textarea:hover:not(:disabled),
       textarea:focus {
-        box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+        background: var(--_ds-tonal-hover);
+        outline: 0;
       }
 
       :host([invalid]) textarea {
-        box-shadow: 0 0 0 1px var(--color-semantic-text-danger) inset;
+        background: var(--_ds-tonal-danger);
       }
 
       textarea:disabled {

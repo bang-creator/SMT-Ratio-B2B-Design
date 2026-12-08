@@ -35,6 +35,7 @@ export class DsDatePicker extends DsFormControl {
     value: { type: String, reflect: true },
     defaultValue: { type: String, attribute: false },
     placeholder: { type: String },
+    size: { type: String, reflect: true },
     presets: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
     viewYear: { state: true },
@@ -73,9 +74,9 @@ export class DsDatePicker extends DsFormControl {
         gap: var(--space-2);
         width: 100%;
         height: 32px;
-        min-height: 32px;
         padding: 0 var(--space-3);
         border: 0;
+        outline: 0;
         border-radius: var(--radius-md);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
@@ -83,6 +84,19 @@ export class DsDatePicker extends DsFormControl {
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         cursor: pointer;
+        transition: background-color var(--motion-duration-basic) ease;
+      }
+
+      :host([size='sm']) .trigger {
+        height: 28px;
+        padding: 0 var(--space-2);
+        font-size: var(--font-size-xs);
+      }
+
+      .trigger:hover:not(:disabled),
+      .trigger:focus-visible {
+        background: var(--_ds-tonal-hover);
+        outline: 0;
       }
 
       .trigger:disabled {
@@ -223,6 +237,7 @@ export class DsDatePicker extends DsFormControl {
   declare value: string;
   declare defaultValue: string;
   declare placeholder: string;
+  declare size: 'md' | 'sm';
   declare presets: boolean;
   declare open: boolean;
   declare viewYear: number;
@@ -236,6 +251,7 @@ export class DsDatePicker extends DsFormControl {
     this.value = '';
     this.defaultValue = '';
     this.placeholder = 'YYYY-MM-DD';
+    this.size = 'md';
     this.presets = true;
     this.open = false;
     this.viewYear = now.getFullYear();

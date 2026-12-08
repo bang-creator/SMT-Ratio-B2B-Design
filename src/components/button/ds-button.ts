@@ -4,6 +4,7 @@ import { dsSharedStyles } from '../../styles/shared.js';
 
 export type DsButtonVariant =
   | 'primary'
+  | 'accent'
   | 'secondary'
   | 'outline'
   | 'ghost'
@@ -46,7 +47,6 @@ export class DsButton extends DsElement {
         gap: var(--space-2);
         width: 100%;
         height: 32px;
-        min-height: 32px;
         padding: 0 var(--space-3);
         border: 0;
         border-radius: var(--radius-md);
@@ -77,11 +77,23 @@ export class DsButton extends DsElement {
         cursor: not-allowed;
       }
 
-      :host([size='sm']) button {
-        height: 28px;
-        min-height: 28px;
+      :host([size='xs']) button {
+        height: 24px;
         padding: 0 var(--space-2);
         font-size: var(--font-size-xs);
+        gap: var(--space-1);
+      }
+
+      :host([size='sm']) button {
+        height: 28px;
+        padding: 0 var(--space-2);
+        font-size: var(--font-size-xs);
+      }
+
+      :host([size='lg']) button {
+        height: 36px;
+        padding: 0 var(--space-4);
+        font-size: var(--font-size-sm);
       }
 
       :host([pill]) button {
@@ -93,12 +105,28 @@ export class DsButton extends DsElement {
         padding: 0;
       }
 
+      :host([icon-only][size='xs']) button {
+        width: 24px;
+      }
+
       :host([icon-only][size='sm']) button {
         width: 28px;
       }
 
+      :host([icon-only][size='lg']) button {
+        width: 36px;
+      }
+
       :host([variant='primary']) button:hover:not(:disabled) {
         background: var(--color-primitive-gray-800);
+      }
+
+      :host([variant='accent']) button {
+        background: var(--color-semantic-button-ultra-background);
+        color: var(--color-semantic-button-ultra-text);
+      }
+      :host([variant='accent']) button:hover:not(:disabled) {
+        background: var(--color-semantic-button-ultra-background-hover);
       }
 
       :host([variant='secondary']) button {
@@ -175,7 +203,7 @@ export class DsButton extends DsElement {
   ];
 
   declare variant: DsButtonVariant;
-  declare size: 'md' | 'sm';
+  declare size: 'xs' | 'sm' | 'md' | 'lg';
   declare type: 'button' | 'submit' | 'reset';
   declare pill: boolean;
   declare iconOnly: boolean;

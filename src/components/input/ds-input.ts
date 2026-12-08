@@ -19,6 +19,7 @@ export class DsInput extends DsFormControl {
     max: { type: Number },
     step: { type: Number },
     autocomplete: { type: String },
+    showPassword: { state: true },
   };
 
   static override styles = [
@@ -47,20 +48,17 @@ export class DsInput extends DsFormControl {
         gap: var(--space-2);
         width: 100%;
         height: 32px;
-        min-height: 32px;
         padding: 0 var(--space-3);
         border: 0;
+        outline: 0;
         border-radius: var(--radius-md);
         background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
-        transition:
-          background-color var(--motion-duration-basic) ease,
-          box-shadow var(--motion-duration-basic) ease;
+        transition: background-color var(--motion-duration-basic) ease;
       }
 
       :host([size='sm']) .control {
         height: 28px;
-        min-height: 28px;
         padding: 0 var(--space-2);
       }
 
@@ -68,12 +66,13 @@ export class DsInput extends DsFormControl {
         border-radius: var(--radius-full);
       }
 
+      .control:hover:not(:has(input:disabled)),
       .control:focus-within {
-        box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+        background: var(--_ds-tonal-hover);
       }
 
       :host([invalid]) .control {
-        box-shadow: 0 0 0 1px var(--color-semantic-text-danger) inset;
+        background: var(--_ds-tonal-danger);
       }
 
       :host([disabled]) .control {
@@ -187,6 +186,7 @@ export class DsInput extends DsFormControl {
   declare max: number | undefined;
   declare step: number;
   declare autocomplete: string;
+  declare showPassword: boolean;
 
   private defaultCaptured = false;
 
@@ -204,6 +204,7 @@ export class DsInput extends DsFormControl {
     this.max = undefined;
     this.step = 1;
     this.autocomplete = 'off';
+    this.showPassword = false;
   }
 
   override connectedCallback(): void {
@@ -282,6 +283,8 @@ export class DsInput extends DsFormControl {
 
   override render() {
     const showClear = this.clearable && Boolean(this.value) && !this.disabled && !this.readonly;
+    const isPassword = this.type === 'password';
+    const inputType = isPassword && this.showPassword ? 'text' : this.type;
     return html`
       <div part="base" class="field">
         ${this.label ? html`<label part="label" class="label" for="control">${this.label}</label>` : null}
@@ -291,7 +294,7 @@ export class DsInput extends DsFormControl {
           <input
             part="input"
             id="control"
-            type=${this.type}
+            type=${inputType}
             .value=${this.value}
             placeholder=${this.placeholder}
             autocomplete=${this.autocomplete}
@@ -302,6 +305,22 @@ export class DsInput extends DsFormControl {
             @input=${this.onNativeInput}
             @change=${this.onNativeChange}
           />
+          ${isPassword && !this.disabled
+            ? html`
+                <button
+                  part="password-toggle"
+                  type="button"
+                  class="clear-btn"
+                  aria-label=${this.showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed=${this.showPassword ? 'true' : 'false'}
+                  @click=${() => {
+                    this.showPassword = !this.showPassword;
+                  }}
+                >
+                  <ds-icon name=${this.showPassword ? 'eye-off' : 'eye'} size="14"></ds-icon>
+                </button>
+              `
+            : null}
           ${showClear
             ? html`
                 <button

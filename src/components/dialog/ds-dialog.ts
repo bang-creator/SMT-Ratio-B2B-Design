@@ -12,6 +12,8 @@ export class DsDialog extends DsElement {
   static override properties = {
     open: { type: Boolean, reflect: true },
     variant: { type: String, reflect: true },
+    size: { type: String, reflect: true },
+    bare: { type: Boolean, reflect: true },
     label: { type: String },
     description: { type: String },
     closeOnBackdrop: { type: Boolean, attribute: 'close-on-backdrop' },
@@ -53,6 +55,23 @@ export class DsDialog extends DsElement {
       dialog::backdrop {
         background: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
         backdrop-filter: blur(4px);
+      }
+
+      :host([size='sm']) dialog {
+        width: min(380px, calc(100vw - var(--space-6)));
+      }
+
+      :host([size='lg']) dialog {
+        width: min(680px, calc(100vw - var(--space-6)));
+      }
+
+      :host([size='xl']) dialog {
+        width: min(920px, calc(100vw - var(--space-6)));
+      }
+
+      :host([bare]) .surface {
+        padding: 0;
+        gap: 0;
       }
 
       :host([variant='drawer']) dialog {
@@ -151,6 +170,8 @@ export class DsDialog extends DsElement {
 
   declare open: boolean;
   declare variant: 'modal' | 'drawer';
+  declare size: 'sm' | 'md' | 'lg' | 'xl';
+  declare bare: boolean;
   declare label: string;
   declare description: string;
   declare closeOnBackdrop: boolean;
@@ -162,6 +183,8 @@ export class DsDialog extends DsElement {
     super();
     this.open = false;
     this.variant = 'modal';
+    this.size = 'md';
+    this.bare = false;
     this.label = '';
     this.description = '';
     this.closeOnBackdrop = true;
@@ -228,39 +251,29 @@ export class DsDialog extends DsElement {
     return html`
       <dialog
         part="dialog"
-        aria-labelledby=${this.label ? 'dialog-title' : ''}
-        aria-label=${!this.label ? 'Dialog' : ''}
+        aria-labelledby=${!this.bare && this.label ? 'dialog-title' : ''}
+        aria-label=${this.bare || !this.label ? this.label || 'Dialog' : ''}
         @close=${this.onDialogClose}
         @click=${this.onDialogClick}
       >
         <div class="surface">
-          <div part="header" class="header">
-            <div class="titles">
-              <slot name="header">
-                ${this.label ? html`<h2 id="dialog-title" part="title" class="title">${this.label}</h2>` : null}
-                ${this.description ? html`<p class="description">${this.description}</p>` : null}
-              </slot>
-            </div>
-            ${!this.hideClose
-              ? html`
-                  <button
-                    part="close"
-                    type="button"
-                    class="close-btn"
-                    aria-label="Close dialog"
-                    @click=${() => this.close()}
-                  >
-                    <ds-icon name="close" size="14"></ds-icon>
-                  </button>
-                `
-              : null}
-          </div>
-          <div part="body" class="body">
-            <slot></slot>
-          </div>
-          <div part="footer" class="footer">
-            <slot name="footer"></slot>
-          </div>
+          ${this.bare
+            ? null
+            : html`
+                <div part="header" class="header">
+                  <div class="titles">
+                    <slot name="header">
+                      ${this.label ? html`<h2 id="dialog-title" part="title" class="title">${this.label}</h2>` : null}
+                      ${this.description ? html`<p class="description">${this.description}</p>` : null}
+                    </slot>
+                  </div>
+                  ${!this.hideClose
+                    ? html`<button part="close" type="button" class="close-btn" aria-label="Close dialog" @click=${() => this.close()}><ds-icon name="close" size="14"></ds-icon></button>`
+                    : null}
+                </div>
+              `}
+          <div part="body" class="body"><slot></slot></div>
+          ${this.bare ? null : html`<div part="footer" class="footer"><slot name="footer"></slot></div>`}
         </div>
       </dialog>
     `;
