@@ -1862,20 +1862,15 @@
     }
 
     /* Ask AI Topbar Primary Trigger & Docs Agent Right Chat Panel */
-    .ux-ask-ai-btn {
-      height: 32px;
-      min-height: 32px;
+    .ux-ask-ai-btn::part(base) {
       padding: 0 var(--space-4);
       font-size: var(--font-size-xs);
       font-weight: var(--font-weight-medium);
-      line-height: 1;
     }
 
-    .ux-ask-ai-btn[data-active="true"] {
+    .ux-ask-ai-btn[data-active="true"]::part(base) {
       background: var(--ux-surface-modal-control);
       color: var(--color-semantic-text-primary);
-      border-color: transparent;
-      box-shadow: none;
     }
 
     .ds-agent-panel {
