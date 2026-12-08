@@ -161,71 +161,169 @@ body {
 
 .login-visual {
   display: none;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  --login-glow: 34%;
+}
+
+:root[data-theme="dark"] .login-visual {
+  --login-glow: 52%;
+}
+
+.login-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.login-aurora span {
+  position: absolute;
+  width: 110%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--login-color) var(--login-glow), transparent), transparent);
+  animation: login-drift 14s ease-in-out infinite alternate;
+}
+
+.login-aurora span:nth-child(1) {
+  --login-color: var(--color-semantic-badge-blue-dot);
+  top: -35%;
+  left: -35%;
+}
+
+.login-aurora span:nth-child(2) {
+  --login-color: var(--color-semantic-badge-purple-dot);
+  right: -45%;
+  bottom: -30%;
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+}
+
+.login-aurora span:nth-child(3) {
+  --login-color: var(--color-semantic-badge-cyan-dot);
+  bottom: -40%;
+  left: -40%;
+  animation-duration: 11s;
+  animation-delay: -4s;
 }
 
 .login-visual__inner {
   display: grid;
   gap: var(--space-5);
-  width: min(100%, 608px);
-}
-
-.login-visual__intro {
-  max-width: 42ch;
-  margin: 0;
-  color: var(--color-semantic-text-secondary);
-  font-size: var(--font-size-md);
-  line-height: var(--font-line-height-body);
-}
-
-.login-visual__images {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  justify-content: center;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: 544px;
+  width: min(100%, 520px);
   margin-inline: auto;
 }
 
-.login-visual__images img {
-  display: block;
-  justify-self: center;
-  width: min(100%, 256px);
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 288 / 160;
-  border: 1px solid var(--color-semantic-border-subtle);
-  border-radius: var(--radius-lg);
-  object-fit: cover;
-  box-sizing: border-box;
+.login-visual__inner > * {
+  animation: login-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.login-visual__inner > :nth-child(2) {
+  animation-delay: 100ms;
+}
+
+.login-visual__inner > :nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.login-visual__title {
+  margin: 0;
+  color: var(--color-semantic-text-primary);
+  font-size: clamp(var(--font-size-heading-xl), 3.4vw, var(--font-size-heading3xl));
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-line-height-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.login-visual__intro {
+  margin: 0;
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-heading-sm);
+  line-height: var(--font-line-height-body);
 }
 
 .login-flow {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--color-semantic-border-subtle);
+  margin: var(--space-4) 0 0;
+  padding: 0;
   list-style: none;
-  counter-reset: login-step;
 }
 
 .login-flow li {
-  min-width: 0;
-  color: var(--color-semantic-text-secondary);
-  font-size: var(--font-size-xs);
-  line-height: var(--font-line-height-normal);
-  overflow-wrap: anywhere;
-  counter-increment: login-step;
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-semantic-border-default);
+  border-radius: var(--radius-full);
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-sm);
 }
 
 .login-flow li::before {
-  display: block;
-  margin-bottom: var(--space-1);
-  color: var(--color-semantic-text-tertiary);
-  font-size: var(--font-size-2xs);
-  content: counter(login-step, decimal-leading-zero);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 14%, transparent);
+  content: "";
+  opacity: 0;
+  animation: login-step 10s ease-in-out infinite;
+}
+
+.login-flow li:nth-child(2)::before {
+  animation-delay: 2s;
+}
+
+.login-flow li:nth-child(3)::before {
+  animation-delay: 4s;
+}
+
+.login-flow li:nth-child(4)::before {
+  animation-delay: 6s;
+}
+
+.login-flow li:nth-child(5)::before {
+  animation-delay: 8s;
+}
+
+@keyframes login-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+
+  to {
+    transform: translate3d(28%, 20%, 0) scale(1.2);
+  }
+}
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes login-step {
+  0%,
+  24%,
+  100% {
+    opacity: 0;
+  }
+
+  6%,
+  18% {
+    opacity: 1;
+  }
 }
 
 @keyframes login-enter {
