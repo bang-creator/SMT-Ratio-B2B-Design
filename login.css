@@ -219,6 +219,42 @@ body {
   --login-deep: var(--color-primitive-gray-0);
 }
 
+/* Headline sits over the wall, on a fade of the panel colour */
+.login-visual__inner {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  padding: var(--space-10) var(--space-8) calc(var(--space-10) * 3);
+  /* Several stops so the fade has no visible edge */
+  background: linear-gradient(
+    var(--color-semantic-background-surface-secondary) 36%,
+    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 94%, transparent) 48%,
+    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 76%, transparent) 62%,
+    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 42%, transparent) 78%,
+    color-mix(in srgb, var(--color-semantic-background-surface-secondary) 14%, transparent) 90%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.login-visual__title {
+  margin: 0;
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-heading-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-line-height-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.login-visual__intro {
+  margin: var(--space-3) 0 0;
+  color: var(--color-semantic-text-secondary);
+  font-size: var(--font-size-md);
+  line-height: var(--font-line-height-body);
+  text-wrap: balance;
+}
+
 /* Tilted wall of product screens; it assembles once on load, then rests */
 .login-wall {
   position: absolute;
@@ -226,7 +262,7 @@ body {
   left: 50%;
   display: flex;
   gap: var(--space-5);
-  transform: translate(-50%, -50%) rotate(30deg);
+  transform: translate(-50%, -50%) rotateX(14deg) rotateY(-18deg) rotateZ(34deg);
 }
 
 .login-wall__col {
@@ -243,11 +279,13 @@ body {
 
 .login-wall img {
   display: block;
-  width: 300px;
+  width: 370px;
   height: auto;
   border: 1px solid var(--color-semantic-border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: 0 16px 40px color-mix(in srgb, var(--login-deep) 14%, transparent);
+  box-shadow:
+    0 2px 8px color-mix(in srgb, var(--login-deep) 6%, transparent),
+    -12px 24px 56px -8px color-mix(in srgb, var(--login-deep) 18%, transparent);
   animation: login-screen-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
