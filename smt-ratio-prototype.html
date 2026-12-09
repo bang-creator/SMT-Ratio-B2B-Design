@@ -167,11 +167,7 @@
           <ds-button variant="ghost" icon-only data-action="reload-cases" aria-label="Reload cases" title="Reload">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.9686 1.25098L16.6528 3.9152C16.7487 4.28871 16.6213 4.6841 16.3254 4.93135C16.0294 5.1786 15.6177 5.23366 15.2672 5.07284C14.2759 4.61801 13.1696 4.36336 12 4.36336C7.70743 4.36336 4.25 7.79455 4.25 11.9997C4.25 13.4732 4.67255 14.847 5.40528 16.0131L3.71183 17.0772C2.7854 15.6028 2.25 13.8619 2.25 11.9997C2.25 6.66542 6.62759 2.36336 12 2.36336C12.7758 2.36336 13.5313 2.4531 14.256 2.62284L14.0314 1.74846L15.9686 1.25098ZM19.75 11.9997C19.75 10.5263 19.3275 9.15243 18.5947 7.9863L20.2882 6.92223C21.2146 8.39664 21.75 10.1376 21.75 11.9997C21.75 17.334 17.3724 21.6361 12 21.6361C11.2242 21.6361 10.4687 21.5463 9.74402 21.3766L9.96857 22.251L8.03143 22.7485L7.34722 20.0842C7.2513 19.7107 7.37869 19.3153 7.67463 19.0681C7.97057 18.8208 8.38231 18.7658 8.73281 18.9266C9.72411 19.3814 10.8304 19.6361 12 19.6361C16.2926 19.6361 19.75 16.2049 19.75 11.9997Z" fill="currentColor"/></svg>
           </ds-button>
-          <ds-button variant="primary" data-action="create-case">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 12H20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-            <span>Create new case</span>
-          </ds-button>
-          <ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
+          <ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
             <span>Ask AI</span>
           </ds-button>
         </div>
@@ -193,6 +189,10 @@
         </div>
 
         <div class="ds-filter-bar__actions">
+          <ds-button variant="primary" data-action="create-case">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 12H20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Create new case</span>
+          </ds-button>
           <ds-segmented class="ux-case-view-tabs" data-case-view-tabs value="list" aria-label="Cases display mode">
             <button value="list" data-icon="list-view" aria-label="List view" title="List view"></button>
             <button value="grid" data-icon="grid-view" aria-label="Grid view" title="Grid view"></button>
@@ -440,7 +440,7 @@
               </button>
               <ds-menu class="ds-breadcrumb__dropdown" placement="bottom-start" data-detail-case-switcher label="Switch accident case">
                 <ds-button slot="trigger" variant="ghost" size="xs" icon-only class="ux-detail-switcher-btn" aria-label="Switch accident case" title="Switch accident case">
-                  <ds-icon name="chevron-down" size="12"></ds-icon>
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M18 9.99996L12 5L6 10" stroke="currentColor" stroke-width="1.5"/><path d="M18 14L12 19L6 14" stroke="currentColor" stroke-width="1.5"/></svg>
                 </ds-button>
               </ds-menu>
             </nav>
@@ -450,7 +450,7 @@
             <ds-button variant="ghost" icon-only data-action="detail-history" aria-label="Activity history">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 8.45376L2.53784 8.45376C4.33712 3.70477 9.503 0.999914 14.5396 2.34474C19.904 3.77711 23.0904 9.26107 21.6565 14.5935C20.2227 19.926 14.7116 23.0876 9.3472 21.6553C5.36419 20.5917 2.58192 17.2946 2 13.4844" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7V12L14.5 14.5" stroke="currentColor" stroke-width="1.5"/></svg>
             </ds-button>
-            <ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
+            <ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
               <span>Ask AI</span>
             </ds-button>
           </div>
@@ -516,7 +516,7 @@
                         </span>
                       </div>
                       <div class="ds-video-timeline__right">
-                        <ds-button variant="outline" size="sm" data-action="video-jump-impact" aria-label="Jump to impact at 0:15.00">
+                        <ds-button variant="danger" size="sm" data-action="video-jump-impact" aria-label="Jump to impact at 0:15.00">
                           <span>Impact</span>
                         </ds-button>
                         <ds-button variant="ghost" size="sm" data-action="video-speed" aria-label="Playback speed">
@@ -628,6 +628,8 @@
 
             <div class="ux-agent-qpop" data-agent-question-popover role="region" aria-label="Clarifying question" data-collapsed="false" hidden></div>
 
+            <div class="ux-agent-qpop ux-agent-card-dock ds-scrollbar" data-agent-card-dock role="region" aria-label="Pending action confirmation" hidden></div>
+
             <div class="ux-agent-composer-stack">
               <div class="ux-agent-context-bar" data-agent-context-bar data-detached="false">
                 <span class="ux-agent-context-bar__icon" aria-hidden="true">
@@ -730,7 +732,7 @@
               </div>
             </div>
             <div class="ux-cc-summary-editor">
-              <ds-textarea id="ux-cc-summary" class="ux-cc-summary-textarea" autogrow rows="1" placeholder="Attach video clips for AI analysis..."></ds-textarea>
+              <ds-textarea id="ux-cc-summary" class="ux-cc-summary-textarea" autogrow rows="4" placeholder="Attach video clips for AI analysis..."></ds-textarea>
               <div class="ux-cc-summary-analyzing" data-ux-cc-summary-analyzing hidden aria-live="polite">
                 <span class="ds-spinner ux-cc-summary-spinner" aria-hidden="true"></span>
                 <span class="ux-cc-summary-analyzing__label" data-ux-cc-summary-analyzing-text>AI analyzing clip...</span>
@@ -759,7 +761,7 @@
   <ds-dialog id="modal-manage-videos" class="ux-dialog" size="md" closedby="any" hide-close label="Camera sources">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-mv-title" class="ux-dialog__title">Camera sources</h2>
-      <p class="ux-dialog__desc">Up to 4 synchronized clips (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB).</p>
+      <p class="ux-dialog__desc">4 synced camera feeds &middot; MP4, MOV, AVI, MKV</p>
     </div>
     <div class="ux-dialog__body-inner" data-ux-manage-videos-body></div>
     <div class="ux-dialog__footer" slot="footer">
@@ -770,7 +772,6 @@
   <ds-dialog id="modal-frame-lightbox" class="ux-dialog" size="lg" closedby="any" hide-close label="Frame evidence inspection">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-lb-title" class="ux-dialog__title" data-ux-lightbox-title>Frame evidence inspection</h2>
-      <p class="ux-dialog__desc ux-num" data-ux-lightbox-subtitle></p>
     </div>
     <div class="ux-dialog__body-inner" data-ux-lightbox-body></div>
     <div class="ux-dialog__footer" slot="footer">

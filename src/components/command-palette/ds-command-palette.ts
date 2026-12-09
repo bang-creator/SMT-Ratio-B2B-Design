@@ -27,13 +27,23 @@ export class DsCommandPalette extends DsElement {
         display: contents;
       }
 
+      ds-dialog::part(dialog) {
+        width: min(600px, calc(100vw - var(--space-8)));
+        margin: clamp(56px, 14vh, 136px) auto auto;
+        border-radius: var(--radius-3xl);
+        background: var(--color-semantic-background-menu);
+        box-shadow: var(--ux-float-shadow, var(--shadow-lg));
+      }
+
       .cmd-header {
         display: flex;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-3);
+        min-height: 52px;
         padding: var(--space-3) var(--space-4);
         border-bottom: 1px solid var(--color-semantic-border-subtle);
         color: var(--color-semantic-text-tertiary);
+        box-sizing: border-box;
       }
 
       .cmd-input {
@@ -46,6 +56,8 @@ export class DsCommandPalette extends DsElement {
         color: var(--color-semantic-text-primary);
         font: inherit;
         font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-normal);
+        line-height: var(--font-line-height-normal);
       }
 
       .cmd-input::placeholder {
@@ -58,26 +70,38 @@ export class DsCommandPalette extends DsElement {
       }
 
       .esc-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 22px;
         border: 0;
-        border-radius: var(--radius-sm);
-        padding: 2px 6px;
-        background: var(--color-semantic-background-surface-secondary);
-        color: inherit;
+        border-radius: var(--radius-md);
+        padding: 0 var(--space-2);
+        background: var(--ux-surface-modal-control, var(--color-semantic-background-surface-secondary));
+        color: var(--color-semantic-text-secondary);
         font-family: var(--font-family-mono);
-        font-size: var(--font-size-2xs);
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        line-height: 1;
         cursor: pointer;
       }
 
       .esc-key:hover {
         color: var(--color-semantic-text-primary);
+        background: var(--ux-surface-modal-control-hover, var(--color-semantic-background-menu-hover));
       }
 
       .cmd-group {
-        padding: var(--space-2) var(--space-4) 0;
+        padding: var(--space-2) var(--space-4) var(--space-1);
         font-size: var(--font-size-xs);
         font-weight: var(--font-weight-normal);
         color: var(--color-semantic-text-tertiary);
         user-select: none;
+      }
+
+      ds-listbox::part(list) {
+        max-height: min(360px, 52vh);
+        padding: var(--space-1) var(--space-2) var(--space-2);
       }
     `,
   ];
@@ -172,14 +196,14 @@ export class DsCommandPalette extends DsElement {
     return html`
       <ds-dialog
         label="Command palette"
-        size="sm"
+        size="md"
         bare
         .open=${this.open}
         @ds-open=${this.onDialogOpen}
         @ds-close=${this.onDialogClose}
       >
         <div part="header" class="cmd-header">
-          <ds-icon name="search" size="14"></ds-icon>
+          <ds-icon name="search" size="16"></ds-icon>
           <input
             part="search"
             class="cmd-input"

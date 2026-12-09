@@ -7,7 +7,7 @@ import {
   modifierPartyLabel,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
-import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
+import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
 import {
   ICON_DETAILS,
   ICON_KB_AGREED,
@@ -27,11 +27,13 @@ export function registerStep3Negotiate(ctx) {
     const items = [];
     const ev0 = selectedEvidence[0];
     const ev1 = selectedEvidence[1];
+    const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
+    const atFullOur = (chart?.insuredFault ?? 0) >= 100;
     if (ev0) {
       const ev0Rationale = `${ctx.fn.formatEvidenceCue(ev0)} on Cam ${ev0.cam} (${label})`;
       items.push({
         id: `f-ai-${Date.now()}-1`,
-        side: 'counterparty',
+        side: atZeroOur ? 'insured' : 'counterparty',
         group: 'Situational',
         title: `Verified ${ev0.title.toLowerCase()}`,
         rationale: ev0Rationale,
@@ -45,7 +47,7 @@ export function registerStep3Negotiate(ctx) {
       const ev1Rationale = `${ctx.fn.formatEvidenceCue(ev1)} on Cam ${ev1.cam}`;
       items.push({
         id: `f-ai-${Date.now()}-2`,
-        side: oppHeavy ? 'insured' : 'counterparty',
+        side: atZeroOur ? 'insured' : (atFullOur ? 'counterparty' : (oppHeavy ? 'insured' : 'counterparty')),
         group: 'Conduct',
         title: `Corroborated ${ev1.title.toLowerCase()}`,
         rationale: ev1Rationale,
@@ -211,7 +213,7 @@ export function registerStep3Negotiate(ctx) {
     if (!ctx.fn.step3BodyEl) return;
     ctx.fn.step3BodyEl.hidden = false;
 
-    const chart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+    const chart = getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const calc = computeNegotiatedRatio(c);
     const activeFactors = c.factors.filter((f) => !f.archivedUnder);
     const archivedFactors = c.factors.filter((f) => Boolean(f.archivedUnder));
@@ -421,6 +423,7 @@ export function registerStep3Negotiate(ctx) {
         });
         c.factors = [...reordered, ...archived];
 
+        if (statusChanged) c.finalOverrideInsuredPct = null;
         const nextCalc = syncGaugeLive();
         if (statusChanged) {
           logActivity(c.id, 'NEGO', `Moved "${f.title}" -> ${ctx.fn.KB_STATUS_LABELS[targetStatus] || targetStatus} (${nextCalc.text})`, 'Adjuster');
@@ -471,7 +474,7 @@ export function registerStep3Negotiate(ctx) {
       return;
     }
 
-    const chart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+    const chart = getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const selectedEvidence = ctx.fn.getSelectedEvidenceList(c, chart);
     const sig = getStep3Signature(chart, selectedEvidence);
     if (ctx.fn.step3WrapEl) ctx.fn.step3WrapEl.hidden = false;

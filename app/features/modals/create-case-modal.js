@@ -585,7 +585,7 @@ export function registerCreateCaseModal(ctx) {
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (!newCaseState.policyVerified && !verifyCreateCasePolicy({ silent: true, immediate: true })) {
         setPolicyButtonState('error');
-        if (errBox) errBox.textContent = 'Verify a valid policy number (e.g. POL-2026-8801).';
+        if (errBox) errBox.textContent = 'Verify a valid policy number.';
         createDlg.querySelector('#ux-cc-policy')?.focus();
         return;
       }

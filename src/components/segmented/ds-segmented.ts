@@ -87,6 +87,7 @@ export class DsSegmented extends DsFormControl {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: var(--space-1);
         height: 28px;
         min-height: 28px;
         padding: 0 var(--space-3);

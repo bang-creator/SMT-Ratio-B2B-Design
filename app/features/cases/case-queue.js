@@ -7,7 +7,7 @@ import {
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { STAGE_META } from '../../data/constants.js';
-import { ICON_EDIT_CASE } from '../../data/icons.js';
+import { ICON_ARCHIVE_CASE, ICON_EDIT_CASE } from '../../data/icons.js';
 
 export function registerCaseQueue(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
@@ -220,7 +220,7 @@ export function registerCaseQueue(ctx) {
             ${ICON_EDIT_CASE}
           </ds-button>
           <ds-button variant="ghost" size="sm" icon-only data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
+            ${ICON_ARCHIVE_CASE}
           </ds-button>
         </div>
       `;
@@ -230,7 +230,7 @@ export function registerCaseQueue(ctx) {
             ${ICON_EDIT_CASE}
           </ds-button>
           <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10V22H2L2.00019 10H22Z"/><path d="M20 10V6H4.00016L4 10"/><path d="M18 6V2H6.00012L6 6"/><path d="M16 14L14.5 16H9.5L8 14"/></svg>
+            ${ICON_ARCHIVE_CASE}
           </ds-button>
         </div>
       `;

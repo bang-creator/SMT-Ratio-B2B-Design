@@ -159,21 +159,36 @@ export class DsStepper extends DsElement {
       }
 
       /* ── Workflow Variant (4-step workbench header rail) ── */
+      .halo-rail {
+        display: none;
+      }
+
       .halo-track {
         display: none;
       }
 
-      :host([variant='workflow']) .halo-track {
+      :host([variant='workflow']) .halo-rail {
         position: absolute;
         top: -4px;
         left: -4px;
-        width: calc((100% - 28px) / var(--_step-segs, 3));
+        right: -4px;
+        height: 36px;
+        display: block;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      :host([variant='workflow']) .halo-track {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: calc((100% - 36px) / var(--_step-segs, 3));
         height: 36px;
         display: flex;
         align-items: center;
         justify-content: flex-start;
         pointer-events: none;
-        z-index: 2;
         transform: translate3d(calc(var(--_active-idx, 0) * 100%), 0, 0);
         transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -490,8 +505,10 @@ export class DsStepper extends DsElement {
     const workflow = this.variant === 'workflow';
     return html`
       <div class="rail">
-        <div class="halo-track" aria-hidden="true">
-          <span class="halo-ring"></span>
+        <div class="halo-rail" aria-hidden="true">
+          <div class="halo-track">
+            <span class="halo-ring"></span>
+          </div>
         </div>
         <div part="base" class="list" role="list">
           ${this.steps.map((step, idx) => {

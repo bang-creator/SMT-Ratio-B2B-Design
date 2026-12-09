@@ -190,6 +190,8 @@ export class DsMenu extends DsElement {
   declare header: string;
   declare label: string;
 
+  private suppressNextClickOpen = false;
+
   constructor() {
     super();
     this.open = false;
@@ -208,11 +210,18 @@ export class DsMenu extends DsElement {
     return Array.from(this.querySelectorAll('ds-menu-item')).filter((item) => !item.disabled);
   }
 
-  private onTriggerClick(): void {
+  private onTriggerClick(focusFirst = false): void {
+    if (this.suppressNextClickOpen) {
+      this.suppressNextClickOpen = false;
+      this.open = false;
+      return;
+    }
     this.open = !this.open;
-    if (this.open) {
+    if (this.open && focusFirst) {
       void this.updateComplete.then(() => {
-        this.getItems()[0]?.focus();
+        const items = this.getItems();
+        const target = items.find((item) => item.checked) ?? items[0];
+        target?.focus();
       });
     }
   }
@@ -246,11 +255,15 @@ export class DsMenu extends DsElement {
         <div
           slot="trigger"
           class="trigger-wrap"
-          @click=${this.onTriggerClick}
+          @pointerdown=${() => {
+            this.suppressNextClickOpen = this.open;
+          }}
+          @click=${() => this.onTriggerClick(false)}
           @keydown=${(e: KeyboardEvent) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
-              if (!this.open) this.onTriggerClick();
+              this.suppressNextClickOpen = false;
+              if (!this.open) this.onTriggerClick(true);
             }
           }}
         >

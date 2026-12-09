@@ -440,13 +440,13 @@ export class DsDatePicker extends DsFormControl {
       }
 
       .footer-btn--primary {
-        background: var(--color-semantic-button-primary-background);
-        color: var(--color-semantic-button-primary-text);
+        background: color-mix(in srgb, var(--color-semantic-text-primary) 12%, var(--color-semantic-background-menu));
+        color: var(--color-semantic-text-primary);
       }
 
       .footer-btn--primary:hover {
-        background: var(--color-semantic-button-primary-background-hover);
-        color: var(--color-semantic-button-primary-text);
+        background: color-mix(in srgb, var(--color-semantic-text-primary) 20%, var(--color-semantic-background-menu));
+        color: var(--color-semantic-text-primary);
       }
 
       .error {

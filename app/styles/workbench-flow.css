@@ -60,8 +60,12 @@
   top: 6px;
   right: 6px;
   z-index: 2;
+}
+
+ds-button.ux-heading-block__replay::part(base) {
   width: 24px;
   height: 24px;
+  min-width: 24px;
   min-height: 24px;
   padding: 0;
   border-radius: var(--radius-full);
@@ -74,14 +78,14 @@
   transition: opacity 150ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
 }
 
-.ux-heading-block__replay:hover {
+ds-button.ux-heading-block__replay:hover::part(base) {
   opacity: 1;
   background: var(--ux-video-badge-bg-hover);
   color: var(--ux-video-badge-fg);
   transform: scale(1.06);
 }
 
-.ux-heading-block__replay:active {
+ds-button.ux-heading-block__replay:active::part(base) {
   transform: scale(0.95);
 }
 

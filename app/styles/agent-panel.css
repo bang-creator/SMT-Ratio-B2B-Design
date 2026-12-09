@@ -169,13 +169,30 @@
   color: var(--color-semantic-text-primary);
 }
 
-.ds-detail-header ds-button.ux-detail-switcher-btn::part(control) {
+.ds-detail-header .ds-breadcrumb__dropdown {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: calc(var(--space-1) * -1);
+}
+
+.ds-detail-header ds-button.ux-detail-switcher-btn::part(base) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   width: 28px;
+  min-width: 28px;
   height: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-md);
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ds-detail-header ds-button.ux-detail-switcher-btn:hover::part(base),
+.ds-detail-header ds-button.ux-detail-switcher-btn:focus-visible::part(base) {
+  background: var(--color-semantic-background-menu-hover);
+  color: var(--color-semantic-text-primary);
 }
 
 .ux-agent-history-empty {
@@ -243,13 +260,18 @@
 }
 
 .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"] {
-  background: var(--color-semantic-text-primary);
-  color: var(--color-semantic-text-inverse);
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-primitive-gray-75), var(--color-primitive-gray-75)) padding-box,
+    linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+  color: var(--color-semantic-text-primary);
 }
 
 .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"]:hover {
-  background: color-mix(in srgb, var(--color-semantic-text-primary) 88%, var(--color-semantic-text-inverse));
-  color: var(--color-semantic-text-inverse);
+  background:
+    linear-gradient(var(--color-primitive-gray-100), var(--color-primitive-gray-100)) padding-box,
+    linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+  color: var(--color-semantic-text-primary);
 }
 
 .ds-agent-panel__welcome .ds-agent-panel__suggestion:active {
@@ -271,13 +293,18 @@
 }
 
 :root[data-theme="dark"] .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"] {
-  background: var(--color-semantic-text-primary);
-  color: var(--color-semantic-text-inverse);
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-primitive-gray-300), var(--color-primitive-gray-300)) padding-box,
+    linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+  color: var(--color-semantic-text-primary);
 }
 
 :root[data-theme="dark"] .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"]:hover {
-  background: color-mix(in srgb, var(--color-semantic-text-primary) 88%, var(--color-semantic-text-inverse));
-  color: var(--color-semantic-text-inverse);
+  background:
+    linear-gradient(var(--color-primitive-gray-350), var(--color-primitive-gray-350)) padding-box,
+    linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+  color: var(--color-semantic-text-primary);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -289,12 +316,17 @@
     color: var(--color-semantic-text-primary);
   }
   :root:not([data-theme="light"]) .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"] {
-    background: var(--color-semantic-text-primary);
-    color: var(--color-semantic-text-inverse);
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--color-primitive-gray-300), var(--color-primitive-gray-300)) padding-box,
+      linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+    color: var(--color-semantic-text-primary);
   }
   :root:not([data-theme="light"]) .ds-agent-panel__welcome .ds-agent-panel__suggestion[data-primary="true"]:hover {
-    background: color-mix(in srgb, var(--color-semantic-text-primary) 88%, var(--color-semantic-text-inverse));
-    color: var(--color-semantic-text-inverse);
+    background:
+      linear-gradient(var(--color-primitive-gray-350), var(--color-primitive-gray-350)) padding-box,
+      linear-gradient(135deg, var(--color-semantic-button-ai-ring-teal), var(--color-semantic-button-ai-ring-primary), var(--color-semantic-button-ai-grad-end)) border-box;
+    color: var(--color-semantic-text-primary);
   }
 }
 
@@ -415,14 +447,14 @@ ds-button.ux-agent-context-bar__dismiss:focus-visible::part(base) {
 .ux-agent-card {
   width: 100%;
   box-sizing: border-box;
-  padding: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--color-semantic-border-subtle);
   border-radius: var(--radius-2xl);
   background: var(--color-primitive-gray-50);
   box-shadow: var(--ux-reasoning-shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
   font-family: var(--font-family-sans);
 }
 

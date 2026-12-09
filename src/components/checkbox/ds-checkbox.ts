@@ -22,6 +22,7 @@ export class DsCheckbox extends DsFormControl {
       }
 
       .wrap {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
@@ -39,6 +40,8 @@ export class DsCheckbox extends DsFormControl {
 
       input {
         position: absolute;
+        top: 0;
+        left: 0;
         opacity: 0;
         width: 1px;
         height: 1px;

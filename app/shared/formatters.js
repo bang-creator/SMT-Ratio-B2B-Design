@@ -40,11 +40,11 @@ export const renderScenarioPillTooltipHtml = (c, placement = 'top-start') => {
   return `<ds-tooltip class="ux-case-knia-tooltip" placement="${placement}" text="${esc(kniaTooltip)}"><ds-badge pill tone="default" class="ux-case-knia-pill" tabindex="0"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></ds-badge></ds-tooltip>`;
 };
 
-export const ASK_AI_BUTTON_HTML = '<ds-button variant="secondary" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';
+export const ASK_AI_BUTTON_HTML = '<ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';
 
 export const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb }) => {
     if (error) return `<span class="ux-video-slot__meta ux-video-slot__meta--error">${esc(error)}</span>`;
-    if (!hasFile) return '<span class="ux-video-slot__meta ux-video-slot__meta--empty">Drop clip or upload</span>';
+    if (!hasFile) return '';
     return `
       <div class="ux-video-slot__file">
         <span class="ux-video-slot__file-icon" aria-hidden="true">${ICON_FILE_VIDEO}</span>

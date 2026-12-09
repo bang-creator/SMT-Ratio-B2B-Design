@@ -539,14 +539,54 @@ ds-tabs.ux-s2-tabs::part(panels) {
   padding-top: 0;
 }
 
+.ux-recovery-card {
+  padding: var(--space-4);
+  gap: var(--space-3);
+}
+
+.ux-recovery-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ux-recovery-card__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ux-recovery-card .ux-form {
+  gap: var(--space-3);
+}
+
+.ux-recovery-card .ux-grid-2 {
+  gap: var(--space-3);
+}
+
+.ux-recovery-card ds-input::part(control) {
+  background: var(--color-semantic-background-surface);
+}
+
 .ux-s2-ev-toolbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .ux-ev-item__edit-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+ds-button.ux-ev-item__edit-btn::part(base) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   min-width: 26px;
   height: 26px;
@@ -555,7 +595,7 @@ ds-tabs.ux-s2-tabs::part(panels) {
   color: var(--color-semantic-text-secondary);
 }
 
-.ux-ev-item__edit-btn:hover:not(:disabled) {
+ds-button.ux-ev-item__edit-btn:hover:not([disabled])::part(base) {
   color: var(--color-semantic-text-primary);
 }
 
@@ -570,8 +610,4 @@ ds-tab-panel.ux-tabpanel[active] {
 #ux-s2-panel-references,
 #ux-s2-panel-precedents {
   margin-top: var(--space-3);
-}
-
-#ux-s2-panel-supporting {
-  gap: var(--space-3);
 }

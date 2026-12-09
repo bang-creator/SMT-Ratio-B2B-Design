@@ -121,15 +121,8 @@
   color: var(--color-semantic-text-secondary);
 }
 
-.ux-lb-view-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-lg);
-  border: 0;
+ds-segmented.ux-lb-view-toggle::part(base) {
   background: var(--ux-surface-modal-item);
-  box-shadow: none;
 }
 
 .ux-lb-viewport {

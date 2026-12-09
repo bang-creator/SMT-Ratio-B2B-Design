@@ -3,9 +3,10 @@ import {
   getActivityCategoryBadge,
   modifierPartyLabel,
   nowStamp,
+  renderMiniSplitSvg,
   renderVideoSlotMetaHtml,
 } from '../../shared/formatters.js';
-import { getChartsForCase } from '../../shared/ratio-math.js';
+import { getChartsForCase, parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 
 export function registerCaseDialogs(ctx) {
@@ -50,7 +51,10 @@ export function registerCaseDialogs(ctx) {
             ${c.videos.map((v) => `
               <div class="ux-video-slot" data-has-file="${v.present}">
                 <div class="ux-video-slot__head">
-                  <span class="ux-label ux-video-slot__title ux-num">CAM 0${v.slot} · ${esc(v.label)}</span>
+                  <div class="ux-video-slot__title-group">
+                    <span class="ux-video-slot__kicker ux-num">CAM 0${v.slot}</span>
+                    <span class="ux-video-slot__name">${esc(v.label)}</span>
+                  </div>
                   <ds-badge pill tone="${v.present ? 'green' : 'default'}">${v.present ? 'Active' : 'Empty'}</ds-badge>
                 </div>
                 ${renderVideoSlotMetaHtml({
@@ -61,7 +65,7 @@ export function registerCaseDialogs(ctx) {
                   sizeMb: v.sizeMb,
                 })}
                 <div class="ux-video-slot__actions">
-                  <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Attach MP4'}</ds-button>
+                  <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Upload'}</ds-button>
                   ${v.present && presentCount > 1 ? `<ds-button variant="danger" size="sm" data-ux-mv-remove="${v.slot}" ${c.isClosed ? 'disabled' : ''}>Remove</ds-button>` : ''}
                 </div>
               </div>
@@ -209,6 +213,9 @@ export function registerCaseDialogs(ctx) {
     const applyManualChartSelection = (code) => {
       if (c.isClosed || !code) return;
       if (!Array.isArray(c.manualCharts)) c.manualCharts = [];
+      if (!c.analysisDone || c.stage === 'undetermined') {
+        c.lowMatchSimulation = true;
+      }
       const baseMatches = c.lowMatchSimulation
         ? []
         : KNIA_CHART_CATALOG.filter((x) => !x.isManual && (x.fitByScenario?.[c.scenario] ?? 0) >= 20)
@@ -260,8 +267,8 @@ export function registerCaseDialogs(ctx) {
                   <span class="ux-lib-item__sub ux-num">${esc(scenarioLabel(ch))} · ${esc(ch.category)}</span>
                 </div>
                 <div class="ux-lib-item__end">
-                  <span class="ux-metric-pair__val">${esc(ch.baseRatio)}</span>
-                  <ds-button variant="${isSelected ? 'ghost' : 'secondary'}" size="sm" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>
+                  <span class="ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ch.baseRatio, ch.insuredFault))}<span class="ux-metric-pair__val ux-num">${esc(ch.baseRatio)}</span></span>
+                  <ds-button variant="${isSelected ? 'ghost' : 'primary'}" size="sm" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>
                 </div>
               </div>
             `;

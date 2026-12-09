@@ -1,4 +1,4 @@
-import { esc, formatSecShort } from '../../shared/formatters.js';
+import { esc } from '../../shared/formatters.js';
 
 export function registerFrameLightbox(ctx) {
   const { bridge, dialogs, isDialogOpen, openDialogSmooth, store } = ctx;
@@ -6,10 +6,6 @@ export function registerFrameLightbox(ctx) {
   const LB_ARROW_LEFT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.8" stroke-miterlimit="16"/></svg>';
 
   const LB_ARROW_RIGHT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.00005 6L15 12L9 18" stroke="currentColor" stroke-width="1.8" stroke-miterlimit="16"/></svg>';
-
-  const LB_IMAGE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 21V3H3V21H21Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 21L15 12L21 16" stroke="currentColor" stroke-width="1.5"/></svg>';
-
-  const LB_GRID_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 2V10H2V2H10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M22 2V10H14V2H22Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M22 14V22H14V14H22Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 14V22H2V14H10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
   ctx.state.activeLightboxState = null;
 
@@ -31,7 +27,6 @@ export function registerFrameLightbox(ctx) {
     const dlg = dialogs.frameLightbox;
     if (!st || !dlg) return;
     const titleEl = dlg.querySelector('[data-ux-lightbox-title]');
-    const subtitleEl = dlg.querySelector('[data-ux-lightbox-subtitle]');
     const bodyEl = dlg.querySelector('[data-ux-lightbox-body]');
     if (!bodyEl) return;
 
@@ -40,15 +35,6 @@ export function registerFrameLightbox(ctx) {
     const activeFrame = activeMoment.frames.find((f) => f.cam === st.activeCam) || activeMoment.frames[0];
 
     if (titleEl) titleEl.textContent = st.ev.title || 'Keyframe inspection';
-    if (subtitleEl) {
-      if (isRangeGallery) {
-        const sLabel = formatSecShort(ctx.fn.parseTimeSec(st.ev.startTime || '00:09.6'));
-        const eLabel = formatSecShort(ctx.fn.parseTimeSec(st.ev.endTime || '00:11.2'));
-        subtitleEl.textContent = `${ctx.fn.getCamShortName(st.activeCam)} · ${sLabel}–${eLabel} · ${st.moments.length} keyframes`;
-      } else {
-        subtitleEl.textContent = `${st.totalCount} keyframes · ${st.moments.length} moments × 4 cams`;
-      }
-    }
 
     const kfMetaEl = bodyEl.querySelector('[data-ux-lb-kf-meta]');
     if (kfMetaEl) {
@@ -74,12 +60,11 @@ export function registerFrameLightbox(ctx) {
     if (stageNextBtn) stageNextBtn.disabled = totalNavItems <= 1;
     if (posEl) posEl.textContent = `${st.momentIdx + 1}/${st.moments.length}`;
 
-    bodyEl.querySelectorAll('[data-ux-lb-view]').forEach((btn) => {
-      const isSelected = btn.dataset.uxLbView === st.viewMode;
-      btn.setAttribute('aria-pressed', String(isSelected));
-      btn.setAttribute('aria-selected', String(isSelected));
-      btn.dataset.active = String(isSelected);
-    });
+    const viewSeg = bodyEl.querySelector('[data-ux-lb-view-seg]');
+    if (viewSeg) {
+      viewSeg.value = st.viewMode;
+      requestAnimationFrame(() => viewSeg.syncThumb?.());
+    }
 
     const singlePane = bodyEl.querySelector('[data-ux-lb-single-pane]');
     const gridPane = bodyEl.querySelector('[data-ux-lb-grid-pane]');
@@ -93,12 +78,10 @@ export function registerFrameLightbox(ctx) {
     const mainReticle = bodyEl.querySelector('[data-ux-lb-main-reticle]');
     const hudCam = bodyEl.querySelector('[data-ux-lb-hud-cam]');
     const hudTime = bodyEl.querySelector('[data-ux-lb-hud-time]');
-    const hudDesc = bodyEl.querySelector('[data-ux-lb-hud-desc]');
     setImgSrcIfChanged(mainImg, activeFrame.imgSrc, `${activeMoment.label} · ${activeFrame.camLabel}`);
     setReticleIfChanged(mainReticle, activeFrame.reticle);
     if (hudCam) hudCam.textContent = activeFrame.camLabel;
     if (hudTime) hudTime.textContent = isRangeGallery ? activeMoment.shortTime : activeFrame.localTime;
-    if (hudDesc) hudDesc.textContent = activeMoment.hud;
 
     const camGroup = bodyEl.querySelector('.ux-lb-cam-group');
     const camStrip = bodyEl.querySelector('.ux-lb-cam-strip');
@@ -203,16 +186,10 @@ export function registerFrameLightbox(ctx) {
                 ${LB_ARROW_RIGHT_SVG}
               </ds-button>
             </div>
-            <div class="ux-lb-view-toggle" role="tablist" aria-label="Camera layout">
-              <ds-button variant="ghost" role="tab" data-ux-lb-view="single" aria-selected="${!isGrid}" aria-pressed="${!isGrid}" data-active="${!isGrid}">
-                ${LB_IMAGE_SVG}
-                <span>1 cam</span>
-              </ds-button>
-              <ds-button variant="ghost" role="tab" data-ux-lb-view="grid" aria-selected="${isGrid}" aria-pressed="${isGrid}" data-active="${isGrid}">
-                ${LB_GRID_SVG}
-                <span>4 cams</span>
-              </ds-button>
-            </div>
+            <ds-segmented size="sm" class="ux-lb-view-toggle" data-ux-lb-view-seg value="${isGrid ? 'grid' : 'single'}" aria-label="Camera layout">
+              <button value="single" data-icon="image">1 cam</button>
+              <button value="grid" data-icon="grid-view">4 cams</button>
+            </ds-segmented>
           </div>
         </div>
 
@@ -229,9 +206,6 @@ export function registerFrameLightbox(ctx) {
               <div class="ux-lb-stage__hud-top">
                 <span class="ux-lb-pill" data-ux-lb-hud-cam></span>
                 <span class="ux-lb-pill ux-num" data-ux-lb-hud-time></span>
-              </div>
-              <div class="ux-lb-stage__hud-bottom">
-                <span class="ux-lb-pill" data-ux-lb-hud-desc></span>
               </div>
             </div>
 
@@ -346,13 +320,15 @@ export function registerFrameLightbox(ctx) {
         syncKeyframeModalInPlace();
       }
     });
-    bodyEl.querySelectorAll('[data-ux-lb-view]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    const viewSegEl = bodyEl.querySelector('[data-ux-lb-view-seg]');
+    if (viewSegEl) {
+      requestAnimationFrame(() => viewSegEl.syncThumb?.());
+      viewSegEl.addEventListener('ds-change', (e) => {
         if (!ctx.state.activeLightboxState) return;
-        ctx.state.activeLightboxState.viewMode = btn.dataset.uxLbView === 'grid' ? 'grid' : 'single';
+        ctx.state.activeLightboxState.viewMode = e.detail?.value === 'grid' ? 'grid' : 'single';
         syncKeyframeModalInPlace();
       });
-    });
+    }
     bodyEl.querySelectorAll('[data-ux-lb-cam]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!ctx.state.activeLightboxState) return;
@@ -369,7 +345,7 @@ export function registerFrameLightbox(ctx) {
         syncKeyframeModalInPlace();
         const targetFocus = bodyEl.querySelector(`.ux-lb-cam-card[data-ux-lb-cam="${nextCam}"]`)
           || bodyEl.querySelector(`.ux-lb-cam-card[data-ux-lb-kf-idx="${ctx.state.activeLightboxState.momentIdx}"]`)
-          || bodyEl.querySelector('[data-ux-lb-view="single"]');
+          || bodyEl.querySelector('[data-ux-lb-view-seg]');
         targetFocus?.focus({ preventScroll: true });
       });
     });

@@ -1,3 +1,8 @@
+@property --ds-ai-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 :root {
   --color-surface-container: var(--color-semantic-background-surface-elevated);
   --color-surface-overlay: var(--color-semantic-background-surface-secondary);

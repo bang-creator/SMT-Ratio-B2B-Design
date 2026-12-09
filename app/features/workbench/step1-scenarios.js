@@ -25,10 +25,14 @@ export function registerStep1Scenarios(ctx) {
       }
       const cond = byId.get(match[1]);
       if (cond) {
-        const condKey = `${ch.code}:${cond.id}`;
-        const isActiveCond = activeCondKey === condKey;
-        const cleanTime = String(cond.time || '').replace(/^00:/, '');
-        html += `<button type="button" class="ux-as-cond-hl" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="Jump to ${esc(ctx.fn.getCamShortName(cond.cam))} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
+        if (ch.manual) {
+          html += esc(cond.highlight);
+        } else {
+          const condKey = `${ch.code}:${cond.id}`;
+          const isActiveCond = activeCondKey === condKey;
+          const cleanTime = String(cond.time || '').replace(/^00:/, '');
+          html += `<button type="button" class="ux-as-cond-hl" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="Jump to ${esc(ctx.fn.getCamShortName(cond.cam))} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
+        }
       } else {
         html += esc(match[0]);
       }
@@ -50,7 +54,7 @@ export function registerStep1Scenarios(ctx) {
           <div class="ux-as-sim">
             <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(ch.code)}">
               ${ctx.fn.buildScenarioSimulationSvg(ch, { animated: isExpanded })}
-              <ds-button variant="ghost" size="sm" icon-only class="ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
+              <ds-button variant="ghost" size="xs" icon-only class="ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                 </svg>
@@ -184,26 +188,28 @@ export function registerStep1Scenarios(ctx) {
     if (c.stage === 'undetermined' && !c.lowMatchSimulation) {
       ctx.fn.step1ChartsEl.hidden = false;
       ctx.fn.step1ChartsEl.innerHTML = `
-        <div class="ux-card ux-card--muted ux-reveal">
-          <div class="ux-section-head">
-            <span class="ux-title">${esc(c.haltStage || 'Unclear lane marking')}</span>
+        <div class="ux-card ux-card--muted ux-recovery-card ux-reveal">
+          <div class="ux-recovery-card__head">
+            <div class="ux-recovery-card__copy">
+              <span class="ux-title">${esc(c.haltStage || 'Unclear lane marking')}</span>
+              <p class="ux-subtitle">${esc(c.haltReason || 'Confirm impact timestamp to resume.')}</p>
+            </div>
             <ds-badge pill tone="red">Paused</ds-badge>
           </div>
-          <p class="ux-subtitle">${esc(c.haltReason || 'Confirm impact timestamp to resume.')}</p>
           <form class="ux-form" data-ux-recovery-form>
             <div class="ux-grid-2">
               <div class="ux-field">
-                <label class="ds-label" for="ux-recovery-ts">Impact time</label>
+                <label class="ux-label" for="ux-recovery-ts">Impact time</label>
                 <ds-input id="ux-recovery-ts" size="sm" type="text" value="00:12.4" required></ds-input>
               </div>
               <div class="ux-field">
-                <label class="ds-label" for="ux-recovery-note">Note</label>
+                <label class="ux-label" for="ux-recovery-note">Note</label>
                 <ds-input id="ux-recovery-note" size="sm" type="text" value="Red clearance entry on Cam 4" required></ds-input>
               </div>
             </div>
             <div class="ux-toolbar-group">
-              <ds-button type="submit" variant="primary">Resume</ds-button>
-              <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+              <ds-button type="submit" variant="primary" size="sm">Resume</ds-button>
+              <ds-button variant="ghost" size="sm" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
             </div>
           </form>
         </div>

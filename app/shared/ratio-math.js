@@ -12,7 +12,7 @@ export const getChartsForCase = (c) => {
       ? []
       : KNIA_CHART_CATALOG
           .map((ch) => {
-            const rawFit = ch.fitByScenario?.[c.scenario] ?? (ch.code === c.selectedChart ? 78 : 14);
+            const rawFit = ch.fitByScenario?.[c.scenario] ?? 0;
             let kwBonus = 0;
             if (ctxBlob) {
               const haystack = `${ch.title || ''} ${(ch.criteria || []).join(' ')} ${ch.kniaProse || ''}`.toLowerCase();
@@ -23,16 +23,20 @@ export const getChartsForCase = (c) => {
             const fit = rawFit >= 20 ? Math.min(99, rawFit + baseBoost + kwBonus) : rawFit;
             return { ...ch, fit, manual: Boolean(ch.isManual) };
           })
-          .filter((ch) => ch.fit >= 20 && !ch.isManual)
+          .filter((ch) => ch.fit >= 20 && !ch.isManual && !manualSet.has(ch.code))
           .sort((a, b) => b.fit - a.fit)
           .slice(0, 5);
 
     const aiCodes = new Set(aiMatches.map((x) => x.code));
-    const manualExtras = [...manualSet]
+    const manualCodes = [...manualSet];
+    if (c.selectedChart && !aiCodes.has(c.selectedChart) && !manualSet.has(c.selectedChart)) {
+      manualCodes.unshift(c.selectedChart);
+    }
+    const manualExtras = manualCodes
       .filter((code) => !aiCodes.has(code))
       .map((code) => KNIA_CHART_CATALOG.find((x) => x.code === code))
       .filter(Boolean)
-      .map((ch) => ({ ...ch, fit: ch.fitByScenario?.[c.scenario] ?? 100, manual: true }));
+      .map((ch) => ({ ...ch, fit: null, manual: true }));
 
     return [...manualExtras, ...aiMatches];
   };

@@ -130,6 +130,7 @@ const workflowCtrl = initSmtWorkflows({
   agentContextLabelEl: document.querySelector('[data-agent-context-label]'),
   agentContextDismissBtn: document.querySelector('[data-action="detach-agent-context"]'),
   agentQuestionPopoverEl: document.querySelector('[data-agent-question-popover]'),
+  agentCardDockEl: document.querySelector('[data-agent-card-dock]'),
   mountSolvingOrb,
   agentScroll,
   agentInput,

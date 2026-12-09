@@ -29,7 +29,7 @@ export class DsDialog extends DsElement {
         padding: 0;
         border: 0;
         border-radius: var(--radius-2xl);
-        background: var(--color-semantic-background-surface-elevated);
+        background: var(--ds-dialog-bg, var(--color-semantic-background-surface-elevated));
         color: var(--color-semantic-text-primary);
         box-shadow: var(--ux-dialog-shadow, var(--shadow-lg));
         width: min(460px, calc(100vw - var(--space-8)));

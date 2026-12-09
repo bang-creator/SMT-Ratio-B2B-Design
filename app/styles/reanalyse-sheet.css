@@ -91,8 +91,8 @@
   height: min(480px, calc(100% - var(--space-8)));
   min-height: min(480px, calc(100% - var(--space-8)));
   max-height: calc(100% - var(--space-8));
-  padding: var(--space-5);
-  gap: var(--space-4);
+  padding: var(--space-6);
+  gap: var(--space-5);
   border: 0;
   border-radius: var(--radius-2xl);
   background: var(--ux-reanalyse-surface);
@@ -115,7 +115,7 @@
 }
 
 .ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-reanalyse-sheet__body {
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-ev-sheet-cues-bar {
@@ -137,7 +137,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: 100%;
   min-width: 0;
 }
@@ -147,21 +147,66 @@
   align-items: center;
   height: var(--space-7);
   max-width: 100%;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-full);
   background: var(--ux-reanalyse-control-bg);
   box-shadow: var(--ux-control-ring);
   color: var(--color-semantic-text-secondary);
+  overflow: hidden;
   transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.ux-ev-moment-chip:hover {
+  background: var(--ux-reanalyse-control-hover);
+  color: var(--color-semantic-text-primary);
 }
 
 .ux-ev-moment-chip[data-active="true"] {
   background: var(--color-semantic-badge-info-background);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-semantic-text-info) 38%, transparent) inset;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-semantic-text-info) 42%, transparent) inset;
   color: var(--color-semantic-text-info);
 }
 
-.ux-ev-moment-chip__del {
+.ux-ev-moment-chip[data-active="true"]:hover {
+  background: color-mix(in srgb, var(--color-semantic-text-info) 18%, var(--color-semantic-badge-info-background));
+  color: var(--color-semantic-text-info);
+}
+
+.ux-ev-moment-chip ds-button.ux-ev-moment-chip__pick::part(base) {
+  height: var(--space-7);
+  min-height: var(--space-7);
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.ux-ev-moment-chip ds-button.ux-ev-moment-chip__pick:hover::part(base) {
+  background: transparent;
+  color: inherit;
+}
+
+.ux-ev-moment-chip ds-button.ux-ev-moment-chip__del {
   margin-right: 3px;
+}
+
+.ux-ev-moment-chip ds-button.ux-ev-moment-chip__del::part(base) {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  border-radius: var(--radius-full);
+  color: inherit;
+  opacity: 0.72;
+}
+
+.ux-ev-moment-chip ds-button.ux-ev-moment-chip__del:hover::part(base) {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .ux-ev-moment-chip__del svg {
@@ -169,11 +214,11 @@
   height: 11px;
 }
 
-.ux-reanalyse-sheet .ux-ev-moment-add {
+.ux-reanalyse-sheet ds-button.ux-ev-moment-add::part(base) {
   height: var(--space-7);
   min-height: var(--space-7);
-  padding: 0 10px;
-  gap: 4px;
+  padding: 0 12px 0 10px;
+  gap: 5px;
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
@@ -236,7 +281,7 @@
 .ux-reanalyse-composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
   flex-shrink: 0;
   margin: 0;
 }
@@ -253,9 +298,9 @@
 .ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control),
 .ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover,
 .ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus {
-  height: 64px;
-  min-height: 64px;
-  max-height: 64px;
+  height: 80px;
+  min-height: 80px;
+  max-height: 80px;
   padding: var(--space-3) var(--space-4);
   resize: none;
   border: 0;
@@ -270,8 +315,8 @@
 .ux-reanalyse-composer-card__foot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border-top: 1px solid var(--color-semantic-border-subtle);
 }
 
@@ -315,7 +360,7 @@
   height: var(--space-7);
 }
 
-.ux-reanalyse-sheet [data-ux-reanalyse-add] {
+.ux-reanalyse-sheet ds-button[data-ux-reanalyse-add]::part(base) {
   padding: 0 var(--space-3);
   min-width: 60px;
 }

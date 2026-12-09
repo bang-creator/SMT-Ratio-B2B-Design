@@ -279,3 +279,7 @@
   transition-property: opacity;
   transition-duration: 80ms;
 }
+
+[data-reduced-motion="true"] ds-button[variant="ai"] {
+  --ds-ai-animation-play-state: paused;
+}

@@ -66,7 +66,7 @@ export function registerAgentStream(ctx) {
         toolMs: 0,
       };
     }
-    if (card?.uc === 'uc54' || card?.uc === 'uc55') {
+    if (card?.uc === 'uc54') {
       return {
         thinkMs: reduced ? 50 : 650,
         thoughtSec: 1,
@@ -92,6 +92,27 @@ export function registerAgentStream(ctx) {
     turns.forEach((el, idx) => {
       el.classList.toggle('ux-agent-turn--latest', idx === turns.length - 1);
     });
+  };
+
+  const dismissPendingCardDock = () => {
+    const dock = bridge.agentCardDockEl;
+    if (!dock) return;
+    dock.innerHTML = '';
+    dock.hidden = true;
+  };
+
+  const renderPendingCardDock = (card) => {
+    const dock = bridge.agentCardDockEl;
+    if (!dock) return;
+    if (!card || card.status !== 'pending') {
+      dismissPendingCardDock();
+      return;
+    }
+    ctx.fn.dismissAgentQuestion?.();
+    dock.innerHTML = ctx.fn.renderAgentCardHtml(card);
+    ctx.fn.syncCardRatioBars?.(dock);
+    dock.hidden = false;
+    dock.scrollTop = 0;
   };
 
   const stopAgentStream = ({ silent = false } = {}) => {
@@ -145,8 +166,7 @@ export function registerAgentStream(ctx) {
         if (stoppedSlot) {
           stoppedSlot.innerHTML = `<div class="ux-agent-stopped">${ICON_STOP_SM}<span>${msg.stoppedBeforeAnswer ? 'Stopped before answering' : 'Stopped'}</span></div>`;
         }
-        const actionsSlot = turnEl.querySelector('[data-agent-slot="actions"]');
-        if (actionsSlot) actionsSlot.innerHTML = ctx.fn.renderAssistantActionsHtml(msg);
+        ctx.fn.syncTaskAssistantActions?.(sess);
       }
     }
 
@@ -157,6 +177,7 @@ export function registerAgentStream(ctx) {
   const renderAgentMessagesList = (msgs = []) => {
     stopAgentStream({ silent: true });
     ctx.fn.dismissAgentQuestion();
+    dismissPendingCardDock();
     if (!bridge.agentMessages || !bridge.agentWelcome) return;
     bridge.agentMessages.innerHTML = '';
     ctx.fn.cleanupDetachedAgentOrbs();
@@ -177,6 +198,17 @@ export function registerAgentStream(ctx) {
           : ctx.fn.renderAssistantTurnEl(m, { isLatest });
       bridge.agentMessages.appendChild(el);
     });
+    ctx.fn.syncCardRatioBars?.(bridge.agentMessages);
+    let pendingCard = null;
+    for (let i = msgs.length - 1; i >= 0; i -= 1) {
+      const m = msgs[i];
+      if (m.role === 'assistant' && m.card?.status === 'pending') {
+        pendingCard = m.card;
+        break;
+      }
+    }
+    if (pendingCard) renderPendingCardDock(pendingCard);
+    ctx.fn.syncTaskAssistantActions?.({ messages: msgs });
     ctx.state.agentAutoFollow = true;
     ctx.fn.scrollAgentToBottom({ immediate: true });
   };
@@ -246,6 +278,7 @@ export function registerAgentStream(ctx) {
       thoughtSlot.innerHTML = ctx.fn.renderThoughtHtml(msg, true);
       ctx.fn.mountThoughtOrb(thoughtSlot, { running: true });
     }
+    ctx.fn.syncTaskAssistantActions?.(sess);
     ctx.fn.scrollAgentToBottom();
 
     const beginProsePhase = () => {
@@ -299,19 +332,24 @@ export function registerAgentStream(ctx) {
         bridge.agentMessages?.querySelector(`.ux-agent-turn[data-msg-id="${CSS.escape(st.qaSummaryMsgId)}"]`)?.remove();
         st.qaSummaryMsgId = null;
       }
-      if (msg.card && cardSlot) {
+      if (msg.card) {
         st.cardShown = true;
-        cardSlot.innerHTML = ctx.fn.renderAgentCardHtml(msg.card);
-        const cardNode = cardSlot.querySelector('.ux-agent-card') || cardSlot.firstElementChild;
-        if (cardNode && !ctx.fn.isAgentReducedMotion()) cardNode.classList.add('ux-agent-card--enter');
-        ctx.fn.scrollAgentToBottom();
+        if (msg.card.status === 'pending') {
+          renderPendingCardDock(msg.card);
+        } else if (cardSlot) {
+          cardSlot.innerHTML = ctx.fn.renderAgentCardHtml(msg.card);
+          ctx.fn.syncCardRatioBars?.(cardSlot);
+          const cardNode = cardSlot.querySelector('.ux-agent-card') || cardSlot.firstElementChild;
+          if (cardNode && !ctx.fn.isAgentReducedMotion()) cardNode.classList.add('ux-agent-card--enter');
+          ctx.fn.scrollAgentToBottom();
+        }
       }
       const finalizeFooter = () => {
         if (st.aborted) return;
-        if (actionsSlot) actionsSlot.innerHTML = ctx.fn.renderAssistantActionsHtml(msg);
         turnEl.removeAttribute('aria-busy');
         if (ctx.state.activeAgentStream === st) ctx.state.activeAgentStream = null;
         ctx.fn.setAgentStreamingUi(false);
+        ctx.fn.syncTaskAssistantActions?.(sess);
         if (questionPrompt) {
           ctx.fn.openAgentQuestionPopover(sess, msg, questionPrompt);
         }
@@ -468,6 +506,7 @@ export function registerAgentStream(ctx) {
     stopAgentStream({ silent: true });
     ctx.fn.dismissAgentQuestion();
     ctx.fn.cleanupDetachedAgentOrbs();
+    dismissPendingCardDock();
     store.agentScopeDetached = false;
     if (store.activeAgentSessionId) delete store.agentDraftBySession[store.activeAgentSessionId];
     store.activeAgentSessionId = null;
@@ -491,22 +530,51 @@ export function registerAgentStream(ctx) {
     return null;
   };
 
+  const findMsgByCardId = (cardId) => {
+    for (const s of (store.agentSessions || [])) {
+      for (const m of (s.messages || [])) {
+        if (m.card?.id === cardId) return m;
+        if (Array.isArray(m.versions) && m.versions.some((v) => v.card?.id === cardId)) return m;
+      }
+    }
+    return null;
+  };
+
   const markAgentCardStatusInDom = (cardId, nextStatus, { badgeText, badgeTone, card: cardObj } = {}) => {
-    const cardEl = bridge.agentMessages?.querySelector(`[data-agent-card="${cardId}"]`);
-    if (!cardEl) return;
     const card = cardObj || findAgentCardById(cardId);
+    const dockCardEl = bridge.agentCardDockEl?.querySelector(`[data-agent-card="${cardId}"]`);
+    const inlineCardEl = bridge.agentMessages?.querySelector(`[data-agent-card="${cardId}"]`);
     if (card) {
       card.status = nextStatus;
-      (cardEl.closest('.ux-agent-card-wrap') || cardEl).outerHTML = ctx.fn.renderAgentCardHtml(card);
+      card.collapsed = true;
+    }
+    if (dockCardEl) {
+      dismissPendingCardDock();
+      const ownerMsg = findMsgByCardId(cardId);
+      const cardSlot = ownerMsg
+        ? bridge.agentMessages?.querySelector(`.ux-agent-turn[data-msg-id="${CSS.escape(ownerMsg.id)}"] [data-agent-slot="card"]`)
+        : null;
+      if (cardSlot && card) {
+        cardSlot.innerHTML = ctx.fn.renderAgentCardHtml(card);
+        ctx.fn.syncCardRatioBars?.(cardSlot);
+      }
       return;
     }
-    cardEl.dataset.status = nextStatus;
-    const badge = cardEl.querySelector('.ux-agent-card__head ds-badge, .ux-agent-card__head .ds-badge');
+    if (!inlineCardEl) return;
+    if (card) {
+      const wrap = inlineCardEl.closest('.ux-agent-card-wrap') || inlineCardEl;
+      wrap.outerHTML = ctx.fn.renderAgentCardHtml(card);
+      ctx.fn.syncCardRatioBars?.(bridge.agentMessages);
+      return;
+    }
+    inlineCardEl.dataset.status = nextStatus;
+    inlineCardEl.dataset.collapsed = 'true';
+    const badge = inlineCardEl.querySelector('.ux-agent-card__head ds-badge, .ux-agent-card__head .ds-badge');
     if (badge) {
       if ('tone' in badge) badge.tone = badgeTone || 'default';
       badge.textContent = badgeText;
     }
-    cardEl.querySelector('.ux-agent-card__foot')?.remove();
+    inlineCardEl.querySelector('.ux-agent-card__foot')?.remove();
   };
 
   const supersedePendingCardsInSession = (sess) => {
@@ -560,6 +628,8 @@ export function registerAgentStream(ctx) {
     return activeSess;
   };
 
+  ctx.fn.dismissPendingCardDock = dismissPendingCardDock;
+  ctx.fn.renderPendingCardDock = renderPendingCardDock;
   ctx.fn.buildAgentStreamMeta = buildAgentStreamMeta;
   ctx.fn.stopAgentStream = stopAgentStream;
   ctx.fn.renderAgentMessagesList = renderAgentMessagesList;

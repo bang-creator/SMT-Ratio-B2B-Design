@@ -155,8 +155,12 @@ export function registerStep2Evidence(ctx) {
               <div class="ux-ref-card" data-expanded="${isOpen}">
                 <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
                   <span class="ux-ref-card__main">
-                    <span class="ux-ref-card__id ux-num">${esc(ref.id)}</span>
                     <span class="ux-ref-card__title">${esc(ref.title)}</span>
+                    <span class="ux-ref-card__sub">
+                      <span class="ux-ref-card__id ux-num">${esc(ref.id)}</span>
+                      <span class="ux-ref-card__dot" aria-hidden="true">·</span>
+                      <span class="ux-ref-card__meta">${esc(ref.authority || 'Committee')} · ${esc(ref.date || '2024')}</span>
+                    </span>
                   </span>
                   <span class="ux-ref-card__aside">
                     <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 75 ? 'success' : simPct >= 45 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>
@@ -291,7 +295,7 @@ export function registerStep2Evidence(ctx) {
           <div class="ux-heading-block__hero">
             <div class="ux-heading-block__thumb" data-ux-s2-sim-stage>
               ${ctx.fn.buildScenarioSimulationSvg(chart, { animated: true })}
-              <ds-button variant="ghost" size="sm" icon-only class="ux-heading-block__replay" data-ux-s2-replay-sim aria-label="Replay simulation" title="Replay">
+              <ds-button variant="ghost" size="xs" icon-only class="ux-heading-block__replay" data-ux-s2-replay-sim aria-label="Replay simulation" title="Replay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                 </svg>
@@ -351,8 +355,12 @@ export function registerStep2Evidence(ctx) {
                         <div class="ux-ref-card" data-expanded="${isOpen}">
                           <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
                             <span class="ux-ref-card__main">
-                              <span class="ux-ref-card__id ux-num">${esc(rc.caseId)}</span>
                               <span class="ux-ref-card__title">${esc(rc.title)}</span>
+                              <span class="ux-ref-card__sub">
+                                <span class="ux-ref-card__id ux-num">${esc(rc.caseId)}</span>
+                                <span class="ux-ref-card__dot" aria-hidden="true">·</span>
+                                <span class="ux-ref-card__meta">${esc(rc.disposition)} · ${esc(rc.resolvedDate)}</span>
+                              </span>
                             </span>
                             <span class="ux-ref-card__aside">
                               <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 85 ? 'success' : simPct >= 65 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>

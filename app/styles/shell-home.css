@@ -1,6 +1,6 @@
 /* Home Page — Accident Case (100% platform.openai.com/settings/organization/projects) */
 .ds-main {
-  --agent-panel-w: min(550px, 46vw);
+  --agent-panel-w: min(500px, 46vw);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -64,6 +64,32 @@
 .ds-workspace-toolbar ds-input[type="search"] {
   width: 240px;
   max-width: 100%;
+}
+
+.ds-workspace-toolbar .ds-filter-bar__actions {
+  gap: var(--space-4);
+}
+
+ds-segmented.ux-case-view-tabs::part(base) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+}
+
+ds-segmented.ux-case-view-tabs::part(thumb) {
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-lg);
+}
+
+ds-segmented.ux-case-view-tabs::part(option) {
+  height: 32px;
+  min-height: 32px;
+  min-width: 34px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-lg);
 }
 
 .ds-workspace-table {

@@ -290,7 +290,7 @@ export function registerAgentQpop(ctx) {
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
         ` : ''}
         ${mode !== 'input' && mode !== 'timestamp-range' && mode !== 'clips' && opts.length ? `
-          <div class="ux-agent-qpop__opts">
+          <div class="ux-agent-qpop__opts ds-scrollbar">
             ${q.multi ? opts.map((opt, oIdx) => {
               const isChecked = Array.isArray(ans.selectedIndices) && ans.selectedIndices.includes(oIdx);
               return `
@@ -311,12 +311,12 @@ export function registerAgentQpop(ctx) {
         ${mode === 'timestamp-range' ? `
           <div class="ux-agent-qpop__range-row">
             <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
-              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-start value="${esc(ans.timeStart || '')}" placeholder="00:09.6" aria-label="Start timestamp"></ds-input>
+              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-start value="${esc(ans.timeStart || '')}" placeholder="Start" aria-label="Start timestamp"></ds-input>
               <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="start" aria-label="Capture current video timestamp for start" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
             </div>
             <span class="ux-agent-qpop__range-sep" aria-hidden="true">to</span>
             <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
-              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-end value="${esc(ans.timeEnd || '')}" placeholder="00:11.2" aria-label="End timestamp (optional)"></ds-input>
+              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-end value="${esc(ans.timeEnd || '')}" placeholder="End (optional)" aria-label="End timestamp (optional)"></ds-input>
               <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="end" aria-label="Capture current video timestamp for end" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
             </div>
           </div>
@@ -366,6 +366,7 @@ export function registerAgentQpop(ctx) {
 
   const openAgentQuestionPopover = (sess, msg, questionPrompt) => {
     if (!sess || !questionPrompt?.questions?.length || !bridge.agentQuestionPopoverEl) return;
+    ctx.fn.dismissPendingCardDock?.();
     activeAgentQuestion = {
       sessId: sess.id,
       msgId: msg?.id || null,

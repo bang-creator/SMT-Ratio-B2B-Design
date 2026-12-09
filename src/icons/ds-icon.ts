@@ -17,6 +17,7 @@ export type DsIconName =
   | 'calendar'
   | 'list-view'
   | 'grid-view'
+  | 'image'
   | 'play-square';
 
 const STROKE_PATHS: Record<DsIconName, string> = {
@@ -34,6 +35,7 @@ const STROKE_PATHS: Record<DsIconName, string> = {
   calendar: 'M2.5 4.5h11a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1Zm0 3h12M5.5 2v2.5M10.5 2v2.5',
   'list-view': 'M2.5 4h11M2.5 8h11M2.5 12h11',
   'grid-view': 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
+  image: 'M2.5 3h11v10h-11zM5.8 6.8a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3 12l3.8-3.8 2.4 2.2 1.6-1.4L13 11',
   'play-square': 'M2.5 2.5h11v11h-11zM6.5 5.5l4 2.5-4 2.5z',
 };
 

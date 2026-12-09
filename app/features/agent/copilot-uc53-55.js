@@ -13,10 +13,11 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         text: '',
         questionPrompt: {
           questions: [{
-            mode: 'options',
+            mode: 'options-or-input',
             shortLabel: 'Case',
             text: 'Select case',
-            options: editable.slice(0, 4).map((x) => ({
+            placeholder: 'Or type Case ID / plate...',
+            options: editable.map((x) => ({
               label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
               value: `${trimmed} on ${x.id}`,
             })),
@@ -37,7 +38,7 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
             mode: 'options',
             shortLabel: 'Scenario',
             text: 'KNIA scenario',
-            options: KNIA_CHART_CATALOG.slice(0, 4).map((x) => ({
+            options: KNIA_CHART_CATALOG.map((x) => ({
               label: `${scenarioLabel(x)} (${x.baseRatio})`,
               value: `Select ${x.code}`,
             })),
@@ -269,10 +270,11 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         text: '',
         questionPrompt: {
           questions: [{
-            mode: 'options',
+            mode: 'options-or-input',
             shortLabel: 'Case',
             text: 'Select case',
-            options: editable.slice(0, 4).map((x) => ({
+            placeholder: 'Or type Case ID / plate...',
+            options: editable.map((x) => ({
               label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
               value: `${trimmed} on ${x.id}`,
             })),
@@ -485,80 +487,6 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
           ],
         }],
       },
-    };
-  }
-
-  if (activeUc === 'uc55') {
-    const targetCase = ctx.fn.findCaseMentioned(trimmed, c);
-    if (!targetCase) {
-      const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
-      return {
-        text: '',
-        questionPrompt: {
-          questions: [{
-            mode: 'options',
-            shortLabel: 'Case',
-            text: 'Select case',
-            options: editable.slice(0, 4).map((x) => ({
-              label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
-              value: `${trimmed} on ${x.id}`,
-            })),
-          }],
-        },
-      };
-    }
-    const chart = getSelectedChart(targetCase);
-    if (targetCase.isClosed) {
-      delete store.agentDraftBySession[activeSess.id];
-      return { text: 'Case is closed. Reopen to edit.' };
-    }
-    if (!chart || ctx.fn.getSelectedEvidenceList(targetCase, chart).length === 0) {
-      return { text: 'Select a KNIA chart and at least 1 evidence item first.' };
-    }
-
-    const calc = computeNegotiatedRatio(targetCase);
-    const nextDraft = (draft?.uc === 'uc55' && draft.caseId === targetCase.id && !newUcIntent)
-      ? { ...draft }
-      : { uc: 'uc55', caseId: targetCase.id, customOurPct: null, overrideReason: '' };
-
-    const ratioM = trimmed.match(/\b(\d{1,3})\s*[:\/]\s*(\d{1,3})\b/);
-    if (ratioM) {
-      const a = Math.max(0, Math.min(100, parseInt(ratioM[1], 10)));
-      nextDraft.customOurPct = a;
-    }
-    const reasonM = trimmed.match(/(?:because|reason|note|vì|lý\s*do)\s*[:\-]?\s*([^;\n]+)/i);
-    if (reasonM) nextDraft.overrideReason = reasonM[1].trim();
-    else if (draft?.uc === 'uc55' && Number.isFinite(draft.customOurPct) && !draft.overrideReason && !ratioM && trimmed.length >= 5) {
-      nextDraft.overrideReason = trimmed;
-    }
-
-    store.agentDraftBySession[activeSess.id] = nextDraft;
-
-    const isOverridden = Number.isFinite(nextDraft.customOurPct) && nextDraft.customOurPct !== calc.calcOur;
-    if (isOverridden && !nextDraft.overrideReason) {
-      return {
-        text: '',
-        questionPrompt: {
-          questions: [{
-            mode: 'input',
-            shortLabel: 'Reason',
-            text: 'Override reason',
-            placeholder: 'Reason for manual override...',
-            valuePrefix: 'Reason: ',
-            validate: (ans) => (
-              (ans?.customText || '').trim().length >= 4
-                ? { error: '' }
-                : { error: 'Min 4 characters.' }
-            ),
-          }],
-        },
-      };
-    }
-
-    ctx.fn.supersedePendingCardsInSession(activeSess);
-    return {
-      text: '',
-      card: ctx.fn.buildUc55Card(targetCase, chart, calc, nextDraft),
     };
   }
 

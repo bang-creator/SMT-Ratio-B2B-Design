@@ -23,24 +23,24 @@ export function registerStep1Reanalyse(ctx) {
     return `${mins}:${secs}`;
   };
 
-  const formatStep1ContextCue = (ctx) => {
-    if (!ctx || ctx.mode === 'none') return '';
-    const camName = ctx.fn.getCamShortName(ctx.cam || 1);
-    if (ctx.mode === 'range') {
-      return `${camName} · ${formatMasterShort(ctx.startMasterSec)}–${formatMasterShort(ctx.endMasterSec)}`;
+  const formatStep1ContextCue = (cue) => {
+    if (!cue || cue.mode === 'none') return '';
+    const camName = ctx.fn.getCamShortName(cue.cam || 1);
+    if (cue.mode === 'range') {
+      return `${camName} · ${formatMasterShort(cue.startMasterSec)}–${formatMasterShort(cue.endMasterSec)}`;
     }
-    return `${camName} · ${formatMasterShort(ctx.masterSec)}`;
+    return `${camName} · ${formatMasterShort(cue.masterSec)}`;
   };
 
-  const renderStep2ContextBadgeHtml = (ctx, { interactive = true, active = false } = {}) => {
-    if (!ctx) return '';
-    const camName = ctx.fn.getCamShortName(ctx.cam || 1);
-    if (ctx.mode === 'none') {
+  const renderStep2ContextBadgeHtml = (cue, { interactive = true, active = false } = {}) => {
+    if (!cue) return '';
+    const camName = ctx.fn.getCamShortName(cue.cam || 1);
+    if (cue.mode === 'none') {
       return '<ds-badge pill tone="default">General</ds-badge>';
     }
-    if (ctx.mode === 'range') {
-      const sSec = Math.max(0, Math.min(29.5, Number(ctx.startMasterSec) || 0));
-      const eSec = Math.max(sSec + 0.5, Math.min(30, Number(ctx.endMasterSec) || sSec + 1));
+    if (cue.mode === 'range') {
+      const sSec = Math.max(0, Math.min(29.5, Number(cue.startMasterSec) || 0));
+      const eSec = Math.max(sSec + 0.5, Math.min(30, Number(cue.endMasterSec) || sSec + 1));
       const mapX = (sec) => Math.max(4, Math.min(156, Math.round((Math.max(0, Math.min(30, sec)) / 30) * 152) + 4));
       const x1 = Math.min(138, mapX(sSec));
       const segW = Math.max(18, Math.min(156 - x1, mapX(eSec) - x1));
@@ -58,13 +58,13 @@ export function registerStep1Reanalyse(ctx) {
       if (!interactive) {
         return `<span class="ux-cue-track" data-active="${active}">${inner}</span>`;
       }
-      return `<button type="button" class="ux-cue-track" data-ux-reanalyse-cue-jump="${esc(ctx.id)}" data-active="${active}" aria-label="Jump to ${esc(camName)} ${esc(sLabel)} to ${esc(eLabel)}">${inner}</button>`;
+      return `<button type="button" class="ux-cue-track" data-ux-reanalyse-cue-jump="${esc(cue.id)}" data-active="${active}" aria-label="Jump to ${esc(camName)} ${esc(sLabel)} to ${esc(eLabel)}">${inner}</button>`;
     }
-    const tLabel = formatMasterShort(ctx.masterSec);
+    const tLabel = formatMasterShort(cue.masterSec);
     if (!interactive) {
       return `<span class="ux-ev-tag" data-active="${active}">${ICON_CLOCK_SM}<span>${esc(camName)} · ${esc(tLabel)}</span></span>`;
     }
-    return `<button type="button" class="ux-ev-tag" data-ux-reanalyse-cue-jump="${esc(ctx.id)}" data-active="${active}" aria-label="Jump to ${esc(camName)} at ${esc(tLabel)}">${ICON_CLOCK_SM}<span>${esc(camName)} · ${esc(tLabel)}</span></button>`;
+    return `<button type="button" class="ux-ev-tag" data-ux-reanalyse-cue-jump="${esc(cue.id)}" data-active="${active}" aria-label="Jump to ${esc(camName)} at ${esc(tLabel)}">${ICON_CLOCK_SM}<span>${esc(camName)} · ${esc(tLabel)}</span></button>`;
   };
 
   const getStep1RerunTriggerBtn = () => ctx.fn.step1WrapEl?.querySelector('[data-ux-tool-rerun]') || null;
@@ -290,7 +290,7 @@ export function registerStep1Reanalyse(ctx) {
                 </div>
                 <div class="ux-reanalyse-composer__actions">
                   ${draft.editingId ? `<ds-button variant="ghost" size="sm" data-ux-reanalyse-cancel-edit>Cancel</ds-button>` : ''}
-                  <ds-button type="submit" variant="outline" size="sm" data-ux-reanalyse-add${hasDraftText ? '' : ' disabled'}>
+                  <ds-button type="button" variant="outline" size="sm" data-ux-reanalyse-add${hasDraftText ? '' : ' disabled'}>
                     <span>${draft.editingId ? 'Update' : 'Save'}</span>
                   </ds-button>
                 </div>
@@ -367,8 +367,8 @@ export function registerStep1Reanalyse(ctx) {
       });
     }
 
-    textareaEl?.addEventListener('input', () => {
-      draft.text = textareaEl.value;
+    const syncDraftText = (nextVal) => {
+      draft.text = String(nextVal ?? '');
       const nonEmpty = Boolean(draft.text.trim());
       if (addBtnEl) addBtnEl.disabled = !nonEmpty;
       if (runBtnEl) {
@@ -376,9 +376,15 @@ export function registerStep1Reanalyse(ctx) {
         const span = runBtnEl.querySelector('span');
         if (span) span.textContent = countNow > 0 ? `Re-analyse (${countNow})` : 'Re-analyse';
       }
-    });
+    };
+
+    textareaEl?.addEventListener('input', () => syncDraftText(textareaEl.value));
+    textareaEl?.addEventListener('ds-input', (e) => syncDraftText(e.detail?.value ?? textareaEl.value));
 
     const handleCommitDraft = () => {
+      if (textareaEl && typeof textareaEl.value === 'string') {
+        draft.text = textareaEl.value;
+      }
       const wasEditing = Boolean(draft.editingId);
       if (!commitComposerContextToDraft(c, draft)) {
         textareaEl?.focus({ preventScroll: true });
@@ -393,6 +399,11 @@ export function registerStep1Reanalyse(ctx) {
         reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]')?.focus({ preventScroll: true });
       });
     };
+
+    addBtnEl?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!addBtnEl.disabled) handleCommitDraft();
+    });
 
     textareaEl?.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {

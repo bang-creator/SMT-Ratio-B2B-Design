@@ -4,9 +4,35 @@ ds-dialog.ux-dialog::part(dialog) {
   max-height: 88dvh;
   border: 0;
   border-radius: var(--radius-2xl);
-  background: var(--color-semantic-background-surface-elevated);
+  background: var(--ds-dialog-bg, var(--color-semantic-background-surface-elevated));
   color: var(--color-semantic-text-primary);
-  box-shadow: var(--ux-dialog-shadow);
+  box-shadow: var(--ux-reanalyse-shadow, var(--ux-dialog-shadow));
+}
+
+ds-dialog.ux-dialog :is(ds-input, ds-textarea)::part(control),
+ds-dialog.ux-dialog ds-select::part(trigger) {
+  border: 0;
+  background: var(--ux-surface-modal-item);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  ds-dialog.ux-dialog :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover,
+  ds-dialog.ux-dialog ds-select:not([disabled])::part(trigger):hover {
+    background: color-mix(in srgb, var(--ux-surface-modal-item) 60%, var(--ux-surface-modal-control));
+  }
+}
+
+ds-dialog.ux-dialog ds-button[variant="secondary"]::part(base) {
+  border: 0;
+  background: var(--ux-surface-modal-control);
+  box-shadow: none;
+}
+
+ds-dialog.ux-dialog ds-button[variant="secondary"]:not([disabled]):not([data-disabled]):hover::part(base) {
+  border: 0;
+  background: var(--ux-surface-modal-control-hover);
+  box-shadow: none;
 }
 
 ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
@@ -14,14 +40,18 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-create-case::part(dialog) {
-  height: min(800px, 92vh);
-  height: min(800px, 92dvh);
+  height: min(860px, 92vh);
+  height: min(860px, 92dvh);
 }
 
 #modal-create-case::part(body) {
   margin-inline: calc(var(--space-5) * -1);
   padding: 2px var(--space-5);
   overflow-x: hidden;
+}
+
+#modal-manage-videos::part(dialog) {
+  width: min(680px, calc(100vw - var(--space-8)));
 }
 
 #modal-frame-lightbox::part(dialog) {
@@ -51,6 +81,8 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-knia-library::part(header) {
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
 }
@@ -58,7 +90,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 #modal-knia-library::part(body) {
   overflow: hidden;
   min-height: 0;
-  padding: 1px 0;
+  padding: 2px 0;
 }
 
 #modal-case-history::part(dialog),
@@ -143,6 +175,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+  width: 100%;
   min-height: var(--space-8);
   padding: 0;
   border: 0;
@@ -228,6 +261,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 #modal-chart-compare .ds-table-wrap {
   border: 1px solid var(--color-semantic-table-divider);
   border-radius: var(--radius-lg);
+  background: transparent;
   overflow-x: auto;
 }
 
@@ -248,7 +282,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 #modal-chart-compare .ds-table th {
   height: 36px;
   min-height: 36px;
-  background: var(--color-semantic-background-surface-secondary);
+  background: transparent;
   color: var(--color-semantic-text-secondary);
 }
 
@@ -310,7 +344,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-knia-library [data-ux-lib-pane="catalog"] {
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .ux-lib-list-host {
@@ -329,7 +363,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding-right: 2px;
+  padding: 2px 4px 2px 0;
 }
 
 .ux-lib-empty {
@@ -346,15 +380,22 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-xl);
   border: 0;
   background: var(--ux-surface-modal-item);
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ux-lib-item:not([data-selected="true"]):hover {
+    background: color-mix(in srgb, var(--ux-surface-modal-item) 78%, var(--ux-surface-modal-control));
+  }
 }
 
 .ux-lib-item[data-selected="true"] {
-  background: var(--ux-surface-modal-control-hover);
+  background: var(--ux-surface-modal-control);
   box-shadow: none;
 }
 
@@ -384,7 +425,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 .ux-lib-item__meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -413,8 +454,22 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   justify-content: space-between;
   gap: var(--space-2);
   margin-top: auto;
-  padding-top: var(--space-1);
+  padding-top: var(--space-2);
   flex-shrink: 0;
+}
+
+.ux-lib-item__end .ux-ratio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ux-lib-list .ux-mini-split__a {
+  fill: var(--ux-party-a-color);
+}
+
+.ux-lib-list .ux-mini-split__b {
+  fill: var(--ux-party-b-color);
 }
 
 @container workbench (max-width: 680px) {
@@ -480,7 +535,11 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   }
 
   #modal-create-case::part(dialog),
-  #modal-frame-lightbox::part(dialog) {
+  #modal-manage-videos::part(dialog) {
+  width: min(680px, calc(100vw - var(--space-8)));
+}
+
+#modal-frame-lightbox::part(dialog) {
     height: min(680px, 88vh);
     height: min(680px, 88dvh);
   }

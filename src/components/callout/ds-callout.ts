@@ -18,41 +18,67 @@ export class DsCallout extends DsElement {
     css`
       :host {
         display: block;
+        width: 100%;
+        box-sizing: border-box;
+        --_bg: var(--color-semantic-background-surface);
         --_border: var(--color-semantic-border-subtle);
         --_fg: var(--color-semantic-text-primary);
       }
 
-      :host([tone='warning']),
+      :host([tone='warning']) {
+        --_bg: var(--color-semantic-badge-warning-background);
+        --_border: color-mix(in srgb, var(--color-semantic-text-warning) 28%, transparent);
+        --_fg: var(--color-semantic-badge-warning-text);
+      }
+
       :host([tone='success']) {
-        --_border: var(--color-semantic-border-strong);
+        --_border: var(--color-semantic-border-subtle);
       }
 
       :host([tone='danger']) {
-        --_border: var(--color-semantic-text-danger);
+        --_border: color-mix(in srgb, var(--color-semantic-text-danger) 28%, transparent);
         --_fg: var(--color-semantic-text-danger);
       }
 
       .callout {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: var(--space-3);
+        width: 100%;
+        box-sizing: border-box;
         padding: var(--space-3) var(--space-4);
         border: 1px solid var(--_border);
         border-radius: var(--radius-xl);
-        background: var(--color-semantic-background-surface);
+        background: var(--_bg);
         color: var(--_fg);
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         line-height: var(--font-line-height-normal);
       }
 
+      .callout.has-body {
+        align-items: flex-start;
+      }
+
       .main {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         gap: var(--space-2);
         min-width: 0;
         flex: 1 1 auto;
+      }
+
+      .callout.has-body .main {
+        align-items: flex-start;
+      }
+
+      ::slotted([slot='icon']) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        line-height: 1;
       }
 
       .content {
@@ -60,6 +86,10 @@ export class DsCallout extends DsElement {
         flex-direction: column;
         gap: 2px;
         min-width: 0;
+      }
+
+      .body[hidden] {
+        display: none;
       }
 
       .title {
@@ -98,12 +128,33 @@ export class DsCallout extends DsElement {
   declare tone: DsCalloutTone;
   declare title: string;
   declare dismissible: boolean;
+  private hasBody = false;
 
   constructor() {
     super();
     this.tone = 'neutral';
     this.title = '';
     this.dismissible = false;
+  }
+
+  private syncHasBody(): void {
+    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
+    if (!slot) return;
+    const next = slot.assignedNodes({ flatten: true }).some(
+      (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && Boolean(n.textContent?.trim())),
+    );
+    if (next !== this.hasBody) {
+      this.hasBody = next;
+      this.requestUpdate();
+    }
+  }
+
+  private onBodySlotChange(): void {
+    this.syncHasBody();
+  }
+
+  override firstUpdated(): void {
+    this.syncHasBody();
   }
 
   private onDismiss(): void {
@@ -113,12 +164,12 @@ export class DsCallout extends DsElement {
 
   override render() {
     return html`
-      <div part="base" class="callout" role=${this.tone === 'danger' ? 'alert' : 'status'}>
+      <div part="base" class=${this.hasBody ? 'callout has-body' : 'callout'} role=${this.tone === 'danger' ? 'alert' : 'status'}>
         <div class="main">
           <slot name="icon"></slot>
           <div class="content">
             ${this.title ? html`<div part="title" class="title">${this.title}</div>` : null}
-            <div part="body"><slot></slot></div>
+            <div part="body" class="body" ?hidden=${!this.hasBody}><slot @slotchange=${this.onBodySlotChange}></slot></div>
           </div>
         </div>
         <div class="actions">

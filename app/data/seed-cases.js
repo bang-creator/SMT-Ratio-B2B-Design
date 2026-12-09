@@ -67,7 +67,7 @@ export const SEED_CASE_META = {
       { ver: 'v1', chartCode: 'KNIA-221', baseRatio: '40 : 60', interpretation: 'Both insurers confirmed Scenario 221 baseline 60:40.', createdAt: 'Yesterday 16:30:05', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 0, status: 'agreed', note: 'Settled at 60:40' },
+      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Settled at 60:40' },
     ],
   },
   'CASE-2026-0144': {
@@ -111,7 +111,7 @@ export const SEED_CASE_META = {
       { ver: 'v2', chartCode: 'KNIA-246', baseRatio: '20 : 80', interpretation: 'Upgraded to Scenario 246 in v2 via CCTV proof.', createdAt: '2 days ago 14:40:19', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f7', side: 'counterparty', group: 'Scenario', title: '2-lane U-turn encroachment', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 0, status: 'negotiating', note: 'Counterparty reviewing v2' },
+      { id: 'f7', side: 'counterparty', group: 'Scenario', title: '2-lane U-turn encroachment', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 10, status: 'negotiating', note: 'Counterparty reviewing v2' },
     ],
   },
   'CASE-2026-0141': {

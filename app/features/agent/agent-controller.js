@@ -19,7 +19,6 @@ export function registerAgentController(ctx) {
       if (/\b(switch\s+(?:to\s+)?(?:scenario|chart)|select\s+(?:scenario|chart)|add\s+scenario|change\s+chart|đổi\s+chart|chọn\s+chart)\b/i.test(trimmed) || (/\b(?:knia-?\d{3}|scenario\s+\d{3})\b/i.test(trimmed) && !/compare|why|explain/i.test(trimmed))) return 'uc52';
       if (/\b(add\s+evidence|edit\s+evidence|exclude\s+.*evidence|restore\s+.*evidence|manage\s+evidence|thêm\s+evidence|sửa\s+evidence|loại\s*trừ\s+evidence|khôi\s*phục\s+evidence)\b/i.test(trimmed)) return 'uc53';
       if (/\b(agree\s+all|add\s+modifier|exclude\s+modifier|restore\s+modifier|agree\s+modifier|manage\s+modifier|đồng\s*thuận\s+tất\s*cả|thêm\s+yếu\s*tố|đồng\s*thuận\s+yếu\s*tố|loại\s*trừ\s+yếu\s*tố)\b/i.test(trimmed)) return 'uc54';
-      if (/\b((?:confirm|calculate|settle|set|override|change|adjust|update)\s+(?:the\s+)?(?:final\s+)?(?:fault\s+)?ratio|ratio\s+to\s+\d{1,3}\s*[:\/]\s*\d{1,3}|xác\s*nhận\s+tỷ\s*lệ|chốt\s+tỷ\s*lệ|sửa\s+tỷ\s*lệ|đổi\s+tỷ\s*lệ)\b/i.test(trimmed)) return 'uc55';
       return null;
     })();
 
@@ -213,16 +212,13 @@ export function registerAgentController(ctx) {
     logActivity(isDetailView ? c.id : (activeSess.caseId || 'WORKSPACE'), 'CHAT', `SMT Case Agent: "${trimmed}"`, 'Adjuster');
   };
 
-  bridge.agentMessages?.addEventListener('click', (e) => {
-    const activeSess = ctx.fn.getScopedAgentSessions().find((s) => s.id === store.activeAgentSessionId);
-    if (!activeSess) return;
-
+  const handleSharedCardClicks = (e, activeSess) => {
     const previewBtn = e.target.closest('[data-agent-preview-cue]');
     if (previewBtn) {
       const cardId = previewBtn.dataset.agentPreviewCue;
       const cueIdx = Number(previewBtn.dataset.cueIdx || 0);
-      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
-      const cue = msgWithCard?.card?.cues?.[cueIdx];
+      const card = ctx.fn.findAgentCardById(cardId);
+      const cue = card?.cues?.[cueIdx];
       if (cue) {
         if (cue.cam) bridge.setActiveCamera?.(String(cue.cam));
         if (cue.kind === 'range') {
@@ -232,13 +228,25 @@ export function registerAgentController(ctx) {
           bridge.setScrubberValue?.(cue.masterSec);
         }
       }
-      return;
+      return true;
+    }
+
+    const cardToggleBtn = e.target.closest('[data-agent-card-toggle]');
+    if (cardToggleBtn) {
+      const cardId = cardToggleBtn.dataset.agentCardToggle;
+      const cardEl = cardToggleBtn.closest('[data-agent-card]');
+      const card = ctx.fn.findAgentCardById(cardId);
+      const nextCollapsed = !(card ? card.collapsed !== false : cardEl?.dataset.collapsed !== 'false');
+      if (card) card.collapsed = nextCollapsed;
+      if (cardEl) cardEl.dataset.collapsed = String(nextCollapsed);
+      cardToggleBtn.setAttribute('aria-expanded', String(!nextCollapsed));
+      return true;
     }
 
     const clipUploadBtn = e.target.closest('[data-card-clip-upload-btn]');
     if (clipUploadBtn) {
       clipUploadBtn.closest('[data-editable]')?.querySelector('[data-card-clip-file-input]')?.click();
-      return;
+      return true;
     }
 
     const clipRemoveBtn = e.target.closest('[data-card-clip-remove]');
@@ -256,17 +264,17 @@ export function registerAgentController(ctx) {
         }
         ctx.fn.updateAgentCardField(card, cardEl, 'clips', p.clips);
       }
-      return;
+      return true;
     }
 
     const cancelBtn = e.target.closest('[data-agent-card-cancel]');
     if (cancelBtn) {
       const cardId = cancelBtn.dataset.agentCardCancel;
-      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
-      if (msgWithCard?.card?.status === 'pending') {
-        msgWithCard.card.status = 'canceled';
+      const card = ctx.fn.findAgentCardById(cardId);
+      if (card?.status === 'pending') {
+        card.status = 'canceled';
         delete store.agentDraftBySession[activeSess.id];
-        ctx.fn.markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeTone: 'default' });
+        ctx.fn.markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeTone: 'default', card });
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
         ctx.fn.startAgentStreamTurn({
@@ -277,21 +285,21 @@ export function registerAgentController(ctx) {
           fast: true,
         });
       }
-      return;
+      return true;
     }
 
     const confirmBtn = e.target.closest('[data-agent-card-confirm]');
     if (confirmBtn) {
       const cardId = confirmBtn.dataset.agentCardConfirm;
-      const msgWithCard = activeSess.messages.find((m) => m.card?.id === cardId);
-      if (msgWithCard?.card?.status === 'pending') {
-        const res = ctx.fn.applyConfirmedAgentCard(msgWithCard.card, activeSess);
+      const card = ctx.fn.findAgentCardById(cardId);
+      if (card?.status === 'pending') {
+        const res = ctx.fn.applyConfirmedAgentCard(card, activeSess);
         ctx.fn.markAgentCardStatusInDom(
           cardId,
-          msgWithCard.card.status,
-          msgWithCard.card.status === 'applied'
-            ? { badgeText: 'Applied', badgeTone: 'green' }
-            : { badgeText: 'Superseded', badgeTone: 'default' }
+          card.status,
+          card.status === 'applied'
+            ? { badgeText: 'Applied', badgeTone: 'green', card }
+            : { badgeText: 'Superseded', badgeTone: 'default', card }
         );
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
@@ -308,8 +316,23 @@ export function registerAgentController(ctx) {
         });
         if (ctx.fn.agentHistoryMenuEl && !ctx.fn.agentHistoryMenuEl.hidden) ctx.fn.renderAgentHistoryMenu();
       }
-      return;
+      return true;
     }
+
+    return false;
+  };
+
+  bridge.agentCardDockEl?.addEventListener('click', (e) => {
+    const activeSess = ctx.fn.getScopedAgentSessions().find((s) => s.id === store.activeAgentSessionId);
+    if (!activeSess) return;
+    handleSharedCardClicks(e, activeSess);
+  });
+
+  bridge.agentMessages?.addEventListener('click', (e) => {
+    const activeSess = ctx.fn.getScopedAgentSessions().find((s) => s.id === store.activeAgentSessionId);
+    if (!activeSess) return;
+
+    if (handleSharedCardClicks(e, activeSess)) return;
 
     const thoughtBtn = e.target.closest('[data-agent-thought-toggle]');
     if (thoughtBtn) {
@@ -399,7 +422,12 @@ export function registerAgentController(ctx) {
           msg.stoppedBeforeAnswer = v.stoppedBeforeAnswer;
           const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${msg.id}"]`);
           const isLatest = activeSess.messages[activeSess.messages.length - 1]?.id === msg.id;
-          if (turnEl) turnEl.replaceWith(ctx.fn.renderAssistantTurnEl(msg, { isLatest }));
+          if (turnEl) {
+            turnEl.replaceWith(ctx.fn.renderAssistantTurnEl(msg, { isLatest }));
+            ctx.fn.syncCardRatioBars?.(bridge.agentMessages);
+            ctx.fn.renderPendingCardDock?.(msg.card?.status === 'pending' ? msg.card : null);
+            ctx.fn.syncTaskAssistantActions?.(activeSess);
+          }
         }
       }
       return;
@@ -494,11 +522,7 @@ export function registerAgentController(ctx) {
     }
   });
 
-  bridge.agentMessages?.addEventListener('input', ctx.fn.handleAgentCardControlEvent);
-
-  bridge.agentMessages?.addEventListener('change', ctx.fn.handleAgentCardControlEvent);
-
-  bridge.agentMessages?.addEventListener('ds-change', (e) => {
+  const handleCardDsChange = (e) => {
     const target = e.target;
     const cardEl = target?.closest?.('[data-agent-card]');
     if (!cardEl) return;
@@ -512,6 +536,14 @@ export function registerAgentController(ctx) {
     } else if (target.matches?.('[data-card-mod-seg]')) {
       ctx.fn.updateAgentCardField(card, cardEl, target.dataset.cardModSeg, val, { opIdx: target.dataset.opIdx });
     }
+  };
+
+  [bridge.agentMessages, bridge.agentCardDockEl].forEach((containerEl) => {
+    if (!containerEl) return;
+    containerEl.addEventListener('input', ctx.fn.handleAgentCardControlEvent);
+    containerEl.addEventListener('ds-input', ctx.fn.handleAgentCardControlEvent);
+    containerEl.addEventListener('change', ctx.fn.handleAgentCardControlEvent);
+    containerEl.addEventListener('ds-change', handleCardDsChange);
   });
 
   bridge.agentMessages?.addEventListener('keydown', (e) => {

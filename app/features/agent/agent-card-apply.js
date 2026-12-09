@@ -157,6 +157,10 @@ export function registerAgentCardApply(ctx) {
       }
       targetCase.analysisDone = true;
       targetCase.lowMatchSimulation = false;
+      if ((ch.fitByScenario?.[targetCase.scenario] ?? 0) < 20) {
+        if (!Array.isArray(targetCase.manualCharts)) targetCase.manualCharts = [];
+        targetCase.manualCharts = [ch.code, ...targetCase.manualCharts.filter((x) => x !== ch.code)];
+      }
       ctx.fn.handleSelectChart(targetCase, ch.code, { forceExpand: true });
       if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
         ctx.fn.renderBanners(targetCase);
@@ -315,44 +319,6 @@ export function registerAgentCardApply(ctx) {
       return { ok: true, text: `Updated ${p.ops.length} modifier${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
     }
 
-    if (card.uc === 'uc55') {
-      const targetCase = getCase(p.caseId);
-      const chart = KNIA_CHART_CATALOG.find((x) => x.code === p.chartCode);
-      if (!targetCase || targetCase.isClosed || !chart || ctx.fn.getSelectedEvidenceList(targetCase, chart).length === 0) {
-        card.status = 'superseded';
-        return { ok: false, text: 'Cannot confirm ratio on current state.' };
-      }
-      if (!targetCase.versions.length) ctx.fn.commitNewReportVersion(targetCase);
-      if (p.isOverride) {
-        targetCase.finalOverrideInsuredPct = p.finalOur;
-        targetCase.finalOverrideReason = p.overrideReason;
-      } else {
-        targetCase.finalOverrideInsuredPct = null;
-        targetCase.finalOverrideReason = '';
-      }
-      targetCase.confirmedRatioSnapshot = {
-        chartCode: chart.code,
-        calcText: p.calcText,
-        finalText: p.finalText,
-        isOverride: p.isOverride,
-        reason: p.overrideReason,
-        confirmedAt: nowStamp(),
-      };
-      targetCase.stage = 'agreed';
-      logActivity(targetCase.id, 'NEGO', `Confirmed final fault split at ${p.finalText}${p.isOverride ? ` (Override: ${p.overrideReason})` : ''} via AI Chat`, 'Adjuster');
-      card.status = 'applied';
-      if (sess) delete store.agentDraftBySession[sess.id];
-      ctx.fn.renderCaseQueueRows();
-      if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
-        ctx.fn.renderStep3Body(targetCase, false);
-        ctx.fn.renderStep4(targetCase);
-        ctx.fn.selectStep(4);
-      }
-      ctx.fn.syncAgentWelcomePrompts();
-      showUxToast(`Confirmed ratio ${p.finalText}`);
-      return { ok: true, text: `Confirmed ${p.finalText} · Settled.` };
-    }
-
     return { ok: false, text: 'Unsupported confirmation card.' };
   };
 
@@ -486,21 +452,37 @@ export function registerAgentCardApply(ctx) {
       card.title = p.isSwitch ? `Switch to ${scenarioLabel(targetCh)}` : `Select ${scenarioLabel(targetCh)}`;
       card.subtitle = targetCh.title;
       card.confirmLabel = p.isSwitch ? 'Confirm switch' : 'Confirm select chart';
-      const applicability = (targetCh.conditions?.length ? targetCh.conditions : targetCh.criteria || []).join(' · ');
+      const byId = new Map((targetCh.kniaBasis || []).map((cond) => [cond.id, cond.highlight || '']));
+      const resolvedProse = targetCh.kniaProse
+        ? String(targetCh.kniaProse).replace(/\{([^}]+)\}/g, (_, id) => byId.get(id) || '').replace(/\s+/g, ' ').trim()
+        : '';
+      const applicability = resolvedProse || (targetCh.conditions?.length ? targetCh.conditions : targetCh.criteria || []).join(' · ');
+      const baseRatioText = p.isSwitch ? `${prevCh.baseRatio} → ${targetCh.baseRatio}` : targetCh.baseRatio;
+      const partyAText = targetCh.partyARole || 'Insured';
+      const partyBText = targetCh.partyBRole || 'Counterparty';
       ctx.fn.updateAgentCardRowMeta(card, 'chartCode', {
         value: p.isSwitch ? `${scenarioLabel(targetCh)} (${targetCh.baseRatio})` : `${scenarioLabel(targetCh)} · ${targetCh.baseRatio}`,
         rawValue: targetCh.code,
       });
+      ctx.fn.updateAgentCardRowMeta(card, 'base-ratio', { value: baseRatioText });
       ctx.fn.updateAgentCardRowMeta(card, 'category', { value: targetCh.category });
+      ctx.fn.updateAgentCardRowMeta(card, 'party-a', { value: partyAText });
+      ctx.fn.updateAgentCardRowMeta(card, 'party-b', { value: partyBText });
       ctx.fn.updateAgentCardRowMeta(card, 'applicability', { value: applicability });
       const titleEl = cardEl?.querySelector('[data-card-title]');
       const subEl = cardEl?.querySelector('[data-card-subtitle]');
+      const baseRatioEl = cardEl?.querySelector('[data-card-dyn="base-ratio"]');
       const catEl = cardEl?.querySelector('[data-card-dyn="category"]');
+      const partyAEl = cardEl?.querySelector('[data-card-dyn="party-a"]');
+      const partyBEl = cardEl?.querySelector('[data-card-dyn="party-b"]');
       const appEl = cardEl?.querySelector('[data-card-dyn="applicability"]');
       const confirmBtn = cardEl?.querySelector('[data-agent-card-confirm]');
       if (titleEl) titleEl.textContent = card.title;
       if (subEl) subEl.textContent = card.subtitle;
+      if (baseRatioEl) baseRatioEl.textContent = baseRatioText;
       if (catEl) catEl.textContent = targetCh.category;
+      if (partyAEl) partyAEl.textContent = partyAText;
+      if (partyBEl) partyBEl.textContent = partyBText;
       if (appEl) appEl.textContent = applicability;
       if (confirmBtn) confirmBtn.textContent = card.confirmLabel;
       ctx.fn.setCardWarnUi(
@@ -598,48 +580,6 @@ export function registerAgentCardApply(ctx) {
       }
       ctx.fn.recalcUc54CardProjection(card, cardEl);
       return;
-    }
-
-    if (card.uc === 'uc55') {
-      if (fieldName === 'finalOur') {
-        const rawStr = String(rawVal || '').trim();
-        const parsed = parseInt(rawStr, 10);
-        ctx.fn.updateAgentCardRowMeta(card, 'finalOur', { rawValue: String(rawVal || '') });
-        if (!rawStr || !Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
-          ctx.fn.setCardError(card, cardEl, 'finalOur', 'Enter 0–100.');
-          return;
-        }
-        ctx.fn.setCardError(card, cardEl, 'finalOur', '');
-        p.finalOur = parsed;
-        p.finalOpp = 100 - parsed;
-        p.finalText = `${p.finalOur} : ${p.finalOpp}`;
-        p.isOverride = p.finalOur !== p.calcOur;
-        card.title = `Final ratio (${p.finalText})`;
-        ctx.fn.updateAgentCardRowMeta(card, 'finalOur', {
-          value: p.finalText,
-          provenance: p.isOverride ? 'User' : 'Auto-filled',
-        });
-        const oppEl = cardEl?.querySelector('[data-card-dyn="ratio-opp"]');
-        const titleEl = cardEl?.querySelector('[data-card-title]');
-        const reasonRowEl = cardEl?.querySelector('[data-card-dyn-row="override-reason"]');
-        const reasonRow = (card.rows || []).find((r) => r.dynKey === 'override-reason-row');
-        if (oppEl) oppEl.textContent = `% : ${p.finalOpp}%`;
-        if (titleEl) titleEl.textContent = card.title;
-        if (reasonRow) reasonRow.hidden = !p.isOverride;
-        if (reasonRowEl) reasonRowEl.hidden = !p.isOverride;
-        if (p.isOverride && !String(p.overrideReason || '').trim()) {
-          ctx.fn.setCardError(card, cardEl, 'overrideReason', 'Required.');
-        } else {
-          ctx.fn.setCardError(card, cardEl, 'overrideReason', '');
-        }
-        return;
-      }
-      if (fieldName === 'overrideReason') {
-        const txt = String(rawVal || '').trim();
-        p.overrideReason = txt;
-        ctx.fn.updateAgentCardRowMeta(card, 'overrideReason', { value: txt, rawValue: String(rawVal || '') });
-        ctx.fn.setCardError(card, cardEl, 'overrideReason', p.isOverride && !txt ? 'Required.' : '');
-      }
     }
   };
 

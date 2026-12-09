@@ -1,13 +1,15 @@
 import { getSelectedChart } from '../../shared/ratio-math.js';
-import { esc } from '../../shared/formatters.js';
+import { clampRatioUnit, esc, renderSplitBarHtml } from '../../shared/formatters.js';
 import { SLOT_PRESETS } from '../../data/constants.js';
 import {
   ICON_ALERT_TRIANGLE,
   ICON_ARROW_RIGHT,
+  ICON_CHEVRON_DOWN_SM,
   ICON_CHEVRON_LEFT_SM,
   ICON_CLOCK_SM,
   ICON_COPY_SM,
   ICON_EDIT_SM,
+  ICON_Q_CIRCLE_SM,
   ICON_RETRY_SM,
   ICON_STOP_SM,
   ICON_TOOL_DB_SM,
@@ -104,21 +106,13 @@ export function registerAgentUi(ctx) {
 
     if (stepNum === 3) {
       const pendingCnt = (c?.factors || []).filter((f) => !f.archivedUnder && f.status === 'negotiating').length;
-      const curCh3 = getSelectedChart(c);
-      const evSelectedCnt = curCh3 ? ctx.fn.getSelectedEvidenceList(c, curCh3).length : 0;
       const welcome = [];
       if (pendingCnt > 0) welcome.push(['Agree all pending modifiers', 'Agree all pending modifiers']);
       welcome.push(['Add modifier', 'Add modifier']);
-      if (evSelectedCnt > 0) welcome.push(['Confirm fault ratio', 'Confirm fault ratio']);
       return { welcome };
     }
 
-    const curCh4 = getSelectedChart(c);
-    const evSelectedCnt = curCh4 ? ctx.fn.getSelectedEvidenceList(c, curCh4).length : 0;
     const welcome = [];
-    if (c?.stage !== 'agreed' && evSelectedCnt > 0) {
-      welcome.push(['Confirm fault ratio', 'Confirm fault ratio']);
-    }
     welcome.push(['Edit case info', 'Edit case info']);
     return { welcome };
   };
@@ -240,14 +234,76 @@ export function registerAgentUi(ctx) {
     return '';
   };
 
+  const syncCardRatioBars = (rootEl) => {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('.ux-agent-card__ratio-track[data-ratio-our]').forEach((el) => {
+      const pct = Number(el.dataset.ratioOur);
+      if (Number.isFinite(pct)) {
+        el.style.setProperty('--ratio-a', String(clampRatioUnit(pct)));
+      }
+    });
+  };
+
   const renderAgentCardCuesInnerHtml = (card) => (card.cues || []).map((cue, idx) => `
     <button type="button" class="ux-ev-tag" data-agent-preview-cue="${esc(card.id)}" data-cue-idx="${idx}" aria-label="Preview ${esc(cue.label)}">${ICON_CLOCK_SM}<span>${esc(cue.label)}</span></button>
   `).join('');
+
+  const renderAgentCardRowHtml = (card, row, isPending) => {
+    const hideRow = row.dynKey === 'override-reason-row' && (isPending ? Boolean(row.hidden) : !card.payload?.isOverride);
+    const isEditable = isPending && Boolean(row.edit);
+    const dynAttr = row.dynKey ? ` data-card-dyn="${esc(row.dynKey)}"` : '';
+    const rowDynAttr = row.dynKey === 'override-reason-row' ? ' data-card-dyn-row="override-reason"' : '';
+    if (row.kind === 'ratio-bar') {
+      const insPct = row.insuredPct ?? 50;
+      const oppPct = row.opponentPct ?? (100 - insPct);
+      return `
+        <div class="ux-agent-card__field ux-agent-card__field--ratio"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+          <div class="ux-agent-card__field-head">
+            <span class="ds-label">${esc(row.label)}</span>
+            <span class="ux-agent-card__ratio-val ux-num" data-card-dyn="projected-ratio">${esc(row.value)}</span>
+          </div>
+          <div class="ux-agent-card__ratio-box">
+            ${renderSplitBarHtml({
+              cls: 'ux-ratio-bar--neutral ux-agent-card__ratio-track',
+              ariaLabel: `Projected fault ratio ${row.value}`,
+              attrs: `aria-valuenow="${esc(insPct)}" data-card-dyn="projected-ratio-bar" data-ratio-our="${esc(insPct)}"`,
+            })}
+            <div class="ux-agent-card__ratio-legend ux-num">
+              <span class="ux-agent-card__ratio-leg ux-agent-card__ratio-leg--a" data-card-dyn="projected-ratio-insured">Insured ${esc(insPct)}%</span>
+              <span class="ux-agent-card__ratio-leg ux-agent-card__ratio-leg--b" data-card-dyn="projected-ratio-opponent">Counterparty ${esc(oppPct)}%</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (isEditable) {
+      return `
+        <div class="ux-agent-card__field" data-editable="true"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+          <div class="ux-agent-card__field-head">
+            <span class="ds-label">${esc(row.label)}</span>
+          </div>
+          ${renderCardRowControlHtml(card, row)}
+          ${row.errorKey ? `<div class="ux-agent-card__error" data-card-error="${esc(row.errorKey)}">${esc(card.errors?.[row.errorKey] || '')}</div>` : ''}
+        </div>
+      `;
+    }
+    return `
+      <div class="ux-agent-card__field"${rowDynAttr}${hideRow ? ' hidden' : ''}>
+        <div class="ux-agent-card__field-head">
+          <span class="ds-label">${esc(row.label)}</span>
+        </div>
+        <div class="ux-agent-card__value-box">
+          <div class="ux-agent-card__val"${dynAttr}>${esc(row.value)}</div>
+        </div>
+      </div>
+    `;
+  };
 
   const renderAgentCardHtml = (card) => {
     if (!card) return '';
     const status = card.status || 'pending';
     const isPending = status === 'pending';
+    const isCollapsed = isPending ? false : (card.collapsed !== false);
     const badgeClass = status === 'applied'
       ? 'green'
       : status === 'superseded' || status === 'canceled'
@@ -261,48 +317,75 @@ export function registerAgentUi(ctx) {
           ? 'Canceled'
           : 'Unconfirmed';
     const badgeHtml = isPending ? '' : `<ds-badge pill tone="${badgeClass}">${statusLabel}</ds-badge>`;
-    const rowsHtml = (card.rows || []).map((row) => {
-      const hideRow = row.dynKey === 'override-reason-row' && (isPending ? Boolean(row.hidden) : !card.payload?.isOverride);
-      const isEditable = isPending && Boolean(row.edit);
-      const dynAttr = row.dynKey ? ` data-card-dyn="${esc(row.dynKey)}"` : '';
-      const rowDynAttr = row.dynKey === 'override-reason-row' ? ' data-card-dyn-row="override-reason"' : '';
-      if (isEditable) {
-        return `
-          <div class="ux-agent-card__field" data-editable="true"${rowDynAttr}${hideRow ? ' hidden' : ''}>
-            <div class="ux-agent-card__field-head">
-              <span class="ds-label">${esc(row.label)}</span>
-            </div>
-            ${row.oldValue !== undefined ? `
-              <div class="ux-agent-card__old-line">
-                <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
-                <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-              </div>
-            ` : ''}
-            ${renderCardRowControlHtml(card, row)}
-            ${row.errorKey ? `<div class="ux-agent-card__error" data-card-error="${esc(row.errorKey)}">${esc(card.errors?.[row.errorKey] || '')}</div>` : ''}
-          </div>
-        `;
+    const rawRows = card.rows || [];
+    const groups = [];
+    rawRows.forEach((row) => {
+      const gName = row.group || '';
+      const prevGroup = groups[groups.length - 1];
+      if (!prevGroup || prevGroup.name !== gName) {
+        groups.push({ name: gName, rows: [row] });
+      } else {
+        prevGroup.rows.push(row);
       }
+    });
+    const rowsHtml = groups.map((g) => {
+      const parts = [];
+      let metaRun = [];
+      const flushMeta = () => {
+        if (!metaRun.length) return;
+        parts.push(`
+          <div class="ux-agent-card__meta-grid">
+            ${metaRun.map((mr) => {
+              const dynAttr = mr.dynKey ? ` data-card-dyn="${esc(mr.dynKey)}"` : '';
+              const fullCls = mr.fullWidth || metaRun.length === 1 ? ' ux-agent-card__meta-item--full' : '';
+              return `
+                <div class="ux-agent-card__meta-item${fullCls}">
+                  <span class="ux-agent-card__meta-label">${esc(mr.label)}</span>
+                  <span class="ux-agent-card__meta-val"${dynAttr}>${esc(mr.value)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `);
+        metaRun = [];
+      };
+      g.rows.forEach((row) => {
+        const isMetaPlain = !(isPending && row.edit) && row.kind !== 'ratio-bar' && row.dynKey !== 'override-reason-row';
+        if (isMetaPlain) {
+          metaRun.push(row);
+        } else {
+          flushMeta();
+          parts.push(renderAgentCardRowHtml(card, row, isPending));
+        }
+      });
+      flushMeta();
+      const bodyInner = parts.join('');
+      if (!g.name) return bodyInner;
       return `
-        <div class="ux-agent-card__field"${rowDynAttr}${hideRow ? ' hidden' : ''}>
-          <div class="ux-agent-card__field-head">
-            <span class="ds-label">${esc(row.label)}</span>
-          </div>
-          <div class="ux-agent-card__value-box">
-            ${row.oldValue !== undefined ? `
-              <div class="ux-agent-card__diff">
-                <span class="ux-agent-card__old">${esc(row.oldValue)}</span>
-                <span class="ux-agent-card__arrow" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-                <span class="ux-agent-card__new"${dynAttr}>${esc(row.value)}</span>
-              </div>
-            ` : `<div class="ux-agent-card__val"${dynAttr}>${esc(row.value)}</div>`}
-          </div>
+        <div class="ux-agent-card__group">
+          <div class="ux-agent-card__group-title">${esc(g.name)}</div>
+          ${bodyInner}
         </div>
       `;
     }).join('');
     const cuesInner = renderAgentCardCuesInnerHtml(card);
     const hasCuesSlot = card.uc === 'uc53' && (cuesInner || (card.cues || []).length);
     const cuesHtml = hasCuesSlot ? `<div class="ux-agent-card__cues" data-card-cues>${cuesInner}</div>` : '';
+    const headHtml = isPending ? `
+      <div class="ux-agent-card__head">
+        <span class="ux-agent-qpop__qicon" aria-hidden="true">${ICON_Q_CIRCLE_SM}</span>
+        <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
+        ${badgeHtml}
+      </div>
+    ` : `
+      <button type="button" class="ux-agent-card__head ux-agent-card__head--toggle" data-agent-card-toggle="${esc(card.id)}" aria-expanded="${!isCollapsed}">
+        <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
+        <span class="ux-agent-card__head-aside">
+          ${badgeHtml}
+          <span class="ux-agent-card__chev" aria-hidden="true">${ICON_CHEVRON_DOWN_SM}</span>
+        </span>
+      </button>
+    `;
     const footHtml = isPending ? `
       <div class="ux-agent-card__foot">
         <ds-button variant="ghost" size="sm" data-agent-card-cancel="${esc(card.id)}">Cancel</ds-button>
@@ -315,15 +398,14 @@ export function registerAgentUi(ctx) {
           ${ICON_ALERT_TRIANGLE}
           <span data-card-warn-text>${esc(card.warning || '')}</span>
         </div>
-        <div class="ux-agent-card" data-agent-card="${esc(card.id)}" data-status="${esc(status)}">
-          <div class="ux-agent-card__head">
-            <h4 class="ux-agent-card__title" data-card-title>${esc(card.title || 'Confirmation')}</h4>
-            ${badgeHtml}
+        <div class="ux-agent-card" data-agent-card="${esc(card.id)}" data-status="${esc(status)}" data-collapsed="${isPending ? 'false' : String(isCollapsed)}">
+          ${headHtml}
+          <div class="ux-agent-card__body">
+            ${card.subtitle ? `<p class="ux-agent-card__subtitle" data-card-subtitle>${esc(card.subtitle)}</p>` : ''}
+            ${rowsHtml ? `<div class="ux-agent-card__rows">${rowsHtml}</div>` : ''}
+            ${cuesHtml}
+            ${footHtml}
           </div>
-          ${card.subtitle ? `<p class="ux-agent-card__subtitle" data-card-subtitle>${esc(card.subtitle)}</p>` : ''}
-          ${rowsHtml ? `<div class="ux-agent-card__rows">${rowsHtml}</div>` : ''}
-          ${cuesHtml}
-          ${footHtml}
         </div>
       </div>
     `;
@@ -585,17 +667,48 @@ export function registerAgentUi(ctx) {
 
     const cardSlot = document.createElement('div');
     cardSlot.dataset.agentSlot = 'card';
-    if (!streaming && m.card) cardSlot.innerHTML = renderAgentCardHtml(m.card);
+    if (!streaming && m.card && m.card.status !== 'pending') cardSlot.innerHTML = renderAgentCardHtml(m.card);
 
     const repliesSlot = document.createElement('div');
     repliesSlot.dataset.agentSlot = 'replies';
 
     const actionsSlot = document.createElement('div');
     actionsSlot.dataset.agentSlot = 'actions';
-    if (!streaming) actionsSlot.innerHTML = renderAssistantActionsHtml(m);
 
     turn.append(thoughtSlot, toolSlot, proseEl, stoppedSlot, cardSlot, repliesSlot, actionsSlot);
     return turn;
+  };
+
+  const syncTaskAssistantActions = (sess) => {
+    if (!bridge.agentMessages || !sess?.messages?.length) return;
+    const finalIds = new Set();
+    let curTaskAssistantMsgs = [];
+    const flushTask = () => {
+      if (!curTaskAssistantMsgs.length) return;
+      const lastMsg = curTaskAssistantMsgs[curTaskAssistantMsgs.length - 1];
+      const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${CSS.escape(lastMsg.id)}"]`);
+      const isStreaming = Boolean(turnEl?.hasAttribute('aria-busy'));
+      const hasInteractiveStep = Boolean(lastMsg.questionPrompt) || lastMsg.card?.status === 'pending';
+      if (!isStreaming && !hasInteractiveStep) {
+        finalIds.add(lastMsg.id);
+      }
+      curTaskAssistantMsgs = [];
+    };
+    sess.messages.forEach((m) => {
+      if (m.role === 'user') {
+        flushTask();
+      } else if (m.role === 'assistant') {
+        curTaskAssistantMsgs.push(m);
+      }
+    });
+    flushTask();
+    sess.messages.forEach((m) => {
+      if (m.role !== 'assistant') return;
+      const turnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${CSS.escape(m.id)}"]`);
+      const actionsSlot = turnEl?.querySelector('[data-agent-slot="actions"]');
+      if (!actionsSlot) return;
+      actionsSlot.innerHTML = finalIds.has(m.id) ? renderAssistantActionsHtml(m) : '';
+    });
   };
 
   const renderQaSummaryTurnEl = (m, { enter = false } = {}) => {
@@ -624,6 +737,8 @@ export function registerAgentUi(ctx) {
   ctx.fn.agentHistoryBtnEl = agentHistoryBtnEl;
   ctx.fn.syncAgentHeaderTitle = syncAgentHeaderTitle;
   ctx.fn.makeAgentMsgId = makeAgentMsgId;
+  ctx.fn.syncCardRatioBars = syncCardRatioBars;
+  ctx.fn.syncTaskAssistantActions = syncTaskAssistantActions;
   ctx.fn.renderAgentCardCuesInnerHtml = renderAgentCardCuesInnerHtml;
   ctx.fn.renderAgentCardHtml = renderAgentCardHtml;
   ctx.fn.isAgentReducedMotion = isAgentReducedMotion;

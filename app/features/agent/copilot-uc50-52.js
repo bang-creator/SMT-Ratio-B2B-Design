@@ -158,10 +158,11 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
         text: '',
         questionPrompt: {
           questions: [{
-            mode: 'options',
+            mode: 'options-or-input',
             shortLabel: 'Case',
             text: 'Select case',
-            options: editable.slice(0, 4).map((x) => ({
+            placeholder: 'Or type Case ID / plate...',
+            options: editable.map((x) => ({
               label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
               value: `Edit case ${x.id}`,
             })),
@@ -261,7 +262,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
             shortLabel: 'Time',
             text: 'New accident time',
             placeholder: '2026-12-06 09:30',
-            hint: targetCase.accidentTime ? `Current: ${targetCase.accidentTime}` : '',
+            initialValue: targetCase.accidentTime || '',
             valuePrefix: 'Accident time: ',
             validate: (ans) => {
               const raw = (ans?.customText || '').trim();
@@ -278,6 +279,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
             shortLabel: 'Summary',
             text: 'New summary',
             placeholder: 'Case summary...',
+            initialValue: targetCase.summary || '',
             valuePrefix: 'Summary: ',
             validate: (ans) => {
               const raw = (ans?.customText || '').trim();
@@ -293,7 +295,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
           shortLabel: 'Location',
           text: 'New location',
           placeholder: 'Street, junction, or city...',
-          hint: targetCase.location ? `Current: ${targetCase.location}` : '',
+          initialValue: targetCase.location || '',
           valuePrefix: 'Location: ',
           validate: (ans) => {
             const raw = (ans?.customText || '').trim();
@@ -345,10 +347,11 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
         text: '',
         questionPrompt: {
           questions: [{
-            mode: 'options',
+            mode: 'options-or-input',
             shortLabel: 'Case',
             text: 'Select case',
-            options: editable.slice(0, 4).map((x) => ({
+            placeholder: 'Or type Case ID / plate...',
+            options: editable.map((x) => ({
               label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
               value: `${trimmed} on ${x.id}`,
             })),
@@ -375,7 +378,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
               text: 'KNIA scenario',
               placeholder: 'KNIA code, e.g. KNIA-203',
               valuePrefix: 'Switch to ',
-              options: KNIA_CHART_CATALOG.slice(0, 4).map((x) => ({
+              options: KNIA_CHART_CATALOG.map((x) => ({
                 label: `${scenarioLabel(x)} (${x.baseRatio})`,
                 value: `Switch to ${x.code}`,
               })),
@@ -396,12 +399,12 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
       const words = lower.split(/\s+/).filter((w) => w.length >= 3 && !['select', 'switch', 'scenario', 'chart', 'change', 'chọn', 'đổi'].includes(w));
       const candidates = words.length
         ? KNIA_CHART_CATALOG.filter((x) => words.some((w) => `${x.title} ${x.category} ${x.code}`.toLowerCase().includes(w)))
-        : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+        : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart);
       if (candidates.length === 1) {
         matchedChart = candidates[0];
       } else {
         store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id };
-        const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG).filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+        const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG).filter((x) => x.code !== targetCase.selectedChart);
         return {
           text: '',
           questionPrompt: {

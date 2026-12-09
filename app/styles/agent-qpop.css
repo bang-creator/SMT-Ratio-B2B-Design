@@ -1,7 +1,7 @@
 /* ── Grill-Me Clarification Question Popover & Submitted Q&A Card ── */
 .ux-agent-qpop {
   margin: 0 0 var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5);
   border: 0;
   border-radius: var(--radius-2xl);
   background: var(--color-primitive-gray-75);
@@ -9,9 +9,35 @@
               0 2px 10px -2px color-mix(in srgb, var(--color-primitive-blue-500) 12%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-4);
   flex-shrink: 0;
   animation: ux-agent-card-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ux-agent-card-dock {
+  max-height: min(62vh, 520px);
+  overflow-y: auto;
+}
+
+.ux-agent-card-dock .ux-agent-card,
+:root[data-theme="dark"] .ux-agent-card-dock .ux-agent-card,
+:root[data-theme="dark"] .ux-agent-card-dock .ux-agent-card[data-status="pending"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ux-agent-card-dock .ux-agent-card__head {
+  gap: 10px;
+  min-height: 28px;
+}
+
+.ux-agent-card-dock .ux-agent-card__title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 :root[data-theme="dark"] .ux-agent-qpop {
@@ -26,6 +52,14 @@
     box-shadow: 0 10px 32px -4px color-mix(in srgb, var(--color-primitive-blue-400) 34%, transparent),
                 0 0 18px -2px color-mix(in srgb, var(--color-primitive-blue-300) 18%, transparent);
   }
+  :root:not([data-theme="light"]) .ux-agent-card-dock .ux-agent-card,
+  :root:not([data-theme="light"]) .ux-agent-card-dock .ux-agent-card[data-status="pending"] {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 }
 
 .ux-agent-qpop[hidden] {
@@ -39,8 +73,8 @@
 .ux-agent-qpop__head {
   display: flex;
   align-items: center;
-  min-height: 26px;
-  gap: 10px;
+  min-height: 28px;
+  gap: var(--space-3);
 }
 
 .ux-agent-qpop__qicon {
@@ -118,21 +152,24 @@ ds-button.ux-agent-qpop__hbtn svg {
 .ux-agent-qpop__body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
 }
 
 .ux-agent-qpop__opts {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
+  max-height: 224px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .ux-agent-qpop__opt {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px var(--space-3);
   border: 0;
   border-radius: var(--radius-lg);
   background: transparent;
@@ -242,9 +279,9 @@ ds-button.ux-agent-qpop__hbtn svg {
 .ux-agent-qpop__custom {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 38px;
-  padding: 8px 12px 8px 10px;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 10px var(--space-3);
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-primitive-gray-0);
@@ -287,7 +324,7 @@ ds-button.ux-agent-qpop__hbtn svg {
   display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 10px var(--space-3);
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-primitive-gray-0);
@@ -529,8 +566,8 @@ ds-input.ux-agent-qpop__input::part(input)::placeholder {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 4px;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .ux-agent-qpop__pager {

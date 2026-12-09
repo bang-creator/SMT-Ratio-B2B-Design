@@ -1,7 +1,7 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
-import { formatSecMMSS, isCounterpartyMod } from '../../shared/formatters.js';
+import { clampRatioUnit, formatSecMMSS, isCounterpartyMod } from '../../shared/formatters.js';
 
 export function registerAgentParsersCards(ctx) {
   const { getCase, store } = ctx;
@@ -191,21 +191,23 @@ export function registerAgentParsersCards(ctx) {
       errors: {},
       hasErrors: false,
       rows: [
-        { label: 'Case ID', value: genId, provenance: 'Auto-filled' },
+        { label: 'Case ID', value: genId, provenance: 'Auto-filled', group: 'Case & policy' },
+        { label: 'Customer', value: policyDir?.customerName || 'Verified customer', provenance: 'Auto-filled', dynKey: 'customer', group: 'Case & policy' },
+        { label: 'License plate', value: policyDir?.plate || 'Pending', provenance: 'Auto-filled', dynKey: 'plate', group: 'Case & policy' },
         {
           label: 'Policy number',
           value: data.policyNo,
           provenance: 'User',
           errorKey: 'policyNo',
+          group: 'Case & policy',
           edit: { kind: 'text', field: 'policyNo', rawValue: data.policyNo || '', placeholder: 'e.g. POL-2026-8801' },
         },
-        { label: 'Customer', value: policyDir?.customerName || 'Verified customer', provenance: 'Auto-filled', dynKey: 'customer' },
-        { label: 'License plate', value: policyDir?.plate || 'Pending', provenance: 'Auto-filled', dynKey: 'plate' },
         {
           label: 'Accident time',
           value: data.accidentTime || 'Deferred (optional)',
           provenance: data.accidentTime ? 'User' : 'Auto-filled',
           provKey: 'accidentTime',
+          group: 'Incident details',
           edit: { kind: 'text', field: 'accidentTime', rawValue: data.accidentTime || '', placeholder: 'Optional · YYYY-MM-DD HH:MM' },
         },
         {
@@ -213,6 +215,7 @@ export function registerAgentParsersCards(ctx) {
           value: data.location || 'Deferred (optional)',
           provenance: data.location ? 'User' : 'Auto-filled',
           provKey: 'location',
+          group: 'Incident details',
           edit: { kind: 'text', field: 'location', rawValue: data.location || '', placeholder: 'Optional · Street, junction, or city...' },
         },
         {
@@ -220,6 +223,7 @@ export function registerAgentParsersCards(ctx) {
           value: `${data.clips.length} ready · ${data.clips.map((c) => c.label).join(', ')}`,
           provenance: 'User',
           errorKey: 'clips',
+          group: 'Media & summary',
           edit: { kind: 'clips', field: 'clips' },
         },
         {
@@ -227,6 +231,7 @@ export function registerAgentParsersCards(ctx) {
           value: autoSummary || 'Intersection T-bone',
           provenance: data.userSummary ? 'User' : 'AI',
           provKey: 'summary',
+          group: 'Media & summary',
           edit: { kind: 'textarea', field: 'summary', rawValue: autoSummary || 'Intersection T-bone', placeholder: 'Case summary...' },
         },
       ],
@@ -307,6 +312,14 @@ export function registerAgentParsersCards(ctx) {
 
   const buildUc52Card = (c, targetCh) => {
     const prevCh = getSelectedChart(c);
+    const formatPlainApplicability = (ch) => {
+      if (ch?.kniaProse) {
+        const byId = new Map((ch.kniaBasis || []).map((cond) => [cond.id, cond.highlight || '']));
+        const resolved = String(ch.kniaProse).replace(/\{([^}]+)\}/g, (_, id) => byId.get(id) || '').replace(/\s+/g, ' ').trim();
+        if (resolved) return resolved;
+      }
+      return (ch?.conditions?.length ? ch.conditions : ch?.criteria || []).join(' · ');
+    };
     const isSwitch = Boolean(c.selectedChart && prevCh && prevCh.code !== targetCh.code);
     return {
       id: `card-${Date.now()}`,
@@ -327,6 +340,7 @@ export function registerAgentParsersCards(ctx) {
               oldValue: `${scenarioLabel(prevCh)} (${prevCh.baseRatio})`,
               value: `${scenarioLabel(targetCh)} (${targetCh.baseRatio})`,
               provenance: 'KNIA',
+              group: 'Scenario',
               edit: {
                 kind: 'select',
                 field: 'chartCode',
@@ -341,6 +355,7 @@ export function registerAgentParsersCards(ctx) {
               label: 'KNIA Chart',
               value: `${scenarioLabel(targetCh)} · ${targetCh.baseRatio}`,
               provenance: 'KNIA',
+              group: 'Scenario',
               edit: {
                 kind: 'select',
                 field: 'chartCode',
@@ -351,8 +366,11 @@ export function registerAgentParsersCards(ctx) {
                 })),
               },
             },
-        { label: 'Category', value: targetCh.category, provenance: 'KNIA', dynKey: 'category' },
-        { label: 'Applicability', value: (targetCh.conditions?.length ? targetCh.conditions : targetCh.criteria || []).join(' · '), provenance: 'KNIA', dynKey: 'applicability' },
+        { label: 'Base ratio', value: isSwitch ? `${prevCh.baseRatio} → ${targetCh.baseRatio}` : targetCh.baseRatio, provenance: 'KNIA', dynKey: 'base-ratio', group: 'Details' },
+        { label: 'Category', value: targetCh.category, provenance: 'KNIA', dynKey: 'category', group: 'Details' },
+        { label: 'Party A (Insured)', value: targetCh.partyARole || 'Insured', provenance: 'KNIA', dynKey: 'party-a', group: 'Details' },
+        { label: 'Party B (Counterparty)', value: targetCh.partyBRole || 'Counterparty', provenance: 'KNIA', dynKey: 'party-b', group: 'Details' },
+        { label: 'Applicability', value: formatPlainApplicability(targetCh), provenance: 'KNIA', dynKey: 'applicability', group: 'Details', fullWidth: true },
       ],
       payload: { caseId: c.id, chartCode: targetCh.code, isSwitch },
     };
@@ -483,7 +501,9 @@ export function registerAgentParsersCards(ctx) {
     });
     rows.push({
       label: 'Projected ratio impact',
-      oldValue: beforeCalc.calcText,
+      kind: 'ratio-bar',
+      insuredPct: afterCalc.calcOur,
+      opponentPct: 100 - afterCalc.calcOur,
       value: afterCalc.calcText,
       provenance: 'Auto-filled',
       dynKey: 'projected-ratio',
@@ -499,71 +519,6 @@ export function registerAgentParsersCards(ctx) {
       hasErrors: false,
       rows,
       payload: { caseId: c.id, ops },
-    };
-  };
-
-  const buildUc55Card = (c, chart, calc, { customOurPct = null, overrideReason = '' } = {}) => {
-    const hasCustom = Number.isFinite(customOurPct);
-    const finalOur = hasCustom ? customOurPct : calc.calcOur;
-    const finalOpp = 100 - finalOur;
-    const finalText = `${finalOur} : ${finalOpp}`;
-    const isOverride = finalOur !== calc.calcOur;
-    const agreedList = (c.factors || []).filter((f) => !f.archivedUnder && f.status === 'agreed');
-    const modSummary = agreedList.length
-      ? agreedList.map((f) => `${f.title} (${isCounterpartyMod(f) ? `-${f.delta}%` : `+${f.delta}%`})`).join('; ')
-      : 'None (0% net shift)';
-    const rows = [
-      { label: 'Scenario & base ratio', value: `${scenarioLabel(chart)} · Base ${c.baseRatio}`, provenance: 'KNIA' },
-      { label: `Agreed modifiers (${agreedList.length})`, value: modSummary, provenance: 'Auto-filled' },
-      { label: 'Calculated from modifiers', value: calc.calcText, provenance: 'Auto-filled' },
-      isOverride
-        ? {
-            label: 'Final ratio to apply',
-            oldValue: calc.calcText,
-            value: finalText,
-            provenance: 'User',
-            errorKey: 'finalOur',
-            edit: { kind: 'ratio', field: 'finalOur', rawValue: String(finalOur), calcOur: calc.calcOur },
-          }
-        : {
-            label: 'Final ratio to apply',
-            value: finalText,
-            provenance: 'Auto-filled',
-            provKey: 'finalOur',
-            errorKey: 'finalOur',
-            edit: { kind: 'ratio', field: 'finalOur', rawValue: String(finalOur), calcOur: calc.calcOur },
-          },
-      {
-        label: 'Override reason',
-        value: overrideReason || '',
-        provenance: 'User',
-        dynKey: 'override-reason-row',
-        hidden: !isOverride,
-        errorKey: 'overrideReason',
-        edit: { kind: 'text', field: 'overrideReason', rawValue: overrideReason || '', placeholder: 'Required when overriding calculated ratio...' },
-      },
-    ];
-    return {
-      id: `card-${Date.now()}`,
-      uc: 'uc55',
-      status: 'pending',
-      title: `Final ratio (${finalText})`,
-      subtitle: '',
-      confirmLabel: 'Confirm ratio',
-      errors: {},
-      hasErrors: false,
-      rows,
-      payload: {
-        caseId: c.id,
-        chartCode: chart.code,
-        calcOur: calc.calcOur,
-        calcText: calc.calcText,
-        finalOur,
-        finalOpp,
-        finalText,
-        isOverride,
-        overrideReason: overrideReason || '',
-      },
     };
   };
 
@@ -628,9 +583,25 @@ export function registerAgentParsersCards(ctx) {
       }
     });
     const afterCalc = computeNegotiatedRatio({ ...targetCase, finalOverrideInsuredPct: null, factors: simFactors });
-    updateAgentCardRowMeta(card, 'projected-ratio', { value: afterCalc.calcText });
+    const projRow = updateAgentCardRowMeta(card, 'projected-ratio', { value: afterCalc.calcText });
+    const oppPct = 100 - afterCalc.calcOur;
+    if (projRow) {
+      projRow.insuredPct = afterCalc.calcOur;
+      projRow.opponentPct = oppPct;
+    }
     const dynEl = cardEl?.querySelector('[data-card-dyn="projected-ratio"]');
     if (dynEl) dynEl.textContent = afterCalc.calcText;
+    const insEl = cardEl?.querySelector('[data-card-dyn="projected-ratio-insured"]');
+    if (insEl) insEl.textContent = `Insured ${afterCalc.calcOur}%`;
+    const oppEl = cardEl?.querySelector('[data-card-dyn="projected-ratio-opponent"]');
+    if (oppEl) oppEl.textContent = `Counterparty ${oppPct}%`;
+    const barEl = cardEl?.querySelector('[data-card-dyn="projected-ratio-bar"]');
+    if (barEl) {
+      barEl.setAttribute('aria-valuenow', String(afterCalc.calcOur));
+      barEl.setAttribute('aria-label', `Projected fault ratio ${afterCalc.calcText}`);
+      barEl.dataset.ratioOur = String(afterCalc.calcOur);
+      barEl.style.setProperty('--ratio-a', String(clampRatioUnit(afterCalc.calcOur)));
+    }
   };
 
   ctx.fn.findCaseMentioned = findCaseMentioned;
@@ -647,7 +618,6 @@ export function registerAgentParsersCards(ctx) {
   ctx.fn.buildUc52Card = buildUc52Card;
   ctx.fn.buildUc53Card = buildUc53Card;
   ctx.fn.buildUc54Card = buildUc54Card;
-  ctx.fn.buildUc55Card = buildUc55Card;
   ctx.fn.setCardError = setCardError;
   ctx.fn.setCardWarnUi = setCardWarnUi;
   ctx.fn.updateAgentCardRowMeta = updateAgentCardRowMeta;

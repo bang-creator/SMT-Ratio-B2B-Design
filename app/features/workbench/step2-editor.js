@@ -121,7 +121,7 @@ export function registerStep2Editor(ctx) {
             </span>
           `;
         }).join('')}
-        <ds-button variant="outline" size="sm" class="ux-ev-moment-add" data-ux-s2-moment-add aria-label="Add another moment">${ICON_PLUS}<span>Add</span></ds-button>
+        <ds-button variant="outline" size="sm" pill class="ux-ev-moment-add" data-ux-s2-moment-add aria-label="Add another moment">${ICON_PLUS}<span>Add</span></ds-button>
       </div>
     `;
   };
@@ -324,13 +324,18 @@ export function registerStep2Editor(ctx) {
     const modeSeg = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-s2-ev-mode]');
     const submitBtn = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-s2-ev-submit]');
 
-    titleInp?.addEventListener('input', () => {
-      draft.title = titleInp.value;
-      if (submitBtn) submitBtn.disabled = !String(draft.title || '').trim();
-    });
+    const syncTitleInput = (nextTitle) => {
+      draft.title = String(nextTitle ?? '');
+      if (submitBtn) submitBtn.disabled = !draft.title.trim();
+    };
+    titleInp?.addEventListener('input', () => syncTitleInput(titleInp.value));
+    titleInp?.addEventListener('ds-input', (e) => syncTitleInput(e.detail?.value ?? titleInp.value));
 
     descInp?.addEventListener('input', () => {
       draft.supportText = descInp.value;
+    });
+    descInp?.addEventListener('ds-input', (e) => {
+      draft.supportText = e.detail?.value ?? descInp.value;
     });
 
     descInp?.addEventListener('keydown', (e) => {
