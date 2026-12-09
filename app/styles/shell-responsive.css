@@ -1,0 +1,144 @@
+@media (max-width: 900px) {
+  .ds-detail-workspaces {
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .ds-detail-workspace--secondary {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    max-height: 46dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-semantic-border-subtle);
+  }
+
+  .ds-video-panel {
+    height: auto;
+  }
+
+  .ux-split-resizer {
+    display: none;
+  }
+
+  .ds-detail-workspace--primary {
+    flex: 1 0 auto;
+    min-height: 360px;
+  }
+
+  .ds-detail-workspaces[data-agent-open="true"] .ds-detail-workspace--primary {
+    margin-right: 0;
+  }
+
+  .ds-agent-panel {
+    position: absolute;
+    inset: calc(60px + var(--space-2)) var(--space-2) var(--space-2) auto;
+    width: min(calc(100% - var(--space-4)), 420px);
+    max-width: none;
+    height: auto;
+    margin: 0;
+    z-index: 30;
+    border: 0;
+    border-radius: var(--radius-3xl);
+    box-shadow: var(--ux-float-shadow);
+  }
+}
+
+@media (max-width: 640px) {
+  .ds-workspace-header {
+    padding: 0 var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .ds-detail-header .ds-breadcrumb {
+    gap: var(--space-1);
+  }
+
+  .ds-detail-header .ds-breadcrumb,
+  .ds-detail-header .ds-breadcrumb__link,
+  .ds-detail-header .ds-breadcrumb__current,
+  .ds-detail-header .ux-detail-case-edit-btn {
+    font-size: var(--font-size-sm);
+    line-height: 24px;
+  }
+
+  .ds-detail-header .ds-breadcrumb__link {
+    max-width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-sidebar,
+  .ds-sidebar__brand,
+  .ds-sidebar__collapse-glyph,
+  .ds-sidebar__logo-mark,
+  .ds-sidebar__collapse::after,
+  .ds-sidebar__collapse svg,
+  .ds-sidebar .ds-nav__label,
+  .ds-sidebar .ds-search-trigger__label,
+  .ds-sidebar .ds-search-trigger__kbd,
+  .ds-sidebar__account-info,
+  .ds-sidebar .ds-nav__icon-line,
+  .ds-sidebar .ds-nav__icon-fill,
+  [data-action="reload-cases"][data-reloading="true"] svg,
+  tr[data-case-row] td,
+  [data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row) td,
+  .ds-ratio-cell .ux-ratio-bar__seg,
+  .ux-cam-tile,
+  .ux-video-play-btn svg,
+  .ds-agent-panel,
+  .ds-agent-panel__icon-btn,
+  .ds-agent-panel__suggestion,
+  .ds-agent-panel__composer,
+  .ds-agent-panel__attach,
+  .ds-agent-panel__send,
+  .ux-agent-aura__wave,
+  .ux-agent-aura__crest,
+  .ux-agent-aura__rim,
+  .ux-agent-skeleton,
+  .ux-agent-skeleton .ds-skeleton,
+  .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__suggestion),
+  .ux-split-resizer::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion="true"] .ds-sidebar,
+[data-reduced-motion="true"] .ds-sidebar__brand,
+[data-reduced-motion="true"] .ds-sidebar__collapse-glyph,
+[data-reduced-motion="true"] .ds-sidebar__logo-mark,
+[data-reduced-motion="true"] .ds-sidebar__collapse::after,
+[data-reduced-motion="true"] .ds-sidebar__collapse svg,
+[data-reduced-motion="true"] .ds-sidebar .ds-nav__label,
+[data-reduced-motion="true"] .ds-sidebar .ds-search-trigger__label,
+[data-reduced-motion="true"] .ds-sidebar .ds-search-trigger__kbd,
+[data-reduced-motion="true"] .ds-sidebar__account-info,
+[data-reduced-motion="true"] .ds-sidebar .ds-nav__icon-line,
+[data-reduced-motion="true"] .ds-sidebar .ds-nav__icon-fill,
+[data-reduced-motion="true"] [data-action="reload-cases"][data-reloading="true"] svg,
+[data-reduced-motion="true"] tr[data-case-row] td,
+[data-reduced-motion="true"] [data-ux-hist-stage] .ds-table tbody tr:not(.ds-table__empty-row) td,
+[data-reduced-motion="true"] .ds-ratio-cell .ux-ratio-bar__seg,
+[data-reduced-motion="true"] .ux-cam-tile,
+[data-reduced-motion="true"] .ux-video-play-btn svg,
+[data-reduced-motion="true"] .ds-agent-panel,
+[data-reduced-motion="true"] .ds-agent-panel__icon-btn,
+[data-reduced-motion="true"] .ds-agent-panel__suggestion,
+[data-reduced-motion="true"] .ds-agent-panel__composer,
+[data-reduced-motion="true"] .ds-agent-panel__attach,
+[data-reduced-motion="true"] .ds-agent-panel__send,
+[data-reduced-motion="true"] .ux-agent-aura__wave,
+[data-reduced-motion="true"] .ux-agent-aura__crest,
+[data-reduced-motion="true"] .ux-agent-aura__rim,
+[data-reduced-motion="true"] .ux-agent-skeleton,
+[data-reduced-motion="true"] .ux-agent-skeleton .ds-skeleton,
+[data-reduced-motion="true"] .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__suggestion),
+[data-reduced-motion="true"] .ux-split-resizer::after {
+  animation: none !important;
+  transition: none !important;
+}

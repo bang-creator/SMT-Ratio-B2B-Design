@@ -1,0 +1,790 @@
+/* SMT Ratio 4-Step Visual UX Stylesheet — Strictly Semantic DS Tokens, GPU Motion & 400 Weight */
+
+:root {
+  interpolate-size: allow-keywords;
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.kb-card) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-new(.kb-card):only-child {
+  animation: kbCardIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::view-transition-old(.kb-card):only-child {
+  animation: kbCardOut 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes kbCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes kbCardOut {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* ── Purpose-Built Light Mode: Clean Tonal Layering, Balanced Neutral Contrast & Scoped Brand Blue ── */
+:root,
+:root[data-theme="light"] {
+  --ux-surface-recessed: color-mix(in srgb, var(--color-semantic-background-canvas) 62%, var(--color-primitive-gray-150));
+  --ux-ev-unselected-opacity: 0.68;
+  --ux-surface-pane: var(--color-primitive-gray-100);
+  --ux-surface-nested-card: var(--color-primitive-gray-0);
+  --ux-surface-nested-card-hover: var(--color-primitive-gray-0);
+  --ux-surface-nested-card-drag: var(--color-primitive-gray-0);
+  --ux-scenario-idle-bg: color-mix(in srgb, var(--color-primitive-gray-0) 74%, var(--color-semantic-background-canvas));
+  --ux-card-hover-bg: var(--color-primitive-gray-0);
+  --ux-surface-ring: 0 1px 3px 0 color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
+  --ux-reasoning-shadow: 0 2px 8px -2px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
+  --ux-surface-selected-ring: 0 8px 24px -6px color-mix(in srgb, var(--color-primitive-gray-900) 9%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
+  --ux-control-ring: none;
+  --ux-pane-ring: none;
+  --ux-mcard-shadow: 0 1px 3px 0 color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
+  --ux-card-hover-shadow: 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 8%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
+  --ux-surface-drawer: var(--color-primitive-gray-0);
+  --ux-surface-composer: var(--color-primitive-gray-75);
+  --ux-surface-modal-item: var(--color-primitive-gray-75);
+  --ux-surface-modal-control: var(--color-primitive-gray-100);
+  --ux-surface-modal-control-hover: var(--color-primitive-gray-150);
+  --ux-surface-modal-thumb: var(--color-primitive-gray-0);
+  --ux-surface-modal-menu: var(--color-primitive-gray-0);
+  --ux-backdrop-bg: color-mix(in srgb, var(--color-primitive-gray-900) 22%, transparent);
+  --ux-dialog-shadow: 0 24px 52px -12px color-mix(in srgb, var(--color-primitive-gray-900) 16%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent);
+  --ux-lb-pill-bg: color-mix(in srgb, var(--color-primitive-gray-950) 58%, transparent);
+  --ux-lb-pill-fg: var(--color-semantic-button-ultra-text);
+  --ux-lb-pill-ring: none;
+  --ux-surface-header: var(--color-semantic-background-canvas);
+  --ux-surface-media: var(--color-primitive-gray-150);
+  --ux-surface-media-hover: var(--color-primitive-gray-200);
+  --ux-media-ring: none;
+  --ux-video-badge-bg: color-mix(in srgb, var(--color-primitive-gray-950) 58%, transparent);
+  --ux-video-badge-bg-hover: color-mix(in srgb, var(--color-primitive-gray-950) 74%, transparent);
+  --ux-video-badge-fg: var(--color-semantic-button-ultra-text);
+  --ux-video-badge-ring: none;
+  --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-primitive-gray-0) 65%, transparent);
+  --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-primitive-gray-0) 85%, transparent);
+  --ux-nle-lane-active-hover-bg: var(--color-primitive-gray-0);
+  --ux-nle-clip-bg: var(--color-primitive-gray-200);
+  --ux-nle-clip-hover: var(--color-primitive-gray-350);
+  --ux-nle-clip-active: var(--color-primitive-gray-700);
+  --ux-nle-clip-active-hover: var(--color-primitive-gray-850);
+  --ux-fill-danger: var(--color-primitive-red-500);
+  --ux-fill-success: var(--color-primitive-green-500);
+  --ux-fill-warning: var(--color-primitive-orange-400);
+  --ux-fill-info: var(--color-primitive-blue-400);
+  --ux-ctx-marker-color: var(--color-primitive-yellow-400);
+  --ux-ctx-marker-ink: var(--color-semantic-text-primary);
+  --ux-reanalyse-surface: var(--color-semantic-background-surface);
+  --ux-reanalyse-card-bg: var(--color-primitive-gray-75);
+  --ux-reanalyse-control-bg: var(--color-primitive-gray-0);
+  --ux-reanalyse-hover-subtle: color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
+  --ux-reanalyse-control-hover: var(--color-primitive-gray-50);
+  --ux-reanalyse-scrim-bg: color-mix(in srgb, var(--color-primitive-gray-900) 22%, transparent);
+  --ux-reanalyse-shadow: 0 24px 52px -12px color-mix(in srgb, var(--color-primitive-gray-900) 16%, transparent), 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent);
+  --ux-as-detail-bg: var(--color-primitive-gray-50);
+  --ux-as-detail-divider: 0;
+  --ux-party-a-color: var(--color-primitive-purple-400);
+  --ux-party-b-color: var(--color-primitive-yellow-400);
+  --ux-insured-fill: var(--color-semantic-accent-control);
+  --ux-counterparty-fill: color-mix(in srgb, var(--color-semantic-text-primary) 14%, transparent);
+  --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 28%, transparent);
+  --ux-ratio-neutral-a: var(--ux-insured-fill);
+  --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+  --ux-active-brand: var(--color-semantic-text-primary);
+  --ux-active-brand-ink: var(--color-semantic-text-inverse);
+  --ux-orb-fg: var(--color-semantic-text-primary);
+  --ux-stepper-halo: color-mix(in srgb, var(--color-semantic-text-primary) 14%, transparent);
+  --ux-stepper-idle-marker: var(--color-primitive-gray-150);
+  --ux-stepper-line-bg: var(--color-primitive-gray-150);
+  --ux-cond-hl-bg: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+  --ux-cond-hl-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 13%, transparent);
+  --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
+  --ux-cond-hl-ring: none;
+  --ux-surface-selected: var(--color-primitive-gray-0);
+  --color-semantic-background-sidebar: var(--color-primitive-gray-0);
+  --color-semantic-background-sidebar-active: var(--color-primitive-gray-75);
+  --color-semantic-background-canvas: color-mix(in srgb, var(--color-primitive-gray-75) 72%, var(--color-primitive-gray-50));
+  --color-semantic-background-surface: var(--color-primitive-gray-0);
+  --color-semantic-background-surface-secondary: var(--color-primitive-gray-75);
+  --color-semantic-background-surface-elevated: var(--color-primitive-gray-0);
+  --color-semantic-background-menu: var(--color-primitive-gray-0);
+  --color-semantic-background-menu-hover: var(--color-primitive-gray-75);
+  --color-semantic-background-segmented: var(--color-primitive-gray-150);
+  --color-semantic-background-segmented-thumb: var(--color-primitive-gray-0);
+  --color-semantic-background-segmented-hover: var(--color-primitive-gray-200);
+  --color-semantic-button-secondary-background: var(--color-primitive-gray-0);
+  --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-50);
+  --ux-card-secondary-btn-bg: var(--color-primitive-gray-100);
+  --ux-card-secondary-btn-hover: var(--color-primitive-gray-150);
+  --color-semantic-table-header-background: transparent;
+  --color-semantic-table-row-hover-background: color-mix(in srgb, var(--color-primitive-gray-0) 78%, var(--color-semantic-background-canvas));
+  --color-semantic-table-row-selected-background: var(--color-primitive-gray-100);
+  --color-semantic-text-primary: var(--color-primitive-gray-800);
+  --color-semantic-text-secondary: var(--color-primitive-gray-550);
+  --color-semantic-text-tertiary: var(--color-primitive-gray-450);
+  --color-semantic-text-info: var(--color-primitive-blue-500);
+  --color-semantic-text-danger: var(--color-primitive-red-600);
+  --color-semantic-text-success: var(--color-primitive-green-600);
+  --color-semantic-text-warning: var(--color-primitive-orange-600);
+  --color-semantic-text-sidebar: var(--color-primitive-gray-800);
+  --color-semantic-text-sidebar-secondary: var(--color-primitive-gray-550);
+  --color-semantic-border-subtle: color-mix(in srgb, var(--color-primitive-gray-800) 6%, transparent);
+  --color-semantic-border-default: color-mix(in srgb, var(--color-primitive-gray-800) 11%, transparent);
+  --color-semantic-border-strong: color-mix(in srgb, var(--color-primitive-gray-800) 20%, transparent);
+  --color-semantic-table-divider: var(--color-semantic-border-subtle);
+  --ux-float-shadow: 0 16px 36px -8px color-mix(in srgb, var(--color-primitive-gray-900) 12%, transparent), 0 4px 10px -2px color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
+  --ux-float-bar-bg: color-mix(in srgb, var(--color-primitive-gray-0) 94%, transparent);
+  --ux-float-bar-shadow: 0 14px 34px -6px color-mix(in srgb, var(--color-primitive-gray-900) 12%, transparent), 0 4px 12px -2px color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
+  --ux-sim-stage-top: var(--color-primitive-gray-50);
+  --ux-sim-stage-bg: var(--color-primitive-gray-100);
+  --ux-sim-stage-ring: none;
+  --ux-sim-road-outer: var(--color-primitive-gray-100);
+  --ux-sim-road-mid: var(--color-primitive-gray-150);
+  --ux-sim-road-core: var(--color-primitive-gray-200);
+  --ux-sim-sig-top: var(--color-primitive-gray-600);
+  --ux-sim-sig-bot: var(--color-primitive-gray-750);
+  --ux-sim-lamp-off: var(--color-primitive-gray-450);
+  --ux-sim-marking: color-mix(in srgb, var(--color-primitive-gray-0) 88%, transparent);
+  --ux-sim-stopbar: var(--color-primitive-gray-0);
+  --ux-sim-arrow: color-mix(in srgb, var(--color-primitive-gray-600) 48%, transparent);
+  --ux-sim-centerline: var(--color-primitive-yellow-400);
+  --ux-sim-car-a-0: var(--color-primitive-purple-200);
+  --ux-sim-car-a-1: var(--color-primitive-purple-300);
+  --ux-sim-car-a-2: var(--color-primitive-purple-400);
+  --ux-sim-car-a-3: var(--color-primitive-purple-500);
+  --ux-sim-car-b-0: var(--color-primitive-yellow-100);
+  --ux-sim-car-b-1: var(--color-primitive-yellow-200);
+  --ux-sim-car-b-2: var(--color-primitive-yellow-300);
+  --ux-sim-car-b-3: var(--color-primitive-yellow-400);
+  --ux-sim-glass-0: var(--color-primitive-gray-550);
+  --ux-sim-glass-1: var(--color-primitive-gray-650);
+  --ux-sim-glass-2: var(--color-primitive-gray-750);
+  --ux-sim-party-a: var(--ux-party-a-color);
+  --ux-sim-party-a-solid: var(--color-primitive-purple-400);
+  --ux-sim-party-b: var(--ux-party-b-color);
+  --ux-sim-party-b-solid: var(--color-primitive-yellow-400);
+  --ux-sim-badge-b-text: var(--color-primitive-gray-950);
+  --ux-sim-impact: var(--color-primitive-yellow-400);
+  --ux-sim-impact-core: var(--color-primitive-yellow-500);
+  --ux-sim-sig-red: var(--color-primitive-red-400);
+  --ux-sim-sig-green: var(--color-primitive-green-400);
+  --ux-sim-info: var(--color-primitive-blue-400);
+  --ux-sim-info-deep: var(--color-primitive-blue-500);
+  --ux-sim-badge-text: var(--color-semantic-button-ultra-text);
+  --ux-sim-chevron: var(--color-primitive-gray-550);
+  --ux-sim-shadow: var(--color-primitive-gray-300);
+  --ux-sim-sheen: var(--color-primitive-gray-0);
+  --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+}
+
+:root[data-theme="light"] {
+  --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-75) 65%, var(--color-primitive-gray-50));
+  --color-semantic-badge-default-text: var(--color-primitive-gray-600);
+  --color-semantic-badge-default-dot: var(--color-primitive-gray-500);
+  --color-semantic-badge-blue-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
+  --color-semantic-badge-blue-text: var(--color-primitive-blue-500);
+  --color-semantic-badge-blue-dot: var(--color-primitive-blue-400);
+  --color-semantic-badge-cyan-background: color-mix(in srgb, var(--color-primitive-blue-50) 58%, var(--color-primitive-green-25));
+  --color-semantic-badge-cyan-text: color-mix(in srgb, var(--color-primitive-blue-600) 70%, var(--color-primitive-green-600));
+  --color-semantic-badge-cyan-dot: color-mix(in srgb, var(--color-primitive-blue-400) 65%, var(--color-primitive-green-400));
+  --color-semantic-badge-green-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
+  --color-semantic-badge-green-text: var(--color-primitive-green-600);
+  --color-semantic-badge-green-dot: var(--color-primitive-green-500);
+  --color-semantic-badge-yellow-background: var(--color-primitive-yellow-50);
+  --color-semantic-badge-yellow-text: var(--color-primitive-yellow-700);
+  --color-semantic-badge-yellow-dot: var(--color-primitive-yellow-500);
+  --color-semantic-badge-orange-background: color-mix(in srgb, var(--color-primitive-orange-50) 68%, var(--color-primitive-orange-25));
+  --color-semantic-badge-orange-text: var(--color-primitive-orange-600);
+  --color-semantic-badge-orange-dot: var(--color-primitive-orange-400);
+  --color-semantic-badge-purple-background: color-mix(in srgb, var(--color-primitive-purple-50) 72%, var(--color-primitive-purple-25));
+  --color-semantic-badge-purple-text: var(--color-primitive-purple-600);
+  --color-semantic-badge-purple-dot: var(--color-primitive-purple-400);
+  --color-semantic-badge-red-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
+  --color-semantic-badge-red-text: var(--color-primitive-red-600);
+  --color-semantic-badge-red-dot: var(--color-primitive-red-500);
+  --color-semantic-badge-success-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
+  --color-semantic-badge-success-text: var(--color-primitive-green-600);
+  --color-semantic-badge-danger-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
+  --color-semantic-badge-danger-text: var(--color-primitive-red-600);
+  --color-semantic-badge-warning-background: var(--color-primitive-yellow-50);
+  --color-semantic-badge-warning-text: var(--color-primitive-yellow-700);
+  --color-semantic-badge-info-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
+  --color-semantic-badge-info-text: var(--color-primitive-blue-500);
+}
+
+:root[data-theme="light"] .ds-sidebar .ds-nav__item.is-active,
+:root[data-theme="light"] .ds-sidebar .ds-nav__item[aria-current="page"] {
+  color: var(--color-semantic-text-primary);
+}
+
+:root[data-theme="light"] .ds-sidebar :is(.ds-nav__item.is-active, .ds-nav__item[aria-current="page"]) .ds-nav__icon {
+  color: var(--color-semantic-accent-control);
+}
+
+:root[data-theme="light"] .ds-sidebar .ds-search-trigger {
+  background: var(--color-semantic-background-canvas);
+}
+
+:root[data-theme="light"] .ds-sidebar .ds-search-trigger:hover {
+  background: var(--color-primitive-gray-100);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-75) 65%, var(--color-primitive-gray-50));
+    --color-semantic-badge-default-text: var(--color-primitive-gray-600);
+    --color-semantic-badge-default-dot: var(--color-primitive-gray-500);
+    --color-semantic-badge-blue-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
+    --color-semantic-badge-blue-text: var(--color-primitive-blue-500);
+    --color-semantic-badge-blue-dot: var(--color-primitive-blue-400);
+    --color-semantic-badge-cyan-background: color-mix(in srgb, var(--color-primitive-blue-50) 58%, var(--color-primitive-green-25));
+    --color-semantic-badge-cyan-text: color-mix(in srgb, var(--color-primitive-blue-600) 70%, var(--color-primitive-green-600));
+    --color-semantic-badge-cyan-dot: color-mix(in srgb, var(--color-primitive-blue-400) 65%, var(--color-primitive-green-400));
+    --color-semantic-badge-green-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
+    --color-semantic-badge-green-text: var(--color-primitive-green-600);
+    --color-semantic-badge-green-dot: var(--color-primitive-green-500);
+    --color-semantic-badge-yellow-background: var(--color-primitive-yellow-50);
+    --color-semantic-badge-yellow-text: var(--color-primitive-yellow-700);
+    --color-semantic-badge-yellow-dot: var(--color-primitive-yellow-500);
+    --color-semantic-badge-orange-background: color-mix(in srgb, var(--color-primitive-orange-50) 68%, var(--color-primitive-orange-25));
+    --color-semantic-badge-orange-text: var(--color-primitive-orange-600);
+    --color-semantic-badge-orange-dot: var(--color-primitive-orange-400);
+    --color-semantic-badge-purple-background: color-mix(in srgb, var(--color-primitive-purple-50) 72%, var(--color-primitive-purple-25));
+    --color-semantic-badge-purple-text: var(--color-primitive-purple-600);
+    --color-semantic-badge-purple-dot: var(--color-primitive-purple-400);
+    --color-semantic-badge-red-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
+    --color-semantic-badge-red-text: var(--color-primitive-red-600);
+    --color-semantic-badge-red-dot: var(--color-primitive-red-500);
+    --color-semantic-badge-success-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
+    --color-semantic-badge-success-text: var(--color-primitive-green-600);
+    --color-semantic-badge-danger-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
+    --color-semantic-badge-danger-text: var(--color-primitive-red-600);
+    --color-semantic-badge-warning-background: var(--color-primitive-yellow-50);
+    --color-semantic-badge-warning-text: var(--color-primitive-yellow-700);
+    --color-semantic-badge-info-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
+    --color-semantic-badge-info-text: var(--color-primitive-blue-500);
+  }
+
+  :root:not([data-theme="dark"]) .ds-sidebar .ds-nav__item.is-active,
+  :root:not([data-theme="dark"]) .ds-sidebar .ds-nav__item[aria-current="page"] {
+    color: var(--color-semantic-text-primary);
+  }
+
+  :root:not([data-theme="dark"]) .ds-sidebar :is(.ds-nav__item.is-active, .ds-nav__item[aria-current="page"]) .ds-nav__icon {
+    color: var(--color-semantic-accent-control);
+  }
+
+  :root:not([data-theme="dark"]) .ds-sidebar .ds-search-trigger {
+    background: var(--color-semantic-background-canvas);
+  }
+
+  :root:not([data-theme="dark"]) .ds-sidebar .ds-search-trigger:hover {
+    background: var(--color-primitive-gray-100);
+  }
+}
+
+:root[data-theme="dark"],
+:root.dark,
+.dark {
+  --ux-surface-recessed: var(--color-primitive-gray-150);
+  --ux-ev-unselected-opacity: 1;
+  --ux-surface-pane: var(--color-primitive-gray-150);
+  --ux-surface-nested-card: var(--color-primitive-gray-250);
+  --ux-surface-nested-card-hover: var(--color-semantic-background-surface-elevated);
+  --ux-surface-nested-card-drag: var(--ux-surface-modal-control);
+  --ux-scenario-idle-bg: var(--color-semantic-background-surface);
+  --ux-card-hover-bg: var(--color-semantic-background-surface-secondary);
+  --ux-surface-ring: none;
+  --ux-reasoning-shadow: var(--ux-surface-ring);
+  --ux-surface-selected-ring: none;
+  --ux-control-ring: none;
+  --ux-pane-ring: none;
+  --ux-mcard-shadow: var(--shadow-sm);
+  --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-surface-drawer: var(--color-primitive-gray-250);
+  --ux-surface-composer: var(--color-primitive-gray-300);
+  --ux-surface-modal-item: var(--color-primitive-gray-200);
+  --ux-surface-modal-control: var(--color-primitive-gray-400);
+  --ux-surface-modal-control-hover: var(--color-primitive-gray-450);
+  --ux-surface-modal-thumb: var(--color-primitive-gray-300);
+  --ux-surface-modal-menu: var(--color-primitive-gray-300);
+  --ux-backdrop-bg: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
+  --ux-dialog-shadow: 0 24px 48px -12px color-mix(in srgb, var(--color-primitive-gray-0) 72%, transparent);
+  --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
+  --ux-lb-pill-fg: var(--color-semantic-text-primary);
+  --ux-lb-pill-ring: none;
+  --ux-surface-header: var(--color-semantic-background-canvas);
+  --ux-surface-media: var(--color-semantic-background-surface);
+  --ux-surface-media-hover: var(--color-semantic-background-surface-secondary);
+  --ux-media-ring: none;
+  --ux-video-badge-bg: color-mix(in srgb, var(--color-primitive-gray-0) 40%, transparent);
+  --ux-video-badge-bg-hover: color-mix(in srgb, var(--color-primitive-gray-0) 64%, transparent);
+  --ux-video-badge-fg: var(--color-semantic-button-ultra-text);
+  --ux-video-badge-ring: none;
+  --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
+  --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
+  --ux-nle-lane-active-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+  --ux-nle-clip-bg: var(--color-semantic-background-surface-secondary);
+  --ux-nle-clip-hover: color-mix(in srgb, var(--color-semantic-text-primary) 26%, var(--color-semantic-background-surface-secondary));
+  --ux-nle-clip-active: color-mix(in srgb, var(--color-semantic-text-primary) 48%, var(--color-semantic-background-surface-secondary));
+  --ux-nle-clip-active-hover: color-mix(in srgb, var(--color-semantic-text-primary) 60%, var(--color-semantic-background-surface-secondary));
+  --ux-fill-danger: var(--color-semantic-text-danger);
+  --ux-fill-success: var(--color-semantic-text-success);
+  --ux-fill-warning: var(--color-semantic-text-warning);
+  --ux-fill-info: var(--color-semantic-text-info);
+  --ux-ctx-marker-color: var(--color-primitive-yellow-400);
+  --ux-ctx-marker-ink: var(--color-primitive-gray-0);
+  --ux-reanalyse-surface: var(--color-semantic-background-surface);
+  --ux-reanalyse-card-bg: var(--color-semantic-background-surface-secondary);
+  --ux-reanalyse-control-bg: var(--color-primitive-gray-300);
+  --ux-reanalyse-hover-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, transparent);
+  --ux-reanalyse-control-hover: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, var(--ux-reanalyse-control-bg));
+  --ux-reanalyse-scrim-bg: color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
+  --ux-reanalyse-shadow: 0 28px 60px -12px color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
+  --ux-as-detail-bg: color-mix(in srgb, var(--color-primitive-gray-250) 65%, var(--color-primitive-gray-200));
+  --ux-as-detail-divider: 0;
+  --ux-party-a-color: var(--color-primitive-purple-300);
+  --ux-party-b-color: var(--color-primitive-yellow-300);
+  --ux-insured-fill: var(--color-semantic-accent-control);
+  --ux-counterparty-fill: color-mix(in srgb, var(--color-semantic-text-primary) 18%, transparent);
+  --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 34%, transparent);
+  --ux-ratio-neutral-a: var(--ux-insured-fill);
+  --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+  --ux-active-brand: var(--color-semantic-text-primary);
+  --ux-active-brand-ink: var(--color-semantic-text-inverse);
+  --ux-orb-fg: var(--color-semantic-text-primary);
+  --ux-stepper-halo: color-mix(in srgb, var(--color-semantic-text-primary) 20%, transparent);
+  --ux-stepper-idle-marker: var(--color-semantic-button-secondary-background);
+  --ux-stepper-line-bg: color-mix(in srgb, var(--color-semantic-border-default) 45%, var(--color-semantic-background-surface-secondary));
+  --ux-cond-hl-bg: color-mix(in srgb, var(--color-semantic-text-primary) 9%, transparent);
+  --ux-cond-hl-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 15%, transparent);
+  --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
+  --ux-cond-hl-ring: none;
+  --ux-surface-selected: var(--color-primitive-gray-300);
+  --color-semantic-background-sidebar: var(--color-primitive-gray-50);
+  --color-semantic-background-sidebar-active: var(--color-primitive-gray-200);
+  --color-semantic-background-canvas: var(--color-primitive-gray-100);
+  --color-semantic-background-surface: var(--color-primitive-gray-200);
+  --color-semantic-background-surface-secondary: var(--color-primitive-gray-250);
+  --color-semantic-background-surface-elevated: var(--color-primitive-gray-300);
+  --color-semantic-background-menu: var(--color-primitive-gray-300);
+  --color-semantic-background-menu-hover: var(--color-primitive-gray-350);
+  --color-semantic-background-segmented: var(--color-primitive-gray-0);
+  --color-semantic-background-segmented-thumb: var(--color-primitive-gray-300);
+  --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
+  --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
+  --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);
+  --ux-card-secondary-btn-bg: var(--color-semantic-background-surface-secondary);
+  --ux-card-secondary-btn-hover: var(--color-semantic-button-secondary-background-hover);
+  --color-semantic-table-header-background: transparent;
+  --color-semantic-table-row-hover-background: var(--color-primitive-gray-200);
+  --color-semantic-table-row-selected-background: var(--color-primitive-gray-250);
+  --color-semantic-text-primary: var(--color-primitive-gray-1000);
+  --color-semantic-text-secondary: var(--color-primitive-gray-800);
+  --color-semantic-text-tertiary: var(--color-primitive-gray-650);
+  --color-semantic-text-info: var(--color-primitive-blue-300);
+  --color-semantic-text-danger: var(--color-primitive-red-200);
+  --color-semantic-text-success: var(--color-primitive-green-300);
+  --color-semantic-text-warning: var(--color-primitive-yellow-400);
+  --color-semantic-text-sidebar: var(--color-primitive-gray-900);
+  --color-semantic-text-sidebar-secondary: var(--color-primitive-gray-750);
+  --color-semantic-border-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 8%, transparent);
+  --color-semantic-border-default: color-mix(in srgb, var(--color-primitive-gray-1000) 15%, transparent);
+  --color-semantic-border-strong: color-mix(in srgb, var(--color-primitive-gray-1000) 32%, transparent);
+  --color-semantic-table-divider: var(--color-semantic-border-subtle);
+  --ux-float-shadow: 0 20px 44px -8px color-mix(in srgb, var(--color-primitive-gray-0) 76%, transparent), 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-float-bar-bg: color-mix(in srgb, var(--color-primitive-gray-300) 94%, transparent);
+  --ux-float-bar-shadow: 0 16px 38px -4px color-mix(in srgb, var(--color-primitive-gray-0) 80%, transparent), 0 4px 14px -2px color-mix(in srgb, var(--color-primitive-gray-0) 56%, transparent), 0 0 0 1px var(--color-semantic-border-default);
+  --ux-sim-stage-top: color-mix(in srgb, var(--color-primitive-gray-200) 40%, var(--color-primitive-gray-100));
+  --ux-sim-stage-bg: var(--color-primitive-gray-100);
+  --ux-sim-stage-ring: none;
+  --ux-sim-road-outer: var(--color-primitive-gray-200);
+  --ux-sim-road-mid: var(--color-primitive-gray-250);
+  --ux-sim-road-core: var(--color-primitive-gray-300);
+  --ux-sim-sig-top: var(--color-primitive-gray-75);
+  --ux-sim-sig-bot: var(--color-primitive-gray-0);
+  --ux-sim-lamp-off: var(--color-primitive-gray-250);
+  --ux-sim-marking: color-mix(in srgb, var(--color-primitive-gray-1000) 14%, transparent);
+  --ux-sim-stopbar: color-mix(in srgb, var(--color-primitive-gray-1000) 70%, transparent);
+  --ux-sim-arrow: color-mix(in srgb, var(--color-primitive-gray-1000) 24%, transparent);
+  --ux-sim-centerline: var(--color-primitive-yellow-300);
+  --ux-sim-car-a-0: var(--color-primitive-purple-200);
+  --ux-sim-car-a-1: var(--color-primitive-purple-300);
+  --ux-sim-car-a-2: var(--color-primitive-purple-400);
+  --ux-sim-car-a-3: var(--color-primitive-purple-500);
+  --ux-sim-car-b-0: var(--color-primitive-yellow-200);
+  --ux-sim-car-b-1: var(--color-primitive-yellow-300);
+  --ux-sim-car-b-2: var(--color-primitive-yellow-400);
+  --ux-sim-car-b-3: var(--color-primitive-yellow-500);
+  --ux-sim-glass-0: var(--color-primitive-gray-250);
+  --ux-sim-glass-1: var(--color-primitive-gray-75);
+  --ux-sim-glass-2: var(--color-primitive-gray-0);
+  --ux-sim-party-a: var(--ux-party-a-color);
+  --ux-sim-party-a-solid: var(--color-primitive-purple-400);
+  --ux-sim-party-b: var(--ux-party-b-color);
+  --ux-sim-party-b-solid: var(--color-primitive-yellow-400);
+  --ux-sim-badge-b-text: var(--color-primitive-gray-50);
+  --ux-sim-impact: var(--color-primitive-yellow-300);
+  --ux-sim-impact-core: var(--color-primitive-yellow-400);
+  --ux-sim-sig-red: var(--color-primitive-red-400);
+  --ux-sim-sig-green: var(--color-primitive-green-400);
+  --ux-sim-info: var(--color-primitive-blue-400);
+  --ux-sim-info-deep: var(--color-primitive-blue-500);
+  --ux-sim-badge-text: var(--color-semantic-button-ultra-text);
+  --ux-sim-chevron: var(--color-primitive-gray-1000);
+  --ux-sim-shadow: var(--color-primitive-gray-0);
+  --ux-sim-sheen: var(--color-primitive-gray-1000);
+  --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ux-surface-recessed: var(--color-primitive-gray-150);
+    --ux-ev-unselected-opacity: 1;
+    --ux-surface-pane: var(--color-primitive-gray-150);
+    --ux-surface-nested-card: var(--color-primitive-gray-250);
+    --ux-surface-nested-card-hover: var(--color-semantic-background-surface-elevated);
+    --ux-surface-nested-card-drag: var(--ux-surface-modal-control);
+    --ux-scenario-idle-bg: var(--color-semantic-background-surface);
+    --ux-card-hover-bg: var(--color-semantic-background-surface-secondary);
+    --ux-surface-ring: none;
+    --ux-reasoning-shadow: var(--ux-surface-ring);
+    --ux-surface-selected-ring: none;
+    --ux-control-ring: none;
+    --ux-pane-ring: none;
+    --ux-mcard-shadow: var(--shadow-sm);
+    --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
+    --ux-surface-drawer: var(--color-primitive-gray-250);
+    --ux-surface-composer: var(--color-primitive-gray-300);
+    --ux-surface-modal-item: var(--color-primitive-gray-200);
+    --ux-surface-modal-control: var(--color-primitive-gray-400);
+    --ux-surface-modal-control-hover: var(--color-primitive-gray-450);
+    --ux-surface-modal-thumb: var(--color-primitive-gray-300);
+    --ux-surface-modal-menu: var(--color-primitive-gray-300);
+    --ux-backdrop-bg: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
+    --ux-dialog-shadow: 0 24px 48px -12px color-mix(in srgb, var(--color-primitive-gray-0) 72%, transparent);
+    --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
+    --ux-lb-pill-fg: var(--color-semantic-text-primary);
+    --ux-lb-pill-ring: none;
+    --ux-surface-header: var(--color-semantic-background-canvas);
+    --ux-surface-media: var(--color-semantic-background-surface);
+    --ux-surface-media-hover: var(--color-semantic-background-surface-secondary);
+    --ux-media-ring: none;
+    --ux-video-badge-bg: color-mix(in srgb, var(--color-primitive-gray-0) 40%, transparent);
+    --ux-video-badge-bg-hover: color-mix(in srgb, var(--color-primitive-gray-0) 64%, transparent);
+    --ux-video-badge-fg: var(--color-semantic-button-ultra-text);
+    --ux-video-badge-ring: none;
+    --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
+    --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
+    --ux-nle-lane-active-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+    --ux-nle-clip-bg: var(--color-semantic-background-surface-secondary);
+    --ux-nle-clip-hover: color-mix(in srgb, var(--color-semantic-text-primary) 26%, var(--color-semantic-background-surface-secondary));
+    --ux-nle-clip-active: color-mix(in srgb, var(--color-semantic-text-primary) 48%, var(--color-semantic-background-surface-secondary));
+    --ux-nle-clip-active-hover: color-mix(in srgb, var(--color-semantic-text-primary) 60%, var(--color-semantic-background-surface-secondary));
+    --ux-fill-danger: var(--color-semantic-text-danger);
+    --ux-fill-success: var(--color-semantic-text-success);
+    --ux-fill-warning: var(--color-semantic-text-warning);
+    --ux-fill-info: var(--color-semantic-text-info);
+    --ux-ctx-marker-color: var(--color-primitive-yellow-400);
+    --ux-ctx-marker-ink: var(--color-primitive-gray-0);
+    --ux-reanalyse-surface: var(--color-semantic-background-surface);
+    --ux-reanalyse-card-bg: var(--color-semantic-background-surface-secondary);
+    --ux-reanalyse-control-bg: var(--color-primitive-gray-300);
+    --ux-reanalyse-hover-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, transparent);
+    --ux-reanalyse-control-hover: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, var(--ux-reanalyse-control-bg));
+    --ux-reanalyse-scrim-bg: color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
+    --ux-reanalyse-shadow: 0 28px 60px -12px color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
+    --ux-as-detail-bg: color-mix(in srgb, var(--color-primitive-gray-250) 65%, var(--color-primitive-gray-200));
+    --ux-as-detail-divider: 0;
+    --ux-party-a-color: var(--color-primitive-purple-300);
+    --ux-party-b-color: var(--color-primitive-yellow-300);
+    --ux-insured-fill: var(--color-semantic-accent-control);
+    --ux-counterparty-fill: color-mix(in srgb, var(--color-semantic-text-primary) 18%, transparent);
+    --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 34%, transparent);
+    --ux-ratio-neutral-a: var(--ux-insured-fill);
+    --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+    --ux-active-brand: var(--color-semantic-text-primary);
+    --ux-active-brand-ink: var(--color-semantic-text-inverse);
+    --ux-orb-fg: var(--color-semantic-text-primary);
+    --ux-stepper-halo: color-mix(in srgb, var(--color-semantic-text-primary) 20%, transparent);
+    --ux-stepper-idle-marker: var(--color-semantic-button-secondary-background);
+    --ux-stepper-line-bg: color-mix(in srgb, var(--color-semantic-border-default) 45%, var(--color-semantic-background-surface-secondary));
+    --ux-cond-hl-bg: color-mix(in srgb, var(--color-semantic-text-primary) 9%, transparent);
+    --ux-cond-hl-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 15%, transparent);
+    --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
+    --ux-cond-hl-ring: none;
+    --ux-surface-selected: var(--color-primitive-gray-300);
+    --color-semantic-background-sidebar: var(--color-primitive-gray-50);
+    --color-semantic-background-sidebar-active: var(--color-primitive-gray-200);
+    --color-semantic-background-canvas: var(--color-primitive-gray-100);
+    --color-semantic-background-surface: var(--color-primitive-gray-200);
+    --color-semantic-background-surface-secondary: var(--color-primitive-gray-250);
+    --color-semantic-background-surface-elevated: var(--color-primitive-gray-300);
+    --color-semantic-background-menu: var(--color-primitive-gray-300);
+    --color-semantic-background-menu-hover: var(--color-primitive-gray-350);
+    --color-semantic-background-segmented: var(--color-primitive-gray-0);
+    --color-semantic-background-segmented-thumb: var(--color-primitive-gray-300);
+    --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
+    --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
+    --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);
+    --ux-card-secondary-btn-bg: var(--color-semantic-background-surface-secondary);
+    --ux-card-secondary-btn-hover: var(--color-semantic-button-secondary-background-hover);
+    --color-semantic-table-header-background: transparent;
+    --color-semantic-table-row-hover-background: var(--color-primitive-gray-200);
+    --color-semantic-table-row-selected-background: var(--color-primitive-gray-250);
+    --color-semantic-text-primary: var(--color-primitive-gray-1000);
+    --color-semantic-text-secondary: var(--color-primitive-gray-800);
+    --color-semantic-text-tertiary: var(--color-primitive-gray-650);
+    --color-semantic-text-info: var(--color-primitive-blue-300);
+    --color-semantic-text-danger: var(--color-primitive-red-200);
+    --color-semantic-text-success: var(--color-primitive-green-300);
+    --color-semantic-text-warning: var(--color-primitive-yellow-400);
+    --color-semantic-text-sidebar: var(--color-primitive-gray-900);
+    --color-semantic-text-sidebar-secondary: var(--color-primitive-gray-750);
+    --color-semantic-border-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 8%, transparent);
+    --color-semantic-border-default: color-mix(in srgb, var(--color-primitive-gray-1000) 15%, transparent);
+    --color-semantic-border-strong: color-mix(in srgb, var(--color-primitive-gray-1000) 32%, transparent);
+    --color-semantic-table-divider: var(--color-semantic-border-subtle);
+    --ux-float-shadow: 0 20px 44px -8px color-mix(in srgb, var(--color-primitive-gray-0) 76%, transparent), 0 0 0 1px var(--color-semantic-border-subtle);
+    --ux-float-bar-bg: color-mix(in srgb, var(--color-primitive-gray-300) 94%, transparent);
+    --ux-float-bar-shadow: 0 16px 38px -4px color-mix(in srgb, var(--color-primitive-gray-0) 80%, transparent), 0 4px 14px -2px color-mix(in srgb, var(--color-primitive-gray-0) 56%, transparent), 0 0 0 1px var(--color-semantic-border-default);
+    --ux-sim-stage-top: color-mix(in srgb, var(--color-primitive-gray-200) 40%, var(--color-primitive-gray-100));
+    --ux-sim-stage-bg: var(--color-primitive-gray-100);
+    --ux-sim-stage-ring: none;
+    --ux-sim-road-outer: var(--color-primitive-gray-200);
+    --ux-sim-road-mid: var(--color-primitive-gray-250);
+    --ux-sim-road-core: var(--color-primitive-gray-300);
+    --ux-sim-sig-top: var(--color-primitive-gray-75);
+    --ux-sim-sig-bot: var(--color-primitive-gray-0);
+    --ux-sim-lamp-off: var(--color-primitive-gray-250);
+    --ux-sim-marking: color-mix(in srgb, var(--color-primitive-gray-1000) 14%, transparent);
+    --ux-sim-stopbar: color-mix(in srgb, var(--color-primitive-gray-1000) 70%, transparent);
+    --ux-sim-arrow: color-mix(in srgb, var(--color-primitive-gray-1000) 24%, transparent);
+    --ux-sim-centerline: var(--color-primitive-yellow-300);
+    --ux-sim-car-a-0: var(--color-primitive-purple-200);
+    --ux-sim-car-a-1: var(--color-primitive-purple-300);
+    --ux-sim-car-a-2: var(--color-primitive-purple-400);
+    --ux-sim-car-a-3: var(--color-primitive-purple-500);
+    --ux-sim-car-b-0: var(--color-primitive-yellow-200);
+    --ux-sim-car-b-1: var(--color-primitive-yellow-300);
+    --ux-sim-car-b-2: var(--color-primitive-yellow-400);
+    --ux-sim-car-b-3: var(--color-primitive-yellow-500);
+    --ux-sim-glass-0: var(--color-primitive-gray-250);
+    --ux-sim-glass-1: var(--color-primitive-gray-75);
+    --ux-sim-glass-2: var(--color-primitive-gray-0);
+    --ux-sim-party-a: var(--ux-party-a-color);
+    --ux-sim-party-a-solid: var(--color-primitive-purple-400);
+    --ux-sim-party-b: var(--ux-party-b-color);
+    --ux-sim-party-b-solid: var(--color-primitive-yellow-400);
+    --ux-sim-badge-b-text: var(--color-primitive-gray-50);
+    --ux-sim-impact: var(--color-primitive-yellow-300);
+    --ux-sim-impact-core: var(--color-primitive-yellow-400);
+    --ux-sim-sig-red: var(--color-primitive-red-400);
+    --ux-sim-sig-green: var(--color-primitive-green-400);
+    --ux-sim-info: var(--color-primitive-blue-400);
+    --ux-sim-info-deep: var(--color-primitive-blue-500);
+    --ux-sim-badge-text: var(--color-semantic-button-ultra-text);
+    --ux-sim-chevron: var(--color-primitive-gray-1000);
+    --ux-sim-shadow: var(--color-primitive-gray-0);
+    --ux-sim-sheen: var(--color-primitive-gray-1000);
+    --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+  }
+}
+
+/* ── Prototype-Scoped Borderless DS Primitive Overrides (Tonal Separation & 400 Weight) ── */
+.ds-sidebar {
+  border-right: 0;
+}
+
+.ds-search-trigger {
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-semantic-background-surface);
+  box-shadow: var(--ux-control-ring);
+}
+
+/* ── Prototype-Scoped OpenAI / Codex Concentric Radius Scale ── */
+.ds-nav a,
+.ds-nav__item,
+.ds-sidebar__brand,
+.ds-sidebar__collapse,
+.ds-sidebar__account,
+.ds-tool-run__toggle {
+  border-radius: var(--radius-lg);
+}
+
+.ds-tool-run__group-toggle {
+  border-radius: var(--radius-xl);
+}
+
+.ds-search-trigger:hover {
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ds-table th {
+  border-bottom: 1px solid var(--color-semantic-table-divider);
+  background: transparent;
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ds-table td {
+  border-bottom: 1px solid var(--color-semantic-table-divider);
+}
+
+.ds-tool-run__group {
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-semantic-background-surface);
+  box-shadow: var(--ux-reasoning-shadow);
+}
+
+.ds-tool-run__calls {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ds-tool-run__call[data-status="approval"] {
+  box-shadow: none;
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ds-sidebar__collapse-glyph svg,
+.ds-search-trigger__icon svg {
+  fill: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ── Hover-Only Scrollbars (thin 4px pill on WebKit/Blink; Firefox fallback in @supports not selector) ── */
+.ds-scrollbar,
+.ds-scroll-area,
+.ds-workspace-table,
+.ux-view-scroll,
+.ux-stepper,
+.ux-dialog__body,
+.ds-table-wrap,
+.ux-lib-list {
+  --scrollbar-thumb: transparent;
+  --scrollbar-track: transparent;
+}
+
+.ds-scrollbar:hover,
+.ds-scroll-area:hover,
+.ds-workspace-table:hover,
+.ux-view-scroll:hover,
+.ux-stepper:hover,
+.ux-dialog__body:hover,
+.ds-table-wrap:hover,
+.ux-lib-list:hover {
+  --scrollbar-thumb: var(--color-semantic-border-strong);
+}
+
+@media (prefers-contrast: more) {
+  .ds-scrollbar:hover,
+  .ds-scroll-area:hover,
+  .ds-workspace-table:hover,
+  .ux-view-scroll:hover,
+  .ux-stepper:hover,
+  .ux-dialog__body:hover,
+  .ds-table-wrap:hover,
+  .ux-lib-list:hover {
+    --scrollbar-thumb: var(--color-semantic-text-primary);
+  }
+}
+
+.ds-scrollbar::-webkit-scrollbar,
+.ds-scroll-area::-webkit-scrollbar,
+.ds-workspace-table::-webkit-scrollbar,
+.ux-view-scroll::-webkit-scrollbar,
+.ux-stepper::-webkit-scrollbar,
+.ux-dialog__body::-webkit-scrollbar,
+.ds-table-wrap::-webkit-scrollbar,
+.ux-lib-list::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.ds-scrollbar::-webkit-scrollbar-track,
+.ds-scroll-area::-webkit-scrollbar-track,
+.ds-workspace-table::-webkit-scrollbar-track,
+.ux-view-scroll::-webkit-scrollbar-track,
+.ux-stepper::-webkit-scrollbar-track,
+.ux-dialog__body::-webkit-scrollbar-track,
+.ds-table-wrap::-webkit-scrollbar-track,
+.ux-lib-list::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.ds-scrollbar::-webkit-scrollbar-thumb,
+.ds-scroll-area::-webkit-scrollbar-thumb,
+.ds-workspace-table::-webkit-scrollbar-thumb,
+.ux-view-scroll::-webkit-scrollbar-thumb,
+.ux-stepper::-webkit-scrollbar-thumb,
+.ux-dialog__body::-webkit-scrollbar-thumb,
+.ds-table-wrap::-webkit-scrollbar-thumb,
+.ux-lib-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
+}
+
+.ds-scrollbar::-webkit-scrollbar-thumb:hover,
+.ds-scroll-area::-webkit-scrollbar-thumb:hover,
+.ds-workspace-table::-webkit-scrollbar-thumb:hover,
+.ux-view-scroll::-webkit-scrollbar-thumb:hover,
+.ux-stepper::-webkit-scrollbar-thumb:hover,
+.ux-dialog__body::-webkit-scrollbar-thumb:hover,
+.ds-table-wrap::-webkit-scrollbar-thumb:hover,
+.ux-lib-list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-semantic-text-secondary);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .ds-scrollbar,
+  .ds-scroll-area,
+  .ds-workspace-table,
+  .ux-view-scroll,
+  .ds-stepper,
+  .ux-dialog__body,
+  .ux-reanalyse-sheet__body,
+  .ds-table-wrap,
+  .ux-lib-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
+.ux-view-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+  padding: var(--space-6);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.ux-page-container {
+  width: 100%;
+  max-width: 1440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}

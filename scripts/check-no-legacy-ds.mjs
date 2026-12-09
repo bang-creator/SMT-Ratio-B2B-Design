@@ -11,6 +11,12 @@ if (fs.existsSync('vanilla')) {
 if (fs.existsSync('smt-ratio-analysing.js')) {
   errors.push('smt-ratio-analysing.js orphan file must remain deleted');
 }
+if (fs.existsSync('smt-ratio-analysing.css')) {
+  errors.push('smt-ratio-analysing.css must remain moved to app/styles/analysing.css');
+}
+if (fs.existsSync('smt-ratio-workflows.css')) {
+  errors.push('smt-ratio-workflows.css must remain split under app/styles/');
+}
 
 const REFERENCE_FILES = [
   'smt-ratio-prototype.html',
@@ -38,11 +44,24 @@ const LEGACY_CSS_AND_DOM_PATTERNS = [
   { label: 'retired mountDs adapter bridge', re: /\bmountDs\b/ },
 ];
 
+import path from 'node:path';
+
+function walkDir(dir, extRe) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { recursive: true })) {
+    const full = path.join(dir, entry);
+    if (fs.statSync(full).isFile() && extRe.test(full)) out.push(full);
+  }
+  return out;
+}
+
 const PRODUCT_AND_VANILLA_FILES = [
   'smt-ratio-prototype.html',
   'smt-ratio-workflows.js',
-  'smt-ratio-workflows.css',
   'src/styles/shell.css',
+  ...walkDir('app/styles', /\.css$/),
+  ...walkDir('app', /\.js$/),
 ];
 
 for (const file of PRODUCT_AND_VANILLA_FILES) {
@@ -55,7 +74,7 @@ for (const file of PRODUCT_AND_VANILLA_FILES) {
   }
 }
 
-for (const file of ['smt-ratio-prototype.html', 'smt-ratio-workflows.js']) {
+for (const file of ['smt-ratio-prototype.html', 'smt-ratio-workflows.js', ...walkDir('app', /\.js$/)]) {
   if (!fs.existsSync(file)) continue;
   const source = fs.readFileSync(file, 'utf8');
   if (/<input\b[^>]*type=["']text["']/i.test(source)) {

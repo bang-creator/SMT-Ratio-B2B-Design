@@ -1,0 +1,405 @@
+/* ── Lightbox 2-Axis Synchronized Moment × 4-Cam Inspector ── */
+.ux-lb-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.ux-lb-moments-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  min-height: 32px;
+}
+
+.ux-lb-moments-rail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.ux-lb-moment-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-7);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 0;
+  background: var(--ux-surface-modal-control);
+  color: var(--color-semantic-text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: background-color 150ms ease,
+              color 150ms ease,
+              box-shadow 150ms ease;
+}
+
+.ux-lb-moment-tab:hover:not([aria-selected="true"]) {
+  background: var(--ux-surface-modal-control-hover);
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-lb-moment-tab:hover:not([aria-selected="true"]) :is(.ux-lb-moment-tab__time, .ux-lb-moment-tab__label) {
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-lb-moment-tab:focus-visible {
+  outline: 2px solid var(--color-semantic-text-info);
+  outline-offset: 2px;
+}
+
+.ux-lb-moment-tab[aria-selected="true"] {
+  background: var(--ux-active-brand);
+  color: var(--ux-active-brand-ink);
+  box-shadow: var(--ux-control-ring);
+}
+
+.ux-lb-moment-tab__time {
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-lb-moment-tab__label {
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ux-lb-moment-tab[aria-selected="true"] :is(.ux-lb-moment-tab__time, .ux-lb-moment-tab__label) {
+  color: var(--ux-active-brand-ink);
+}
+
+.ux-lb-moment-tab__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-semantic-text-warning);
+  flex-shrink: 0;
+}
+
+.ux-lb-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ux-lb-kf-meta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+  color: var(--color-semantic-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ux-lb-step-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ux-lb-step-pos {
+  min-width: 28px;
+  text-align: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-lb-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-lg);
+  border: 0;
+  background: var(--ux-surface-modal-item);
+  box-shadow: none;
+}
+
+.ux-lb-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ux-lb-single-pane {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ux-lb-single-pane[hidden],
+.ux-lb-grid-4[hidden],
+.ux-lb-pill[hidden],
+.ux-lb-cam-card__primary[hidden] {
+  display: none;
+}
+
+.ux-lb-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--color-semantic-background-canvas);
+  color: var(--color-semantic-text-warning);
+  overflow: hidden;
+}
+
+.ux-lb-stage__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ux-lb-stage__nav--prev {
+  left: var(--space-3);
+}
+
+.ux-lb-stage__nav--next {
+  right: var(--space-3);
+}
+
+.ux-lb-stage__hud-top,
+.ux-lb-stage__hud-bottom {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.ux-lb-stage__hud-top {
+  top: var(--space-3);
+}
+
+.ux-lb-stage__hud-bottom {
+  bottom: var(--space-3);
+}
+
+.ux-lb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 0;
+  background: var(--ux-lb-pill-bg);
+  box-shadow: var(--ux-lb-pill-ring);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ux-lb-pill-fg);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Grouped 4-Camera Strip for Same Moment ── */
+.ux-lb-cam-group {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: var(--space-2) 0 0;
+  border-radius: 0;
+  border: 0;
+  border-top: 0;
+  background: transparent;
+}
+
+.ux-lb-cam-strip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.ux-lb-cam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-semantic-text-primary);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.ux-lb-cam-card:hover {
+  background: transparent;
+}
+
+.ux-lb-cam-card:focus-visible {
+  outline: 2px solid var(--color-semantic-text-info);
+  outline-offset: 2px;
+}
+
+.ux-lb-cam-card[data-active="true"] {
+  box-shadow: none;
+  background: transparent;
+}
+
+.ux-lb-cam-card__media {
+  position: relative;
+  height: 46px;
+  max-height: 46px;
+  width: auto;
+  aspect-ratio: 288 / 160;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-semantic-background-canvas);
+  transition: opacity 150ms ease,
+              box-shadow 150ms ease;
+}
+
+.ux-lb-cam-card:not([data-active="true"]) .ux-lb-cam-card__media {
+  opacity: 0.72;
+}
+
+.ux-lb-cam-card:hover .ux-lb-cam-card__media {
+  opacity: 1;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-semantic-text-primary) 24%, transparent);
+}
+
+.ux-lb-cam-card[data-active="true"] .ux-lb-cam-card__media {
+  opacity: 1;
+  box-shadow: 0 0 0 1.5px var(--color-semantic-text-info);
+}
+
+.ux-lb-cam-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ux-lb-cam-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px;
+  line-height: 14px;
+  min-width: 0;
+}
+
+.ux-lb-cam-card__name {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ux-lb-cam-card__time {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ── 2×2 Synchronized 4-Cam Grid View inside Popup ── */
+.ux-lb-grid-4 {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ux-lb-grid-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  padding: 0;
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--color-semantic-background-canvas);
+  color: var(--color-semantic-text-warning);
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  transition: box-shadow 150ms ease;
+}
+
+.ux-lb-grid-cell:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-semantic-text-primary) 25%, transparent);
+}
+
+.ux-lb-grid-cell:focus-visible {
+  outline: 2px solid var(--color-semantic-text-info);
+  outline-offset: 2px;
+}
+
+.ux-lb-grid-cell[data-active="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--color-semantic-text-info);
+}
+
+@media (max-width: 720px) {
+  .ux-lb-moments-bar {
+    flex-wrap: wrap;
+  }
+
+  .ux-lb-cam-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ux-lb-grid-4 {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+
+  .ux-lb-grid-cell {
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+}
