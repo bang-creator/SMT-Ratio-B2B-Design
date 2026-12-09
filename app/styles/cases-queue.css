@@ -196,8 +196,12 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-case-grid-card__mosaic[data-clip-count="1"] .ux-case-grid-card__tile {
+  border-radius: var(--radius-md);
 }
 
 .ux-case-row-actions {
