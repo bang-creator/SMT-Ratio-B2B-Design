@@ -667,8 +667,7 @@
 }
 
 .ds-sidebar__collapse-glyph svg,
-.ds-search-trigger__icon svg,
-.ds-cmd-palette-icon svg {
+.ds-search-trigger__icon svg {
   fill: none;
 }
 
@@ -764,8 +763,9 @@
   .ds-scroll-area,
   .ds-workspace-table,
   .ux-view-scroll,
-  .ux-stepper,
+  .ds-stepper,
   .ux-dialog__body,
+  .ux-reanalyse-sheet__body,
   .ds-table-wrap,
   .ux-lib-list {
     scrollbar-width: thin;
@@ -1958,10 +1958,12 @@
   opacity: 1;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet {
+.ux-reanalyse-sheet {
   position: absolute;
   top: var(--reanalyse-top, 140px);
   left: var(--space-3);
+  display: flex;
+  flex-direction: column;
   width: min(420px, calc(100% - var(--space-6)));
   height: min(480px, calc(100% - var(--space-8)));
   min-height: min(480px, calc(100% - var(--space-8)));
@@ -1971,7 +1973,9 @@
   border: 0;
   border-radius: var(--radius-2xl);
   background: var(--ux-reanalyse-surface);
+  color: var(--color-semantic-text-primary);
   box-shadow: var(--ux-reanalyse-shadow);
+  box-sizing: border-box;
   overflow: visible;
   pointer-events: auto;
   opacity: 0;
@@ -1981,28 +1985,28 @@
               transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet[data-sheet-mode="evidence"] {
+.ux-reanalyse-sheet[data-sheet-mode="evidence"] {
   height: auto;
   min-height: 0;
   max-height: calc(100% - var(--space-8));
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-reanalyse-sheet__body {
+.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-reanalyse-sheet__body {
   gap: var(--space-3);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-ev-sheet-cues-bar {
+.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-ev-sheet-cues-bar {
   height: auto;
   min-height: var(--space-7);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet[data-sheet-mode="evidence"] [data-ux-s2-ev-live-wrap] {
+.ux-reanalyse-sheet[data-sheet-mode="evidence"] [data-ux-s2-ev-live-wrap] {
   height: auto;
   min-height: var(--space-7);
   overflow: visible;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-reanalyse-composer-card__bar .ux-cue-track__svg {
+.ux-reanalyse-sheet[data-sheet-mode="evidence"] .ux-reanalyse-composer-card__bar .ux-cue-track__svg {
   max-width: 156px;
 }
 
@@ -2042,7 +2046,7 @@
   height: 11px;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-ev-moment-add {
+.ux-reanalyse-sheet .ux-ev-moment-add {
   height: var(--space-7);
   min-height: var(--space-7);
   padding: 0 10px;
@@ -2058,7 +2062,7 @@
   gap: var(--space-2);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-input.ux-ev-sheet-title::part(control) {
+.ux-reanalyse-sheet ds-input.ux-ev-sheet-title::part(control) {
   height: 36px;
   min-height: 36px;
   padding: 0 var(--space-3);
@@ -2066,12 +2070,12 @@
   background: var(--ux-reanalyse-card-bg);
 }
 
-.ux-reanalyse-layer[data-open="true"] .ds-dialog.ux-dialog.ux-reanalyse-sheet {
+.ux-reanalyse-layer[data-open="true"] .ux-reanalyse-sheet {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet::before {
+.ux-reanalyse-sheet::before {
   content: '';
   position: absolute;
   left: -6px;
@@ -2085,7 +2089,7 @@
   pointer-events: none;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-reanalyse-sheet__body {
+.ux-reanalyse-sheet .ux-reanalyse-sheet__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -2096,7 +2100,7 @@
   overflow-x: hidden;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ds-label {
+.ux-reanalyse-sheet .ds-label {
   margin: 0;
   display: inline-flex;
   align-items: center;
@@ -2123,9 +2127,9 @@
   overflow: hidden;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control),
-.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover,
-.ds-dialog.ux-dialog.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus {
+.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control),
+.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover,
+.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus {
   height: 64px;
   min-height: 64px;
   max-height: 64px;
@@ -2188,7 +2192,7 @@
   height: var(--space-7);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet [data-ux-reanalyse-add] {
+.ux-reanalyse-sheet [data-ux-reanalyse-add] {
   padding: 0 var(--space-3);
   min-width: 60px;
 }
@@ -2285,24 +2289,24 @@
   min-width: 0;
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track) {
+.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track) {
   height: var(--space-7);
   font-size: var(--font-size-xs);
   background: var(--ux-reanalyse-control-bg);
   box-shadow: var(--ux-control-ring);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track):hover {
+.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track):hover {
   background: var(--ux-reanalyse-control-hover);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track)[data-active="true"] {
+.ux-reanalyse-sheet :is(.ux-ev-tag, .ux-cue-track)[data-active="true"] {
   background: var(--ux-reanalyse-control-hover);
   color: var(--color-semantic-text-primary);
   box-shadow: var(--ux-control-ring);
 }
 
-.ds-dialog.ux-dialog.ux-reanalyse-sheet .ux-cue-track[data-active="true"] .ux-cue-track__seg {
+.ux-reanalyse-sheet .ux-cue-track[data-active="true"] .ux-cue-track__seg {
   fill: var(--ux-ctx-marker-color);
 }
 
@@ -2317,7 +2321,7 @@
     z-index: 40;
   }
 
-  .ds-dialog.ux-dialog.ux-reanalyse-sheet {
+  .ux-reanalyse-sheet {
     top: auto;
     inset: var(--space-2);
     width: auto;
@@ -2328,7 +2332,7 @@
     transform: translate3d(0, 12px, 0);
   }
 
-  .ds-dialog.ux-dialog.ux-reanalyse-sheet::before {
+  .ux-reanalyse-sheet::before {
     display: none;
   }
 }
@@ -5451,7 +5455,7 @@ ds-tab-panel.ux-tabpanel[active] {
   }
 }
 
-:is(#modal-create-case, #modal-manage-videos) > .ds-dialog.ux-dialog {
+:is(#modal-create-case, #modal-manage-videos)::part(dialog) {
   background: var(--cc-modal-bg);
   border: 0;
   box-shadow: var(--ux-reanalyse-shadow);
@@ -5482,13 +5486,13 @@ ds-tab-panel.ux-tabpanel[active] {
   outline: 0;
 }
 
-:is(#modal-create-case, #modal-manage-videos) :is(.ds-button--outline, .ds-button--secondary) {
+:is(#modal-create-case, #modal-manage-videos) ds-button[variant="secondary"]::part(base) {
   border: 0;
   background: var(--cc-btn-bg);
   box-shadow: none;
 }
 
-:is(#modal-create-case, #modal-manage-videos) :is(.ds-button--outline, .ds-button--secondary):hover:not(:disabled):not([data-disabled]) {
+:is(#modal-create-case, #modal-manage-videos) ds-button[variant="secondary"]:not([disabled]):not([data-disabled]):hover::part(base) {
   border: 0;
   background: var(--cc-btn-hover-bg);
   box-shadow: none;
@@ -5557,7 +5561,7 @@ ds-tab-panel.ux-tabpanel[active] {
   display: none;
 }
 
-.ds-dialog.ux-dialog .ds-button.ux-cc-summary-done {
+ds-dialog.ux-dialog ds-button.ux-cc-summary-done::part(base) {
   height: 24px;
   min-height: 24px;
   padding: 0 var(--space-2);
@@ -5570,12 +5574,12 @@ ds-tab-panel.ux-tabpanel[active] {
   font-weight: var(--font-weight-normal);
 }
 
-.ds-dialog.ux-dialog .ds-button.ux-cc-summary-done:hover:not(:disabled):not([data-disabled]) {
+ds-dialog.ux-dialog ds-button.ux-cc-summary-done:not([disabled]):not([data-disabled]):hover::part(base) {
   background: var(--ux-surface-modal-item);
   color: var(--color-semantic-text-primary);
 }
 
-.ds-dialog.ux-dialog .ds-button.ux-cc-summary-done[aria-pressed="true"] {
+ds-dialog.ux-dialog ds-button.ux-cc-summary-done[aria-pressed="true"]::part(base) {
   opacity: 1;
   color: var(--color-semantic-text-primary);
 }
@@ -5589,7 +5593,7 @@ ds-tab-panel.ux-tabpanel[active] {
   position: relative;
 }
 
-.ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea::part(control) {
+ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea::part(control) {
   min-height: 40px;
   padding: 9px var(--space-3) 11px;
   line-height: 1.5;
@@ -5597,7 +5601,7 @@ ds-tab-panel.ux-tabpanel[active] {
   font-weight: var(--font-weight-normal);
 }
 
-.ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
   animation: ux-summary-reveal 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -5650,13 +5654,13 @@ ds-tab-panel.ux-tabpanel[active] {
 
 @media (prefers-reduced-motion: reduce) {
   .ux-cc-summary-analyzing__label,
-  .ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+  ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
     animation: none;
   }
 }
 
 [data-reduced-motion="true"] .ux-cc-summary-analyzing__label,
-[data-reduced-motion="true"] .ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
+[data-reduced-motion="true"] ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true"] {
   animation: none;
 }
 
@@ -6366,143 +6370,90 @@ ds-tab-panel.ux-tabpanel[active] {
 }
 
 /* ── Canonical DS Modal Overrides ── */
-.ds-dialog__backdrop.ux-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: var(--ux-backdrop-bg);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  animation: none;
-  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ds-dialog__backdrop.ux-dialog-backdrop[hidden] {
-  display: none !important;
-}
-
-.ds-dialog__backdrop.ux-dialog-backdrop[data-closing] {
-  opacity: 0;
-}
-
-.ds-dialog__backdrop.ux-dialog-backdrop[data-closing] > .ds-dialog.ux-dialog {
-  opacity: 0;
-  transform: translateY(6px) scale(0.985);
-}
-
-.ds-dialog.ux-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(640px, calc(100vw - var(--space-8)));
+ds-dialog.ux-dialog::part(dialog) {
   max-height: 88vh;
   max-height: 88dvh;
-  padding: var(--space-5);
-  gap: var(--space-4);
   border: 0;
   border-radius: var(--radius-2xl);
   background: var(--color-semantic-background-surface-elevated);
   color: var(--color-semantic-text-primary);
   box-shadow: var(--ux-dialog-shadow);
-  overflow: hidden;
-  overscroll-behavior: contain;
-  box-sizing: border-box;
-  animation: none;
-  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ds-dialog__backdrop[data-size="lg"] > .ds-dialog.ux-dialog {
-  width: min(820px, calc(100vw - var(--space-8)));
+ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
+  display: none;
 }
 
-.ds-dialog__backdrop[data-size="md"] > .ds-dialog.ux-dialog {
-  width: min(640px, calc(100vw - var(--space-8)));
-}
-
-.ds-dialog__backdrop[data-size="sm"] > .ds-dialog.ux-dialog {
-  width: min(460px, calc(100vw - var(--space-8)));
-}
-
-#modal-create-case > .ds-dialog.ux-dialog {
+#modal-create-case::part(dialog) {
   height: min(800px, 92vh);
   height: min(800px, 92dvh);
 }
 
-#modal-create-case .ux-dialog__body {
+#modal-create-case::part(body) {
   margin-inline: calc(var(--space-5) * -1);
   padding: 2px var(--space-5);
+  overflow-x: hidden;
 }
 
-#modal-frame-lightbox > .ds-dialog.ux-dialog {
+#modal-frame-lightbox::part(dialog) {
   width: min(860px, calc(100vw - var(--space-8)));
   height: min(740px, 90vh);
   height: min(740px, 90dvh);
 }
 
-#modal-frame-lightbox .ux-dialog__body {
+#modal-frame-lightbox::part(body) {
   overflow: hidden;
   padding: 0;
 }
 
-#modal-frame-lightbox .ds-button:active {
+#modal-frame-lightbox .ux-dialog__body-inner {
+  flex: 1;
+  min-height: 0;
+}
+
+#modal-frame-lightbox ds-button::part(base):active {
   transform: none;
 }
 
-#modal-knia-library > .ds-dialog.ux-dialog {
+#modal-knia-library::part(dialog) {
   width: min(980px, calc(100vw - var(--space-8)));
   height: min(640px, 86vh);
   height: min(640px, 86dvh);
 }
 
-#modal-knia-library .ux-dialog__header {
+#modal-knia-library::part(header) {
   flex-wrap: wrap;
   gap: var(--space-3);
 }
 
-#modal-knia-library .ux-dialog__body {
+#modal-knia-library::part(body) {
   overflow: hidden;
   min-height: 0;
   padding: 1px 0;
 }
 
-#modal-case-history > .ds-dialog.ux-dialog {
+#modal-case-history::part(dialog),
+#modal-pdf-preview::part(dialog) {
   height: auto;
   max-height: min(520px, 82vh);
   max-height: min(520px, 82dvh);
 }
 
-#modal-pdf-preview > .ds-dialog.ux-dialog {
-  height: auto;
-  max-height: min(520px, 82vh);
-  max-height: min(520px, 82dvh);
-}
-
-#modal-add-modifier .ux-dialog__body {
+#modal-add-modifier::part(body) {
   overflow: visible;
 }
 
 @media (max-width: 720px), (max-height: 620px) {
-  #modal-add-modifier .ux-dialog__body {
+  #modal-add-modifier::part(body) {
     overflow-y: auto;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @starting-style {
-    .ds-dialog__backdrop.ux-dialog-backdrop:not([hidden]) {
-      opacity: 0;
-    }
-
-    .ds-dialog__backdrop.ux-dialog-backdrop:not([hidden]) > .ds-dialog.ux-dialog {
-      opacity: 0;
-      transform: translateY(6px) scale(0.985);
-    }
-  }
+.ux-dialog__body-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .ux-dialog__header {
@@ -6908,43 +6859,41 @@ ds-tab-panel.ux-tabpanel[active] {
 }
 
 @media (max-width: 720px) {
-  .ds-dialog__backdrop.ux-dialog-backdrop {
-    padding: var(--space-3);
-  }
-
-  .ds-dialog.ux-dialog,
-  .ds-dialog__backdrop[data-size="lg"] > .ds-dialog.ux-dialog,
-  .ds-dialog__backdrop[data-size="md"] > .ds-dialog.ux-dialog,
-  #modal-frame-lightbox > .ds-dialog.ux-dialog,
-  #modal-knia-library > .ds-dialog.ux-dialog {
+  ds-dialog.ux-dialog::part(dialog),
+  ds-dialog.ux-dialog[size="lg"]::part(dialog),
+  ds-dialog.ux-dialog[size="md"]::part(dialog),
+  #modal-frame-lightbox::part(dialog),
+  #modal-knia-library::part(dialog) {
     width: calc(100vw - var(--space-6));
-    padding: var(--space-4);
   }
 
-  .ds-dialog__backdrop[data-size="sm"] > .ds-dialog.ux-dialog {
+  ds-dialog.ux-dialog[size="sm"]::part(dialog) {
     width: min(460px, calc(100vw - var(--space-6)));
+  }
+
+  ds-dialog.ux-dialog::part(surface) {
     padding: var(--space-4);
   }
 
-  #modal-create-case > .ds-dialog.ux-dialog,
-  #modal-frame-lightbox > .ds-dialog.ux-dialog {
+  #modal-create-case::part(dialog),
+  #modal-frame-lightbox::part(dialog) {
     height: min(680px, 88vh);
     height: min(680px, 88dvh);
   }
 
-  #modal-create-case .ux-dialog__body {
+  #modal-create-case::part(body) {
     margin-inline: calc(var(--space-4) * -1);
     padding: 2px var(--space-4);
   }
 
-  #modal-frame-lightbox .ux-dialog__body {
+  #modal-frame-lightbox::part(body) {
     overflow-y: auto;
   }
 
-  #modal-frame-lightbox .ux-lb-shell,
-  #modal-frame-lightbox .ux-lb-viewport,
-  #modal-frame-lightbox .ux-lb-single-pane,
-  #modal-frame-lightbox .ux-lb-grid-4 {
+  .ux-lb-shell,
+  .ux-lb-viewport,
+  .ux-lb-single-pane,
+  .ux-lb-grid-4 {
     flex: 0 0 auto;
     height: auto;
   }
@@ -6955,7 +6904,7 @@ ds-tab-panel.ux-tabpanel[active] {
     min-height: 180px;
   }
 
-  #modal-knia-library .ux-dialog__header {
+  #modal-knia-library::part(header) {
     flex-wrap: wrap;
     gap: var(--space-3);
   }
@@ -6963,40 +6912,6 @@ ds-tab-panel.ux-tabpanel[active] {
   .ux-lib-list {
     grid-template-columns: 1fr;
   }
-}
-
-@keyframes ux-toast-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.ds-toast.ux-toast {
-  top: var(--space-4);
-  bottom: auto;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  z-index: 95;
-  max-width: min(440px, calc(100vw - var(--space-6)));
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-full);
-  box-shadow: var(--ux-float-shadow);
-  animation: ux-toast-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ux-toast .ds-toast__content {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-normal);
-  white-space: nowrap;
 }
 
 /* ── Ask AI Case Chat History Popover ── */
@@ -9327,7 +9242,7 @@ ds-select.ux-agent-clip-item__angle {
   .ux-tool-run__rerun,
   .ds-detail-workspaces[data-reanalyse-open="true"] .ds-video-timeline,
   .ux-reanalyse-scrim,
-  .ds-dialog.ux-dialog.ux-reanalyse-sheet,
+  .ux-reanalyse-sheet,
   .ux-reanalyse-card,
   .ux-float-bar,
   .ux-float-bar__lead,
@@ -9367,8 +9282,7 @@ ds-select.ux-agent-clip-item__angle {
     transition: none;
   }
 
-  .ds-dialog__backdrop.ux-dialog-backdrop,
-  .ds-dialog.ux-dialog {
+  ds-dialog.ux-dialog::part(dialog) {
     transform: none;
     animation: none;
     transition-property: opacity;
@@ -9385,7 +9299,6 @@ ds-select.ux-agent-clip-item__angle {
   .ux-float-bar__glyph,
   .ux-kb-placeholder__inner,
   .ds-detail-workspace--primary .ds-tool-run__live .ds-streaming-token,
-  .ds-toast.ux-toast,
   .ux-agent-history-menu,
   .ux-agent-turn--enter,
   .ux-agent-card--enter,
@@ -9459,7 +9372,7 @@ ds-select.ux-agent-clip-item__angle {
 [data-reduced-motion="true"] .ux-tool-run__rerun,
 [data-reduced-motion="true"] .ds-detail-workspaces[data-reanalyse-open="true"] .ds-video-timeline,
 [data-reduced-motion="true"] .ux-reanalyse-scrim,
-[data-reduced-motion="true"] .ds-dialog.ux-dialog.ux-reanalyse-sheet,
+[data-reduced-motion="true"] .ux-reanalyse-sheet,
 [data-reduced-motion="true"] .ux-reanalyse-card,
 [data-reduced-motion="true"] .ux-float-bar,
 [data-reduced-motion="true"] .ux-float-bar__lead,
@@ -9495,7 +9408,6 @@ ds-select.ux-agent-clip-item__angle {
 [data-reduced-motion="true"] .ux-chart-list--animate .ux-chart-card,
 [data-reduced-motion="true"] .ux-chart-list--animate .ux-chart-card:nth-child(n),
 [data-reduced-motion="true"] .ds-detail-workspace--primary .ds-tool-run__live .ds-streaming-token,
-[data-reduced-motion="true"] .ds-toast.ux-toast,
 [data-reduced-motion="true"] .ux-agent-history-menu,
 [data-reduced-motion="true"] .ux-agent-history-item,
 [data-reduced-motion="true"] .ux-case-grid-card__actions,
@@ -9548,8 +9460,7 @@ ds-select.ux-agent-clip-item__angle {
   animation: none !important;
 }
 
-[data-reduced-motion="true"] .ds-dialog__backdrop.ux-dialog-backdrop,
-[data-reduced-motion="true"] .ds-dialog.ux-dialog {
+[data-reduced-motion="true"] ds-dialog.ux-dialog::part(dialog) {
   transform: none;
   animation: none;
   transition-property: opacity;

@@ -15,6 +15,7 @@ export class DsCommandPalette extends DsElement {
     open: { type: Boolean, reflect: true },
     items: { type: Array },
     placeholder: { type: String },
+    groupLabel: { type: String, attribute: 'group-label' },
     hotkey: { type: Boolean },
     query: { state: true },
   };
@@ -70,12 +71,21 @@ export class DsCommandPalette extends DsElement {
       .esc-key:hover {
         color: var(--color-semantic-text-primary);
       }
+
+      .cmd-group {
+        padding: var(--space-2) var(--space-4) 0;
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-tertiary);
+        user-select: none;
+      }
     `,
   ];
 
   declare open: boolean;
   declare items: ListboxOption[];
   declare placeholder: string;
+  declare groupLabel: string;
   declare hotkey: boolean;
   declare query: string;
 
@@ -84,6 +94,7 @@ export class DsCommandPalette extends DsElement {
     this.open = false;
     this.items = [];
     this.placeholder = 'Search for anything...';
+    this.groupLabel = '';
     this.hotkey = true;
     this.query = '';
   }
@@ -181,6 +192,9 @@ export class DsCommandPalette extends DsElement {
           />
           <button part="esc" type="button" class="esc-key" @click=${() => this.close()}>esc</button>
         </div>
+        ${this.groupLabel && filteredItems.length > 0
+          ? html`<div class="cmd-group">${this.groupLabel}</div>`
+          : null}
         <ds-listbox
           bare
           .options=${filteredItems}

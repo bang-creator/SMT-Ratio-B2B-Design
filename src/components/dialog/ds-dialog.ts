@@ -5,8 +5,8 @@ import '../../icons/ds-icon.js';
 
 /**
  * Top-Layer dialog & drawer built on native <dialog>.showModal().
- * Provides browser-managed backdrop, Escape dismissal, background inerting,
- * and automatic focus restoration to the opener on close.
+ * Provides browser-managed backdrop, Escape dismissal (`closedby`),
+ * background inerting, and automatic focus restoration to the opener on close.
  */
 export class DsDialog extends DsElement {
   static override properties = {
@@ -14,6 +14,7 @@ export class DsDialog extends DsElement {
     variant: { type: String, reflect: true },
     size: { type: String, reflect: true },
     bare: { type: Boolean, reflect: true },
+    closedby: { type: String, reflect: true },
     label: { type: String },
     description: { type: String },
     closeOnBackdrop: { type: Boolean, attribute: 'close-on-backdrop' },
@@ -28,11 +29,11 @@ export class DsDialog extends DsElement {
         padding: 0;
         border: 0;
         border-radius: var(--radius-2xl);
-        background: var(--color-semantic-background-surface);
+        background: var(--color-semantic-background-surface-elevated);
         color: var(--color-semantic-text-primary);
-        box-shadow: var(--shadow-lg);
-        width: min(460px, calc(100vw - var(--space-6)));
-        max-height: calc(100dvh - var(--space-8));
+        box-shadow: var(--ux-dialog-shadow, var(--shadow-lg));
+        width: min(460px, calc(100vw - var(--space-8)));
+        max-height: 88dvh;
         overflow: hidden;
         opacity: 0;
         transform: scale(0.97) translateY(4px);
@@ -53,25 +54,35 @@ export class DsDialog extends DsElement {
       }
 
       dialog::backdrop {
-        background: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
+        background: var(--ux-backdrop-bg, color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent));
         backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
       }
 
       :host([size='sm']) dialog {
-        width: min(380px, calc(100vw - var(--space-6)));
+        width: min(460px, calc(100vw - var(--space-8)));
+      }
+
+      :host([size='md']) dialog {
+        width: min(640px, calc(100vw - var(--space-8)));
       }
 
       :host([size='lg']) dialog {
-        width: min(680px, calc(100vw - var(--space-6)));
+        width: min(820px, calc(100vw - var(--space-8)));
       }
 
       :host([size='xl']) dialog {
-        width: min(920px, calc(100vw - var(--space-6)));
+        width: min(980px, calc(100vw - var(--space-8)));
       }
 
       :host([bare]) .surface {
         padding: 0;
         gap: 0;
+      }
+
+      :host([bare]) .body {
+        gap: 0;
+        padding: 0;
       }
 
       :host([variant='drawer']) dialog {
@@ -80,9 +91,6 @@ export class DsDialog extends DsElement {
         max-height: 100dvh;
         width: min(420px, 100vw);
         border-radius: 0;
-        border-top: 0;
-        border-right: 0;
-        border-bottom: 0;
         transform: translateX(16px);
       }
 
@@ -93,17 +101,21 @@ export class DsDialog extends DsElement {
       .surface {
         display: flex;
         flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: inherit;
         gap: var(--space-4);
         padding: var(--space-5);
-        max-height: inherit;
-        overflow-y: auto;
+        box-sizing: border-box;
+        overflow: hidden;
       }
 
       .header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: var(--space-3);
+        gap: var(--space-4);
+        flex-shrink: 0;
       }
 
       .titles {
@@ -111,6 +123,7 @@ export class DsDialog extends DsElement {
         flex-direction: column;
         gap: var(--space-1);
         min-width: 0;
+        flex: 1 1 auto;
       }
 
       .title {
@@ -154,6 +167,10 @@ export class DsDialog extends DsElement {
       .body {
         display: flex;
         flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
         gap: var(--space-3);
         font-size: var(--font-size-sm);
         line-height: var(--font-line-height-body);
@@ -164,14 +181,17 @@ export class DsDialog extends DsElement {
         align-items: center;
         justify-content: flex-end;
         gap: var(--space-2);
+        width: 100%;
+        flex-shrink: 0;
       }
     `,
   ];
 
   declare open: boolean;
   declare variant: 'modal' | 'drawer';
-  declare size: 'sm' | 'md' | 'lg' | 'xl';
+  declare size: '' | 'sm' | 'md' | 'lg' | 'xl';
   declare bare: boolean;
+  declare closedby: 'any' | 'closerequest' | 'none';
   declare label: string;
   declare description: string;
   declare closeOnBackdrop: boolean;
@@ -183,8 +203,9 @@ export class DsDialog extends DsElement {
     super();
     this.open = false;
     this.variant = 'modal';
-    this.size = 'md';
+    this.size = '';
     this.bare = false;
+    this.closedby = 'any';
     this.label = '';
     this.description = '';
     this.closeOnBackdrop = true;
@@ -220,9 +241,20 @@ export class DsDialog extends DsElement {
     if (this.open && !dialog.open) {
       this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
+      requestAnimationFrame(() => {
+        if (!this.open) return;
+        const target = this.querySelector<HTMLElement>('[autofocus]');
+        target?.focus({ preventScroll: true });
+      });
       this.emit('ds-open');
     } else if (!this.open && dialog.open) {
       dialog.close();
+    }
+  }
+
+  private onDialogCancel(event: Event): void {
+    if (this.closedby === 'none') {
+      event.preventDefault();
     }
   }
 
@@ -240,7 +272,7 @@ export class DsDialog extends DsElement {
   }
 
   private onDialogClick(event: MouseEvent): void {
-    if (!this.closeOnBackdrop) return;
+    if (!this.closeOnBackdrop || this.closedby !== 'any') return;
     const dialog = this.getNativeDialog();
     if (dialog && event.target === dialog) {
       this.close();
@@ -253,10 +285,11 @@ export class DsDialog extends DsElement {
         part="dialog"
         aria-labelledby=${!this.bare && this.label ? 'dialog-title' : ''}
         aria-label=${this.bare || !this.label ? this.label || 'Dialog' : ''}
+        @cancel=${this.onDialogCancel}
         @close=${this.onDialogClose}
         @click=${this.onDialogClick}
       >
-        <div class="surface ds-scroll">
+        <div part="surface" class="surface">
           ${this.bare
             ? null
             : html`
@@ -267,12 +300,13 @@ export class DsDialog extends DsElement {
                       ${this.description ? html`<p class="description">${this.description}</p>` : null}
                     </slot>
                   </div>
+                  <slot name="header-actions"></slot>
                   ${!this.hideClose
                     ? html`<button part="close" type="button" class="close-btn" aria-label="Close dialog" @click=${() => this.close()}><ds-icon name="close" size="14"></ds-icon></button>`
                     : null}
                 </div>
               `}
-          <div part="body" class="body"><slot></slot></div>
+          <div part="body" class="body ds-scroll"><slot></slot></div>
           ${this.bare ? null : html`<div part="footer" class="footer"><slot name="footer"></slot></div>`}
         </div>
       </dialog>

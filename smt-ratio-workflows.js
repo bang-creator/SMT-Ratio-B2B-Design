@@ -1614,7 +1614,6 @@ export function initSmtWorkflows(bridge) {
     if (typeof wcToast?.clear === 'function') {
       wcToast.clear();
     }
-    document.querySelector('[data-ux-active-toast]')?.remove();
   };
 
   const showUxToast = (htmlContent, durationMs = 4200) => {
@@ -1622,27 +1621,7 @@ export function initSmtWorkflows(bridge) {
     const wcToast = document.getElementById('smt-toast-region');
     if (typeof wcToast?.show === 'function') {
       wcToast.show({ html: htmlContent, tone: 'info', duration: durationMs });
-      return;
     }
-    const toast = document.createElement('div');
-    toast.className = 'ds-toast ds-toast--default ux-toast';
-    toast.setAttribute('role', 'status');
-    toast.setAttribute('aria-live', 'polite');
-    toast.dataset.uxActiveToast = 'true';
-    toast.innerHTML = `
-      <span class="ds-toast__icon" aria-hidden="true">${ICON_INFO_CIRCLE}</span>
-      <span class="ds-toast__content">${htmlContent}</span>
-      <button type="button" class="ds-toast__close" aria-label="Dismiss notification">${ICON_CLOSE_SM}</button>
-    `;
-    toast.querySelector('.ds-toast__close')?.addEventListener('click', hideUxToast);
-    document.body.appendChild(toast);
-    if (durationMs > 0) {
-      activeUxToastTimer = setTimeout(hideUxToast, durationMs);
-    }
-  };
-
-  const mountFreshRoot = (containerEl) => {
-    if (containerEl?.firstElementChild) bridge.mountDs?.(containerEl.firstElementChild);
   };
 
   const getCaseSet = (map, caseId, initValue = null) => {
@@ -1953,44 +1932,18 @@ export function initSmtWorkflows(bridge) {
     pdfPreview: document.getElementById('modal-pdf-preview'),
   };
 
-  const isDialogOpen = (dlg) => Boolean(dlg && !dlg.hidden);
-  const dialogOpeners = new WeakMap();
-  const dialogWasOpen = new WeakSet();
-
-  const restoreDialogOpenerFocus = (dlg) => {
-    if (!dlg || !dialogWasOpen.has(dlg)) return;
-    dialogWasOpen.delete(dlg);
-    const opener = dialogOpeners.get(dlg);
-    dialogOpeners.delete(dlg);
-    if (opener && opener.isConnected && typeof opener.focus === 'function') {
-      requestAnimationFrame(() => {
-        if (dlg.hidden && opener.isConnected) opener.focus({ preventScroll: true });
-      });
-    }
-  };
+  const isDialogOpen = (dlg) => Boolean(dlg && dlg.open);
 
   const openDialogSmooth = (dlg) => {
     if (!dlg) return;
-    if (!dialogWasOpen.has(dlg)) {
-      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (opener && !dlg.contains(opener)) dialogOpeners.set(dlg, opener);
-      dialogWasOpen.add(dlg);
-    }
-    dlg.removeAttribute('data-closing');
-    dlg.hidden = false;
-    const autoFocusEl = dlg.querySelector('[autofocus], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)');
-    if (autoFocusEl && typeof autoFocusEl.focus === 'function') {
-      requestAnimationFrame(() => {
-        if (!dlg.hidden) autoFocusEl.focus({ preventScroll: true });
-      });
-    }
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.open = true;
   };
 
   const closeDialogSmooth = (dlg) => {
     if (!dlg) return;
-    dlg.removeAttribute('data-closing');
-    if (!dlg.hidden) dlg.hidden = true;
-    restoreDialogOpenerFocus(dlg);
+    if (typeof dlg.close === 'function') dlg.close();
+    else dlg.open = false;
     if (dlg === dialogs.frameLightbox) activeLightboxState = null;
   };
 
@@ -2002,55 +1955,17 @@ export function initSmtWorkflows(bridge) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        return;
       }
-      const nonEscModal = Object.values(dialogs).find((dlg) => isDialogOpen(dlg) && dlg.dataset.closedby === 'none');
-      if (nonEscModal) {
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-      }
-      return;
-    }
-    if (e.key !== 'Tab') return;
-    const openDlgs = Object.values(dialogs).filter(isDialogOpen);
-    const activeDlg = openDlgs[openDlgs.length - 1];
-    if (!activeDlg) return;
-    const focusables = Array.from(activeDlg.querySelectorAll(
-      'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
-    )).filter((el) => !el.closest('[hidden]') && !el.closest('[inert]') && el.getClientRects().length > 0);
-    if (!focusables.length) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey) {
-      if (document.activeElement === first || !activeDlg.contains(document.activeElement)) {
-        e.preventDefault();
-        last.focus({ preventScroll: true });
-      }
-    } else if (document.activeElement === last || !activeDlg.contains(document.activeElement)) {
-      e.preventDefault();
-      first.focus({ preventScroll: true });
     }
   }, true);
 
   Object.values(dialogs).forEach((dlg) => {
     if (!dlg) return;
-    if (typeof MutationObserver === 'function') {
-      new MutationObserver(() => {
-        if (dlg.hidden && dialogWasOpen.has(dlg)) {
-          restoreDialogOpenerFocus(dlg);
-          if (dlg === dialogs.frameLightbox) activeLightboxState = null;
-          dlg.dispatchEvent(new CustomEvent('ux-dialog-closed'));
-        }
-      }).observe(dlg, { attributes: true, attributeFilter: ['hidden'] });
-    }
-    dlg.addEventListener('pointerdown', (e) => {
-      if (e.target !== dlg) return;
-      const mode = dlg.dataset.closedby;
-      if (mode === 'none' || mode === 'closerequest') {
-        e.stopPropagation();
-      }
-    }, true);
-    dlg.querySelectorAll('[data-ux-dialog-close], [data-ds-dialog-close]').forEach((btn) => {
+    dlg.addEventListener('ds-close', () => {
+      if (dlg === dialogs.frameLightbox) activeLightboxState = null;
+      dlg.dispatchEvent(new CustomEvent('ux-dialog-closed'));
+    });
+    dlg.querySelectorAll('[data-ux-dialog-close]').forEach((btn) => {
       btn.addEventListener('click', () => closeDialogSmooth(dlg));
     });
   });
@@ -2168,27 +2083,53 @@ export function initSmtWorkflows(bridge) {
 
   document.querySelectorAll('#accident-case-table th.ds-table__sortable').forEach((th) => {
     if (th.tabIndex < 0) th.tabIndex = 0;
-    const syncAfterSort = () => {
-      queueMicrotask(() => {
-        if (!tableBody) return;
-        const emptyRow = tableBody.querySelector('[data-case-empty]');
-        if (emptyRow) tableBody.appendChild(emptyRow);
-        const sortedIds = Array.from(tableBody.querySelectorAll('tr[data-case-row]'))
-          .map((r) => r.dataset.caseId)
-          .filter(Boolean);
-        if (caseGridEl && sortedIds.length) {
-          const cardsById = new Map(
-            Array.from(caseGridEl.querySelectorAll('[data-case-card]')).map((card) => [card.dataset.caseId, card])
-          );
-          sortedIds.forEach((id) => {
-            const card = cardsById.get(id);
-            if (card) caseGridEl.appendChild(card);
-          });
+    th.addEventListener('click', () => {
+      if (!tableBody) return;
+      const currentSort = th.dataset.sort;
+      const newSort = currentSort === 'desc' ? 'asc' : 'desc';
+      th.parentNode.querySelectorAll('th.ds-table__sortable').forEach((sibling) => {
+        if (sibling !== th) {
+          delete sibling.dataset.sort;
+          sibling.removeAttribute('aria-sort');
         }
-        syncHomePagination();
       });
-    };
-    th.addEventListener('click', syncAfterSort);
+      th.dataset.sort = newSort;
+      th.setAttribute('aria-sort', newSort === 'asc' ? 'ascending' : 'descending');
+
+      const colIndex = Array.from(th.parentNode.children).indexOf(th);
+      const rows = Array.from(tableBody.querySelectorAll('tr:not(.ds-table__empty-row)'));
+      if (rows.length >= 2) {
+        rows.sort((a, b) => {
+          const cellA = (a.children[colIndex]?.textContent || '').trim();
+          const cellB = (b.children[colIndex]?.textContent || '').trim();
+          const timeA = Date.parse(cellA);
+          const timeB = Date.parse(cellB);
+          let cmp = 0;
+          if (!isNaN(timeA) && !isNaN(timeB)) cmp = timeA - timeB;
+          else if (!isNaN(timeA)) cmp = 1;
+          else if (!isNaN(timeB)) cmp = -1;
+          else cmp = cellA.localeCompare(cellB, undefined, { numeric: true, sensitivity: 'base' });
+          return newSort === 'asc' ? cmp : -cmp;
+        });
+        rows.forEach((r) => tableBody.appendChild(r));
+      }
+
+      const emptyRow = tableBody.querySelector('[data-case-empty]');
+      if (emptyRow) tableBody.appendChild(emptyRow);
+      const sortedIds = Array.from(tableBody.querySelectorAll('tr[data-case-row]'))
+        .map((r) => r.dataset.caseId)
+        .filter(Boolean);
+      if (caseGridEl && sortedIds.length) {
+        const cardsById = new Map(
+          Array.from(caseGridEl.querySelectorAll('[data-case-card]')).map((card) => [card.dataset.caseId, card])
+        );
+        sortedIds.forEach((id) => {
+          const card = cardsById.get(id);
+          if (card) caseGridEl.appendChild(card);
+        });
+      }
+      syncHomePagination();
+    });
     th.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -2571,6 +2512,14 @@ export function initSmtWorkflows(bridge) {
       if (sec) sec.hidden = key !== (navId === 'home' ? 'cases' : navId);
     });
 
+    const activeNavTarget = navId === 'case-detail' ? 'home' : navId;
+    sidebarEl?.querySelectorAll('.ds-nav a[data-nav-id]').forEach((link) => {
+      const isCurrent = link.dataset.navId === activeNavTarget;
+      link.classList.toggle('is-active', isCurrent);
+      if (isCurrent) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+
     if (navId === 'history') renderGlobalHistoryView();
     if (navId === 'archived') renderArchivedView();
     if (navId === 'rule-management') renderRuleManagementView();
@@ -2585,8 +2534,9 @@ export function initSmtWorkflows(bridge) {
   document.querySelector('.ds-sidebar .ds-nav')?.addEventListener('click', (e) => {
     const link = e.target.closest('a.ds-nav__item');
     if (!link) return;
+    e.preventDefault();
     const navId = link.dataset.navId || 'home';
-    setTimeout(() => setActiveNavView(navId), 0);
+    setActiveNavView(navId);
   });
   document.querySelector('[data-action="back-to-cases"]')?.addEventListener('click', (e) => {
     e.preventDefault();
@@ -3551,7 +3501,7 @@ export function initSmtWorkflows(bridge) {
       return;
     }
 
-    const inChromeControls = Boolean(e.target.closest('.ux-dialog__header, .ux-dialog__footer, .ux-lb-view-toggle'));
+    const inChromeControls = Boolean(e.target.closest('[slot="header"], .ux-dialog__header, .ux-dialog__footer, .ux-lb-view-toggle'));
     if (!inChromeControls && e.key === 'ArrowLeft') {
       if (activeLightboxState.momentIdx > 0) {
         e.preventDefault();
@@ -6893,7 +6843,6 @@ export function initSmtWorkflows(bridge) {
     `;
 
     step2BodyEl.querySelector('.ux-heading-block--s2 .ux-as-split-track')?.style.setProperty('--ratio-a', String(clampRatioUnit(chart.insuredFault)));
-    mountFreshRoot(step2BodyEl);
     mountScenarioSimulations(step2BodyEl);
 
     const s2TabsEl = step2BodyEl.querySelector('[data-ux-s2-tabs]');
@@ -8100,7 +8049,6 @@ export function initSmtWorkflows(bridge) {
       return next;
     };
     syncGaugeLive();
-    mountFreshRoot(step3BodyEl);
 
     const autoSizeNoteFields = () => {};
     requestAnimationFrame(() => {
@@ -15013,7 +14961,6 @@ export function initSmtWorkflows(bridge) {
           </table>
         </div>
       `;
-      bridge.mountDs?.(sec);
       const histStageEl = sec.querySelector('[data-ux-hist-stage]');
       const histSeg = sec.querySelector('[data-ux-hist-segmented]');
       bindZeroJumpTabStage({
@@ -15138,8 +15085,6 @@ export function initSmtWorkflows(bridge) {
           <div class="ux-case-grid-empty" data-ux-arch-grid-empty hidden>No archived cases</div>
         </div>
       `;
-
-      bridge.mountDs?.(sec);
 
       const archSearchEl = sec.querySelector('[data-ux-arch-search]');
       const archStageEl = sec.querySelector('[data-ux-arch-stage]');

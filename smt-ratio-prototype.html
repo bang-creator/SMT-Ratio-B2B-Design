@@ -33,123 +33,6 @@
       overflow: hidden;
     }
 
-    /* Search Command Dialog — spacious OpenAI Platform proportions (top-pinned, zero-jump) */
-    [data-ds-search-dialog]:not([hidden]) {
-      display: grid;
-      align-items: start;
-      justify-items: center;
-      padding: clamp(56px, 14vh, 136px) var(--space-4) var(--space-6);
-      overscroll-behavior: contain;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      [data-ds-search-dialog]:not([hidden]) {
-        opacity: 1;
-        transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      @starting-style {
-        [data-ds-search-dialog]:not([hidden]) {
-          opacity: 0;
-        }
-      }
-    }
-
-    [data-reduced-motion="true"] [data-ds-search-dialog]:not([hidden]) {
-      transition: none;
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette {
-      width: 100%;
-      max-width: 600px;
-      border-radius: var(--radius-3xl);
-      background: var(--color-semantic-background-menu);
-      border: 1px solid var(--color-semantic-border-default);
-      box-shadow: var(--ux-float-shadow);
-      animation: ds-dialog-enter var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-header {
-      min-height: 52px;
-      padding: var(--space-3) var(--space-4);
-      gap: var(--space-3);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-icon,
-    [data-ds-search-dialog] .ds-cmd-palette-icon svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-input {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-normal);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-kbd {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 22px;
-      padding: 0 var(--space-2);
-      border: 0;
-      border-radius: var(--radius-md);
-      background: var(--ux-surface-modal-control);
-      font-family: var(--font-family-mono);
-      font-size: var(--font-size-xs);
-      font-weight: var(--font-weight-normal);
-      line-height: 1;
-      color: var(--color-semantic-text-secondary);
-      cursor: pointer;
-      transition: color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
-                  background-color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-kbd:hover {
-      color: var(--color-semantic-text-primary);
-      background: var(--ux-surface-modal-control-hover);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-list {
-      max-height: min(360px, 52vh);
-      padding: var(--space-1) var(--space-2) var(--space-2);
-      gap: 2px;
-      overscroll-behavior: contain;
-      border-top: 0;
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-group-title {
-      padding: var(--space-2) var(--space-2) var(--space-1);
-      font-family: var(--font-family-sans);
-      font-size: var(--font-size-xs);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-normal);
-      color: var(--color-semantic-text-tertiary);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-item {
-      min-height: 40px;
-      padding: var(--space-2);
-      gap: var(--space-3);
-      border-radius: var(--radius-xl);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-item:hover,
-    [data-ds-search-dialog] .ds-cmd-palette-item[aria-selected="true"] {
-      background: var(--color-semantic-background-menu-hover);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-item-icon,
-    [data-ds-search-dialog] .ds-cmd-palette-item-icon svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-item-icon svg {
-      fill: none;
-    }
-
     /* Smooth Fixed-Rail Sidebar Motion (Zero-Jump Geometry, 220ms Expo-Out + Choreographed Fade) */
     .ds-sidebar {
       width: var(--layout-sidebar-desktop);
@@ -675,19 +558,6 @@
         transform: translate3d(-6px, 0, 0);
         pointer-events: none;
       }
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-label {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-normal);
-    }
-
-    [data-ds-search-dialog] .ds-cmd-palette-empty {
-      padding: var(--space-8) var(--space-4);
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      color: var(--color-semantic-text-secondary);
     }
 
     /* Home Page — Accident Case (100% platform.openai.com/settings/organization/projects) */
@@ -2535,8 +2405,6 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      [data-ds-search-dialog] .ds-cmd-palette,
-      [data-ds-search-dialog] .ds-cmd-palette-kbd,
       .ds-sidebar,
       .ds-sidebar__brand,
       .ds-sidebar__collapse-glyph,
@@ -2573,8 +2441,6 @@
       }
     }
 
-    [data-reduced-motion="true"] [data-ds-search-dialog] .ds-cmd-palette,
-    [data-reduced-motion="true"] [data-ds-search-dialog] .ds-cmd-palette-kbd,
     [data-reduced-motion="true"] .ds-sidebar,
     [data-reduced-motion="true"] .ds-sidebar__brand,
     [data-reduced-motion="true"] .ds-sidebar__collapse-glyph,
@@ -2760,60 +2626,7 @@
       </div>
     </aside>
 
-    <div class="ds-dialog__backdrop" data-ds-search-dialog role="dialog" aria-modal="true" aria-label="Search" hidden>
-      <section class="ds-cmd-palette" data-slot="command-palette">
-        <div class="ds-cmd-palette-header">
-          <span class="ds-cmd-palette-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.5 17.5L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 11C20 6.02944 15.9706 2 11 2C6.02944 2 2 6.02944 2 11C2 15.9706 6.02944 20 11 20C15.9706 20 20 15.9706 20 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
-          <input type="text" class="ds-cmd-palette-input" data-slot="command-palette-input" placeholder="Search for anything..." aria-label="Search for anything" role="combobox" aria-expanded="true" autocomplete="off">
-          <button type="button" class="ds-cmd-palette-kbd" data-ds-search-close aria-label="Close search">esc</button>
-        </div>
-        <div class="ds-cmd-palette-list" role="listbox" aria-label="Navigation items">
-          <div class="ds-cmd-palette-group-title">Navigation</div>
-          <button type="button" class="ds-cmd-palette-item ds-cmd-palette-item--active" role="option" data-slot="command-palette-item" data-id="home" aria-selected="true">
-            <span class="ds-cmd-palette-item-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M12 17H12.009" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="round"/>
-                <path d="M20 8.5V21.5H4V8.5" stroke="currentColor" stroke-width="1.9"/>
-                <path d="M22 10.5L12 2.5L2 10.5" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <span class="ds-cmd-palette-label">Home</span>
-          </button>
-          <button type="button" class="ds-cmd-palette-item" role="option" data-slot="command-palette-item" data-id="history" aria-selected="false">
-            <span class="ds-cmd-palette-item-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M5.5 8.45376L2.53784 8.45376C4.33712 3.70477 9.503 0.999914 14.5396 2.34474C19.904 3.77711 23.0904 9.26107 21.6565 14.5935C20.2227 19.926 14.7116 23.0876 9.3472 21.6553C5.36419 20.5917 2.58192 17.2946 2 13.4844" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M12 7V12L14.5 14.5" stroke="currentColor" stroke-width="1.9"/>
-              </svg>
-            </span>
-            <span class="ds-cmd-palette-label">History</span>
-          </button>
-          <button type="button" class="ds-cmd-palette-item" role="option" data-slot="command-palette-item" data-id="archived" aria-selected="false">
-            <span class="ds-cmd-palette-item-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M22 10V22H2L2.00019 10H22Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M20 10V6H4.00016L4 10" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M18 6V2H6.00012L6 6" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M16 14L14.5 16H9.5L8 14" stroke="currentColor" stroke-width="1.9"/>
-              </svg>
-            </span>
-            <span class="ds-cmd-palette-label">Archived</span>
-          </button>
-          <button type="button" class="ds-cmd-palette-item" role="option" data-slot="command-palette-item" data-id="rule-management" aria-selected="false">
-            <span class="ds-cmd-palette-item-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M15 2V8H9V2H15Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M8 16V22H2V16H8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M22 16V22H16V16H22Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                <path d="M12 8V9M12 9V9.00001C12 9.93189 12 10.3978 12.1776 10.7654C12.4144 11.2554 12.8687 11.6448 13.4404 11.8478C13.8692 12 14.4128 12 15.5 12H19V16M12 9C12 9.93188 12 10.3978 11.8224 10.7654C11.5856 11.2554 11.1313 11.6448 10.5596 11.8478C10.1308 12 9.5872 12 8.5 12H5V16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <span class="ds-cmd-palette-label">Rule Management</span>
-          </button>
-          <div class="ds-cmd-palette-empty" data-slot="command-palette-empty" hidden>No matching pages</div>
-        </div>
-      </section>
-    </div>
+    <ds-command-palette id="smt-command-palette" group-label="Navigation" placeholder="Search for anything..."></ds-command-palette>
 
     <main class="ds-main" id="smt-ratio-main" aria-label="SMT Ratio workspace canvas">
       <section class="ds-workspace-view" data-view="cases" aria-label="Accident cases list">
@@ -3228,7 +3041,7 @@
 
           <div class="ux-reanalyse-layer" data-ux-reanalyse-layer hidden>
             <div class="ux-reanalyse-scrim" data-ux-reanalyse-scrim aria-hidden="true"></div>
-            <div class="ds-dialog ux-dialog ux-reanalyse-sheet" data-ux-reanalyse-sheet role="dialog" aria-modal="false" aria-label="Re-analyse" tabindex="-1"></div>
+            <div class="ux-reanalyse-sheet" data-ux-reanalyse-sheet role="dialog" aria-modal="false" aria-label="Re-analyse" tabindex="-1"></div>
           </div>
         </div>
       </section>
@@ -3315,15 +3128,11 @@
   </div>
 
   <!-- Canonical DS Modals -->
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-create-case" role="dialog" aria-modal="true" aria-labelledby="dlg-create-title" data-size="lg" data-closedby="none" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-create-title" class="ds-dialog__title ux-dialog__title">Create new case</h2>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body">
-        <form id="ux-create-case-form" class="ux-form" data-ux-create-form>
+  <ds-dialog id="modal-create-case" class="ux-dialog" size="lg" closedby="none" hide-close label="Create new case">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-create-title" class="ux-dialog__title">Create new case</h2>
+    </div>
+    <form id="ux-create-case-form" class="ux-form" data-ux-create-form>
           <div class="ux-grid-2">
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-policy">Policy number</label>
@@ -3397,222 +3206,169 @@
               </div>
             </div>
           </div>
-        </form>
-      </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <p class="ux-dialog__footer-error ux-error" role="alert" data-ux-create-error></p>
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
-        <ds-button type="submit" form="ux-create-case-form" variant="primary" data-ux-create-submit>Create case</ds-button>
-      </div>
+    </form>
+    <div class="ux-dialog__footer" slot="footer">
+      <p class="ux-dialog__footer-error ux-error" role="alert" data-ux-create-error></p>
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button type="submit" form="ux-create-case-form" variant="primary" data-ux-create-submit>Create case</ds-button>
     </div>
-  </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-closed-entry" role="dialog" aria-modal="true" aria-labelledby="dlg-closed-title" data-size="sm" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-closed-title" class="ds-dialog__title ux-dialog__title">Closed case</h2>
-          <p class="ds-dialog__description ux-dialog__desc" data-ux-closed-summary></p>
-        </div>
-      </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-closed-view>View read-only</ds-button>
-        <ds-button variant="primary" data-ux-closed-reopen autofocus>Reopen case</ds-button>
-      </div>
+  <ds-dialog id="modal-closed-entry" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Closed case">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-closed-title" class="ux-dialog__title">Closed case</h2>
+      <p class="ux-dialog__desc" data-ux-closed-summary></p>
     </div>
-  </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-closed-view>View read-only</ds-button>
+      <ds-button variant="primary" data-ux-closed-reopen autofocus>Reopen case</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-manage-videos" role="dialog" aria-modal="true" aria-labelledby="dlg-mv-title" data-size="md" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-mv-title" class="ds-dialog__title ux-dialog__title">Camera sources</h2>
-          <p class="ds-dialog__description ux-dialog__desc">Up to 4 synchronized clips (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB).</p>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-manage-videos-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-manage-videos" class="ux-dialog" size="md" closedby="any" hide-close label="Camera sources">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-mv-title" class="ux-dialog__title">Camera sources</h2>
+      <p class="ux-dialog__desc">Up to 4 synchronized clips (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB).</p>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-manage-videos-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-frame-lightbox" role="dialog" aria-modal="true" aria-labelledby="dlg-lb-title" data-size="lg" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-lb-title" class="ds-dialog__title ux-dialog__title" data-ux-lightbox-title>Frame evidence inspection</h2>
-          <p class="ds-dialog__description ux-dialog__desc ux-num" data-ux-lightbox-subtitle></p>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-lightbox-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-frame-lightbox" class="ux-dialog" size="lg" closedby="any" hide-close label="Frame evidence inspection">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-lb-title" class="ux-dialog__title" data-ux-lightbox-title>Frame evidence inspection</h2>
+      <p class="ux-dialog__desc ux-num" data-ux-lightbox-subtitle></p>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-lightbox-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-scenario-reference" role="dialog" aria-modal="true" aria-labelledby="dlg-as-ref-title" data-size="md" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-as-ref-title" class="ds-dialog__title ux-dialog__title" data-ux-as-ref-title>Accident scenario reference</h2>
-          <p class="ds-dialog__description ux-dialog__desc" data-ux-as-ref-desc></p>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-as-ref-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-scenario-reference" class="ux-dialog" size="md" closedby="any" hide-close label="Accident scenario reference">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-as-ref-title" class="ux-dialog__title" data-ux-as-ref-title>Accident scenario reference</h2>
+      <p class="ux-dialog__desc" data-ux-as-ref-desc></p>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-as-ref-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-chart-compare" role="dialog" aria-modal="true" aria-labelledby="dlg-cmp-title" data-size="lg" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-cmp-title" class="ds-dialog__title ux-dialog__title">Compare scenarios</h2>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-compare-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-chart-compare" class="ux-dialog" size="lg" closedby="any" hide-close label="Compare scenarios">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-cmp-title" class="ux-dialog__title">Compare scenarios</h2>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-compare-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-knia-library" role="dialog" aria-modal="true" aria-labelledby="dlg-lib-title" data-size="lg" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-lib-title" class="ds-dialog__title ux-dialog__title">Add accident scenario</h2>
-        </div>
-        <ds-segmented size="sm" data-ux-lib-type-filter value="all" aria-label="Filter scenario type">
-          <button value="all">All</button>
-          <button value="signal">Signal</button>
-          <button value="turn">Turn</button>
-          <button value="lane">Lane</button>
-          <button value="rear">Rear-end</button>
-          <button value="other">Other</button>
-        </ds-segmented>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body">
-        <div class="ux-section ux-lib-pane" data-ux-lib-pane="catalog">
-          <ds-input id="ux-lib-search" type="search" clearable placeholder="Search scenario or reference..." aria-label="Search KNIA accident scenarios" autofocus></ds-input>
-          <div class="ux-lib-list-host" data-ux-library-list></div>
-        </div>
-      </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close data-ux-lib-dismiss>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-knia-library" class="ux-dialog" size="lg" closedby="any" hide-close label="Add accident scenario">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-lib-title" class="ux-dialog__title">Add accident scenario</h2>
     </div>
-  </div>
+    <ds-segmented slot="header-actions" size="sm" data-ux-lib-type-filter value="all" aria-label="Filter scenario type">
+      <button value="all">All</button>
+      <button value="signal">Signal</button>
+      <button value="turn">Turn</button>
+      <button value="lane">Lane</button>
+      <button value="rear">Rear-end</button>
+      <button value="other">Other</button>
+    </ds-segmented>
+    <div class="ux-section ux-lib-pane" data-ux-lib-pane="catalog">
+      <ds-input id="ux-lib-search" type="search" clearable placeholder="Search scenario or reference..." aria-label="Search KNIA accident scenarios" autofocus></ds-input>
+      <div class="ux-lib-list-host" data-ux-library-list></div>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close data-ux-lib-dismiss>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-add-modifier" role="dialog" aria-modal="true" aria-labelledby="dlg-mod-title" data-size="sm" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-mod-title" class="ds-dialog__title ux-dialog__title">Add modifier</h2>
+  <ds-dialog id="modal-add-modifier" class="ux-dialog" size="sm" closedby="any" hide-close label="Add modifier">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-mod-title" class="ux-dialog__title">Add modifier</h2>
+    </div>
+    <form id="ux-add-modifier-form" class="ux-form" data-ux-add-modifier-form>
+      <div class="ux-grid-2">
+        <div class="ux-field">
+          <span class="ds-label">Add fault to</span>
+          <ds-select id="ux-nf-side" data-ux-nf-side-dd value="counterparty" aria-label="Add fault to">
+            <option value="counterparty" selected>Counterparty</option>
+            <option value="insured">Insured</option>
+          </ds-select>
+        </div>
+        <div class="ux-field">
+          <label class="ds-label" for="ux-nf-delta">Points (%)</label>
+          <ds-input id="ux-nf-delta" type="number" stepper min="5" max="40" step="5" value="10" required></ds-input>
         </div>
       </div>
-      <div class="ds-dialog__body ux-dialog__body">
-        <form id="ux-add-modifier-form" class="ux-form" data-ux-add-modifier-form>
-          <div class="ux-grid-2">
-            <div class="ux-field">
-              <span class="ds-label">Add fault to</span>
-              <ds-select id="ux-nf-side" data-ux-nf-side-dd value="counterparty" aria-label="Add fault to">
-                <option value="counterparty" selected>Counterparty</option>
-                <option value="insured">Insured</option>
-              </ds-select>
-            </div>
-            <div class="ux-field">
-              <label class="ds-label" for="ux-nf-delta">Points (%)</label>
-              <ds-input id="ux-nf-delta" type="number" stepper min="5" max="40" step="5" value="10" required></ds-input>
-            </div>
-          </div>
-          <div class="ux-field">
-            <label class="ds-label" for="ux-nf-title">Reason</label>
-            <ds-input id="ux-nf-title" type="text" placeholder="e.g. Heavy braking" required></ds-input>
-          </div>
-          <div class="ux-field">
-            <label class="ds-label" for="ux-nf-details">Details</label>
-            <ds-textarea id="ux-nf-details" rows="2" placeholder="Concise basis or supporting observation..."></ds-textarea>
-          </div>
-        </form>
+      <div class="ux-field">
+        <label class="ds-label" for="ux-nf-title">Reason</label>
+        <ds-input id="ux-nf-title" type="text" placeholder="e.g. Heavy braking" required></ds-input>
       </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
-        <ds-button type="submit" form="ux-add-modifier-form" variant="primary">Add modifier</ds-button>
+      <div class="ux-field">
+        <label class="ds-label" for="ux-nf-details">Details</label>
+        <ds-textarea id="ux-nf-details" rows="2" placeholder="Concise basis or supporting observation..."></ds-textarea>
       </div>
+    </form>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button type="submit" form="ux-add-modifier-form" variant="primary">Add modifier</ds-button>
     </div>
-  </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-version-warning" role="dialog" aria-modal="true" aria-labelledby="dlg-vw-title" data-size="sm" data-closedby="closerequest" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-vw-title" class="ds-dialog__title ux-dialog__title">Accident scenario changed</h2>
-          <p class="ds-dialog__description ux-dialog__desc">Creating a new version archives current negotiation items and starts from the new base ratio.</p>
-        </div>
-      </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close autofocus>Cancel</ds-button>
-        <ds-button variant="primary" data-ux-confirm-v2>Create new version</ds-button>
-      </div>
+  <ds-dialog id="modal-version-warning" class="ux-dialog ux-dialog--compact" size="sm" closedby="closerequest" hide-close label="Accident scenario changed">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-vw-title" class="ux-dialog__title">Accident scenario changed</h2>
+      <p class="ux-dialog__desc">Creating a new version archives current negotiation items and starts from the new base ratio.</p>
     </div>
-  </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
+      <ds-button variant="primary" data-ux-confirm-v2>Create new version</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-close-case" role="dialog" aria-modal="true" aria-labelledby="dlg-close-title" data-size="sm" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-close-title" class="ds-dialog__title ux-dialog__title">Close case</h2>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body">
-        <form id="ux-close-case-form" class="ux-form" data-ux-close-form>
-          <p class="ux-subtitle">Close this case and lock editing? You can reopen the case later if needed.</p>
-        </form>
-      </div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Cancel</ds-button>
-        <ds-button type="submit" form="ux-close-case-form" variant="primary">Close case</ds-button>
-      </div>
+  <ds-dialog id="modal-close-case" class="ux-dialog" size="sm" closedby="any" hide-close label="Close case">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-close-title" class="ux-dialog__title">Close case</h2>
     </div>
-  </div>
+    <form id="ux-close-case-form" class="ux-form" data-ux-close-form>
+      <p class="ux-subtitle">Close this case and lock editing? You can reopen the case later if needed.</p>
+    </form>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button type="submit" form="ux-close-case-form" variant="primary">Close case</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-case-history" role="dialog" aria-modal="true" aria-labelledby="dlg-hist-title" data-size="md" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-hist-title" class="ds-dialog__title ux-dialog__title" data-ux-case-history-title>Activity log</h2>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-case-history-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-case-history" class="ux-dialog" size="md" closedby="any" hide-close label="Activity log">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-hist-title" class="ux-dialog__title" data-ux-case-history-title>Activity log</h2>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-case-history-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
-  <div class="ds-dialog__backdrop ux-dialog-backdrop" id="modal-pdf-preview" role="dialog" aria-modal="true" aria-labelledby="dlg-pdf-title" data-size="md" data-closedby="any" hidden>
-    <div class="ds-dialog ux-dialog">
-      <div class="ds-dialog__header ux-dialog__header">
-        <div class="ux-dialog__title-wrap">
-          <h2 id="dlg-pdf-title" class="ds-dialog__title ux-dialog__title" data-ux-pdf-title>PDF preview</h2>
-        </div>
-      </div>
-      <div class="ds-dialog__body ux-dialog__body" data-ux-pdf-body></div>
-      <div class="ds-dialog__footer ux-dialog__footer">
-        <ds-button variant="secondary" data-ux-dialog-close data-ds-dialog-close>Close</ds-button>
-      </div>
+  <ds-dialog id="modal-pdf-preview" class="ux-dialog" size="md" closedby="any" hide-close label="PDF preview">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-pdf-title" class="ux-dialog__title" data-ux-pdf-title>PDF preview</h2>
     </div>
-  </div>
+    <div class="ux-dialog__body-inner" data-ux-pdf-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
 
   <ds-toast-region id="smt-toast-region"></ds-toast-region>
   <script type="module" src="./dist/wc-standalone.js"></script>
   <script type="module">
-    import { mount } from './vanilla/design-system.js';
     import { initSmtWorkflows } from './smt-ratio-workflows.js?v=20261207-chat12';
 
     const SMT_RATIO_APP = {
@@ -3704,7 +3460,6 @@
     }
 
     window.SMT_RATIO_APP = SMT_RATIO_APP;
-    mount(document);
 
     const LANGUAGE_NAMES = {
       ko: '한국어',
@@ -6717,11 +6472,11 @@
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (isVideoFullView && !document.querySelector('.ux-dialog-backdrop:not([hidden])')) {
+      if (isVideoFullView && !document.querySelector('ds-dialog[open], ds-command-palette[open]')) {
         setVideoFullView(false);
         return;
       }
-      if (workflowCtrl?.isStep1ReanalyseOpen?.() && !document.querySelector('.ux-dialog-backdrop:not([hidden])')) {
+      if (workflowCtrl?.isStep1ReanalyseOpen?.() && !document.querySelector('ds-dialog[open], ds-command-palette[open]')) {
         workflowCtrl.closeStep1ReanalyseSheet?.();
         return;
       }
@@ -6742,7 +6497,6 @@
     });
 
     const workflowCtrl = initSmtWorkflows({
-      mountDs: mount,
       filterCaseTable,
       syncVideoTabsThumb,
       setVideoPlaying,
@@ -6786,25 +6540,27 @@
     });
     window.SMT_WORKFLOW_CTRL = workflowCtrl;
 
+    const cmdPalette = document.getElementById('smt-command-palette');
+    const searchTrigger = document.querySelector('[data-ds-search-trigger]');
+    if (cmdPalette) {
+      cmdPalette.items = [
+        { value: 'home', label: 'Home' },
+        { value: 'history', label: 'History' },
+        { value: 'archived', label: 'Archived' },
+        { value: 'rule-management', label: 'Rule Management' },
+      ];
+      cmdPalette.addEventListener('ds-open', () => searchTrigger?.setAttribute('aria-expanded', 'true'));
+      cmdPalette.addEventListener('ds-close', () => searchTrigger?.setAttribute('aria-expanded', 'false'));
+      cmdPalette.addEventListener('ds-select', (event) => {
+        if (event.detail?.value) workflowCtrl.setActiveNavView(event.detail.value);
+      });
+      searchTrigger?.addEventListener('click', () => cmdPalette.show());
+    }
+
     homeNavItem?.addEventListener('click', (event) => {
       event.preventDefault();
       workflowCtrl.setActiveNavView('home');
     });
-
-    if (sidebarNav) {
-      const syncActiveRouteFromNav = () => {
-        const currentLink = sidebarNav.querySelector('a[aria-current="page"]');
-        const navId = currentLink?.dataset.navId || 'home';
-        workflowCtrl.setActiveNavView(navId);
-      };
-
-      const navObserver = new MutationObserver(syncActiveRouteFromNav);
-      navObserver.observe(sidebarNav, {
-        attributes: true,
-        subtree: true,
-        attributeFilter: ['aria-current']
-      });
-    }
   </script>
 </body>
 </html>

@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+
+const errors = [];
+
+if (fs.existsSync('vanilla/design-system.js')) {
+  errors.push('vanilla/design-system.js must remain deleted (replaced by Web Components)');
+}
+
+const REFERENCE_FILES = [
+  'smt-ratio-prototype.html',
+  'smt-ratio-workflows.js',
+  'package.json',
+  '.github/workflows/deploy-pages.yml',
+];
+
+for (const file of REFERENCE_FILES) {
+  if (!fs.existsSync(file)) continue;
+  const source = fs.readFileSync(file, 'utf8');
+  if (/vanilla\/design-system\.js/.test(source)) {
+    errors.push(`${file}: legacy vanilla/design-system.js reference must be removed`);
+  }
+}
+
+const LEGACY_CSS_AND_DOM_PATTERNS = [
+  { label: 'retired data-ds-search-dialog attribute', re: /\bdata-ds-search-dialog\b/ },
+  { label: 'retired data-ds-dialog-close attribute', re: /\bdata-ds-dialog-close\b/ },
+  { label: 'retired .ds-dialog* legacy class', re: /(?:class=["'][^"']*\bds-dialog\b|\bds-dialog__(?:backdrop|header|body|footer|close|title|description|counter|hint)\b|(?:^|[^a-zA-Z0-9_<-])\.ds-dialog(?:__[a-z-]+|--[a-z-]+)?(?![a-zA-Z0-9_-]))/m },
+  { label: 'retired .ds-drawer* legacy class', re: /(?:class=["'][^"']*\bds-drawer\b|\bds-drawer__backdrop\b|(?:^|[^a-zA-Z0-9_<-])\.ds-drawer(?:__[a-z-]+|--[a-z-]+)?(?![a-zA-Z0-9_-]))/m },
+  { label: 'retired .ds-toast* legacy class', re: /(?:class=["'][^"']*\bds-toast(?!-region)\b|\bds-toast__(?:icon|content|close)\b|(?:^|[^a-zA-Z0-9_<-])\.ds-toast(?:__[a-z-]+|--[a-z-]+)?(?!-region|[a-zA-Z0-9_-]))/m },
+  { label: 'retired .ds-cmd-palette* legacy class', re: /\bds-cmd-palette(?:-[a-z-]+)?\b/ },
+  { label: 'retired mountDs adapter bridge', re: /\bmountDs\b/ },
+];
+
+const PRODUCT_AND_VANILLA_FILES = [
+  'smt-ratio-prototype.html',
+  'smt-ratio-workflows.js',
+  'smt-ratio-workflows.css',
+  'vanilla/base.css',
+];
+
+for (const file of PRODUCT_AND_VANILLA_FILES) {
+  if (!fs.existsSync(file)) continue;
+  const source = fs.readFileSync(file, 'utf8');
+  for (const { label, re } of LEGACY_CSS_AND_DOM_PATTERNS) {
+    if (re.test(source)) {
+      errors.push(`${file}: found ${label}`);
+    }
+  }
+}
+
+if (errors.length > 0) {
+  console.error('no-legacy-ds:failed');
+  for (const err of errors) console.error(` - ${err}`);
+  process.exit(1);
+}
+
+console.log('no-legacy-ds:ok');

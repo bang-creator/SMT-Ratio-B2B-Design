@@ -41,7 +41,7 @@ jobs:
           cp smt-ratio-workflows.css smt-ratio-workflows.js smt-ratio-analysing.css _site/
           cp dist/wc-standalone.js _site/dist/
           cp tokens/tokens.css tokens/tokens.dark.css _site/tokens/
-          cp vanilla/design-system.css vanilla/design-system.js _site/vanilla/
+          cp vanilla/design-system.css _site/vanilla/
           cp -R assets/. _site/assets/
           touch _site/.nojekyll
 
