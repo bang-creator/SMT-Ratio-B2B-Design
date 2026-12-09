@@ -562,9 +562,16 @@
   border-radius: var(--radius-full);
   background: transparent;
   border: 0;
+  outline: 1px solid var(--color-semantic-border-subtle);
   overflow: hidden;
   touch-action: none;
   cursor: inherit;
+}
+
+/* Lane without an uploaded clip */
+.ux-nle-lane-row[data-missing="true"] .ux-nle-track__lane {
+  outline-style: dashed;
+  outline-color: var(--color-semantic-border-default);
 }
 
 .ux-nle-clip {
