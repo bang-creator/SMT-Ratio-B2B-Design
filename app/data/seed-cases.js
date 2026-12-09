@@ -137,6 +137,14 @@ export const SEED_CASE_META = {
   },
 };
 
+// Seed cases with fewer than four uploaded clips, so the grid shows single, partial and full thumbnails.
+const SEED_CLIP_COUNTS = {
+  'CASE-2026-0147': 1,
+  'CASE-2026-0146': 2,
+  'CASE-2026-0145': 3,
+  'CASE-2026-0142': 1,
+};
+
 export const buildInitialCases = () => {
   const rows = Array.from(document.querySelectorAll('#accident-case-table tbody tr[data-case-row]'));
   return rows.map((row, rowIdx) => {
@@ -174,7 +182,7 @@ export const buildInitialCases = () => {
         { slot: 2, label: 'Rear camera', name: 'rear_cam_1080p.mp4', durationSec: 18, impactLocalSec: 8.4, masterStartSec: 6.6, masterEndSec: 24.6, sizeMb: 31, present: true },
         { slot: 3, label: 'Counterparty cam', name: 'opponent_cam_1080p.mp4', durationSec: 13.5, impactLocalSec: 4.5, masterStartSec: 10.5, masterEndSec: 24.0, sizeMb: 22, present: true },
         { slot: 4, label: 'Intersection CCTV', name: 'junction_cctv_720p.mp4', durationSec: 30, impactLocalSec: 15.0, masterStartSec: 0.0, masterEndSec: 30.0, sizeMb: 48, present: true },
-      ],
+      ].map((v) => ({ ...v, present: v.slot <= (SEED_CLIP_COUNTS[id] ?? 4) })),
       events: [
         { id: 'ev1', shortTag: 'Entry', kind: 'entry', hud: 'Approach · 42 km/h', name: 'Corridor entry', time: '00:09.8', conf: 95, source: 'CV Track', frame: 'Frame 588', cam: 1 },
         { id: 'ev2', shortTag: 'Signal', kind: 'signal', hud: 'Green · Verified', name: 'Green phase check', time: '00:11.6', conf: 92, source: 'Telemetry', frame: 'Frame 696', cam: 4 },

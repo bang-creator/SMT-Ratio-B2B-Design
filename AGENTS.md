@@ -15,3 +15,9 @@
    - **Prototype-only (`smt-ratio-prototype.html`, `app/`)**: `find app -name '*.js' -exec node --check {} + && npm run ds:check`
    - **Tokens (`tokens/`)**: `npm run tokens:build && npm run tokens:check && npm run ds:check`
    - **Web Components (`src/`, `tests/`)**: `npm run ds:verify && node tests/wc.spec.mjs`
+
+4. **Handoff**:
+   - **One writer at a time** (Codex or Claude): run `git status` before editing. If there are uncommitted changes you did not make, stop and ask.
+   - **Commit when a task is done**, only the files you changed. Never push unless asked.
+   - **Missing icon**: never invent one; ask for the SVG.
+   - **Report** what was not done or not verified, including checks that could not run.

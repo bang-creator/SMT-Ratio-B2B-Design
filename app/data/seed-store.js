@@ -259,6 +259,7 @@ export const createInitialStore = () => ({
   step2SubTab: 'supporting',
   step2RemovedOpen: false,
   expandedScenarioByCase: {},
+  compareOpenByCase: {},
   expandedRefByCase: {},
   expandedModByCase: {},
   activeConditionTarget: null,

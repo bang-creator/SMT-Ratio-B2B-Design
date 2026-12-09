@@ -258,46 +258,80 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
-#modal-chart-compare .ds-table-wrap {
-  border: 1px solid var(--color-semantic-table-divider);
-  border-radius: var(--radius-lg);
+.ux-compare .ds-table-wrap {
+  border: 0;
+  border-radius: 0;
   background: transparent;
+  padding: 0;
   overflow-x: auto;
 }
 
-#modal-chart-compare .ds-table {
-  width: 100%;
-  min-width: 560px;
-  border-collapse: collapse;
+.ux-compare .ds-table-wrap .ds-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
-#modal-chart-compare .ds-table th,
-#modal-chart-compare .ds-table td {
+.ux-compare .ds-table-wrap .ds-table th,
+.ux-compare .ds-table-wrap .ds-table td {
   padding: var(--space-2) var(--space-3);
+  border: 0;
   border-bottom: 1px solid var(--color-semantic-table-divider);
-  border-right: 1px solid var(--color-semantic-table-divider);
   border-radius: 0;
+  background: transparent;
+  white-space: nowrap;
+  transition: background-color var(--motion-duration-basic) ease;
 }
 
-#modal-chart-compare .ds-table th {
+.ux-compare .ds-table-wrap .ds-table th {
   height: 36px;
   min-height: 36px;
-  background: transparent;
   color: var(--color-semantic-text-secondary);
 }
 
-#modal-chart-compare .ds-table td {
+.ux-compare .ds-table-wrap .ds-table td {
   height: 44px;
   min-height: 44px;
 }
 
-#modal-chart-compare .ds-table th:last-child,
-#modal-chart-compare .ds-table td:last-child {
-  border-right: 0;
+.ux-compare .ds-table-wrap .ds-table th:not(:first-child),
+.ux-compare .ds-table-wrap .ds-table td:not(:first-child) {
+  min-width: 176px;
 }
 
-#modal-chart-compare .ds-table tbody tr:last-child td {
+.ux-compare .ds-table-wrap .ds-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.ux-compare .ds-table-wrap .ds-table tbody tr:hover,
+.ux-compare .ds-table-wrap .ds-table tbody tr:hover td {
+  background: transparent;
+}
+
+/* First column stays put while the scenarios scroll sideways */
+.ux-compare .ds-table-wrap .ds-table th:first-child,
+.ux-compare .ds-table-wrap .ds-table td:first-child,
+.ux-compare .ds-table-wrap .ds-table tbody tr:hover td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 152px;
+  background: var(--color-semantic-background-canvas);
+}
+
+/* Hovering a scenario highlights its whole column */
+.ux-compare .ds-table-wrap .ds-table thead tr th[data-col-hover],
+.ux-compare .ds-table-wrap .ds-table tbody tr td[data-col-hover] {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 6%, transparent);
+}
+
+.ux-compare .ds-table-wrap .ds-table thead tr th[data-col-hover] {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.ux-compare .ds-table-wrap .ds-table tbody tr:last-child td[data-col-hover] {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 .ux-page-container .ds-table tbody tr:hover td {

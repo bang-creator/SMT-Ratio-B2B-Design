@@ -37,10 +37,25 @@ export function registerCaseQueue(ctx) {
     return ch?.title || c?.summary || '';
   };
 
+  // One clip fills a single inset tile; two or more become a 2x2 mosaic with empty tiles for missing clips.
+  const renderCaseGridMediaHtml = (c, thumbSrc) => {
+    const clips = (c.videos || []).filter((v) => v.present).sort((a, b) => a.slot - b.slot).slice(0, 4);
+    if (clips.length < 2) {
+      return `<div class="ux-case-grid-card__mosaic" data-clip-count="1"><span class="ux-case-grid-card__tile"><img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" /></span></div>`;
+    }
+    const tiles = Array.from({ length: 4 }, (_, i) => {
+      const clip = clips[i];
+      return clip
+        ? `<span class="ux-case-grid-card__tile"><img class="ux-case-grid-card__img" src="./assets/video-thumbs/cam-0${esc(clip.slot)}.jpg" alt="" decoding="async" /></span>`
+        : '<span class="ux-case-grid-card__tile"></span>';
+    });
+    return `<div class="ux-case-grid-card__mosaic" data-clip-count="${clips.length}">${tiles.join('')}</div>`;
+  };
+
   const renderCaseGridCardHtml = ({ c, thumbSrc, stageInfo, actionBtnHtml, cardAttr = 'data-case-card', includeFilters = true }) => `
     <article class="ux-case-grid-card" tabindex="0" ${cardAttr} data-case-id="${esc(c.id)}"${includeFilters ? ` data-stage="${esc(c.stage)}" data-state="${esc(stageInfo.step)}" data-chart-code="${esc(c.selectedChart || 'pending')}" data-fault-bias="${esc(getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct))}"` : ''}${c.archived ? ' data-archived="true"' : ''}>
       <div class="ux-case-grid-card__media">
-        <img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" />
+        ${renderCaseGridMediaHtml(c, thumbSrc)}
         ${actionBtnHtml}
       </div>
       <div class="ux-case-grid-card__body">
