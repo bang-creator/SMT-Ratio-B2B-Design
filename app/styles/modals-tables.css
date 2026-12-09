@@ -225,44 +225,44 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
-#modal-chart-compare .ds-table-wrap {
+.ux-compare .ds-table-wrap {
   border: 1px solid var(--color-semantic-table-divider);
   border-radius: var(--radius-lg);
   overflow-x: auto;
 }
 
-#modal-chart-compare .ds-table {
+.ux-compare .ds-table {
   width: 100%;
   min-width: 560px;
   border-collapse: collapse;
 }
 
-#modal-chart-compare .ds-table th,
-#modal-chart-compare .ds-table td {
+.ux-compare .ds-table th,
+.ux-compare .ds-table td {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-semantic-table-divider);
   border-right: 1px solid var(--color-semantic-table-divider);
   border-radius: 0;
 }
 
-#modal-chart-compare .ds-table th {
+.ux-compare .ds-table th {
   height: 36px;
   min-height: 36px;
   background: var(--color-semantic-background-surface-secondary);
   color: var(--color-semantic-text-secondary);
 }
 
-#modal-chart-compare .ds-table td {
+.ux-compare .ds-table td {
   height: 44px;
   min-height: 44px;
 }
 
-#modal-chart-compare .ds-table th:last-child,
-#modal-chart-compare .ds-table td:last-child {
+.ux-compare .ds-table th:last-child,
+.ux-compare .ds-table td:last-child {
   border-right: 0;
 }
 
-#modal-chart-compare .ds-table tbody tr:last-child td {
+.ux-compare .ds-table tbody tr:last-child td {
   border-bottom: 0;
 }
 

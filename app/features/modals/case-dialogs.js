@@ -154,37 +154,6 @@ export function registerCaseDialogs(ctx) {
     });
   };
 
-  const openChartCompareModal = (c) => {
-    const dlg = dialogs.chartCompare;
-    if (!dlg) return;
-    const candidates = getChartsForCase(c).slice(0, 3);
-    const body = dlg.querySelector('[data-ux-compare-body]');
-    if (body) {
-      body.innerHTML = `
-        <div class="ds-table-wrap" tabindex="0">
-          <table class="ds-table">
-            <thead>
-              <tr><th>Moment</th>${candidates.map((ch) => `<th>${esc(scenarioLabel(ch))} (${esc(ch.baseRatio)})</th>`).join('')}</tr>
-            </thead>
-            <tbody>
-              ${c.events.map((ev, rIdx) => `
-                <tr>
-                  <td><span class="ux-num">${esc(ev.time)}</span> · ${esc(ev.shortTag)}</td>
-                  ${candidates.map((ch, cIdx) => {
-                    const verdict = cIdx === 0 ? 'Supports' : (rIdx % 2 === 0 ? 'Unclear' : 'Conflicts');
-                    const badge = verdict === 'Supports' ? 'green' : verdict === 'Unclear' ? 'yellow' : 'red';
-                    return `<td><ds-badge pill tone="${badge}">${verdict}</ds-badge></td>`;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-    openDialogSmooth(dlg);
-  };
-
   const syncSegmentedThumb = (segRoot) => {
     segRoot?.syncThumb?.();
   };
@@ -426,7 +395,6 @@ export function registerCaseDialogs(ctx) {
     openDialogSmooth(dlg);
   };
 
-  ctx.fn.openChartCompareModal = openChartCompareModal;
   ctx.fn.openKniaLibraryModal = openKniaLibraryModal;
   ctx.fn.openAddModifierModal = openAddModifierModal;
   ctx.fn.openPdfPreviewModal = openPdfPreviewModal;

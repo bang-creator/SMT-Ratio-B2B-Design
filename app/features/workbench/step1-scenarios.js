@@ -6,7 +6,7 @@ import {
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
-import { ICON_ALERT_CIRCLE, ICON_PLUS } from '../../data/icons.js';
+import { ICON_ALERT_CIRCLE, ICON_CLOSE_SM, ICON_PLUS } from '../../data/icons.js';
 
 export function registerStep1Scenarios(ctx) {
   const { bridge, getCaseSet, logActivity, store } = ctx;
@@ -179,6 +179,37 @@ export function registerStep1Scenarios(ctx) {
     step1AccordionHeightTimer = window.setTimeout(clearAccordionAnchorStyles, 250);
   };
 
+  const renderCompareHtml = (c, candidates) => {
+    const cols = candidates.slice(0, 3);
+    return `
+      <section class="ux-compare" data-ux-compare aria-label="Compare scenarios">
+        <div class="ux-compare__head">
+          <h3 class="ux-compare__title">Compare</h3>
+          <ds-button variant="ghost" size="sm" icon-only data-ux-close-compare aria-label="Close compare" title="Close">${ICON_CLOSE_SM}</ds-button>
+        </div>
+        <div class="ds-table-wrap" tabindex="0">
+          <table class="ds-table">
+            <thead>
+              <tr><th>Moment</th>${cols.map((ch) => `<th>${esc(scenarioLabel(ch))} (${esc(ch.baseRatio)})</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${c.events.map((ev, rIdx) => `
+                <tr>
+                  <td><span class="ux-num">${esc(ev.time)}</span> · ${esc(ev.shortTag)}</td>
+                  ${cols.map((ch, cIdx) => {
+                    const verdict = cIdx === 0 ? 'Supports' : (rIdx % 2 === 0 ? 'Unclear' : 'Conflicts');
+                    const badge = verdict === 'Supports' ? 'green' : verdict === 'Unclear' ? 'yellow' : 'red';
+                    return `<td><ds-badge pill tone="${badge}">${verdict}</ds-badge></td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  };
+
   const renderStep1Charts = (c, animateReveal = false) => {
     if (!ctx.fn.step1ChartsEl) return;
     if (c.stage === 'undetermined' && !c.lowMatchSimulation) {
@@ -252,13 +283,14 @@ export function registerStep1Scenarios(ctx) {
                 <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
               </div>
               <div class="ux-toolbar-group">
-                <ds-button variant="ghost" data-ux-open-compare>Compare</ds-button>
+                <ds-button variant="ghost" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">Compare</ds-button>
                 <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
                   ${ICON_PLUS}
                   <span>Add scenario</span>
                 </ds-button>
               </div>
             </div>
+            ${store.compareOpenByCase[c.id] ? renderCompareHtml(c, candidates) : ''}
             <div class="ux-chart-list ${animateReveal ? 'ux-chart-list--animate' : ''}" aria-label="Matched accident scenarios" data-has-selection="${Boolean(selectedObj)}">
               ${candidates.map((ch) => {
                 const tier = fitTier(ch.fit);
@@ -352,7 +384,18 @@ export function registerStep1Scenarios(ctx) {
       });
     });
 
-    ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]')?.addEventListener('click', () => ctx.fn.openChartCompareModal(c));
+    const compareBtn = ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]');
+    const setCompareOpen = (open) => {
+      store.compareOpenByCase[c.id] = open;
+      compareBtn?.setAttribute('aria-expanded', String(open));
+      const head = ctx.fn.step1ChartsEl.querySelector('.ux-canvas-head');
+      ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]')?.remove();
+      if (!open || !head) return;
+      head.insertAdjacentHTML('afterend', renderCompareHtml(c, candidates));
+      ctx.fn.step1ChartsEl.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
+    };
+    compareBtn?.addEventListener('click', () => setCompareOpen(!store.compareOpenByCase[c.id]));
+    ctx.fn.step1ChartsEl.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
     ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-open-library]').forEach((b) => b.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c)));
   };
 

@@ -68,7 +68,6 @@ export function createWorkflowContext(bridge) {
     manageVideos: document.getElementById('modal-manage-videos'),
     frameLightbox: document.getElementById('modal-frame-lightbox'),
     scenarioRef: document.getElementById('modal-scenario-reference'),
-    chartCompare: document.getElementById('modal-chart-compare'),
     kniaLibrary: document.getElementById('modal-knia-library'),
     addModifier: document.getElementById('modal-add-modifier'),
     versionWarning: document.getElementById('modal-version-warning'),
