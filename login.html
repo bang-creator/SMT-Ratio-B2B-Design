@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark light" />
   <title>로그인 — SMT Ratio</title>
-  <link rel="stylesheet" href="./vanilla/design-system.css" />
-  <link rel="stylesheet" href="./login.css?v=55" />
+  <link rel="stylesheet" href="./dist/ds-shell.css" />
+  <link rel="stylesheet" href="./login.css?v=56" />
+  <script type="module" src="./dist/wc-standalone.js"></script>
 </head>
 <body>
   <main class="login-page">
-    <div class="login-theme ds-menu" data-ds-menu data-ux-theme-menu>
-          <button type="button" class="ds-menu__trigger ds-menu__trigger--icon" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: Dark mode" data-ux-theme-trigger>
+    <ds-menu class="login-theme" placement="bottom-end" header="테마 선택" label="테마 선택" data-ux-theme-menu>
+          <button slot="trigger" type="button" class="login-theme__trigger" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: Dark mode" data-ux-theme-trigger>
             <svg data-theme-icon="system" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
               <path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"/>
             </svg>
@@ -22,31 +23,25 @@
               <path d="M12.7836 2.47048C12.9676 2.76512 12.9855 3.13415 12.8309 3.44525C12.2994 4.51497 12 5.7211 12 7.00001C12 11.4183 15.5817 15 20 15L20.0575 14.9998C20.4049 14.9974 20.7287 15.1754 20.9127 15.47C21.0968 15.7647 21.1147 16.1337 20.9601 16.4448C19.325 19.7352 15.9279 22 12 22C6.47715 22 2 17.5229 2 12C2 6.50107 6.43841 2.03886 11.9284 2.00027C12.2758 1.99783 12.5995 2.17584 12.7836 2.47048ZM10.4099 4.15803C6.75344 4.8954 4 8.12619 4 12C4 16.4183 7.58172 20 12 20C14.587 20 16.8886 18.7721 18.3516 16.8648C13.6131 16.0789 10 11.9614 10 7.00001C10 6.01361 10.1431 5.05953 10.4099 4.15803Z" fill="currentColor"/>
             </svg>
           </button>
-          <div class="ds-menu__content" role="menu" aria-label="Choose theme" hidden>
-            <div class="ds-menu__header" data-i18n="themeHeader">테마 선택</div>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="system">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <ds-menu-item value="system">
+              <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"/>
               </svg>
               <span data-i18n="system">시스템</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="light">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            </ds-menu-item>
+            <ds-menu-item value="light">
+              <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1C12.5523 1 13 1.44772 13 2V4C13 4.55228 12.5523 5 12 5C11.4477 5 11 4.55228 11 4V2C11 1.44772 11.4477 1 12 1ZM4.22183 4.22183C4.61235 3.8313 5.24551 3.8313 5.63604 4.22183L7.05025 5.63604C7.44078 6.02656 7.44078 6.65973 7.05025 7.05025C6.65973 7.44078 6.02656 7.44078 5.63604 7.05025L4.22183 5.63604C3.8313 5.24551 3.8313 4.61235 4.22183 4.22183ZM19.7782 4.22183C20.1687 4.61235 20.1687 5.24551 19.7782 5.63604L18.364 7.05025C17.9734 7.44078 17.3403 7.44078 16.9497 7.05025C16.5592 6.65973 16.5592 6.02656 16.9497 5.63604L18.364 4.22183C18.7545 3.8313 19.3876 3.8313 19.7782 4.22183ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9ZM7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12ZM1 12C1 11.4477 1.44772 11 2 11H4C4.55228 11 5 11.4477 5 12C5 12.5523 4.55228 13 4 13H2C1.44772 13 1 12.5523 1 12ZM19 12C19 11.4477 19.4477 11 20 11H22C22.5523 11 23 11.4477 23 12C23 12.5523 22.5523 13 22 13H20C19.4477 13 19 12.5523 19 12ZM7.05025 16.9497C7.44078 17.3403 7.44078 17.9734 7.05025 18.364L5.63604 19.7782C5.24551 20.1687 4.61235 20.1687 4.22183 19.7782C3.8313 19.3876 3.8313 18.7545 4.22183 18.364L5.63604 16.9497C6.02656 16.5592 6.65973 16.5592 7.05025 16.9497ZM16.9497 16.9497C17.3403 16.5592 17.9734 16.5592 18.364 16.9497L19.7782 18.364C20.1687 18.7545 20.1687 19.3876 19.7782 19.7782C19.3877 20.1687 18.7545 20.1687 18.364 19.7782L16.9497 18.364C16.5592 17.9734 16.5592 17.3403 16.9497 16.9497ZM12 19C12.5523 19 13 19.4477 13 20V22C13 22.5523 12.5523 23 12 23C11.4477 23 11 22.5523 11 22V20C11 19.4477 11.4477 19 12 19Z" fill="currentColor"/>
               </svg>
               <span data-i18n="light">라이트 모드</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-            <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="true" data-value="dark">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            </ds-menu-item>
+            <ds-menu-item value="dark" checked>
+              <svg slot="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M12.7836 2.47048C12.9676 2.76512 12.9855 3.13415 12.8309 3.44525C12.2994 4.51497 12 5.7211 12 7.00001C12 11.4183 15.5817 15 20 15L20.0575 14.9998C20.4049 14.9974 20.7287 15.1754 20.9127 15.47C21.0968 15.7647 21.1147 16.1337 20.9601 16.4448C19.325 19.7352 15.9279 22 12 22C6.47715 22 2 17.5229 2 12C2 6.50107 6.43841 2.03886 11.9284 2.00027C12.2758 1.99783 12.5995 2.17584 12.7836 2.47048ZM10.4099 4.15803C6.75344 4.8954 4 8.12619 4 12C4 16.4183 7.58172 20 12 20C14.587 20 16.8886 18.7721 18.3516 16.8648C13.6131 16.0789 10 11.9614 10 7.00001C10 6.01361 10.1431 5.05953 10.4099 4.15803Z" fill="currentColor"/>
               </svg>
               <span data-i18n="dark">다크 모드</span>
-              <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            </button>
-          </div>
-        </div>
+            </ds-menu-item>
+        </ds-menu>
 
     <section class="login-shell" aria-labelledby="login-title">
       <a class="login-brand" href="./smt-ratio-prototype.html" aria-label="SMT Ratio">
@@ -68,48 +63,27 @@
 
         <form class="login-form" action="./smt-ratio-prototype.html" method="get">
           <div class="login-field">
-            <label class="ds-label" for="email" data-i18n="email">이메일</label>
-            <input class="ds-input" id="email" type="text" inputmode="email" autocomplete="email" placeholder="you@company.com" aria-describedby="email-error" aria-invalid="false" required />
-            <p class="login-error" id="email-error" aria-live="polite" hidden></p>
+            <ds-input id="email" type="text" autocomplete="email" placeholder="you@company.com" data-i18n-text-label="email"></ds-input>
           </div>
 
           <div class="login-field">
-            <label class="ds-label" for="password" data-i18n="password">비밀번호</label>
-            <div class="ds-input-wrap login-password" data-ds-password-wrap>
-              <input class="ds-input" id="password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" data-i18n-placeholder="passwordHint" aria-describedby="password-error" aria-invalid="false" required />
-              <button class="ds-password-toggle" type="button" data-ds-password-toggle aria-controls="password" aria-label="비밀번호 표시">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
-            </div>
-            <p class="login-error" id="password-error" aria-live="polite" hidden></p>
+            <ds-input id="password" type="password" autocomplete="current-password" placeholder="비밀번호 입력" data-i18n-placeholder="passwordHint" data-i18n-text-label="password"></ds-input>
             <a class="login-forgot" href="#forgot-password" data-i18n="forgot">비밀번호를 잊으셨나요?</a>
           </div>
 
-          <button class="ds-button ds-button--primary ds-button--block" type="submit" data-login-submit data-i18n="signIn">로그인</button>
+          <ds-button variant="primary" block type="submit" data-login-submit data-i18n="signIn">로그인</ds-button>
         </form>
 
         <div class="login-language">
-          <div class="ds-menu" data-ds-menu data-ds-language-menu>
-            <button type="button" class="ds-button ds-button--ghost ds-menu__trigger" aria-haspopup="menu" aria-expanded="false" aria-label="언어: 한국어">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-              <span data-language-label>한국어</span>
-            </button>
-            <div class="ds-menu__content" role="menu" aria-label="언어 선택" data-i18n-label="languageHeader" hidden>
-              <div class="ds-menu__header" data-i18n="languageHeader">언어 선택</div>
-              <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="true" data-value="ko" lang="ko">
-                <span>한국어</span>
-                <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-              </button>
-              <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="en" lang="en">
-                <span>English</span>
-                <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-              </button>
-              <button type="button" class="ds-menu__item" role="menuitemradio" aria-checked="false" data-value="vi" lang="vi">
-                <span>Tiếng Việt</span>
-                <span class="ds-menu__check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
-              </button>
-            </div>
-          </div>
+          <ds-menu placement="top" header="언어 선택" label="언어 선택" data-ds-language-menu>
+          <button slot="trigger" type="button" class="login-language__trigger" aria-haspopup="menu" aria-expanded="false" aria-label="언어: 한국어" data-language-trigger>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            <span data-language-label>한국어</span>
+          </button>
+          <ds-menu-item value="ko" lang="ko" checked>한국어</ds-menu-item>
+          <ds-menu-item value="en" lang="en">English</ds-menu-item>
+          <ds-menu-item value="vi" lang="vi">Tiếng Việt</ds-menu-item>
+        </ds-menu>
         </div>
       </div>
     </section>
@@ -175,8 +149,6 @@
   </main>
 
   <script type="module">
-    import { mount } from './vanilla/design-system.js';
-
     const THEME_STORAGE_KEY = 'smt-theme-pref';
     const urlParams = new URLSearchParams(window.location.search);
     const themeParam = urlParams.get('theme');
@@ -354,8 +326,8 @@
       themeTrigger?.querySelectorAll('[data-theme-icon]').forEach((iconEl) => {
         iconEl.hidden = iconEl.dataset.themeIcon !== themePref;
       });
-      themeMenu?.querySelectorAll('[role="menuitemradio"][data-value]').forEach((item) => {
-        item.setAttribute('aria-checked', String(item.dataset.value === themePref));
+      themeMenu?.querySelectorAll('ds-menu-item[value]').forEach((item) => {
+        item.checked = item.value === themePref;
       });
     };
 
@@ -363,20 +335,22 @@
     osDarkMedia?.addEventListener('change', () => {
       if (themePref === 'system') applyThemePreference('system', false);
     });
-    themeMenu?.addEventListener('ds-change', (event) => {
+    themeMenu?.addEventListener('ds-select', (event) => {
       if (event.detail?.value) applyThemePreference(event.detail.value);
     });
 
-    mount(document);
-
     const languageMenu = document.querySelector('[data-ds-language-menu]');
-    const passwordToggle = document.querySelector('[data-ds-password-toggle]');
-    const labelPasswordToggle = () => {
-      const visible = passwordToggle?.getAttribute('data-visible') === 'true';
-      passwordToggle?.setAttribute('aria-label', t(visible ? 'hidePassword' : 'showPassword'));
+    const passwordField = document.querySelector('#password');
+    // The toggle lives in the field's shadow root and is labelled in English
+    const labelPasswordToggle = async () => {
+      await passwordField?.updateComplete;
+      const toggle = passwordField?.shadowRoot?.querySelector('[part="password-toggle"]');
+      const visible = toggle?.getAttribute('aria-pressed') === 'true';
+      toggle?.setAttribute('aria-label', t(visible ? 'hidePassword' : 'showPassword'));
     };
-    // Runs after the design system's own handler, which writes English labels
-    passwordToggle?.addEventListener('click', labelPasswordToggle);
+    passwordField?.addEventListener('click', (event) => {
+      if (event.composedPath().some((node) => node.getAttribute?.('part') === 'password-toggle')) labelPasswordToggle();
+    });
 
     const applyLanguage = (next) => {
       language = LANGUAGE_NAMES[next] ? next : 'ko';
@@ -385,17 +359,21 @@
       document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
       document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
       document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
+      document.querySelectorAll('[data-i18n-text-label]').forEach((el) => { el.label = t(el.dataset.i18nTextLabel); });
+      languageMenu.header = t('languageHeader');
+      languageMenu.label = t('languageHeader');
+      themeMenu.header = t('themeHeader');
+      themeMenu.label = t('themeHeader');
       languageMenu.querySelector('[data-language-label]').textContent = LANGUAGE_NAMES[language];
-      languageMenu.querySelector('.ds-menu__trigger').setAttribute('aria-label', `${t('language')}: ${LANGUAGE_NAMES[language]}`);
-      languageMenu.querySelectorAll('[role="menuitemradio"]').forEach((item) => {
-        item.setAttribute('aria-checked', String(item.dataset.value === language));
+      languageMenu.querySelector('[data-language-trigger]').setAttribute('aria-label', `${t('language')}: ${LANGUAGE_NAMES[language]}`);
+      languageMenu.querySelectorAll('ds-menu-item[value]').forEach((item) => {
+        item.checked = item.value === language;
       });
       labelPasswordToggle();
       applyThemePreference(themePref, false);
       // Messages on screen are in the previous language
-      document.querySelectorAll('.login-error:not([hidden])').forEach((error) => {
-        const field = document.getElementById(error.id.replace('-error', ''));
-        error.textContent = t(getErrorKey(field));
+      loginFields.forEach((field) => {
+        if (field.error) field.error = t(getErrorKey(field));
       });
     };
 
@@ -410,17 +388,16 @@
     };
 
     const setFieldError = (field, message) => {
-      const error = document.getElementById(`${field.id}-error`);
-      if (error) {
-        error.textContent = message;
-        error.hidden = !message;
-      }
-      field.setAttribute('aria-invalid', String(Boolean(message)));
+      field.error = message;
     };
 
     // Errors appear only on Sign in; editing a field clears its error.
     loginFields.forEach((field) => {
       field.addEventListener('input', () => setFieldError(field, ''));
+      // The field is a custom element, so Enter does not submit the form by itself
+      field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') loginForm?.requestSubmit();
+      });
     });
 
     loginForm?.addEventListener('submit', (event) => {
@@ -443,7 +420,7 @@
       isSubmitting = true;
       if (submitButton) {
         submitButton.disabled = true;
-        submitButton.setAttribute('aria-busy', 'true');
+        submitButton.loading = true;
         submitButton.dataset.i18n = 'opening';
         submitButton.textContent = t('opening');
       }
