@@ -180,7 +180,7 @@ export function registerStep1Scenarios(ctx) {
   };
 
   const renderCompareHtml = (c, candidates) => {
-    const cols = candidates.slice(0, 3);
+    const cols = candidates;
     return `
       <section class="ux-compare" data-ux-compare aria-label="Compare scenarios">
         <div class="ux-compare__head">
@@ -385,6 +385,19 @@ export function registerStep1Scenarios(ctx) {
     });
 
     const compareBtn = ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]');
+    const wireCompare = () => {
+      const section = ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]');
+      if (!section) return;
+      section.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
+      const table = section.querySelector('table');
+      const setHoverCol = (idx) => {
+        table.querySelectorAll('[data-col-hover]').forEach((el) => el.removeAttribute('data-col-hover'));
+        if (idx < 1) return;
+        table.querySelectorAll('tr').forEach((row) => row.cells[idx]?.setAttribute('data-col-hover', ''));
+      };
+      table.addEventListener('pointerover', (e) => setHoverCol(e.target.closest('th, td')?.cellIndex ?? -1));
+      table.addEventListener('pointerleave', () => setHoverCol(-1));
+    };
     const setCompareOpen = (open) => {
       store.compareOpenByCase[c.id] = open;
       compareBtn?.setAttribute('aria-expanded', String(open));
@@ -392,10 +405,10 @@ export function registerStep1Scenarios(ctx) {
       ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]')?.remove();
       if (!open || !head) return;
       head.insertAdjacentHTML('afterend', renderCompareHtml(c, candidates));
-      ctx.fn.step1ChartsEl.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
+      wireCompare();
     };
     compareBtn?.addEventListener('click', () => setCompareOpen(!store.compareOpenByCase[c.id]));
-    ctx.fn.step1ChartsEl.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
+    wireCompare();
     ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-open-library]').forEach((b) => b.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c)));
   };
 
