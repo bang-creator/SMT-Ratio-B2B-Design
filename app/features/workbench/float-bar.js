@@ -1,0 +1,530 @@
+import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
+import { ICON_ARROW_RIGHT, ICON_EXPORT_DOC } from '../../data/icons.js';
+import { isReducedMotionPreferred, renderMiniSplitSvg } from '../../shared/formatters.js';
+
+export function registerFloatBar(ctx) {
+  const { bridge, getCase, logActivity, store } = ctx;
+
+  const floatBarCtrl = {
+    mounted: false,
+    initialized: false,
+    lastCaseId: null,
+    lastSig: '',
+    barEl: null,
+    dangerSlotEl: null,
+    dangerBtnEl: null,
+    contextEl: null,
+    leadEl: null,
+    pipsEl: null,
+    ctaSlotEl: null,
+    ctaBtnEl: null,
+    ctaIconLeadEl: null,
+    ctaIconTrailEl: null,
+    liveEl: null,
+    slots: null,
+    anims: {
+      bar: null,
+      dangerSlot: null,
+      ctaSlot: null,
+      ctaBtn: null,
+      lead: null,
+      pips: null,
+      ctaLead: null,
+      ctaTrail: null,
+    },
+  };
+
+  function ensureFloatBarMounted() {
+    if (!ctx.fn.floatBarDockEl) return null;
+    if (floatBarCtrl.mounted && ctx.fn.floatBarDockEl.contains(floatBarCtrl.barEl)) {
+      return floatBarCtrl;
+    }
+
+    ctx.fn.floatBarDockEl.innerHTML = `
+      <div class="ux-float-bar" role="region" aria-label="Step actions" data-ux-float-bar data-phase="idle" data-has-danger="false">
+        <span class="ux-float-bar__danger-slot" data-ux-fab-danger-slot data-folded="true" aria-hidden="true">
+          <ds-button variant="danger" pill class="ux-float-bar__danger" data-ux-fab-close disabled>Complete &amp; close</ds-button>
+        </span>
+        <span class="ux-float-bar__context ux-num" data-ux-fab-context>
+          <span class="ux-float-bar__lead" data-ux-fab-lead data-has-content="false" aria-hidden="true"></span>
+          <span class="ux-float-bar__morph" data-ux-fab-ctx-text></span>
+          <span class="ux-float-bar__pips-slot" data-ux-fab-pips data-has-content="false" aria-hidden="true"></span>
+          <span class="ux-float-bar__morph ux-float-bar__suffix" data-ux-fab-ctx-suffix data-has-content="false"></span>
+        </span>
+        <span class="ux-float-bar__cta-slot" data-ux-fab-cta-slot data-folded="false">
+          <ds-button variant="accent" pill class="ux-float-bar__cta" data-ux-fab-primary>
+            <span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--lead" data-ux-fab-icon-lead data-has-content="false" aria-hidden="true"></span>
+            <span class="ux-float-bar__morph" data-ux-fab-cta-label></span>
+            <span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--trail" data-ux-fab-icon-trail data-has-content="false" aria-hidden="true"></span>
+          </ds-button>
+        </span>
+        <span class="ux-sr-only" role="status" aria-live="polite" data-ux-fab-live></span>
+      </div>
+    `;
+
+    floatBarCtrl.barEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-float-bar]');
+    floatBarCtrl.dangerSlotEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-danger-slot]');
+    floatBarCtrl.dangerBtnEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-close]');
+    floatBarCtrl.contextEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-context]');
+    floatBarCtrl.leadEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-lead]');
+    floatBarCtrl.pipsEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-pips]');
+    floatBarCtrl.ctaSlotEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-cta-slot]');
+    floatBarCtrl.ctaBtnEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-primary]');
+    floatBarCtrl.ctaIconLeadEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-icon-lead]');
+    floatBarCtrl.ctaIconTrailEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-icon-trail]');
+    floatBarCtrl.liveEl = ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-live]');
+    floatBarCtrl.slots = {
+      ctxText: ctx.fn.createMorphSlot(ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-ctx-text]')),
+      ctxSuffix: ctx.fn.createMorphSlot(ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-ctx-suffix]')),
+      ctaLabel: ctx.fn.createMorphSlot(ctx.fn.floatBarDockEl.querySelector('[data-ux-fab-cta-label]')),
+    };
+
+    floatBarCtrl.dangerBtnEl?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (!btn || btn.disabled || floatBarCtrl.barEl?.dataset.phase === 'working') return;
+      ctx.fn.openCloseCaseModal(getCase());
+    });
+
+    floatBarCtrl.ctaBtnEl?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (!btn || btn.disabled || floatBarCtrl.barEl?.dataset.phase === 'working') return;
+      const curCase = getCase();
+      if (!curCase) return;
+      const action = btn.dataset.fabAction;
+      const selObj = KNIA_CHART_CATALOG.find((ch) => ch.code === curCase.selectedChart) || null;
+      const actChart = selObj || KNIA_CHART_CATALOG[0];
+
+      if (action === 'ask-fix') {
+        bridge.setAgentPanelOpen?.(true);
+        ctx.fn.appendCustomAgentMsg('Resolve paused analysis using impact timestamp 00:12.4', curCase);
+      } else if (action === 'next2' && selObj) {
+        ctx.fn.handleSelectChart(curCase, selObj.code, { forceExpand: true, goToStep2: true });
+      } else if (action === 'next3') {
+        ctx.fn.triggerStep2ToStep3(curCase, actChart);
+      } else if (action === 'go-s2') {
+        ctx.fn.selectStep(2);
+      } else if (action === 'next4') {
+        if (!curCase.isClosed && curCase.stage !== 'agreed') {
+          curCase.stage = 'agreed';
+          const nextCalc = computeNegotiatedRatio(curCase);
+          logActivity(curCase.id, 'NEGO', `Settled final fault split at ${nextCalc.text}`, 'Adjuster');
+          ctx.fn.renderCaseQueueRows();
+        }
+        ctx.fn.selectStep(4);
+      } else if (action === 'export-pdf') {
+        ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
+      }
+    });
+
+    floatBarCtrl.mounted = true;
+    return floatBarCtrl;
+  }
+
+  function computeFloatBarModel(c) {
+    const step = store.activeStep || 1;
+    const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
+    const activeChart = selectedObj || KNIA_CHART_CATALOG[0];
+
+    if (ctx.fn.runningStepState[step]) {
+      const workingLabel = step === 1 ? 'Analyzing scenario' : step === 2 ? 'Checking evidence' : 'Preparing ratio';
+      return {
+        phase: 'working',
+        leadKey: 'spinner',
+        leadTone: '',
+        leadOur: 0,
+        leadHtml: '<span class="ux-float-bar__spinner"></span>',
+        ctxText: workingLabel,
+        contextTitle: '',
+        pips: null,
+        ctxSuffix: '',
+        ctaVisible: false,
+        ctaAction: '',
+        ctaDisabled: true,
+        ctaLeadIconKey: '',
+        ctaLeadIconHtml: '',
+        ctaLabel: '',
+        ctaTrailIconKey: '',
+        ctaTrailIconHtml: '',
+      };
+    }
+
+    if (step === 1) {
+      const isPaused = c.stage === 'undetermined' && !c.lowMatchSimulation;
+      if (isPaused) {
+        return {
+          phase: 'idle',
+          leadKey: 'dot',
+          leadTone: 'warning',
+          leadOur: 0,
+          leadHtml: '<span class="ux-float-bar__dot" data-tone="warning"></span>',
+          ctxText: 'Paused · Needs input',
+          contextTitle: '',
+          pips: null,
+          ctxSuffix: '',
+          ctaVisible: true,
+          ctaAction: 'ask-fix',
+          ctaDisabled: false,
+          ctaLeadIconKey: '',
+          ctaLeadIconHtml: '',
+          ctaLabel: 'Ask AI',
+          ctaTrailIconKey: '',
+          ctaTrailIconHtml: '',
+        };
+      }
+      const dotTone = selectedObj ? 'default' : 'warning';
+      const contextText = selectedObj ? scenarioLabel(selectedObj) : 'Select scenario';
+      return {
+        phase: 'idle',
+        leadKey: 'dot',
+        leadTone: dotTone,
+        leadOur: 0,
+        leadHtml: `<span class="ux-float-bar__dot" data-tone="${dotTone}"></span>`,
+        ctxText: contextText,
+        contextTitle: selectedObj ? `${scenarioLabel(selectedObj)} · ${selectedObj.title}` : '',
+        pips: null,
+        ctxSuffix: '',
+        ctaVisible: true,
+        ctaAction: 'next2',
+        ctaDisabled: !selectedObj,
+        ctaLeadIconKey: '',
+        ctaLeadIconHtml: '',
+        ctaLabel: 'Select',
+        ctaTrailIconKey: 'arrow',
+        ctaTrailIconHtml: ICON_ARROW_RIGHT,
+      };
+    }
+
+    if (step === 2) {
+      const evList = ctx.fn.getEvidenceList(c, activeChart);
+      const selectedList = ctx.fn.getSelectedEvidenceList(c, activeChart);
+      const hasReport = c.versions.length > 0;
+      const latest = hasReport ? c.versions[c.versions.length - 1] : null;
+      const needConfirm = !hasReport || Boolean(latest && latest.chartCode !== activeChart.code);
+      const noEvidenceSelected = evList.length > 0 && selectedList.length === 0;
+      const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected;
+      return {
+        phase: 'idle',
+        leadKey: noEvidenceSelected ? 'dot' : '',
+        leadTone: noEvidenceSelected ? 'warning' : '',
+        leadOur: 0,
+        leadHtml: noEvidenceSelected ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : '',
+        ctxText: noEvidenceSelected ? 'Select ≥1 evidence' : 'Validate evidence',
+        contextTitle: '',
+        pips: evList.length ? { total: evList.length, active: selectedList.length } : null,
+        ctxSuffix: `${selectedList.length}/${evList.length}`,
+        ctaVisible: true,
+        ctaAction: 'next3',
+        ctaDisabled: actionDisabled,
+        ctaLeadIconKey: '',
+        ctaLeadIconHtml: '',
+        ctaLabel: 'Negotiation',
+        ctaTrailIconKey: 'arrow',
+        ctaTrailIconHtml: ICON_ARROW_RIGHT,
+      };
+    }
+
+    if (step === 3) {
+      const locked = c.versions.length === 0 && !c.isClosed;
+      if (locked) {
+        return {
+          phase: 'idle',
+          leadKey: 'dot',
+          leadTone: 'warning',
+          leadOur: 0,
+          leadHtml: '<span class="ux-float-bar__dot" data-tone="warning"></span>',
+          ctxText: 'Validate evidence first',
+          contextTitle: '',
+          pips: null,
+          ctxSuffix: '',
+          ctaVisible: true,
+          ctaAction: 'go-s2',
+          ctaDisabled: false,
+          ctaLeadIconKey: '',
+          ctaLeadIconHtml: '',
+          ctaLabel: 'Validate evidence',
+          ctaTrailIconKey: 'arrow',
+          ctaTrailIconHtml: ICON_ARROW_RIGHT,
+        };
+      }
+      const calc = computeNegotiatedRatio(c);
+      return {
+        phase: 'idle',
+        leadKey: 'split',
+        leadTone: '',
+        leadOur: calc.finalOur,
+        leadHtml: renderMiniSplitSvg(calc.finalOur),
+        ctxText: `Final ${calc.text}`,
+        contextTitle: '',
+        pips: null,
+        ctxSuffix: '',
+        ctaVisible: true,
+        ctaAction: 'next4',
+        ctaDisabled: false,
+        ctaLeadIconKey: '',
+        ctaLeadIconHtml: '',
+        ctaLabel: 'Export',
+        ctaTrailIconKey: 'arrow',
+        ctaTrailIconHtml: ICON_ARROW_RIGHT,
+      };
+    }
+
+    const calc = computeNegotiatedRatio(c);
+    return {
+      phase: 'idle',
+      leadKey: 'split',
+      leadTone: '',
+      leadOur: calc.finalOur,
+      leadHtml: renderMiniSplitSvg(calc.finalOur),
+      ctxText: `Final ${calc.text}`,
+      contextTitle: '',
+      pips: null,
+      ctxSuffix: '',
+      ctaVisible: true,
+      ctaAction: 'export-pdf',
+      ctaDisabled: false,
+      ctaLeadIconKey: 'export',
+      ctaLeadIconHtml: ICON_EXPORT_DOC,
+      ctaLabel: 'Export PDF',
+      ctaTrailIconKey: '',
+      ctaTrailIconHtml: '',
+    };
+  }
+
+  function renderFloatBar(c) {
+    if (!ctx.fn.floatBarDockEl || !c) return;
+    const ctrl = ensureFloatBarMounted();
+    if (!ctrl || !ctrl.barEl) return;
+
+    const model = computeFloatBarModel(c);
+    const dangerVisible = (store.activeStep || 1) >= 2 && !c.isClosed && model.phase !== 'working';
+    const sig = JSON.stringify([
+      c.id,
+      dangerVisible,
+      model.phase,
+      model.leadKey,
+      model.leadTone,
+      model.leadOur,
+      model.ctxText,
+      model.contextTitle,
+      model.pips ? `${model.pips.active}/${model.pips.total}` : '',
+      model.ctxSuffix,
+      model.ctaVisible,
+      model.ctaAction,
+      model.ctaDisabled,
+      model.ctaLeadIconKey,
+      model.ctaLabel,
+      model.ctaTrailIconKey,
+    ]);
+    if (sig === ctrl.lastSig) return;
+
+    const { barEl, dangerSlotEl, dangerBtnEl, contextEl, leadEl, pipsEl, ctaSlotEl, ctaBtnEl, ctaIconLeadEl, ctaIconTrailEl, liveEl, slots } = ctrl;
+    const animate = !isReducedMotionPreferred()
+      && ctrl.initialized
+      && ctrl.lastCaseId === c.id
+      && barEl.getBoundingClientRect().width > 0;
+
+    let pre = null;
+    if (animate) {
+      const barStyle = getComputedStyle(barEl);
+      pre = {
+        barW: barEl.getBoundingClientRect().width,
+        padL: barStyle.paddingLeft,
+        padR: barStyle.paddingRight,
+        gap: barStyle.columnGap,
+        dangerSlotW: dangerSlotEl ? dangerSlotEl.getBoundingClientRect().width : 0,
+        dangerSlotOp: dangerSlotEl ? (parseFloat(getComputedStyle(dangerSlotEl).opacity) || 0) : 0,
+        dangerVisible: dangerSlotEl ? dangerSlotEl.dataset.folded !== 'true' : false,
+        ctaSlotW: ctaSlotEl.getBoundingClientRect().width,
+        ctaSlotOp: parseFloat(getComputedStyle(ctaSlotEl).opacity) || 0,
+        ctaVisible: ctaSlotEl.dataset.folded !== 'true',
+        ctaW: ctaBtnEl.getBoundingClientRect().width,
+        leadW: leadEl.getBoundingClientRect().width,
+        pipsW: pipsEl.getBoundingClientRect().width,
+        pipsOp: parseFloat(getComputedStyle(pipsEl).opacity) || 0,
+        pipsVisible: pipsEl.dataset.hasContent === 'true',
+        ctaLeadW: ctaIconLeadEl.getBoundingClientRect().width,
+        ctaTrailW: ctaIconTrailEl.getBoundingClientRect().width,
+      };
+      for (const k of Object.keys(ctrl.anims)) {
+        ctrl.anims[k] = ctx.fn.cancelAnim(ctrl.anims[k]);
+      }
+    }
+
+    barEl.dataset.phase = model.phase;
+    barEl.dataset.hasDanger = String(dangerVisible);
+    if (model.phase === 'working') {
+      barEl.setAttribute('aria-busy', 'true');
+    } else {
+      barEl.removeAttribute('aria-busy');
+    }
+
+    if (dangerSlotEl && dangerBtnEl) {
+      dangerSlotEl.dataset.folded = String(!dangerVisible);
+      dangerSlotEl.setAttribute('aria-hidden', String(!dangerVisible));
+      dangerBtnEl.disabled = !dangerVisible;
+    }
+
+    if (model.contextTitle) {
+      contextEl.setAttribute('title', model.contextTitle);
+    } else {
+      contextEl.removeAttribute('title');
+    }
+
+    ctx.fn.updateIconSlotDom(leadEl, model.leadKey, model.leadHtml, {
+      animate,
+      inPlaceCheck: (el) => {
+        if (model.leadKey === 'dot') {
+          const dot = el.querySelector('.ux-float-bar__dot');
+          if (dot && dot.dataset.tone !== model.leadTone) dot.dataset.tone = model.leadTone;
+        } else if (model.leadKey === 'split') {
+          const activeLayer = el.querySelector('.ux-swap-layer--active');
+          if (activeLayer) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = model.leadHtml;
+            const nextSvg = tmp.firstElementChild;
+            const curSvg = activeLayer.firstElementChild;
+            if (curSvg && nextSvg) curSvg.innerHTML = nextSvg.innerHTML;
+          }
+        }
+      },
+    });
+
+    ctx.fn.updateMorphText(slots.ctxText, model.ctxText, animate);
+    const pipsInfo = ctx.fn.updatePipsSlotDom(pipsEl, model.pips);
+    ctx.fn.updateMorphText(slots.ctxSuffix, model.ctxSuffix, animate);
+
+    ctaSlotEl.dataset.folded = String(!model.ctaVisible);
+    ctaSlotEl.setAttribute('aria-hidden', String(!model.ctaVisible));
+    ctaBtnEl.disabled = Boolean(model.ctaDisabled || !model.ctaVisible);
+    if (model.ctaAction) {
+      ctaBtnEl.dataset.fabAction = model.ctaAction;
+    } else {
+      delete ctaBtnEl.dataset.fabAction;
+    }
+    if (model.ctaVisible && model.ctaLabel) {
+      ctaBtnEl.setAttribute('aria-label', model.ctaLabel);
+    } else {
+      ctaBtnEl.removeAttribute('aria-label');
+    }
+
+    ctx.fn.updateIconSlotDom(ctaIconLeadEl, model.ctaLeadIconKey, model.ctaLeadIconHtml, { animate });
+    ctx.fn.updateMorphText(slots.ctaLabel, model.ctaLabel, animate);
+    ctx.fn.updateIconSlotDom(ctaIconTrailEl, model.ctaTrailIconKey, model.ctaTrailIconHtml, { animate });
+
+    if (liveEl) {
+      liveEl.textContent = model.ctaVisible ? `${model.ctxText} ${model.ctaLabel}`.trim() : model.ctxText;
+    }
+
+    if (animate && pre) {
+      const nextBarStyle = getComputedStyle(barEl);
+      const nextBarW = barEl.getBoundingClientRect().width;
+      const nextDangerSlotW = dangerSlotEl ? dangerSlotEl.getBoundingClientRect().width : 0;
+      const nextCtaSlotW = ctaSlotEl.getBoundingClientRect().width;
+      const nextCtaW = ctaBtnEl.getBoundingClientRect().width;
+      const nextLeadW = leadEl.getBoundingClientRect().width;
+      const nextPipsW = pipsEl.getBoundingClientRect().width;
+      const nextCtaLeadW = ctaIconLeadEl.getBoundingClientRect().width;
+      const nextCtaTrailW = ctaIconTrailEl.getBoundingClientRect().width;
+
+      if (dangerSlotEl && pre.dangerVisible !== dangerVisible && typeof dangerSlotEl.animate === 'function') {
+        const dAnim = dangerSlotEl.animate(
+          [
+            {
+              width: `${pre.dangerSlotW}px`,
+              opacity: pre.dangerSlotOp,
+              transform: pre.dangerVisible ? 'scale(1)' : 'scale(0.92)',
+            },
+            {
+              width: `${nextDangerSlotW}px`,
+              opacity: dangerVisible ? 1 : 0,
+              transform: dangerVisible ? 'scale(1)' : 'scale(0.92)',
+            },
+          ],
+          { duration: ctx.fn.SWAP_DUR_MORPH, easing: ctx.fn.SWAP_SPRING_MORPH },
+        );
+        ctrl.anims.dangerSlot = dAnim;
+        dAnim.onfinish = () => {
+          if (ctrl.anims.dangerSlot === dAnim) ctrl.anims.dangerSlot = null;
+        };
+      }
+
+      ctx.fn.animateSlotWidth('lead', leadEl, pre.leadW, nextLeadW);
+      if (pipsInfo.changedStructure) {
+        const nextPipsVisible = Boolean(model.pips && model.pips.total > 0);
+        ctx.fn.animateSlotWidth('pips', pipsEl, pre.pipsW, nextPipsW, {
+          prevOpacity: pre.pipsOp,
+          nextOpacity: nextPipsVisible ? 1 : 0,
+        });
+      }
+      ctx.fn.animateSlotWidth('ctaLead', ctaIconLeadEl, pre.ctaLeadW, nextCtaLeadW);
+      ctx.fn.animateSlotWidth('ctaTrail', ctaIconTrailEl, pre.ctaTrailW, nextCtaTrailW);
+
+      if (pre.ctaVisible !== model.ctaVisible && typeof ctaSlotEl.animate === 'function') {
+        const foldAnim = ctaSlotEl.animate(
+          [
+            {
+              width: `${pre.ctaSlotW}px`,
+              opacity: pre.ctaSlotOp,
+              transform: pre.ctaVisible ? 'scale(1)' : 'scale(0.92)',
+            },
+            {
+              width: `${nextCtaSlotW}px`,
+              opacity: model.ctaVisible ? 1 : 0,
+              transform: model.ctaVisible ? 'scale(1)' : 'scale(0.92)',
+            },
+          ],
+          { duration: ctx.fn.SWAP_DUR_MORPH, easing: ctx.fn.SWAP_SPRING_MORPH },
+        );
+        ctrl.anims.ctaSlot = foldAnim;
+        foldAnim.onfinish = () => {
+          if (ctrl.anims.ctaSlot === foldAnim) ctrl.anims.ctaSlot = null;
+        };
+      } else if (model.ctaVisible && Math.abs(nextCtaW - pre.ctaW) > 0.5 && typeof ctaBtnEl.animate === 'function') {
+        const btnAnim = ctaBtnEl.animate(
+          [{ width: `${pre.ctaW}px` }, { width: `${nextCtaW}px` }],
+          { duration: ctx.fn.SWAP_DUR_MORPH, easing: ctx.fn.SWAP_SPRING_MORPH },
+        );
+        ctrl.anims.ctaBtn = btnAnim;
+        btnAnim.onfinish = () => {
+          if (ctrl.anims.ctaBtn === btnAnim) ctrl.anims.ctaBtn = null;
+        };
+      }
+
+      const barChanged = Math.abs(nextBarW - pre.barW) > 0.5
+        || pre.padL !== nextBarStyle.paddingLeft
+        || pre.padR !== nextBarStyle.paddingRight
+        || pre.gap !== nextBarStyle.columnGap;
+      if (barChanged && typeof barEl.animate === 'function') {
+        const barAnim = barEl.animate(
+          [
+            {
+              width: `${pre.barW}px`,
+              paddingLeft: pre.padL,
+              paddingRight: pre.padR,
+              columnGap: pre.gap,
+            },
+            {
+              width: `${nextBarW}px`,
+              paddingLeft: nextBarStyle.paddingLeft,
+              paddingRight: nextBarStyle.paddingRight,
+              columnGap: nextBarStyle.columnGap,
+            },
+          ],
+          { duration: ctx.fn.SWAP_DUR_MORPH, easing: ctx.fn.SWAP_SPRING_MORPH },
+        );
+        ctrl.anims.bar = barAnim;
+        barAnim.onfinish = () => {
+          if (ctrl.anims.bar === barAnim) ctrl.anims.bar = null;
+        };
+      }
+    }
+
+    ctrl.initialized = true;
+    ctrl.lastCaseId = c.id;
+    ctrl.lastSig = sig;
+  }
+
+  ctx.fn.floatBarCtrl = floatBarCtrl;
+  ctx.fn.renderFloatBar = renderFloatBar;
+}

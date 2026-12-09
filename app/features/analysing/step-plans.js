@@ -148,6 +148,11 @@ export const animateHeight = (el, { open, fade = true, reduced = false, duration
 
 export const createShimmer = (text, active, className) => {
   const wrapper = document.createElement('span');
+  const isReducedMotion = () => (
+    (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    || Boolean(wrapper.closest('[data-reduced-motion="true"]'))
+    || document.documentElement?.dataset?.reducedMotion === 'true'
+  );
   wrapper.className = `ds-tool-run-shimmer ${className || ''}`.trim();
   wrapper.dataset.state = active ? 'active' : 'idle';
   if (active) wrapper.setAttribute('aria-busy', 'true');

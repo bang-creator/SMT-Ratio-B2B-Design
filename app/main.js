@@ -1,4 +1,4 @@
-import { initSmtWorkflows } from '../smt-ratio-workflows.js?v=20261207-chat12';
+import { initSmtWorkflows } from './workflows.js';
 import { SWITCHER_CHECK_SVG as switcherCheckSvg } from './data/icons.js';
 import { initThemeAndLang } from './shell/theme-lang.js';
 import { initCasesToolbarFilter } from './features/cases/toolbar-filter.js';

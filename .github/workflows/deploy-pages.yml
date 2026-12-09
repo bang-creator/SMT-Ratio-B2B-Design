@@ -38,7 +38,6 @@ jobs:
           mkdir -p _site/assets _site/dist _site/tokens
           cp smt-ratio-prototype.html _site/index.html
           cp smt-ratio-prototype.html playground.html _site/
-          cp smt-ratio-workflows.js _site/
           cp dist/wc-standalone.js dist/ds-shell.css _site/dist/
           cp tokens/tokens.css tokens/tokens.dark.css _site/tokens/
           if [ -d app ]; then cp -R app _site/app; fi

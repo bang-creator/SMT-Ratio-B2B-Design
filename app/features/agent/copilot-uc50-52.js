@@ -1,0 +1,445 @@
+import { POLICY_DIRECTORY } from '../../data/constants.js';
+import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+
+export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, activeSess, draft, newUcIntent, activeUc }) {
+  const { getCase, store } = ctx;
+
+  if (activeUc === 'uc50') {
+    const nextDraft = (draft?.uc === 'uc50' && !newUcIntent)
+      ? { ...draft, clips: [...(draft.clips || [])] }
+      : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [] };
+
+    const polM = ctx.fn.parsePolicyInText(trimmed);
+    if (polM) {
+      if (!POLICY_DIRECTORY[polM]) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'input',
+              shortLabel: 'Policy',
+              text: 'Policy number',
+              placeholder: 'Enter policy number...',
+              validate: (ans) => {
+                const raw = (ans?.customText || '').trim();
+                if (!raw) return { error: 'Required.' };
+                const code = ctx.fn.parsePolicyInText(raw);
+                const dir = code ? POLICY_DIRECTORY[code] : null;
+                if (!dir) return { error: 'Policy not found.' };
+                return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+              },
+            }],
+          },
+        };
+      }
+      nextDraft.policyNo = polM;
+    } else if (/pol-/i.test(trimmed)) {
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [{
+            mode: 'input',
+            shortLabel: 'Policy',
+            text: 'Policy number',
+            placeholder: 'Enter policy number...',
+            validate: (ans) => {
+              const raw = (ans?.customText || '').trim();
+              if (!raw) return { error: 'Required.' };
+              const code = ctx.fn.parsePolicyInText(raw);
+              const dir = code ? POLICY_DIRECTORY[code] : null;
+              if (!dir) return { error: 'Policy not found.' };
+              return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+            },
+          }],
+        },
+      };
+    }
+
+    const uploadedClips = Array.isArray(store.agentSubmittedUploadClips) ? store.agentSubmittedUploadClips : null;
+    if (uploadedClips?.length) {
+      uploadedClips.forEach((nc) => {
+        const existingIdx = nextDraft.clips.findIndex((x) => x.slot === nc.slot);
+        if (existingIdx >= 0) nextDraft.clips[existingIdx] = { ...nc };
+        else nextDraft.clips.push({ ...nc });
+      });
+      store.agentSubmittedUploadClips = null;
+    } else {
+      const newClips = ctx.fn.extractClipsFromText(trimmed);
+      newClips.forEach((nc) => {
+        if (!nextDraft.clips.some((x) => x.slot === nc.slot)) nextDraft.clips.push(nc);
+      });
+    }
+
+    const locM = trimmed.match(/(?:location|địa\s*điểm)\s*[:\-]\s*([^;\n]+)/i);
+    if (locM) nextDraft.location = locM[1].trim();
+    const timeM = trimmed.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/);
+    if (timeM) nextDraft.accidentTime = timeM[1];
+    const sumM = trimmed.match(/(?:summary|tóm\s*tắt)\s*[:\-]\s*([^;\n]+)/i);
+    if (sumM) {
+      nextDraft.userSummary = sumM[1].trim();
+      nextDraft.summary = sumM[1].trim();
+    } else if (/skip\s+optional|để\s*sau|bỏ\s*qua/i.test(lower)) {
+      nextDraft.optionalSkipped = true;
+    }
+
+    store.agentDraftBySession[activeSess.id] = nextDraft;
+
+    const uc50ClipQuestion = {
+      mode: 'clips',
+      shortLabel: 'Clips',
+      text: 'Camera clips',
+      validate: (ans) => (
+        Array.isArray(ans?.clips) && ans.clips.length
+          ? { error: '', okHint: `${ans.clips.length} clip${ans.clips.length === 1 ? '' : 's'} ready` }
+          : { error: 'Upload at least 1 clip.' }
+      ),
+    };
+    const uc50PolicyQuestion = {
+      mode: 'input',
+      shortLabel: 'Policy',
+      text: 'Policy number',
+      placeholder: 'Enter policy number...',
+      validate: (ans) => {
+        const raw = (ans?.customText || '').trim();
+        if (!raw) return { error: 'Required.' };
+        const code = ctx.fn.parsePolicyInText(raw);
+        const dir = code ? POLICY_DIRECTORY[code] : null;
+        if (!dir) return { error: 'Policy not found.' };
+        return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+      },
+    };
+
+    if (!nextDraft.policyNo && !nextDraft.clips.length) {
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [
+            uc50PolicyQuestion,
+            uc50ClipQuestion,
+            {
+              mode: 'input',
+              optional: true,
+              shortLabel: 'Optional',
+              text: 'Optional details',
+              placeholder: 'Location, time, or summary',
+            },
+          ],
+        },
+      };
+    }
+    if (!nextDraft.policyNo) {
+      return {
+        text: '',
+        questionPrompt: { questions: [uc50PolicyQuestion] },
+      };
+    }
+    if (!nextDraft.clips.length) {
+      return {
+        text: '',
+        questionPrompt: { questions: [uc50ClipQuestion] },
+      };
+    }
+
+    ctx.fn.supersedePendingCardsInSession(activeSess);
+    const card = ctx.fn.buildUc50Card(nextDraft);
+    nextDraft.cardMsgId = card.id;
+    return {
+      text: '',
+      card,
+    };
+  }
+
+  if (activeUc === 'uc51') {
+    const targetCase = ctx.fn.findCaseMentioned(trimmed, draft?.uc === 'uc51' && draft.caseId ? getCase(draft.caseId) : (activeView === 'case-detail' ? c : null));
+    if (!targetCase) {
+      store.agentDraftBySession[activeSess.id] = { uc: 'uc51', caseId: null, changes: {} };
+      const editable = store.cases.filter((x) => !x.closed && !x.isClosed && !x.archived);
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [{
+            mode: 'options',
+            shortLabel: 'Case',
+            text: 'Select case',
+            options: editable.slice(0, 4).map((x) => ({
+              label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+              value: `Edit case ${x.id}`,
+            })),
+          }],
+        },
+      };
+    }
+    if (targetCase.isClosed) {
+      delete store.agentDraftBySession[activeSess.id];
+      return { text: 'Case is closed. Reopen to edit.' };
+    }
+    if (/replace\s+video|thay\s+video|đổi\s+video/i.test(lower)) {
+      delete store.agentDraftBySession[activeSess.id];
+      return { text: 'Use Videos -> Manage to replace clips.' };
+    }
+    if (/(?:change|edit|set|đổi|sửa)\s+(?:customer|plate|license\s*plate|biển\s*số|khách\s*hàng)/i.test(lower) && !ctx.fn.parsePolicyInText(trimmed)) {
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [{
+            mode: 'input',
+            shortLabel: 'Policy',
+            text: 'New policy number',
+            placeholder: 'Enter policy number...',
+            valuePrefix: 'Update policy to ',
+          }],
+        },
+      };
+    }
+
+    const nextDraft = (draft?.uc === 'uc51' && draft.caseId === targetCase.id && !newUcIntent)
+      ? { ...draft, changes: { ...(draft.changes || {}) } }
+      : { uc: 'uc51', caseId: targetCase.id, changes: {} };
+
+    if (/remove\s+location|bỏ\s+địa\s*điểm/i.test(lower)) delete nextDraft.changes.location;
+    if (/remove\s+summary|bỏ\s+tóm\s*tắt/i.test(lower)) delete nextDraft.changes.summary;
+    if (/remove\s+policy|bỏ\s+hợp\s*đồng/i.test(lower)) delete nextDraft.changes.policyNo;
+    if (/remove\s+time|bỏ\s+thời\s*gian/i.test(lower)) delete nextDraft.changes.accidentTime;
+
+    const polM = ctx.fn.parsePolicyInText(trimmed);
+    if (polM) {
+      if (!POLICY_DIRECTORY[polM]) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'input',
+              shortLabel: 'Policy',
+              text: 'New policy number',
+              placeholder: 'Enter policy number...',
+              valuePrefix: 'Update policy to ',
+            }],
+          },
+        };
+      }
+      nextDraft.changes.policyNo = polM;
+    }
+    const locM = trimmed.match(/(?:location(?:\s+to)?|địa\s*điểm(?:\s+thành)?)\s*[:\-]\s*([^;\n]+)/i)
+      || trimmed.match(/(?:location(?:\s+to)|địa\s*điểm(?:\s+thành))\s+([^;\n]+)/i);
+    if (locM && !/remove|bỏ/i.test(locM[1])) nextDraft.changes.location = locM[1].trim();
+    const timeLabeledM = trimmed.match(/(?:accident\s*time|time)(?:\s+to)?\s*[:\-]\s*([^;\n]+)/i);
+    const timeIsoM = trimmed.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/);
+    if (timeLabeledM) nextDraft.changes.accidentTime = timeLabeledM[1].trim();
+    else if (timeIsoM) nextDraft.changes.accidentTime = timeIsoM[1];
+    const sumM = trimmed.match(/(?:summary(?:\s+to)?|tóm\s*tắt(?:\s+thành)?)\s*[:\-]\s*([^;\n]+)/i)
+      || trimmed.match(/(?:summary(?:\s+to)|tóm\s*tắt(?:\s+thành))\s+([^;\n]+)/i);
+    if (sumM && !/remove|bỏ/i.test(sumM[1])) nextDraft.changes.summary = sumM[1].trim();
+
+    store.agentDraftBySession[activeSess.id] = nextDraft;
+
+    if (!Object.keys(nextDraft.changes).length) {
+      const makeUc51FieldQuestion = (selIdx) => {
+        if (selIdx === 0) {
+          return {
+            mode: 'input',
+            answerKey: 'policyNo',
+            shortLabel: 'Policy',
+            text: 'New policy number',
+            placeholder: 'Enter policy number...',
+            initialValue: targetCase.policyNo || '',
+            valuePrefix: 'Update policy to ',
+            validate: (ans) => {
+              const raw = (ans?.customText || '').trim();
+              if (!raw) return { error: 'Required.' };
+              const code = ctx.fn.parsePolicyInText(raw);
+              const dir = code ? POLICY_DIRECTORY[code] : null;
+              if (!dir) return { error: 'Policy not found.' };
+              if (code === targetCase.policyNo) return { error: `Already ${code}.` };
+              return { error: '', okHint: `${dir.customerName} (${dir.plate})` };
+            },
+          };
+        }
+        if (selIdx === 2) {
+          return {
+            mode: 'input',
+            answerKey: 'accidentTime',
+            shortLabel: 'Time',
+            text: 'New accident time',
+            placeholder: '2026-12-06 09:30',
+            hint: targetCase.accidentTime ? `Current: ${targetCase.accidentTime}` : '',
+            valuePrefix: 'Accident time: ',
+            validate: (ans) => {
+              const raw = (ans?.customText || '').trim();
+              if (!raw) return { error: 'Required.' };
+              if (raw === targetCase.accidentTime) return { error: 'Matches current value.' };
+              return { error: '' };
+            },
+          };
+        }
+        if (selIdx === 3) {
+          return {
+            mode: 'input',
+            answerKey: 'summary',
+            shortLabel: 'Summary',
+            text: 'New summary',
+            placeholder: 'Case summary...',
+            valuePrefix: 'Summary: ',
+            validate: (ans) => {
+              const raw = (ans?.customText || '').trim();
+              if (raw.length < 4) return { error: 'Min 4 characters.' };
+              if (raw === targetCase.summary) return { error: 'Matches current value.' };
+              return { error: '' };
+            },
+          };
+        }
+        return {
+          mode: 'input',
+          answerKey: 'location',
+          shortLabel: 'Location',
+          text: 'New location',
+          placeholder: 'Street, junction, or city...',
+          hint: targetCase.location ? `Current: ${targetCase.location}` : '',
+          valuePrefix: 'Location: ',
+          validate: (ans) => {
+            const raw = (ans?.customText || '').trim();
+            if (raw.length < 3) return { error: 'Min 3 characters.' };
+            if (raw === targetCase.location) return { error: 'Matches current value.' };
+            return { error: '' };
+          },
+        };
+      };
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [
+            {
+              mode: 'options',
+              multi: true,
+              omitFromPrompt: true,
+              shortLabel: 'Field',
+              text: 'Field to edit',
+              options: [
+                { label: 'Policy number', value: 'Policy number' },
+                { label: 'Location', value: 'Location' },
+                { label: 'Accident time', value: 'Accident time' },
+                { label: 'Summary', value: 'Summary' },
+              ],
+              expandFollowUps: (selectedIndices) => (selectedIndices || []).map(makeUc51FieldQuestion),
+            },
+          ],
+        },
+      };
+    }
+
+    ctx.fn.supersedePendingCardsInSession(activeSess);
+    const card = ctx.fn.buildUc51Card(targetCase, nextDraft.changes);
+    if (!card.rows.length) {
+      return { text: `No changes for ${targetCase.id}.` };
+    }
+    return {
+      text: '',
+      card,
+    };
+  }
+
+  if (activeUc === 'uc52') {
+    const targetCase = ctx.fn.findCaseMentioned(trimmed, c);
+    if (!targetCase) {
+      const editable = store.cases.filter((x) => !x.archived && !x.isClosed);
+      return {
+        text: '',
+        questionPrompt: {
+          questions: [{
+            mode: 'options',
+            shortLabel: 'Case',
+            text: 'Select case',
+            options: editable.slice(0, 4).map((x) => ({
+              label: `${x.id} · ${x.plate || x.customerName || 'Open'}`,
+              value: `${trimmed} on ${x.id}`,
+            })),
+          }],
+        },
+      };
+    }
+    if (targetCase.isClosed) {
+      delete store.agentDraftBySession[activeSess.id];
+      return { text: 'Case is closed. Reopen to edit.' };
+    }
+    const codeM = trimmed.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+    let matchedChart = null;
+    if (codeM) {
+      const wantedCode = `KNIA-${codeM[1]}`;
+      matchedChart = KNIA_CHART_CATALOG.find((x) => x.code === wantedCode) || null;
+      if (!matchedChart) {
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options-or-input',
+              shortLabel: 'Scenario',
+              text: 'KNIA scenario',
+              placeholder: 'KNIA code, e.g. KNIA-203',
+              valuePrefix: 'Switch to ',
+              options: KNIA_CHART_CATALOG.slice(0, 4).map((x) => ({
+                label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                value: `Switch to ${x.code}`,
+              })),
+              validate: (ans) => {
+                if (typeof ans?.selectedIdx === 'number') return { error: '' };
+                const raw = (ans?.customText || '').trim();
+                const codeM = raw.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+                const ch = codeM ? KNIA_CHART_CATALOG.find((x) => x.code === `KNIA-${codeM[1]}`) : null;
+                if (!ch) return { error: 'KNIA chart not found.' };
+                if (ch.code === targetCase.selectedChart) return { error: `Already using ${scenarioLabel(ch)}.` };
+                return { error: '', okHint: `${scenarioLabel(ch)} (${ch.baseRatio})` };
+              },
+            }],
+          },
+        };
+      }
+    } else {
+      const words = lower.split(/\s+/).filter((w) => w.length >= 3 && !['select', 'switch', 'scenario', 'chart', 'change', 'chọn', 'đổi'].includes(w));
+      const candidates = words.length
+        ? KNIA_CHART_CATALOG.filter((x) => words.some((w) => `${x.title} ${x.category} ${x.code}`.toLowerCase().includes(w)))
+        : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+      if (candidates.length === 1) {
+        matchedChart = candidates[0];
+      } else {
+        store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id };
+        const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG).filter((x) => x.code !== targetCase.selectedChart).slice(0, 4);
+        return {
+          text: '',
+          questionPrompt: {
+            questions: [{
+              mode: 'options-or-input',
+              shortLabel: 'Scenario',
+              text: 'KNIA scenario',
+              placeholder: 'KNIA code, e.g. KNIA-203',
+              valuePrefix: 'Switch to ',
+              options: chartChoices.map((x) => ({
+                label: `${scenarioLabel(x)} (${x.baseRatio})`,
+                value: `Switch to ${x.code}`,
+              })),
+              validate: (ans) => {
+                if (typeof ans?.selectedIdx === 'number') return { error: '' };
+                const raw = (ans?.customText || '').trim();
+                const codeM = raw.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
+                const ch = codeM ? KNIA_CHART_CATALOG.find((x) => x.code === `KNIA-${codeM[1]}`) : null;
+                if (!ch) return { error: 'KNIA chart not found.' };
+                if (ch.code === targetCase.selectedChart) return { error: `Already using ${scenarioLabel(ch)}.` };
+                return { error: '', okHint: `${scenarioLabel(ch)} (${ch.baseRatio})` };
+              },
+            }],
+          },
+        };
+      }
+    }
+
+    if (targetCase.selectedChart === matchedChart.code) {
+      return { text: `${targetCase.id} already uses ${scenarioLabel(matchedChart)}.` };
+    }
+    store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id, chartCode: matchedChart.code };
+    ctx.fn.supersedePendingCardsInSession(activeSess);
+    return {
+      text: '',
+      card: ctx.fn.buildUc52Card(targetCase, matchedChart),
+    };
+  }
+
+  return null;
+}

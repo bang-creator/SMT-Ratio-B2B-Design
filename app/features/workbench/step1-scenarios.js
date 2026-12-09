@@ -1,0 +1,507 @@
+import {
+  clampRatioUnit,
+  esc,
+  renderRingMeterHtml,
+  renderSplitBarHtml,
+} from '../../shared/formatters.js';
+import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
+import { ICON_ALERT_CIRCLE, ICON_PLUS } from '../../data/icons.js';
+
+export function registerStep1Scenarios(ctx) {
+  const { bridge, getCaseSet, logActivity, store } = ctx;
+
+  const renderBasisProseHtml = (ch, basis, activeCondKey) => {
+    if (!basis.length) return esc(ch.criteria?.join(', ') || ch.title || '');
+    const byId = new Map(basis.map((cond) => [cond.id, cond]));
+    const template = ch.kniaProse || basis.map((cond) => `{${cond.id}}`).join(' · ');
+    const tokenRe = /\{([^}]+)\}/g;
+    let html = '';
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRe.exec(template)) !== null) {
+      if (match.index > lastIndex) {
+        html += esc(template.slice(lastIndex, match.index));
+      }
+      const cond = byId.get(match[1]);
+      if (cond) {
+        const condKey = `${ch.code}:${cond.id}`;
+        const isActiveCond = activeCondKey === condKey;
+        const cleanTime = String(cond.time || '').replace(/^00:/, '');
+        html += `<button type="button" class="ux-as-cond-hl" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="Jump to ${esc(ctx.fn.getCamShortName(cond.cam))} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
+      } else {
+        html += esc(match[0]);
+      }
+      lastIndex = tokenRe.lastIndex;
+    }
+    if (lastIndex < template.length) {
+      html += esc(template.slice(lastIndex));
+    }
+    return html;
+  };
+
+  const renderScenarioDetailHtml = (ch, isSelected = false, isClosed = false, isExpanded = false) => {
+    const basis = ch.kniaBasis || [];
+    const activeCondKey = store.activeConditionTarget?.key || '';
+    const label = scenarioLabel(ch);
+    return `
+      <div class="ux-as-detail" role="region" aria-label="${esc(label)} details">
+        <div class="ux-as-hero">
+          <div class="ux-as-sim">
+            <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(ch.code)}">
+              ${ctx.fn.buildScenarioSimulationSvg(ch, { animated: isExpanded })}
+              <ds-button variant="ghost" size="sm" icon-only class="ux-heading-block__replay" data-ux-replay-sim="${esc(ch.code)}" aria-label="Replay simulation" title="Replay">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+              </ds-button>
+            </div>
+          </div>
+
+          <div class="ux-as-ratio">
+            <div class="ux-as-ratio__summary" aria-label="Base ratio ${esc(ch.baseRatio)}">
+              <div class="ux-split-header">
+                <div class="ux-split-side">
+                  <span class="ux-split-side__num">${esc(ch.insuredFault)}%</span>
+                </div>
+                <div class="ux-split-side ux-split-side--right">
+                  <span class="ux-split-side__num">${esc(ch.counterpartyFault)}%</span>
+                </div>
+              </div>
+              ${renderSplitBarHtml({ cls: 'ux-as-split-track' })}
+              <div class="ux-heading-block__parties">
+                <span class="ux-heading-block__party">
+                  <span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span>
+                  <span class="ux-heading-block__party-key">A</span>
+                  <span>${esc(ch.partyARole || 'Insured')}</span>
+                </span>
+                <span class="ux-heading-block__party">
+                  <span class="ux-heading-block__party-key">B</span>
+                  <span>${esc(ch.partyBRole || 'Counterparty')}</span>
+                  <span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ux-as-basis">
+            <span class="ux-as-detail__kicker">Applicability criteria</span>
+            <p class="ux-as-basis__prose">${renderBasisProseHtml(ch, basis, activeCondKey)}</p>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  let step1AccordionHeightTimer = 0;
+
+  const setScenarioItemExpanded = (c, itemEl, nextOpen) => {
+    if (!itemEl) return;
+    const code = itemEl.dataset.uxScenarioCode;
+    const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, getTopConfidenceChartCode(c));
+    if (code) {
+      if (nextOpen) expandedSet.add(code);
+      else expandedSet.delete(code);
+    }
+    itemEl.dataset.expanded = String(nextOpen);
+    itemEl.querySelector('[data-ux-toggle-as]')?.setAttribute('aria-expanded', String(nextOpen));
+    const collapseEl = itemEl.querySelector(':scope > .ux-collapse');
+    if (collapseEl) {
+      collapseEl.dataset.open = String(nextOpen);
+      collapseEl.inert = !nextOpen;
+    }
+    const simSvg = itemEl.querySelector('[data-ux-sim-stage] svg.ux-as-sim__svg');
+    if (simSvg) {
+      if (nextOpen) ctx.fn.playScenarioSimulation(simSvg, { force: false });
+      else ctx.fn.stopScenarioSimulation(simSvg);
+    }
+  };
+
+  const activateScenarioAccordion = (c, code, { allowCollapse = true } = {}) => {
+    if (!c || !code) return;
+    const chartListEl = ctx.fn.step1ChartsEl?.querySelector('.ux-chart-list');
+    const targetItemEl = chartListEl?.querySelector(`.ux-scenario-item[data-ux-scenario-code="${CSS.escape(code)}"]`);
+    if (!chartListEl || !targetItemEl) {
+      handleSelectChart(c, code, { forceExpand: true, goToStep2: false });
+      return;
+    }
+
+    const scrollEl = document.querySelector('.ds-detail-workspace--primary');
+    const prevListH = chartListEl.offsetHeight;
+    const wasExpanded = targetItemEl.dataset.expanded === 'true';
+    const otherOpenEl = Array.from(chartListEl.querySelectorAll('.ux-scenario-item[data-expanded="true"]'))
+      .find((el) => el !== targetItemEl);
+    const hasCollapsingAbove = Boolean(
+      otherOpenEl && (otherOpenEl.compareDocumentPosition(targetItemEl) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+
+    const clearAccordionAnchorStyles = () => {
+      if (chartListEl.isConnected) {
+        chartListEl.style.minHeight = '';
+        chartListEl.style.overflowAnchor = '';
+      }
+      if (scrollEl?.isConnected) scrollEl.style.overflowAnchor = '';
+      chartListEl.querySelectorAll('.ux-scenario-item').forEach((el) => {
+        el.style.overflowAnchor = '';
+      });
+    };
+
+    if (prevListH > 0) {
+      clearTimeout(step1AccordionHeightTimer);
+      chartListEl.style.minHeight = `${prevListH}px`;
+    }
+
+    if (wasExpanded && allowCollapse) {
+      setScenarioItemExpanded(c, targetItemEl, false);
+      step1AccordionHeightTimer = window.setTimeout(clearAccordionAnchorStyles, 250);
+      return;
+    }
+
+    if (scrollEl && hasCollapsingAbove && scrollEl.scrollTop > 0) {
+      scrollEl.style.overflowAnchor = 'auto';
+      chartListEl.style.overflowAnchor = 'auto';
+      if (otherOpenEl) otherOpenEl.style.overflowAnchor = 'none';
+      targetItemEl.style.overflowAnchor = 'auto';
+    }
+
+    const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, getTopConfidenceChartCode(c));
+    expandedSet.clear();
+    expandedSet.add(code);
+
+    chartListEl.querySelectorAll('.ux-scenario-item').forEach((itemEl) => {
+      setScenarioItemExpanded(c, itemEl, itemEl.dataset.uxScenarioCode === code);
+    });
+
+    if (!c.isClosed) {
+      handleSelectChart(c, code, { preserveExpand: true, goToStep2: false });
+    }
+
+    step1AccordionHeightTimer = window.setTimeout(clearAccordionAnchorStyles, 250);
+  };
+
+  const renderStep1Charts = (c, animateReveal = false) => {
+    if (!ctx.fn.step1ChartsEl) return;
+    if (c.stage === 'undetermined' && !c.lowMatchSimulation) {
+      ctx.fn.step1ChartsEl.hidden = false;
+      ctx.fn.step1ChartsEl.innerHTML = `
+        <div class="ux-card ux-card--muted ux-reveal">
+          <div class="ux-section-head">
+            <span class="ux-title">${esc(c.haltStage || 'Unclear lane marking')}</span>
+            <ds-badge pill tone="red">Paused</ds-badge>
+          </div>
+          <p class="ux-subtitle">${esc(c.haltReason || 'Confirm impact timestamp to resume.')}</p>
+          <form class="ux-form" data-ux-recovery-form>
+            <div class="ux-grid-2">
+              <div class="ux-field">
+                <label class="ds-label" for="ux-recovery-ts">Impact time</label>
+                <ds-input id="ux-recovery-ts" size="sm" type="text" value="00:12.4" required></ds-input>
+              </div>
+              <div class="ux-field">
+                <label class="ds-label" for="ux-recovery-note">Note</label>
+                <ds-input id="ux-recovery-note" size="sm" type="text" value="Red clearance entry on Cam 4" required></ds-input>
+              </div>
+            </div>
+            <div class="ux-toolbar-group">
+              <ds-button type="submit" variant="primary">Resume</ds-button>
+              <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+            </div>
+          </form>
+        </div>
+      `;
+      ctx.fn.step1ChartsEl.querySelector('[data-ux-open-library]')?.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c));
+      ctx.fn.step1ChartsEl.querySelector('[data-ux-recovery-form]')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        c.stage = 'pending_chart';
+        c.selectedChart = c.selectedChart || 'KNIA-205';
+        c.analysisDone = false;
+        if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
+        logActivity(c.id, 'ANALYSIS', 'Resolved halt using timestamp 00:12.4', 'Adjuster');
+        ctx.fn.renderVideoTimeline(c);
+        ctx.fn.renderBanners(c);
+        ctx.fn.renderCaseQueueRows();
+        renderStep1(c, true);
+      });
+      return;
+    }
+
+    const candidates = getChartsForCase(c);
+    const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
+    const defaultExpandCode = getTopConfidenceChartCode(c, candidates);
+    const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, defaultExpandCode);
+    if (expandedSet.size > 1) {
+      const keepCode = (c.selectedChart && expandedSet.has(c.selectedChart))
+        ? c.selectedChart
+        : (expandedSet.has(defaultExpandCode) ? defaultExpandCode : expandedSet.values().next().value);
+      expandedSet.clear();
+      if (keepCode) expandedSet.add(keepCode);
+    }
+
+    ctx.fn.step1ChartsEl.hidden = false;
+    ctx.fn.step1ChartsEl.innerHTML = `
+      <div class="ux-section ${animateReveal ? (candidates.length > 0 ? 'ux-reveal-cards' : 'ux-reveal') : ''}">
+        <section class="ux-info-canvas" aria-label="Matched accident scenarios">
+          ${candidates.length === 0 ? `
+            <ds-callout tone="danger" title="No match &ge;20%" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
+          <ds-button slot="action" variant="primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+        </ds-callout>
+          ` : `
+            <div class="ux-canvas-head">
+              <div class="ux-canvas-head__title-group">
+                <h3 class="ux-canvas-head__title">Matched scenarios</h3>
+                <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
+              </div>
+              <div class="ux-toolbar-group">
+                <ds-button variant="ghost" data-ux-open-compare>Compare</ds-button>
+                <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
+                  ${ICON_PLUS}
+                  <span>Add scenario</span>
+                </ds-button>
+              </div>
+            </div>
+            <div class="ux-chart-list ${animateReveal ? 'ux-chart-list--animate' : ''}" aria-label="Matched accident scenarios" data-has-selection="${Boolean(selectedObj)}">
+              ${candidates.map((ch) => {
+                const tier = fitTier(ch.fit);
+                const active = Boolean(selectedObj && selectedObj.code === ch.code);
+                const isExpanded = expandedSet.has(ch.code);
+                const label = scenarioLabel(ch);
+                return `
+                  <div class="ux-scenario-item" data-ux-scenario-code="${esc(ch.code)}" data-selected="${active}" data-expanded="${isExpanded}">
+                    <div class="ux-scenario-row">
+                      <ds-radio class="ux-scenario-row__radio" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}"></ds-radio>
+                      <button type="button" class="ux-chart-card" data-ux-toggle-as="${esc(ch.code)}" aria-expanded="${isExpanded}" data-selected="${active}" data-fit="${esc(ch.fit)}" data-our="${esc(ch.insuredFault)}" data-opp="${esc(ch.counterpartyFault)}">
+                        <div class="ux-chart-card__info">
+                          <span class="ux-chart-card__title">${esc(ch.title)}</span>
+                          <span class="ux-chart-card__sub">
+                            <span class="ux-chart-card__code">${esc(label)}</span>
+                            <span class="ux-chart-card__ratio ux-num"><span class="ux-chart-card__sep" aria-hidden="true">·</span><span>${esc(ch.baseRatio)}</span></span>
+                          </span>
+                        </div>
+                        <div class="ux-chart-card__metrics">
+                          ${ch.manual ? `<ds-badge pill tone="neutral">Manual</ds-badge>` : `<span class="ux-metric-meter">${renderRingMeterHtml(ch.fit, { tone: ch.fit >= 70 ? 'success' : ch.fit >= 40 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ch.fit)}%</span></span>`}
+                          <svg class="ux-chart-card__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
+                          </svg>
+                        </div>
+                      </button>
+                    </div>
+                    <div class="ux-collapse" data-open="${isExpanded}" ${isExpanded ? '' : 'inert'}>
+                      <div class="ux-collapse__inner">
+                        ${renderScenarioDetailHtml(ch, active, c.isClosed, isExpanded)}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      </div>
+    `;
+
+    ctx.fn.step1ChartsEl.querySelectorAll('.ux-scenario-item').forEach((itemEl) => {
+      const card = itemEl.querySelector('.ux-chart-card');
+      if (!card) return;
+      const our = clampRatioUnit(card.dataset.our || '20');
+      itemEl.querySelector('.ux-as-split-track')?.style.setProperty('--ratio-a', String(our));
+      card.addEventListener('click', () => {
+        activateScenarioAccordion(c, itemEl.dataset.uxScenarioCode, { allowCollapse: true });
+      });
+    });
+
+    ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-select-as]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        if (inp.checked) {
+          activateScenarioAccordion(c, inp.dataset.uxSelectAs, { allowCollapse: false });
+        }
+      });
+    });
+
+    ctx.fn.mountScenarioSimulations(ctx.fn.step1ChartsEl);
+
+    ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-replay-sim]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const code = btn.dataset.uxReplaySim;
+        const svg = ctx.fn.step1ChartsEl.querySelector(`[data-ux-sim-stage="${code}"] svg.ux-as-sim__svg`);
+        if (svg) ctx.fn.playScenarioSimulation(svg, { force: true });
+      });
+    });
+
+    ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-sim-stage]').forEach((stageEl) => {
+      stageEl.addEventListener('click', () => {
+        const svg = stageEl.querySelector('svg.ux-as-sim__svg');
+        if (svg) ctx.fn.playScenarioSimulation(svg, { force: true });
+      });
+    });
+
+    ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-cond-id]').forEach((btn) => {
+      btn.addEventListener('pointerenter', () => ctx.fn.showCondThumbTip(btn));
+      btn.addEventListener('pointerleave', ctx.fn.hideCondThumbTip);
+      btn.addEventListener('focusin', () => ctx.fn.showCondThumbTip(btn));
+      btn.addEventListener('focusout', ctx.fn.hideCondThumbTip);
+      btn.addEventListener('click', () => {
+        ctx.fn.hideCondThumbTip();
+        const ch = KNIA_CHART_CATALOG.find((x) => x.code === btn.dataset.uxCondChart);
+        const cond = ch?.kniaBasis?.find((x) => x.id === btn.dataset.uxCondId);
+        if (!ch || !cond) return;
+        ctx.fn.jumpToScenarioCondition(c, ch, cond);
+        ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-cond-key]').forEach((el) => {
+          el.dataset.active = String(el === btn);
+        });
+      });
+    });
+
+    ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]')?.addEventListener('click', () => ctx.fn.openChartCompareModal(c));
+    ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-open-library]').forEach((b) => b.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c)));
+  };
+
+  const renderStep1 = (c, forceRun = false) => {
+    if (c.stage === 'undetermined' && !c.lowMatchSimulation) {
+      ctx.fn.runningStepState[1] = false;
+      ctx.fn.renderVideoTimeline(c);
+      if (ctx.fn.step1WrapEl) ctx.fn.step1WrapEl.hidden = true;
+      bridge.stopCaseAnalysis();
+      renderStep1Charts(c, false);
+      ctx.fn.renderFloatBar(c);
+      return;
+    }
+
+    if (ctx.fn.step1WrapEl) ctx.fn.step1WrapEl.hidden = false;
+
+    const ctxList = Array.isArray(c.step1Contexts) ? c.step1Contexts : [];
+    const step1DoneLabel = ctxList.length
+      ? `4 keyframes · ${ctxList.length} context${ctxList.length === 1 ? '' : 's'}`
+      : '4 keyframes';
+
+    if (!c.analysisDone || forceRun) {
+      const targetKey = `${c.id}:live:${forceRun ? Date.now() : 'init'}`;
+      if (ctx.fn.analysingEl?.dataset.renderedKey === targetKey && !forceRun) return;
+      if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = targetKey;
+      if (ctx.fn.step1ChartsEl) {
+        ctx.fn.step1ChartsEl.innerHTML = '';
+        ctx.fn.step1ChartsEl.hidden = true;
+      }
+      ctx.fn.runningStepState[1] = true;
+      ctx.fn.renderVideoTimeline(c);
+      ctx.fn.renderFloatBar(c);
+      bridge.startCaseAnalysis(c.id, {
+        instantCollapsed: false,
+        doneGroupLabel: step1DoneLabel,
+        guidance: c.rerunGuidance?.[1] || '',
+        contexts: ctxList,
+        onRerun: () => {
+          if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
+          else ctx.fn.openStep1ReanalyseSheet(c);
+        },
+        rerunDisabled: Boolean(c.isClosed),
+        onComplete: () => {
+          ctx.fn.runningStepState[1] = false;
+          c.analysisDone = true;
+          if (c.stage === 'analyzing' || c.stage === 'pending_analysis') {
+            c.stage = 'pending_chart';
+          }
+          if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = `${c.id}:done`;
+          ctx.state.lastCam1RefSec = 12.4;
+          bridge.setScrubberValue(12.4);
+          ctx.fn.renderVideoTimeline(c);
+          ctx.fn.renderBanners(c);
+          ctx.fn.syncStepperUI(c);
+          ctx.fn.renderCaseQueueRows();
+          renderStep1Charts(c, true);
+          ctx.fn.renderFloatBar(c);
+        },
+      });
+    } else {
+      ctx.fn.runningStepState[1] = false;
+      ctx.fn.renderVideoTimeline(c);
+      const doneKey = `${c.id}:done`;
+      if (ctx.fn.analysingEl && ctx.fn.analysingEl.dataset.renderedKey !== doneKey) {
+        ctx.fn.analysingEl.dataset.renderedKey = doneKey;
+        bridge.startCaseAnalysis(c.id, {
+          instantCollapsed: true,
+          doneGroupLabel: step1DoneLabel,
+          guidance: c.rerunGuidance?.[1] || '',
+          contexts: ctxList,
+          onRerun: () => {
+            if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
+            else ctx.fn.openStep1ReanalyseSheet(c);
+          },
+          rerunDisabled: Boolean(c.isClosed),
+        });
+      }
+      renderStep1Charts(c, false);
+      ctx.fn.renderFloatBar(c);
+    }
+  };
+
+  const handleSelectChart = (c, nextCode, opts = {}) => {
+    if (!nextCode) return;
+    const ch = KNIA_CHART_CATALOG.find((x) => x.code === nextCode);
+    if (!ch) return;
+    const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, getTopConfidenceChartCode(c));
+    if (!opts.preserveExpand) {
+      if (opts.forceExpand) {
+        expandedSet.add(ch.code);
+      } else if (expandedSet.has(ch.code)) {
+        expandedSet.delete(ch.code);
+      } else {
+        expandedSet.add(ch.code);
+      }
+    }
+
+    if (!c.isClosed && c.selectedChart !== ch.code) {
+      c.selectedChart = ch.code;
+      c.baseRatio = ch.baseRatio;
+      c.baseInsuredPct = ch.insuredFault;
+      c.baseOpponentPct = ch.counterpartyFault;
+      c.evidenceAnalysedChart = null;
+      c.step3AnalysedKey = null;
+      c.finalOverrideInsuredPct = null;
+      c.finalOverrideReason = '';
+      c.confirmedRatioSnapshot = null;
+      delete store.expandedRefByCase[c.id];
+      delete store.expandedModByCase[c.id];
+      if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
+      if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
+      ctx.fn.clearTimelineRangeFocus(c, true);
+      if (c.stage === 'pending_chart' || c.stage === 'analyzing') c.stage = 'pending_report';
+      logActivity(c.id, 'ANALYSIS', `Selected ${scenarioLabel(ch)} (${ch.baseRatio})`, 'Adjuster');
+      ctx.fn.renderCaseQueueRows();
+      ctx.fn.syncStepperUI(c);
+    }
+    if (opts.goToStep2) {
+      ctx.fn.selectStep(2);
+      return;
+    }
+
+    const chartListEl = ctx.fn.step1ChartsEl?.querySelector('.ux-chart-list');
+    const targetItemEl = chartListEl?.querySelector(`.ux-scenario-item[data-ux-scenario-code="${CSS.escape(ch.code)}"]`);
+    if (chartListEl && targetItemEl) {
+      chartListEl.dataset.hasSelection = String(Boolean(c.selectedChart));
+      chartListEl.querySelectorAll('.ux-scenario-item').forEach((itemEl) => {
+        const itemCode = itemEl.dataset.uxScenarioCode;
+        const isSel = itemCode === c.selectedChart;
+        const itemObj = KNIA_CHART_CATALOG.find((x) => x.code === itemCode);
+        const itemLabel = itemObj ? scenarioLabel(itemObj) : itemCode;
+        itemEl.dataset.selected = String(isSel);
+        const rowBtn = itemEl.querySelector('.ux-chart-card');
+        if (rowBtn) rowBtn.dataset.selected = String(isSel);
+        const codeEl = itemEl.querySelector('.ux-chart-card__code');
+        if (codeEl) codeEl.textContent = itemLabel;
+        const radioEl = itemEl.querySelector('[data-ux-select-as]');
+        if (radioEl) radioEl.checked = isSel;
+      });
+      if (opts.forceExpand) setScenarioItemExpanded(c, targetItemEl, true);
+      ctx.fn.renderFloatBar(c);
+      return;
+    }
+
+    renderStep1Charts(c, false);
+    ctx.fn.renderFloatBar(c);
+  };
+
+  ctx.fn.renderScenarioDetailHtml = renderScenarioDetailHtml;
+  ctx.fn.renderStep1 = renderStep1;
+  ctx.fn.handleSelectChart = handleSelectChart;
+}

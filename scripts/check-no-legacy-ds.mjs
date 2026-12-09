@@ -17,10 +17,12 @@ if (fs.existsSync('smt-ratio-analysing.css')) {
 if (fs.existsSync('smt-ratio-workflows.css')) {
   errors.push('smt-ratio-workflows.css must remain split under app/styles/');
 }
+if (fs.existsSync('smt-ratio-workflows.js')) {
+  errors.push('smt-ratio-workflows.js must remain split under app/');
+}
 
 const REFERENCE_FILES = [
   'smt-ratio-prototype.html',
-  'smt-ratio-workflows.js',
   'package.json',
   '.github/workflows/deploy-pages.yml',
 ];
@@ -58,7 +60,6 @@ function walkDir(dir, extRe) {
 
 const PRODUCT_AND_VANILLA_FILES = [
   'smt-ratio-prototype.html',
-  'smt-ratio-workflows.js',
   'src/styles/shell.css',
   ...walkDir('app/styles', /\.css$/),
   ...walkDir('app', /\.js$/),
@@ -74,7 +75,7 @@ for (const file of PRODUCT_AND_VANILLA_FILES) {
   }
 }
 
-for (const file of ['smt-ratio-prototype.html', 'smt-ratio-workflows.js', ...walkDir('app', /\.js$/)]) {
+for (const file of ['smt-ratio-prototype.html', ...walkDir('app', /\.js$/)]) {
   if (!fs.existsSync(file)) continue;
   const source = fs.readFileSync(file, 'utf8');
   if (/<input\b[^>]*type=["']text["']/i.test(source)) {
