@@ -37,7 +37,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: var(--height-control-md);
+  height: 32px;
   border: 0;
   border-radius: var(--radius-md);
   color: var(--color-semantic-text-secondary);
@@ -49,7 +49,7 @@ body {
 }
 
 .login-theme__trigger {
-  width: var(--height-control-md);
+  width: 32px;
   background: var(--color-semantic-background-surface);
 }
 
