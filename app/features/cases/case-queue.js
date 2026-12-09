@@ -37,11 +37,11 @@ export function registerCaseQueue(ctx) {
     return ch?.title || c?.summary || '';
   };
 
-  // One clip keeps the single thumbnail; two or more become a 2x2 mosaic with empty tiles for missing clips.
+  // One clip fills a single inset tile; two or more become a 2x2 mosaic with empty tiles for missing clips.
   const renderCaseGridMediaHtml = (c, thumbSrc) => {
     const clips = (c.videos || []).filter((v) => v.present).sort((a, b) => a.slot - b.slot).slice(0, 4);
     if (clips.length < 2) {
-      return `<img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" />`;
+      return `<div class="ux-case-grid-card__mosaic" data-clip-count="1"><span class="ux-case-grid-card__tile"><img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" /></span></div>`;
     }
     const tiles = Array.from({ length: 4 }, (_, i) => {
       const clip = clips[i];
