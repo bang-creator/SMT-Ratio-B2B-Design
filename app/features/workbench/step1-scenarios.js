@@ -6,7 +6,7 @@ import {
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
-import { ICON_ALERT_CIRCLE, ICON_CLOSE_SM, ICON_PLUS } from '../../data/icons.js';
+import { ICON_ALERT_CIRCLE, ICON_PLUS } from '../../data/icons.js';
 
 export function registerStep1Scenarios(ctx) {
   const { bridge, getCaseSet, logActivity, store } = ctx;
@@ -180,12 +180,13 @@ export function registerStep1Scenarios(ctx) {
   };
 
   const renderCompareHtml = (c, candidates) => {
-    const cols = candidates;
+    // Only scenarios the AI proposed; manually added ones are not compared
+    const cols = candidates.filter((ch) => !ch.manual).slice(0, 10);
     return `
       <section class="ux-compare" data-ux-compare aria-label="Compare scenarios">
         <div class="ux-compare__head">
           <h3 class="ux-compare__title">Compare</h3>
-          <ds-button variant="ghost" size="sm" icon-only data-ux-close-compare aria-label="Close compare" title="Close">${ICON_CLOSE_SM}</ds-button>
+          <ds-button variant="ghost" size="sm" data-ux-close-compare>Hide</ds-button>
         </div>
         <div class="ds-table-wrap" tabindex="0">
           <table class="ds-table">
