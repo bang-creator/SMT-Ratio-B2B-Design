@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark light" />
   <title>SMT Ratio — Product Prototype</title>
-  <link rel="stylesheet" href="./vanilla/design-system.css" />
+  <link rel="stylesheet" href="./dist/ds-shell.css" />
   <link rel="stylesheet" href="./smt-ratio-analysing.css" />
   <link rel="stylesheet" href="./smt-ratio-workflows.css?v=20261207-chat12" />
   <style>
@@ -986,7 +986,6 @@
     }
 
     .ds-detail-header .ds-breadcrumb__link,
-    .ds-detail-header .ds-breadcrumb__trigger,
     .ds-detail-header .ds-breadcrumb__current {
       font-family: var(--font-family-sans);
       font-size: var(--font-size-heading-md);
@@ -1008,12 +1007,6 @@
     }
 
     .ds-detail-header .ds-breadcrumb__current {
-      color: var(--color-semantic-text-sidebar);
-    }
-
-    .ds-detail-header .ds-breadcrumb__trigger {
-      padding: 0 var(--space-2);
-      margin: 0;
       color: var(--color-semantic-text-sidebar);
     }
 
@@ -1488,31 +1481,6 @@
       display: none;
     }
 
-    .ds-empty-stage {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      place-items: center;
-      padding: var(--space-6);
-      background: var(--color-semantic-background-canvas);
-    }
-
-    .ds-empty-stage .ds-platform-empty {
-      gap: var(--space-3);
-      min-height: 0;
-    }
-
-    .ds-empty-stage .ds-platform-empty strong {
-      font-size: var(--font-size-sm);
-      font-weight: var(--font-weight-normal);
-      line-height: var(--font-line-height-tight);
-      color: var(--color-semantic-text-primary);
-    }
-
-    .ds-empty-stage .ds-platform-empty__icon svg {
-      stroke-width: 1.9;
-    }
-
     /* Primary Workspace: Accident Video Multi-Step Analysing */
     .ds-detail-workspace--primary .ds-tool-run-canvas {
       min-height: 100%;
@@ -1529,7 +1497,6 @@
       margin: 0 auto;
     }
 
-    .ds-detail-workspace--primary .ds-tool-run__user,
     .ds-detail-workspace--primary .ds-tool-run__prose,
     .ds-detail-workspace--primary .ds-tool-run__group-toggle,
     .ds-detail-workspace--primary .ds-tool-run__title,
@@ -1538,7 +1505,6 @@
     .ds-detail-workspace--primary .ds-tool-run__kv-value,
     .ds-detail-workspace--primary .ds-tool-run__table th,
     .ds-detail-workspace--primary .ds-tool-run__table td,
-    .ds-detail-workspace--primary .ds-tool-run__text,
     .ds-detail-workspace--primary .ds-tool-run__live {
       font-weight: var(--font-weight-normal);
     }
@@ -1554,22 +1520,6 @@
 
     .ds-detail-workspace--primary .ds-tool-run__live {
       color: var(--color-semantic-text-secondary);
-    }
-
-    .ds-detail-workspace--primary .ds-tool-run__result-wrap {
-      display: grid;
-      gap: var(--space-3);
-      min-width: 0;
-    }
-
-    .ds-detail-workspace--primary .ds-tool-run__result-wrap[hidden] {
-      display: none;
-    }
-
-    .ds-detail-workspace--primary .ds-tool-run__result-divider {
-      height: 1px;
-      margin: var(--space-3) 0;
-      background: var(--color-semantic-table-divider);
     }
 
     .ds-detail-workspace--primary .ds-tool-run__json-line {
@@ -2017,18 +1967,6 @@
       display: none !important;
     }
 
-    .ds-agent-panel__greeting {
-      --reveal-i: 2;
-      margin: 0 0 var(--space-3);
-      padding: 0 var(--space-1);
-      font-family: var(--font-family-sans);
-      font-size: var(--font-size-heading-md);
-      font-weight: var(--font-weight-normal);
-      line-height: 28px;
-      letter-spacing: -0.16px;
-      color: var(--color-semantic-text-primary);
-    }
-
     .ds-agent-panel__suggestions {
       display: flex;
       flex-direction: column;
@@ -2116,12 +2054,6 @@
         color: var(--color-semantic-text-primary);
         box-shadow: none;
       }
-    }
-
-    .ds-agent-msg--assistant {
-      align-self: flex-start;
-      background: transparent;
-      padding: var(--space-1);
     }
 
     .ds-agent-panel__composer {
@@ -2392,7 +2324,6 @@
 
       .ds-detail-header .ds-breadcrumb,
       .ds-detail-header .ds-breadcrumb__link,
-      .ds-detail-header .ds-breadcrumb__trigger,
       .ds-detail-header .ds-breadcrumb__current,
       .ds-detail-header .ux-detail-case-edit-btn {
         font-size: var(--font-size-sm);
@@ -2434,7 +2365,7 @@
       .ux-agent-aura__rim,
       .ux-agent-skeleton,
       .ux-agent-skeleton .ds-skeleton,
-      .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__greeting, .ds-agent-panel__suggestion),
+      .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__suggestion),
       .ux-split-resizer::after {
         animation: none !important;
         transition: none !important;
@@ -2470,7 +2401,7 @@
     [data-reduced-motion="true"] .ux-agent-aura__rim,
     [data-reduced-motion="true"] .ux-agent-skeleton,
     [data-reduced-motion="true"] .ux-agent-skeleton .ds-skeleton,
-    [data-reduced-motion="true"] .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__greeting, .ds-agent-panel__suggestion),
+    [data-reduced-motion="true"] .ds-agent-panel[data-agent-reveal] :is(.ds-agent-panel__header, .ds-agent-panel__composer, .ds-agent-panel__suggestion),
     [data-reduced-motion="true"] .ux-split-resizer::after {
       animation: none !important;
       transition: none !important;
@@ -3370,6 +3301,8 @@
   <script type="module" src="./dist/wc-standalone.js"></script>
   <script type="module">
     import { initSmtWorkflows } from './smt-ratio-workflows.js?v=20261207-chat12';
+    import { CASE_SCENARIO_PROFILES } from './app/data/analysing-profiles.js';
+    import { SWITCHER_CHECK_SVG as switcherCheckSvg } from './app/data/icons.js';
 
     const SMT_RATIO_APP = {
       productName: 'SMT Ratio',
@@ -3588,84 +3521,8 @@
     const detailSwitcher = document.querySelector('[data-detail-case-switcher]');
     const homeNavItem = document.querySelector('[data-nav-id="home"]');
     const sidebarNav = document.querySelector('.ds-sidebar .ds-nav');
-    const switcherCheckSvg = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 14L8.5 17.5L19 6.5" stroke="currentColor" stroke-width="1.5"/></svg>';
 
     // ── Primary Workspace: Multi-Step Accident Video Analysing Controller ──
-    const CASE_SCENARIO_PROFILES = {
-      'Intersection T-bone': {
-        chart: 'KNIA Scenario 205',
-        insuredSpeed: 42,
-        counterpartySpeed: 54,
-        signalState: 'Green straight phase verified across Cam 1 & Cam 4',
-        violation: 'Cross-traffic vehicle entered intersection during red clearance',
-        baseSplit: '80 : 20',
-        modifierSummary: 'Zero evasive speed reduction by counterparty',
-      },
-      'Lane change cut-in': {
-        chart: 'KNIA Scenario 252',
-        insuredSpeed: 64,
-        counterpartySpeed: 58,
-        signalState: 'Broken lane boundary crossing detected on Cam 1 & Cam 3',
-        violation: 'Unsignaled lateral merge into occupied straight travel lane',
-        baseSplit: '70 : 30',
-        modifierSummary: 'Short headway interval during merge maneuver',
-      },
-      'Rear-end collision': {
-        chart: 'KNIA Scenario 401',
-        insuredSpeed: 0,
-        counterpartySpeed: 46,
-        signalState: 'Stationary queue at red signal confirmed on Cam 2 & Cam 4',
-        violation: 'Trailing vehicle failed to decelerate before queued standstill',
-        baseSplit: '100 : 0',
-        modifierSummary: 'Stationary lead vehicle; full trailing liability',
-      },
-      'Unprotected left turn': {
-        chart: 'KNIA Scenario 221',
-        insuredSpeed: 38,
-        counterpartySpeed: 29,
-        signalState: 'Permissive green signal without protected left turn phase',
-        violation: 'Left-turning vehicle failed to yield to oncoming lane priority',
-        baseSplit: '60 : 40',
-        modifierSummary: 'Shared visibility clearance reduction in twilight',
-      },
-      'Signal violation': {
-        chart: 'KNIA Scenario 203',
-        insuredSpeed: 49,
-        counterpartySpeed: 61,
-        signalState: 'Signal phase red +1.4s prior to cross-traffic entry (Cam 4)',
-        violation: 'Counterparty entered signalized junction against solid red signal',
-        baseSplit: '90 : 10',
-        modifierSummary: 'Nighttime approach anticipation adjustment (-10%)',
-      },
-      'Roundabout merge': {
-        chart: 'KNIA Scenario 263',
-        insuredSpeed: 28,
-        counterpartySpeed: 31,
-        signalState: 'Circulatory yield line markings captured on Cam 1 & Cam 3',
-        violation: 'Concurrent lane convergence without rotary yield clearance',
-        baseSplit: '50 : 50',
-        modifierSummary: 'Equal failure to maintain circulatory lane discipline',
-      },
-      'U-turn conflict': {
-        chart: 'KNIA Scenario 246',
-        insuredSpeed: 45,
-        counterpartySpeed: 24,
-        signalState: 'Permitted U-turn zone at green arrow transition (Cam 4)',
-        violation: 'Wide U-turn trajectory crossed into active oncoming travel lane',
-        baseSplit: '80 : 20',
-        modifierSummary: 'Insufficient mirror verification prior to turn initiation',
-      },
-      'Parking lot backing': {
-        chart: 'KNIA Scenario 504',
-        insuredSpeed: 12,
-        counterpartySpeed: 16,
-        signalState: 'Off-street bay aisle captured on Cam 2 & overhead CCTV',
-        violation: 'Reversing bay exit encroached on active aisle thoroughfare',
-        baseSplit: '30 : 70',
-        modifierSummary: 'Dual duty-of-care obligation in constrained aisle',
-      },
-    };
-
     const getCaseAnalysisRecord = (caseId) => {
       const rows = getCaseRows();
       const row = rows.find((r) => r.querySelector('code')?.textContent?.trim() === caseId) || rows[0];

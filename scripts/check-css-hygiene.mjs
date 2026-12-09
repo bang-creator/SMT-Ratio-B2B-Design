@@ -35,6 +35,7 @@ function checkCssFile(file, source, { strictImportant }) {
   if (strictImportant) {
     const cleaned = source
       .replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\n\}/g, '')
+      .replace(/^\[data-reduced-motion="true"\].*$/gm, '')
       .replace(/\[hidden\]\s*\{[^}]*\}/g, '');
     if (/!important/.test(cleaned)) {
       errors.push(`${file}: !important is forbidden outside [hidden] and prefers-reduced-motion`);
@@ -42,19 +43,20 @@ function checkCssFile(file, source, { strictImportant }) {
   }
 }
 
-// 1. Guard vanilla/base.css with ratchet on legacy !important baseline
-if (fs.existsSync('vanilla/base.css')) {
-  const baseCss = fs.readFileSync('vanilla/base.css', 'utf8');
-  checkCssFile('vanilla/base.css', baseCss, { strictImportant: false });
-  const importantCount = (baseCss.match(/!important/g) || []).length;
+// 1. Guard src/styles/shell.css with ratchet on legacy !important baseline
+if (fs.existsSync('src/styles/shell.css')) {
+  const shellCss = fs.readFileSync('src/styles/shell.css', 'utf8');
+  checkCssFile('src/styles/shell.css', shellCss, { strictImportant: false });
+  const importantCount = (shellCss.match(/!important/g) || []).length;
   const MAX_LEGACY_IMPORTANT = 5;
   if (importantCount > MAX_LEGACY_IMPORTANT) {
-    errors.push(`vanilla/base.css: !important count (${importantCount}) exceeds P0 baseline (${MAX_LEGACY_IMPORTANT})`);
+    errors.push(`src/styles/shell.css: !important count (${importantCount}) exceeds P0 baseline (${MAX_LEGACY_IMPORTANT})`);
   }
 }
 
-// 2. Strict guard on future Web Components source (src/)
+// 2. Strict guard on Web Components source (src/)
 for (const file of walk('src', /\.(css|ts|js)$/)) {
+  if (file === 'src/styles/shell.css' || file.endsWith('\\styles\\shell.css')) continue;
   const src = fs.readFileSync(file, 'utf8');
   if (file.endsWith('.css')) {
     checkCssFile(file, src, { strictImportant: true });

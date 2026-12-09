@@ -5,6 +5,12 @@ const errors = [];
 if (fs.existsSync('vanilla/design-system.js')) {
   errors.push('vanilla/design-system.js must remain deleted (replaced by Web Components)');
 }
+if (fs.existsSync('vanilla')) {
+  errors.push('vanilla/ directory must remain removed (migrated to src/styles/shell.css & dist/ds-shell.css)');
+}
+if (fs.existsSync('smt-ratio-analysing.js')) {
+  errors.push('smt-ratio-analysing.js orphan file must remain deleted');
+}
 
 const REFERENCE_FILES = [
   'smt-ratio-prototype.html',
@@ -35,7 +41,7 @@ const PRODUCT_AND_VANILLA_FILES = [
   'smt-ratio-prototype.html',
   'smt-ratio-workflows.js',
   'smt-ratio-workflows.css',
-  'vanilla/base.css',
+  'src/styles/shell.css',
 ];
 
 for (const file of PRODUCT_AND_VANILLA_FILES) {

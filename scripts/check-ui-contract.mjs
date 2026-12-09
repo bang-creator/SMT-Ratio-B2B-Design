@@ -13,12 +13,11 @@ function walkFiles(dir, filter) {
   return out;
 }
 
-const baseCss = fs.readFileSync('vanilla/base.css', 'utf8');
+const baseCss = fs.readFileSync('src/styles/shell.css', 'utf8');
 const HARDCODED_SVG_COLORS = /\b(?:fill|stroke)\s*=\s*["']\s*(?:white|black|#[0-9a-fA-F]{3,8})\s*["']/i;
 
-// 1. Keep vanilla/ core free of ad-hoc product prefixes and SMT Ratio product logic
-for (const file of walkFiles('vanilla', (f) => /\.(js|html|css)$/.test(f))) {
-  if (file.endsWith('/design-system.css') || file.endsWith('\\design-system.css')) continue;
+// 1. Keep src/styles/ free of ad-hoc product prefixes and SMT Ratio product logic
+for (const file of walkFiles('src/styles', (f) => /\.(js|html|css)$/.test(f))) {
   const source = fs.readFileSync(file, 'utf8');
   if (/\bds-smt-[a-zA-Z0-9_-]*/.test(source)) {
     errors.push(`${file}: forbidden ad-hoc prefix "ds-smt-*"`);
@@ -27,7 +26,7 @@ for (const file of walkFiles('vanilla', (f) => /\.(js|html|css)$/.test(f))) {
     errors.push(`${file}: forbidden ad-hoc class "ds-analysing*"`);
   }
   if (/(?:smt[-_ ]?ratio|ds-tool-run)/i.test(source)) {
-    errors.push(`${file}: product-specific SMT Ratio / tool-run code must stay outside vanilla/ core`);
+    errors.push(`${file}: product-specific SMT Ratio / tool-run code must stay outside src/styles/ core`);
   }
 }
 
@@ -39,22 +38,22 @@ for (const svgFile of walkFiles('assets', (f) => f.endsWith('.svg'))) {
   }
 }
 
-// 3. Sidebar CSS Ground-Truth Contract in vanilla/base.css
+// 3. Sidebar CSS Ground-Truth Contract in src/styles/shell.css
 const sidebarRuleCount = (baseCss.match(/^\.ds-sidebar\s*\{/gm) || []).length;
 if (sidebarRuleCount !== 1 || /\/\*\s*SMT Ratio application shell\s*\*\//.test(baseCss)) {
-  errors.push(`vanilla/base.css: expected exactly 1 canonical .ds-sidebar rule without duplicate override blocks (found ${sidebarRuleCount})`);
+  errors.push(`src/styles/shell.css: expected exactly 1 canonical .ds-sidebar rule without duplicate override blocks (found ${sidebarRuleCount})`);
 }
 if (!/^\.ds-sidebar\s*\{[^}]*color\s*:\s*var\(--color-semantic-text-sidebar\)/m.test(baseCss)) {
-  errors.push('vanilla/base.css: .ds-sidebar must use color:var(--color-semantic-text-sidebar)');
+  errors.push('src/styles/shell.css: .ds-sidebar must use color:var(--color-semantic-text-sidebar)');
 }
 if (!/^\.ds-sidebar__collapse\s*\{[^}]*color\s*:\s*var\(--color-semantic-text-sidebar-secondary\)/m.test(baseCss)) {
-  errors.push('vanilla/base.css: .ds-sidebar__collapse must use color:var(--color-semantic-text-sidebar-secondary)');
+  errors.push('src/styles/shell.css: .ds-sidebar__collapse must use color:var(--color-semantic-text-sidebar-secondary)');
 }
 if (/\.ds-nav__item\s+svg\s*\{[^}]*(?:fill\s*:\s*none|stroke\s*:\s*currentColor)/i.test(baseCss)) {
-  errors.push('vanilla/base.css: .ds-nav__item svg must not force fill:none or stroke:currentColor');
+  errors.push('src/styles/shell.css: .ds-nav__item svg must not force fill:none or stroke:currentColor');
 }
 if (!/^\.ds-avatar\s*\{[^}]*width\s*:\s*24px\s*;\s*height\s*:\s*24px/m.test(baseCss)) {
-  errors.push('vanilla/base.css: .ds-avatar must enforce 24x24px platform dimensions');
+  errors.push('src/styles/shell.css: .ds-avatar must enforce 24x24px platform dimensions');
 }
 
 if (errors.length) {

@@ -28,20 +28,20 @@ jobs:
           cache: "npm"
 
       - name: Install & Build Web Components
-        run: npm ci && npm run build:wc
+        run: npm ci && npm run build:wc && npm run build:shell
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Assemble preview site
         run: |
-          mkdir -p _site/vanilla _site/assets _site/dist _site/tokens
+          mkdir -p _site/assets _site/dist _site/tokens
           cp smt-ratio-prototype.html _site/index.html
           cp smt-ratio-prototype.html playground.html _site/
           cp smt-ratio-workflows.css smt-ratio-workflows.js smt-ratio-analysing.css _site/
-          cp dist/wc-standalone.js _site/dist/
+          cp dist/wc-standalone.js dist/ds-shell.css _site/dist/
           cp tokens/tokens.css tokens/tokens.dark.css _site/tokens/
-          cp vanilla/design-system.css _site/vanilla/
+          if [ -d app ]; then cp -R app _site/app; fi
           cp -R assets/. _site/assets/
           touch _site/.nojekyll
 

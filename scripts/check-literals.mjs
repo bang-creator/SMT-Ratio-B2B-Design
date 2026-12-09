@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const roots = ['vanilla'];
+const roots = ['src/styles'];
 const bad = [];
 for (const root of roots) {
   if (!fs.existsSync(root)) continue;
@@ -10,7 +10,7 @@ for (const root of roots) {
     if (!/\.(js|html|css)$/.test(full) || !fs.statSync(full).isFile()) continue;
     const source = fs.readFileSync(full, 'utf8');
     if (/style=/.test(source)) bad.push(`${full}: inline style`);
-    if (/#[0-9a-fA-F]{3,8}|\brgb\(|\boklch\(/.test(source) && !full.endsWith('/design-system.css')) bad.push(`${full}: color literal`);
+    if (/#[0-9a-fA-F]{3,8}|\brgb\(|\boklch\(/.test(source)) bad.push(`${full}: color literal`);
   }
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }

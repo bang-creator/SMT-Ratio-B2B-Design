@@ -5,7 +5,6 @@
   "description": "SMT Ratio (B2B) prototype with token-backed Lit Web Components",
   "files": [
     "dist",
-    "vanilla",
     "tokens",
     "docs",
     "README.md",
@@ -22,8 +21,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./vanilla/design-system.css",
-    "./vanilla.css": "./vanilla/design-system.css",
+    "./styles.css": "./dist/ds-shell.css",
+    "./ds-shell.css": "./dist/ds-shell.css",
     "./tokens.css": "./tokens/tokens.css",
     "./tokens.dark.css": "./tokens/tokens.dark.css",
     "./wc": {
@@ -148,11 +147,11 @@
     "typecheck": "tsc --noEmit",
     "build:wc": "vite build && vite build --config vite.standalone.config.ts && tsc -p tsconfig.build.json",
     "check:bundle": "node scripts/check-bundle-size.mjs",
-    "build:vanilla": "node scripts/build_vanilla.mjs",
+    "build:shell": "node scripts/build_shell.mjs",
     "tokens:build": "node scripts/build_tokens.mjs",
     "tokens:check": "node scripts/check_tokens.mjs",
     "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs && node scripts/check-no-legacy-ds.mjs",
-    "ds:verify": "npm run tokens:check && npm run ds:check && npm run typecheck && npm run build:wc && npm run check:bundle && npm run build:vanilla"
+    "ds:verify": "npm run tokens:check && npm run ds:check && npm run typecheck && npm run build:wc && npm run check:bundle && npm run build:shell"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
