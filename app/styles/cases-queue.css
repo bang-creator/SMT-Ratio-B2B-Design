@@ -180,6 +180,23 @@
   transform: scale(1.03);
 }
 
+.ux-case-grid-card__mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  position: absolute;
+  inset: 0;
+  background: var(--color-semantic-background-canvas);
+}
+
+.ux-case-grid-card__tile {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-semantic-background-surface-secondary);
+}
+
 .ux-case-row-actions {
   display: inline-flex;
   align-items: center;
