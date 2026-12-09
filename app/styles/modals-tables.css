@@ -270,6 +270,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border-bottom: 0;
 }
 
+.ux-compare .ds-table-wrap .ds-table tbody tr:hover,
 .ux-compare .ds-table-wrap .ds-table tbody tr:hover td {
   background: transparent;
 }
