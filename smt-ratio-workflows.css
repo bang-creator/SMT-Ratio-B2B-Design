@@ -6809,29 +6809,28 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   color: var(--color-semantic-text-primary);
 }
 
-.ux-agent-context-bar__dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+ds-button.ux-agent-context-bar__dismiss {
+  flex-shrink: 0;
+}
+
+ds-button.ux-agent-context-bar__dismiss::part(base) {
   width: 22px;
   height: 22px;
-  flex-shrink: 0;
+  min-height: 22px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-semantic-text-tertiary);
-  cursor: pointer;
-  outline: none;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.ux-agent-context-bar__dismiss:hover {
+ds-button.ux-agent-context-bar__dismiss:not([disabled]):hover::part(base) {
   background: var(--color-semantic-background-menu-hover);
   color: var(--color-semantic-text-primary);
 }
 
-.ux-agent-context-bar__dismiss:focus-visible {
+ds-button.ux-agent-context-bar__dismiss:focus-visible::part(base) {
   outline: 2px solid var(--color-semantic-ring-focus);
   outline-offset: 1px;
 }
@@ -7175,23 +7174,23 @@ ds-select.ux-agent-clip-item__angle {
   padding: 0 6px;
 }
 
-.ux-agent-clip-item__del {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+ds-button.ux-agent-clip-item__del {
+  flex-shrink: 0;
+}
+
+ds-button.ux-agent-clip-item__del::part(base) {
   width: 24px;
   height: 24px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-semantic-text-tertiary);
-  cursor: pointer;
-  flex-shrink: 0;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.ux-agent-clip-item__del:hover {
+ds-button.ux-agent-clip-item__del:not([disabled]):hover::part(base) {
   background: var(--color-semantic-background-menu-hover);
   color: var(--color-semantic-text-primary);
 }
@@ -7276,59 +7275,58 @@ ds-select.ux-agent-clip-item__angle {
   padding-bottom: var(--space-5);
 }
 
-.ux-agent-jump-bottom {
+ds-button.ux-agent-jump-bottom {
   position: absolute;
   left: 50%;
   bottom: 10px;
   z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, 8px, 0) scale(0.92);
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+ds-button.ux-agent-jump-bottom::part(base) {
   width: 32px;
   height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: var(--color-primitive-gray-0);
   color: var(--color-semantic-text-primary);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primitive-gray-1000) 14%, transparent);
-  cursor: pointer;
-  outline: none;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(-50%, 8px, 0) scale(0.92);
-  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              background-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 
-:root[data-theme="dark"] .ux-agent-jump-bottom {
+:root[data-theme="dark"] ds-button.ux-agent-jump-bottom::part(base) {
   background: var(--color-primitive-gray-350);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ux-agent-jump-bottom {
+  :root:not([data-theme="light"]) ds-button.ux-agent-jump-bottom::part(base) {
     background: var(--color-primitive-gray-350);
     box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent);
   }
 }
 
-.ux-agent-jump-bottom[data-visible="true"] {
+ds-button.ux-agent-jump-bottom[data-visible="true"] {
   opacity: 1;
   pointer-events: auto;
   transform: translate3d(-50%, 0, 0) scale(1);
 }
 
-.ux-agent-jump-bottom:hover {
+ds-button.ux-agent-jump-bottom:not([disabled]):hover::part(base) {
   background: var(--color-semantic-background-menu-hover);
 }
 
-.ux-agent-jump-bottom:active {
+ds-button.ux-agent-jump-bottom:active {
   transform: translate3d(-50%, 1px, 0) scale(0.95);
 }
 
-.ux-agent-jump-bottom:focus-visible {
+ds-button.ux-agent-jump-bottom:focus-visible::part(base) {
   outline: 2px solid var(--color-semantic-ring-focus);
   outline-offset: 2px;
 }
@@ -7492,12 +7490,21 @@ ds-select.ux-agent-clip-item__angle {
   }
 }
 
-.ux-agent-edit-box__input {
+ds-textarea.ux-agent-edit-box__input {
+  width: 100%;
+  display: block;
+}
+
+ds-textarea.ux-agent-edit-box__input::part(control),
+ds-textarea.ux-agent-edit-box__input::part(control):hover,
+ds-textarea.ux-agent-edit-box__input::part(control):focus {
   width: 100%;
   min-height: 44px;
   max-height: 140px;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  box-shadow: none;
   resize: vertical;
   background: transparent;
   color: var(--color-semantic-text-primary);
@@ -7844,40 +7851,36 @@ ds-select.ux-agent-clip-item__angle {
   opacity: 1;
 }
 
-.ux-agent-action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+ds-button.ux-agent-action-btn::part(base) {
   width: 26px;
   height: 26px;
+  min-height: 26px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-semantic-text-tertiary);
-  cursor: pointer;
-  outline: none;
   transition: background-color 140ms ease,
               color 140ms ease,
               transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ux-agent-action-btn:hover {
+ds-button.ux-agent-action-btn:not([disabled]):hover::part(base) {
   background: var(--color-semantic-background-menu-hover);
   color: var(--color-semantic-text-primary);
 }
 
-.ux-agent-action-btn:active {
+ds-button.ux-agent-action-btn:not([disabled]):active::part(base) {
   transform: scale(0.92);
 }
 
-.ux-agent-action-btn:focus-visible {
+ds-button.ux-agent-action-btn:focus-visible::part(base) {
   outline: 2px solid var(--color-semantic-ring-focus);
   outline-offset: 1px;
 }
 
-.ux-agent-action-btn[aria-pressed="true"],
-.ux-agent-action-btn[data-copied="true"] {
+ds-button.ux-agent-action-btn[aria-pressed="true"]::part(base),
+ds-button.ux-agent-action-btn[data-copied="true"]::part(base) {
   color: var(--color-semantic-text-primary);
   background: color-mix(in srgb, var(--color-semantic-text-primary) 9%, transparent);
 }
@@ -7994,33 +7997,29 @@ ds-select.ux-agent-clip-item__angle {
   flex-shrink: 0;
 }
 
-.ux-agent-qpop__hbtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+ds-button.ux-agent-qpop__hbtn::part(base) {
   width: 26px;
   height: 26px;
+  min-height: 26px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-semantic-text-secondary);
-  cursor: pointer;
-  outline: none;
-  transition: background-color 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.ux-agent-qpop__hbtn:hover {
+ds-button.ux-agent-qpop__hbtn:not([disabled]):hover::part(base) {
   background: var(--color-semantic-background-menu-hover);
   color: var(--color-semantic-text-primary);
 }
 
-.ux-agent-qpop__hbtn:focus-visible {
+ds-button.ux-agent-qpop__hbtn:focus-visible::part(base) {
   outline: 2px solid var(--color-semantic-ring-focus);
   outline-offset: 1px;
 }
 
-.ux-agent-qpop__hbtn svg {
+ds-button.ux-agent-qpop__hbtn svg {
   display: block;
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -8407,21 +8406,35 @@ ds-select.ux-agent-clip-item__angle {
   color: var(--color-semantic-text-secondary);
 }
 
-.ux-agent-qpop__input {
+ds-input.ux-agent-qpop__input {
   flex: 1;
   min-width: 0;
-  border: 0;
+  width: 100%;
+}
+
+ds-input.ux-agent-qpop__input::part(control),
+ds-input.ux-agent-qpop__input:hover::part(control),
+ds-input.ux-agent-qpop__input:focus-within::part(control) {
+  min-height: 20px;
+  height: auto;
   padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
+  outline: 0;
+}
+
+ds-input.ux-agent-qpop__input::part(input) {
+  padding: 0;
   color: var(--color-semantic-text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 20px;
-  outline: none;
 }
 
-.ux-agent-qpop__input::placeholder {
+ds-input.ux-agent-qpop__input::part(input)::placeholder {
   color: var(--color-semantic-text-tertiary);
 }
 

@@ -9160,13 +9160,13 @@ export function initSmtWorkflows(bridge) {
       <div class="ux-agent-actions">
         ${total > 1 ? `
           <span class="ux-agent-ver-nav" aria-label="Response version">
-            <button type="button" class="ux-agent-action-btn" data-agent-ver-prev="${esc(m.id)}" aria-label="Previous version" title="Previous version"${curIdx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</button>
+            <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-ver-prev="${esc(m.id)}" aria-label="Previous version" title="Previous version"${curIdx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</ds-button>
             <span class="ux-agent-ver-nav__label">${curIdx + 1} / ${total}</span>
-            <button type="button" class="ux-agent-action-btn" data-agent-ver-next="${esc(m.id)}" aria-label="Next version" title="Next version"${curIdx >= total - 1 ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</button>
+            <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-ver-next="${esc(m.id)}" aria-label="Next version" title="Next version"${curIdx >= total - 1 ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</ds-button>
           </span>
         ` : ''}
-        <button type="button" class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy response" title="Copy">${ICON_COPY_SM}</button>
-        <button type="button" class="ux-agent-action-btn" data-agent-retry-msg="${esc(m.id)}" aria-label="Retry response" title="Retry">${ICON_RETRY_SM}</button>
+        <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy response" title="Copy">${ICON_COPY_SM}</ds-button>
+        <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-retry-msg="${esc(m.id)}" aria-label="Retry response" title="Retry">${ICON_RETRY_SM}</ds-button>
       </div>
     `;
   };
@@ -9178,8 +9178,8 @@ export function initSmtWorkflows(bridge) {
     turn.innerHTML = `
       <div class="ux-agent-user-row">
         <div class="ux-agent-user-actions">
-          <button type="button" class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy message" title="Copy">${ICON_COPY_SM}</button>
-          <button type="button" class="ux-agent-action-btn" data-agent-edit-user="${esc(m.id)}" aria-label="Edit message" title="Edit">${ICON_EDIT_SM}</button>
+          <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-copy-msg="${esc(m.id)}" aria-label="Copy message" title="Copy">${ICON_COPY_SM}</ds-button>
+          <ds-button variant="ghost" size="xs" icon-only class="ux-agent-action-btn" data-agent-edit-user="${esc(m.id)}" aria-label="Edit message" title="Edit">${ICON_EDIT_SM}</ds-button>
         </div>
         <div class="ds-agent-msg ds-agent-msg--user">${formatAgentInlineHtml(m.text)}</div>
       </div>
@@ -9324,7 +9324,7 @@ export function initSmtWorkflows(bridge) {
           ${SLOT_PRESETS.map((sp) => `<option value="${sp.slot}"${Number(clip.slot) === sp.slot ? ' selected' : ''}>${shortClipAngleLabel(sp.slot)}</option>`).join('')}
         </ds-select>
       ` : `<span class="ux-agent-clip-item__angle-tag">${esc(shortClipAngleLabel(clip.slot))}</span>`}
-      ${removeAttr ? `<button type="button" class="ux-agent-clip-item__del" ${removeAttr}="${idx}" aria-label="Remove ${esc(clip.name)}" title="Remove">${ICON_CLOSE_SM}</button>` : ''}
+      ${removeAttr ? `<ds-button variant="ghost" size="xs" icon-only class="ux-agent-clip-item__del" ${removeAttr}="${idx}" aria-label="Remove ${esc(clip.name)}" title="Remove">${ICON_CLOSE_SM}</ds-button>` : ''}
     </div>
   `;
 
@@ -9508,8 +9508,8 @@ export function initSmtWorkflows(bridge) {
         <span class="ux-agent-qpop__qicon" aria-hidden="true">${ICON_Q_CIRCLE_SM}</span>
         <h4 class="ux-agent-qpop__title">${esc(q.text)}</h4>
         <div class="ux-agent-qpop__head-btns">
-          <button type="button" class="ux-agent-qpop__hbtn" data-qpop-collapse aria-expanded="${!aq.collapsed}" aria-label="${aq.collapsed ? 'Expand question' : 'Collapse question'}" title="${aq.collapsed ? 'Expand' : 'Collapse'}">${ICON_CHEVRON_DOWN_SM}</button>
-          <button type="button" class="ux-agent-qpop__hbtn" data-qpop-close aria-label="Dismiss question" title="Dismiss">${ICON_CLOSE_SM}</button>
+          <ds-button variant="ghost" size="xs" icon-only class="ux-agent-qpop__hbtn" data-qpop-collapse aria-expanded="${!aq.collapsed}" aria-label="${aq.collapsed ? 'Expand question' : 'Collapse question'}" title="${aq.collapsed ? 'Expand' : 'Collapse'}">${ICON_CHEVRON_DOWN_SM}</ds-button>
+          <ds-button variant="ghost" size="xs" icon-only class="ux-agent-qpop__hbtn" data-qpop-close aria-label="Dismiss question" title="Dismiss">${ICON_CLOSE_SM}</ds-button>
         </div>
       </div>
       <div class="ux-agent-qpop__body">
@@ -9548,25 +9548,25 @@ export function initSmtWorkflows(bridge) {
         ${mode === 'timestamp-range' ? `
           <div class="ux-agent-qpop__range-row">
             <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
-              <input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-start value="${esc(ans.timeStart || '')}" placeholder="00:09.6" aria-label="Start timestamp" />
+              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-start value="${esc(ans.timeStart || '')}" placeholder="00:09.6" aria-label="Start timestamp"></ds-input>
               <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="start" aria-label="Capture current video timestamp for start" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
             </div>
             <span class="ux-agent-qpop__range-sep" aria-hidden="true">to</span>
             <div class="ux-agent-qpop__field ux-agent-qpop__field--time">
-              <input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-end value="${esc(ans.timeEnd || '')}" placeholder="00:11.2" aria-label="End timestamp (optional)" />
+              <ds-input type="text" class="ux-agent-qpop__input ux-num" data-qpop-time-end value="${esc(ans.timeEnd || '')}" placeholder="00:11.2" aria-label="End timestamp (optional)"></ds-input>
               <button type="button" class="ux-agent-qpop__capture-btn" data-qpop-capture-time="end" aria-label="Capture current video timestamp for end" title="Capture current video timestamp">${ICON_CAPTURE_TIME_SM}</button>
             </div>
           </div>
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
         ` : (mode === 'input' ? `
           <div class="ux-agent-qpop__field">
-            <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Enter value...')}" aria-label="${esc(q.text)}" />
+            <ds-input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Enter value...')}" aria-label="${esc(q.text)}"></ds-input>
           </div>
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
         ` : (mode === 'options-or-input' ? `
           <div class="ux-agent-qpop__custom" data-qpop-custom-wrap data-selected="${isCustomSelected}">
             <span class="ux-agent-qpop__num">${customNum}</span>
-            <input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Type your own answer...')}" aria-label="${esc(q.placeholder || 'Type your own answer')}" />
+            <ds-input type="text" class="ux-agent-qpop__input" data-qpop-custom value="${esc(ans.customText || '')}" placeholder="${esc(q.placeholder || 'Type your own answer...')}" aria-label="${esc(q.placeholder || 'Type your own answer')}"></ds-input>
           </div>
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
         ` : (mode !== 'clips' && q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : '')))}
@@ -9574,9 +9574,9 @@ export function initSmtWorkflows(bridge) {
         <div class="ux-agent-qpop__error" data-qpop-error role="alert">${esc(ans.error || '')}</div>
         <div class="ux-agent-qpop__foot">
           <span class="ux-agent-qpop__pager" data-qpop-pager${total > 1 ? '' : ' hidden'}>
-            <button type="button" class="ux-agent-qpop__hbtn" data-qpop-prev aria-label="Previous question"${idx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</button>
+            <ds-button variant="ghost" size="xs" icon-only class="ux-agent-qpop__hbtn" data-qpop-prev aria-label="Previous question"${idx === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT_SM}</ds-button>
             <span data-qpop-pager-text>${idx + 1} / ${total}</span>
-            <button type="button" class="ux-agent-qpop__hbtn" data-qpop-next aria-label="Next question"${isLast ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</button>
+            <ds-button variant="ghost" size="xs" icon-only class="ux-agent-qpop__hbtn" data-qpop-next aria-label="Next question"${isLast ? ' disabled' : ''}>${ICON_ARROW_RIGHT}</ds-button>
           </span>
           <div class="ux-agent-qpop__foot-actions">
             ${q.optional ? '<ds-button variant="ghost" size="sm" data-qpop-skip>Skip</ds-button>' : ''}
@@ -9591,9 +9591,12 @@ export function initSmtWorkflows(bridge) {
     if ((mode === 'input' || mode === 'timestamp-range') && !aq.collapsed) {
       const inp = el.querySelector(mode === 'timestamp-range' ? '[data-qpop-time-start]' : '[data-qpop-custom]');
       if (inp) {
-        inp.focus({ preventScroll: true });
-        const len = inp.value.length;
-        try { inp.setSelectionRange(len, len); } catch {}
+        inp.updateComplete?.then(() => {
+          const inner = inp.shadowRoot?.querySelector('input');
+          (inner || inp).focus({ preventScroll: true });
+          const len = String(inp.value || '').length;
+          try { (inner || inp).setSelectionRange(len, len); } catch {}
+        });
       }
     }
   };
@@ -9923,7 +9926,7 @@ export function initSmtWorkflows(bridge) {
     handleQuestionUploadFiles(e.dataTransfer?.files);
   });
 
-  bridge.agentQuestionPopoverEl?.addEventListener('input', (e) => {
+  bridge.agentQuestionPopoverEl?.addEventListener('ds-input', (e) => {
     const timeStartEl = e.target.closest?.('[data-qpop-time-start]');
     const timeEndEl = e.target.closest?.('[data-qpop-time-end]');
     if ((timeStartEl || timeEndEl) && activeAgentQuestion) {
@@ -12845,7 +12848,7 @@ export function initSmtWorkflows(bridge) {
       if (msg && turnEl) {
         turnEl.innerHTML = `
           <div class="ux-agent-edit-box" data-agent-edit-box="${esc(msg.id)}">
-            <textarea rows="2" class="ux-agent-edit-box__input" aria-label="Edit message">${esc(msg.text)}</textarea>
+            <ds-textarea rows="2" autogrow class="ux-agent-edit-box__input" aria-label="Edit message" value="${esc(msg.text)}"></ds-textarea>
             <div class="ux-agent-edit-box__foot">
               <ds-button variant="ghost" size="sm" data-agent-edit-cancel="${esc(msg.id)}">Cancel</ds-button>
               <ds-button variant="primary" size="sm" data-agent-edit-submit="${esc(msg.id)}">Send</ds-button>
@@ -12853,8 +12856,11 @@ export function initSmtWorkflows(bridge) {
           </div>
         `;
         const ta = turnEl.querySelector('.ux-agent-edit-box__input');
-        ta?.focus();
-        ta?.setSelectionRange(ta.value.length, ta.value.length);
+        ta?.updateComplete?.then(() => {
+          const inner = ta.shadowRoot?.querySelector('textarea');
+          inner?.focus();
+          if (inner) inner.setSelectionRange(inner.value.length, inner.value.length);
+        });
       }
       return;
     }

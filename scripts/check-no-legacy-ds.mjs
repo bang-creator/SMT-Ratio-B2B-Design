@@ -33,6 +33,7 @@ const LEGACY_CSS_AND_DOM_PATTERNS = [
   { label: 'retired .ds-dialog* legacy class', re: /(?:class=["'][^"']*\bds-dialog\b|\bds-dialog__(?:backdrop|header|body|footer|close|title|description|counter|hint)\b|(?:^|[^a-zA-Z0-9_<-])\.ds-dialog(?:__[a-z-]+|--[a-z-]+)?(?![a-zA-Z0-9_-]))/m },
   { label: 'retired .ds-drawer* legacy class', re: /(?:class=["'][^"']*\bds-drawer\b|\bds-drawer__backdrop\b|(?:^|[^a-zA-Z0-9_<-])\.ds-drawer(?:__[a-z-]+|--[a-z-]+)?(?![a-zA-Z0-9_-]))/m },
   { label: 'retired .ds-toast* legacy class', re: /(?:class=["'][^"']*\bds-toast(?!-region)\b|\bds-toast__(?:icon|content|close)\b|(?:^|[^a-zA-Z0-9_<-])\.ds-toast(?:__[a-z-]+|--[a-z-]+)?(?!-region|[a-zA-Z0-9_-]))/m },
+  { label: 'retired .ds-button* legacy class', re: /(?:class=["'][^"']*\bds-button\b|\bds-button__(?:icon|spinner)\b|(?:^|[^a-zA-Z0-9_<-])\.ds-button(?:__[a-z-]+|--[a-z-]+)?(?![a-zA-Z0-9_-]))/m },
   { label: 'retired .ds-cmd-palette* legacy class', re: /\bds-cmd-palette(?:-[a-z-]+)?\b/ },
   { label: 'retired mountDs adapter bridge', re: /\bmountDs\b/ },
 ];
@@ -51,6 +52,17 @@ for (const file of PRODUCT_AND_VANILLA_FILES) {
     if (re.test(source)) {
       errors.push(`${file}: found ${label}`);
     }
+  }
+}
+
+for (const file of ['smt-ratio-prototype.html', 'smt-ratio-workflows.js']) {
+  if (!fs.existsSync(file)) continue;
+  const source = fs.readFileSync(file, 'utf8');
+  if (/<input\b[^>]*type=["']text["']/i.test(source)) {
+    errors.push(`${file}: found raw <input type="text"> (use <ds-input>)`);
+  }
+  if (/<select\b/i.test(source)) {
+    errors.push(`${file}: found raw <select> (use <ds-select>)`);
   }
 }
 
