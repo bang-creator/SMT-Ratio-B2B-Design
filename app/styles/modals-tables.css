@@ -236,7 +236,8 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 .ux-compare .ds-table-wrap .ds-table {
   width: max-content;
   min-width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .ux-compare .ds-table-wrap .ds-table th,
@@ -290,6 +291,14 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 .ux-compare .ds-table-wrap .ds-table thead tr th[data-col-hover],
 .ux-compare .ds-table-wrap .ds-table tbody tr td[data-col-hover] {
   background: color-mix(in srgb, var(--color-semantic-text-primary) 6%, transparent);
+}
+
+.ux-compare .ds-table-wrap .ds-table thead tr th[data-col-hover] {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.ux-compare .ds-table-wrap .ds-table tbody tr:last-child td[data-col-hover] {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 .ux-page-container .ds-table tbody tr:hover td {
