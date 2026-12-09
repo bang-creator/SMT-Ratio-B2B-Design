@@ -1,0 +1,284 @@
+export function registerNavigation(ctx) {
+  const { bridge, store } = ctx;
+
+  const viewSections = {
+    cases: document.querySelector('[data-view="cases"]'),
+    'case-detail': document.querySelector('[data-view="case-detail"]'),
+    history: document.querySelector('[data-view="history"]'),
+    archived: document.querySelector('[data-view="archived"]'),
+    'rule-management': document.querySelector('[data-view="rule-management"]'),
+  };
+
+  const sidebarEl = document.querySelector('[data-ds-sidebar]');
+
+  const sidebarCollapseBtn = sidebarEl?.querySelector('[data-ds-sidebar-collapse]');
+
+  const sidebarBrandBtn = sidebarEl?.querySelector('.ds-sidebar__brand');
+
+  let sidebarAutoCollapsed = false;
+
+  let sidebarAnimToken = 0;
+
+  let sidebarAnimTimer = 0;
+
+  const closeSidebarPopups = () => {
+    sidebarEl?.querySelectorAll('ds-menu').forEach((menuRoot) => {
+      menuRoot.hide?.();
+    });
+  };
+
+  const syncSidebarCollapsedState = (collapsed, { animate = true } = {}) => {
+    if (!sidebarEl) return;
+    const next = Boolean(collapsed);
+    const current = sidebarEl.dataset.collapsed === 'true';
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.dataset.reducedMotion === 'true';
+
+    closeSidebarPopups();
+
+    if (animate && !reduced && next !== current) {
+      sidebarAnimToken += 1;
+      const token = sidebarAnimToken;
+      clearTimeout(sidebarAnimTimer);
+      sidebarEl.dataset.animating = 'true';
+      sidebarAnimTimer = window.setTimeout(() => {
+        if (sidebarAnimToken === token) delete sidebarEl.dataset.animating;
+      }, 280);
+    } else if (!animate || reduced) {
+      sidebarAnimToken += 1;
+      clearTimeout(sidebarAnimTimer);
+      delete sidebarEl.dataset.animating;
+    }
+
+    sidebarEl.dataset.collapsed = String(next);
+
+    if (sidebarCollapseBtn) {
+      const label = next ? 'Expand sidebar' : 'Collapse sidebar';
+      sidebarCollapseBtn.setAttribute('aria-expanded', String(!next));
+      sidebarCollapseBtn.setAttribute('aria-label', label);
+      sidebarCollapseBtn.setAttribute('title', label);
+    }
+
+    if (sidebarBrandBtn) {
+      sidebarBrandBtn.inert = next;
+      sidebarBrandBtn.setAttribute('aria-hidden', String(next));
+    }
+
+    sidebarEl.querySelectorAll('.ds-nav__item, .ds-search-trigger, .ds-sidebar__account').forEach((item) => {
+      if (next) {
+        const tooltip = item.classList.contains('ds-search-trigger')
+          ? 'Search (⌘K)'
+          : item.querySelector('.ds-nav__label')?.textContent?.trim()
+            || item.querySelector('.ds-sidebar__account-title')?.textContent?.trim()
+            || item.getAttribute('aria-label')
+            || '';
+        if (tooltip) item.setAttribute('title', tooltip);
+      } else {
+        item.removeAttribute('title');
+      }
+    });
+  };
+
+  sidebarEl?.addEventListener('transitionend', (e) => {
+    if (e.target === sidebarEl && e.propertyName === 'width') {
+      clearTimeout(sidebarAnimTimer);
+      delete sidebarEl.dataset.animating;
+    }
+  });
+
+  const setSidebarCollapsed = (collapsed) => {
+    syncSidebarCollapsedState(collapsed, { animate: true });
+  };
+
+  sidebarEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ds-sidebar-collapse]');
+    if (!btn) return;
+    e.stopPropagation();
+    sidebarAutoCollapsed = false;
+    setSidebarCollapsed(sidebarEl.dataset.collapsed !== 'true');
+  }, true);
+
+  syncSidebarCollapsedState(sidebarEl?.dataset.collapsed === 'true', { animate: false });
+
+  const detailWorkspacesEl = document.querySelector('.ds-detail-workspaces');
+
+  const splitResizerEl = document.querySelector('[data-ux-split-resizer]');
+
+  const agentPanelEl = document.querySelector('[data-agent-panel]');
+
+  const VIDEO_SPLIT_KEY = 'smt_ratio_video_panel_pct';
+
+  const DEFAULT_VIDEO_SPLIT_PCT = 40;
+
+  const getSplitBoundsPx = () => {
+    const totalW = detailWorkspacesEl?.getBoundingClientRect().width || 0;
+    if (!totalW) return { totalW: 0, minPx: 280, maxPx: 760 };
+    const agentW = detailWorkspacesEl?.dataset.agentOpen === 'true'
+      ? (agentPanelEl?.getBoundingClientRect().width || 340)
+      : 0;
+    const minPx = Math.min(totalW * 0.4, Math.max(280, totalW * 0.25));
+    const maxPx = Math.max(minPx, Math.min(totalW * 0.65, totalW - agentW - 360));
+    return { totalW, minPx, maxPx };
+  };
+
+  const applyVideoPanelPct = (rawPct, persist = false) => {
+    if (!detailWorkspacesEl) return;
+    const { totalW, minPx, maxPx } = getSplitBoundsPx();
+    const minPct = totalW > 0 ? Math.max(25, (minPx / totalW) * 100) : 25;
+    const maxPct = totalW > 0 ? Math.min(65, Math.max(minPct, (maxPx / totalW) * 100)) : 65;
+    const pct = Math.max(minPct, Math.min(maxPct, Number(rawPct) || DEFAULT_VIDEO_SPLIT_PCT));
+    detailWorkspacesEl.style.setProperty('--video-panel-w', `${pct.toFixed(2)}%`);
+    if (splitResizerEl) {
+      splitResizerEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
+    if (typeof ctx.fn.syncReanalyseSheetPosition === 'function') {
+      requestAnimationFrame(ctx.fn.syncReanalyseSheetPosition);
+    }
+    if (persist) {
+      try { window.localStorage?.setItem(VIDEO_SPLIT_KEY, pct.toFixed(2)); } catch {}
+    }
+  };
+
+  try {
+    const savedPct = parseFloat(window.localStorage?.getItem(VIDEO_SPLIT_KEY) || '');
+    if (Number.isFinite(savedPct)) applyVideoPanelPct(savedPct, false);
+  } catch {}
+
+  if (splitResizerEl && detailWorkspacesEl) {
+    let draggingSplit = false;
+    let splitMoveRaf = 0;
+    let pendingClientX = 0;
+
+    const updateFromClientX = (clientX, persist = false) => {
+      const rect = detailWorkspacesEl.getBoundingClientRect();
+      const { totalW, minPx, maxPx } = getSplitBoundsPx();
+      if (!totalW) return;
+      const targetPx = Math.max(minPx, Math.min(maxPx, clientX - rect.left));
+      applyVideoPanelPct((targetPx / totalW) * 100, persist);
+    };
+
+    splitResizerEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      draggingSplit = true;
+      detailWorkspacesEl.dataset.resizing = 'true';
+      splitResizerEl.dataset.dragging = 'true';
+      splitResizerEl.setPointerCapture?.(e.pointerId);
+      updateFromClientX(e.clientX, false);
+    });
+
+    splitResizerEl.addEventListener('pointermove', (e) => {
+      if (!draggingSplit) return;
+      pendingClientX = e.clientX;
+      if (!splitMoveRaf) {
+        splitMoveRaf = requestAnimationFrame(() => {
+          splitMoveRaf = 0;
+          if (draggingSplit) updateFromClientX(pendingClientX, false);
+        });
+      }
+    });
+
+    const stopSplitDrag = (e, commit = true) => {
+      if (!draggingSplit) return;
+      draggingSplit = false;
+      if (splitMoveRaf) {
+        cancelAnimationFrame(splitMoveRaf);
+        splitMoveRaf = 0;
+      }
+      delete detailWorkspacesEl.dataset.resizing;
+      delete splitResizerEl.dataset.dragging;
+      try {
+        if (splitResizerEl.hasPointerCapture?.(e.pointerId)) {
+          splitResizerEl.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+      if (commit) updateFromClientX(e.clientX, true);
+    };
+
+    splitResizerEl.addEventListener('pointerup', (e) => stopSplitDrag(e, true));
+    splitResizerEl.addEventListener('pointercancel', (e) => stopSplitDrag(e, false));
+
+    splitResizerEl.addEventListener('dblclick', () => {
+      applyVideoPanelPct(DEFAULT_VIDEO_SPLIT_PCT, true);
+    });
+
+    splitResizerEl.addEventListener('keydown', (e) => {
+      const curPct = parseFloat(detailWorkspacesEl.style.getPropertyValue('--video-panel-w')) || DEFAULT_VIDEO_SPLIT_PCT;
+      const step = e.shiftKey ? 5 : 2;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        applyVideoPanelPct(curPct - step, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        applyVideoPanelPct(curPct + step, true);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        applyVideoPanelPct(DEFAULT_VIDEO_SPLIT_PCT, true);
+      }
+    });
+  }
+
+  const setActiveNavView = (navId) => {
+    const prevNav = store.activeNav;
+    store.activeNav = navId;
+    window.SMT_RATIO_APP.activeNav = navId;
+    if (navId === 'case-detail' && prevNav !== 'case-detail') {
+      sidebarAutoCollapsed = sidebarEl?.dataset.collapsed !== 'true';
+      if (sidebarAutoCollapsed) setSidebarCollapsed(true);
+    } else if (navId !== 'case-detail' && sidebarAutoCollapsed) {
+      sidebarAutoCollapsed = false;
+      setSidebarCollapsed(false);
+    }
+    bridge.setVideoPlaying(false);
+    if (navId !== 'case-detail') {
+      ctx.fn.hideCondThumbTip();
+      ctx.fn.closeStep1ReanalyseSheet({ discardDraft: true });
+      store.evidenceDraft = null;
+      bridge.setTimelineDraftMode?.(false);
+      bridge.setVideoFullView?.(false);
+      bridge.stopCaseAnalysis();
+      bridge.stopStep2Analysis?.();
+      bridge.stopStep3Analysis?.();
+    }
+
+    Object.entries(viewSections).forEach(([key, sec]) => {
+      if (sec) sec.hidden = key !== (navId === 'home' ? 'cases' : navId);
+    });
+
+    const activeNavTarget = navId === 'case-detail' ? 'home' : navId;
+    sidebarEl?.querySelectorAll('.ds-nav a[data-nav-id]').forEach((link) => {
+      const isCurrent = link.dataset.navId === activeNavTarget;
+      link.classList.toggle('is-active', isCurrent);
+      if (isCurrent) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+
+    if (navId === 'history') ctx.fn.renderGlobalHistoryView();
+    if (navId === 'archived') ctx.fn.renderArchivedView();
+    if (navId === 'rule-management') ctx.fn.renderRuleManagementView();
+    store.agentScopeDetached = false;
+    ctx.state.closeAgentHistoryMenu();
+    ctx.fn.syncAgentContextBar();
+    ctx.state.syncAgentContextForView();
+    ctx.fn.syncAgentWelcomePrompts(navId);
+    bridge.syncAgentTriggers?.();
+  };
+
+  document.querySelector('.ds-sidebar .ds-nav')?.addEventListener('click', (e) => {
+    const link = e.target.closest('a.ds-nav__item');
+    if (!link) return;
+    e.preventDefault();
+    const navId = link.dataset.navId || 'home';
+    setActiveNavView(navId);
+  });
+
+  document.querySelector('[data-action="back-to-cases"]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    setActiveNavView('home');
+    ctx.fn.renderCaseQueueRows();
+  });
+
+  ctx.fn.viewSections = viewSections;
+  ctx.fn.detailWorkspacesEl = detailWorkspacesEl;
+  ctx.fn.setActiveNavView = setActiveNavView;
+}

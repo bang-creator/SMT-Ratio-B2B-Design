@@ -1,4 +1,7 @@
-:root {
+@layer ds.tokens, ds.base, ds.components, ds.utilities;
+
+@layer ds.tokens {
+:root, :host {
   --color-primitive-gray-0: #fff;
   --color-primitive-gray-25: #fcfcfc;
   --color-primitive-gray-50: #f9f9f9;
@@ -298,4 +301,13 @@
   --layout-sidebar-collapsed: 56px;
   --layout-sidebar-mobile-rail: 24px;
   --layout-topbar-height: 54px;
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-dropdown: 50;
+  --z-tooltip: 60;
+  --z-popover: 80;
+  --z-toast: 90;
+  --z-modal: 100;
+  --z-command: 120;
+}
 }

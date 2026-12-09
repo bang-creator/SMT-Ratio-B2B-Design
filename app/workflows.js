@@ -1,0 +1,75 @@
+// SMT Ratio — Modular Workflow Engine Orchestrator
+import { POLICY_DIRECTORY } from './data/constants.js';
+import { createWorkflowContext } from './store.js';
+import { registerNavigation } from './shell/navigation.js';
+import { registerCaseQueue } from './features/cases/case-queue.js';
+import { registerEvidenceTimeline } from './features/workbench/evidence-timeline.js';
+import { registerFrameLightbox } from './features/workbench/frame-lightbox.js';
+import { registerStepper } from './features/workbench/stepper.js';
+import { registerScenarioSim } from './features/workbench/scenario-sim.js';
+import { registerStep1Reanalyse } from './features/workbench/step1-reanalyse.js';
+import { registerStep1Scenarios } from './features/workbench/step1-scenarios.js';
+import { registerStep2Editor } from './features/workbench/step2-editor.js';
+import { registerStep2Evidence } from './features/workbench/step2-evidence.js';
+import { registerStep3Kanban } from './features/workbench/step3-kanban.js';
+import { registerStep3Negotiate } from './features/workbench/step3-negotiate.js';
+import { registerFloatBarMorph } from './features/workbench/float-bar-morph.js';
+import { registerFloatBar } from './features/workbench/float-bar.js';
+import { registerCreateCaseModal } from './features/modals/create-case-modal.js';
+import { registerCaseDialogs } from './features/modals/case-dialogs.js';
+import { registerAgentUi } from './features/agent/agent-ui.js';
+import { registerAgentQpop } from './features/agent/agent-qpop.js';
+import { registerAgentStream } from './features/agent/agent-stream.js';
+import { registerAgentParsersCards } from './features/agent/agent-parsers-cards.js';
+import { registerAgentCardApply } from './features/agent/agent-card-apply.js';
+import { registerAgentController } from './features/agent/agent-controller.js';
+import { registerGlobalViews } from './features/global-views/views.js';
+
+export { POLICY_DIRECTORY };
+
+export function initSmtWorkflows(bridge) {
+  const ctx = createWorkflowContext(bridge);
+
+  registerNavigation(ctx);
+  registerCaseQueue(ctx);
+  registerEvidenceTimeline(ctx);
+  registerFrameLightbox(ctx);
+  registerStepper(ctx);
+  registerScenarioSim(ctx);
+  registerStep1Reanalyse(ctx);
+  registerStep1Scenarios(ctx);
+  registerStep2Editor(ctx);
+  registerStep2Evidence(ctx);
+  registerStep3Kanban(ctx);
+  registerStep3Negotiate(ctx);
+  registerFloatBarMorph(ctx);
+  registerFloatBar(ctx);
+  registerCreateCaseModal(ctx);
+  registerCaseDialogs(ctx);
+  registerAgentUi(ctx);
+  registerAgentQpop(ctx);
+  registerAgentStream(ctx);
+  registerAgentParsersCards(ctx);
+  registerAgentCardApply(ctx);
+  registerAgentController(ctx);
+  registerGlobalViews(ctx);
+
+  ctx.fn.renderCaseQueueRows();
+  ctx.fn.wireCreateCaseModal();
+  ctx.fn.wireCaseDialogs();
+  ctx.fn.syncAgentWelcomePrompts(ctx.store.activeNav);
+
+  return {
+    openCaseWorkbench: ctx.fn.openCaseWorkbench,
+    selectStep: ctx.fn.selectStep,
+    setActiveNavView: ctx.fn.setActiveNavView,
+    closeStep1ReanalyseSheet: ctx.fn.closeStep1ReanalyseSheet,
+    isStep1ReanalyseOpen: ctx.fn.isTimelineSpotlightOpen,
+    closeAgentHistoryMenu: (...args) => ctx.state.closeAgentHistoryMenu(...args),
+    isAgentHistoryOpen: () => Boolean(ctx.fn.agentHistoryMenuEl && !ctx.fn.agentHistoryMenuEl.hidden),
+    stopAgentStream: ctx.fn.stopAgentStream,
+    dismissAgentQuestion: ctx.fn.dismissAgentQuestion,
+    isAgentStreaming: () => Boolean(ctx.state.activeAgentStream),
+    getStore: () => ctx.store,
+  };
+}

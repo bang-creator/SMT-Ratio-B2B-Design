@@ -21,16 +21,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install & Build Web Components
+        run: npm ci && npm run build:wc && npm run build:shell
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Assemble preview site
         run: |
-          mkdir -p _site/vanilla _site/assets
+          mkdir -p _site/assets _site/dist _site/tokens
           cp smt-ratio-prototype.html _site/index.html
-          cp smt-ratio-prototype.html _site/smt-ratio-prototype.html
-          cp smt-ratio-workflows.css smt-ratio-workflows.js _site/
-          cp vanilla/design-system.css vanilla/design-system.js _site/vanilla/
+          cp smt-ratio-prototype.html playground.html _site/
+          cp dist/wc-standalone.js dist/ds-shell.css _site/dist/
+          cp tokens/tokens.css tokens/tokens.dark.css _site/tokens/
+          if [ -d app ]; then cp -R app _site/app; fi
           cp -R assets/. _site/assets/
           touch _site/.nojekyll
 

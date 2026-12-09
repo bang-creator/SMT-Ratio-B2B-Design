@@ -9,7 +9,7 @@ This rule is ALWAYS ACTIVE for all component design, implementation, refinement,
 1. **Locate on Live Platform First**: Never approximate or recreate a component purely from visual appearance in a screenshot. You MUST determine where that component resides on `https://platform.openai.com` (e.g., Usage filter at `/usage`, API keys management at `/api-keys`, storage buckets at `/storage`, project/org settings at `/settings`).
 2. **Extract Authentic Platform Design Contracts**:
    - Determine the exact DOM structure, hierarchy, and ARIA roles used by OpenAI Platform.
-   - Map styling to verified design tokens from `docs/design-system/tokens.json`.
+   - Map styling to verified design tokens from `tokens/tokens.json`.
 3. **Strict Typography Ground-Truth (Full 400 Weight Rule)**:
    - OpenAI Platform uses an understated, clean aesthetic with **`font-weight: 400` (normal)** across almost all secondary and tertiary UI elements:
      - Calendar month/year headers: `font-size: var(--font-size-sm)` (14px), **`font-weight: 400`** (`var(--font-weight-normal)`). Do NOT make them bold/semibold.
@@ -29,7 +29,7 @@ This rule is ALWAYS ACTIVE for all component design, implementation, refinement,
 ## 1. The 11 Audit Categories & Core Criteria
 
 1. **Typography**: Exact tokens (`--font-size-*`, `--font-line-height-*`, 400 regular weight for secondary/filter/date elements, 500 for primary buttons).
-2. **Color & Palette**: Tokenized colors from `docs/design-system/tokens.json`. Zero raw hex/rgb literals.
+2. **Color & Palette**: Tokenized colors from `tokens/tokens.json`. Zero raw hex/rgb literals.
 3. **Spacing & Layout**: 4px/8px modular scale. Flexbox alignment, zero arbitrary margins.
 4. **Borders & Shapes**: Compact 8px (`var(--radius-md)`), 12px table/container (`var(--radius-xl)`), full pill (`var(--radius-full)`). 1px subtle borders.
 5. **Shadows & Elevation**: Tokenized elevation (`--shadow-menu`, `--shadow-popover`, `--shadow-modal`).
@@ -57,7 +57,7 @@ Verify only what was touched — never run repo-wide component sweeps (`audit_al
   npm run ds:check
   ```
   (plus `node --check smt-ratio-workflows.js` only when JS changed, and targeted `agent-desktop snapshot --root '<target-ref>' -i --compact` on the edited region).
-- **Token changes (`tokens/` or `docs/design-system/tokens.json`)**:
+- **Token changes (`tokens/`)**:
   ```bash
   npm run tokens:build && npm run tokens:check && npm run ds:check
   ```

@@ -1,0 +1,208 @@
+import { KNIA_CHART_CATALOG, scenarioLabel, getChartDefaultEvSig } from './knia-catalog.js';
+
+export const SEED_CASE_META = {
+  'CASE-2026-0148': {
+    policyNo: 'POL-2026-8801',
+    customerName: 'Minh Quan Nguyen',
+    accidentTime: '2026-11-16 08:42',
+    location: 'Gangnam-daero 310 Junction, Seoul',
+    summary: 'Broadside impact clearing green junction',
+    stage: 'pending_chart',
+    analysisDone: false,
+    selectedChart: 'KNIA-205',
+    interpretation: '',
+    versions: [],
+    factors: [
+      { id: 'f1', side: 'counterparty', group: 'Scenario', title: 'Entered on solid green (+1.8s)', rationale: 'Cam 1 overhead signal verified.', delta: 10, status: 'negotiating', note: '' },
+      { id: 'f2', side: 'counterparty', group: 'Conduct', title: 'Counterparty speed +14 km/h', rationale: 'Optical flow 54 km/h in 40 zone.', delta: 10, status: 'negotiating', note: 'Counterparty acknowledged speed' },
+      { id: 'f3', side: 'insured', group: 'Conduct', title: 'Late evasive steering claim', rationale: 'Counterparty alleges 0.2s lag.', delta: 10, status: 'negotiating', note: 'Disproved at 00:11.6 frame' },
+      { id: 'f3b', side: 'insured', group: 'Situational', title: 'Obstructed right-corner sightline', rationale: 'Corner pillar limits cross-lane view at 00:11.2.', delta: 5, status: 'negotiating', note: '' },
+    ],
+  },
+  'CASE-2026-0147': {
+    policyNo: 'POL-2026-7742',
+    customerName: 'Thu Ha Tran',
+    accidentTime: '2026-11-16 14:15',
+    location: 'Olympic-daero Banpo Merge',
+    summary: 'Sudden lateral cut-in collision',
+    stage: 'negotiating',
+    analysisDone: true,
+    selectedChart: 'KNIA-252',
+    interpretation: 'Counterparty merged without signal 0.9s before impact; 70:30 baseline confirmed.',
+    versions: [
+      { ver: 'v1', chartCode: 'KNIA-252', baseRatio: '30 : 70', interpretation: 'Counterparty merged without signal 0.9s before impact; 70:30 baseline confirmed.', createdAt: 'Today 08:50:12', eventsCount: 4 },
+    ],
+    factors: [
+      { id: 'f4', side: 'counterparty', group: 'Scenario', title: 'No turn blinker prior to merge', rationale: 'Cam 1 inactive blinker frames.', delta: 10, status: 'negotiating', note: 'Agreed by counterparty rep' },
+      { id: 'f5', side: 'insured', group: 'Conduct', title: 'Blind-spot gap claim', rationale: 'Opponent alleges acceleration.', delta: 10, status: 'negotiating', note: 'Reviewing telemetry' },
+      { id: 'f5b', side: 'insured', group: 'Situational', title: 'Narrow merge taper geometry', rationale: 'Short acceleration pocket near Banpo entry.', delta: 5, status: 'negotiating', note: '' },
+    ],
+  },
+  'CASE-2026-0146': {
+    policyNo: 'POL-2026-9105',
+    customerName: 'Ji-hoon Park',
+    accidentTime: '2026-11-15 19:22',
+    location: 'Yeongdong-daero Tunnel Exit',
+    summary: 'Tunnel glare paused impact tracking',
+    stage: 'undetermined',
+    analysisDone: false,
+    haltStage: 'Unclear lane marking',
+    haltReason: 'Low-light glare on Cam 2 obscured contact at 00:12.4.',
+    selectedChart: null,
+    interpretation: '',
+    versions: [],
+    factors: [],
+  },
+  'CASE-2026-0145': {
+    policyNo: 'POL-2026-6620',
+    customerName: 'Hoang Nam Le',
+    accidentTime: '2026-11-15 17:04',
+    location: 'Teheran-ro Crosswalk 14',
+    summary: 'Permissive green left-turn contact',
+    stage: 'agreed',
+    analysisDone: true,
+    selectedChart: 'KNIA-221',
+    interpretation: 'Both insurers confirmed Scenario 221 baseline 60:40.',
+    versions: [
+      { ver: 'v1', chartCode: 'KNIA-221', baseRatio: '40 : 60', interpretation: 'Both insurers confirmed Scenario 221 baseline 60:40.', createdAt: 'Yesterday 16:30:05', eventsCount: 4 },
+    ],
+    factors: [
+      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 0, status: 'agreed', note: 'Settled at 60:40' },
+    ],
+  },
+  'CASE-2026-0144': {
+    policyNo: 'POL-2026-8801',
+    customerName: 'Soo-yeon Kim',
+    accidentTime: '2026-11-15 22:18',
+    location: 'Mapo Bridge North',
+    summary: 'Nighttime red-light junction hit',
+    stage: 'analyzing',
+    analysisDone: false,
+    selectedChart: 'KNIA-203',
+    interpretation: '',
+    versions: [],
+    factors: [],
+  },
+  'CASE-2026-0143': {
+    policyNo: 'POL-2026-7742',
+    customerName: 'Gia Bao Pham',
+    accidentTime: '2026-11-14 11:08',
+    location: 'Songdo Central Roundabout',
+    summary: 'Two-lane rotary merge squeeze',
+    stage: 'pending_report',
+    analysisDone: true,
+    selectedChart: 'KNIA-263',
+    interpretation: 'Both vehicles overlapped lane divider at yield line.',
+    versions: [],
+    factors: [],
+  },
+  'CASE-2026-0142': {
+    policyNo: 'POL-2026-9105',
+    customerName: 'Ngoc Anh Vu',
+    accidentTime: '2026-11-14 09:35',
+    location: 'Jamsil U-turn Pocket B',
+    summary: 'Wide U-turn sweep encroaching lane 2',
+    stage: 'negotiating',
+    analysisDone: true,
+    selectedChart: 'KNIA-246',
+    interpretation: 'Upgraded to Scenario 246 in v2 via CCTV proof.',
+    versions: [
+      { ver: 'v1', chartCode: 'KNIA-252', baseRatio: '30 : 70', interpretation: 'Initial hypothesis before CCTV upload.', createdAt: '2 days ago 10:12:00', eventsCount: 3 },
+      { ver: 'v2', chartCode: 'KNIA-246', baseRatio: '20 : 80', interpretation: 'Upgraded to Scenario 246 in v2 via CCTV proof.', createdAt: '2 days ago 14:40:19', eventsCount: 4 },
+    ],
+    factors: [
+      { id: 'f7', side: 'counterparty', group: 'Scenario', title: '2-lane U-turn encroachment', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 0, status: 'negotiating', note: 'Counterparty reviewing v2' },
+    ],
+  },
+  'CASE-2026-0141': {
+    policyNo: 'POL-2026-6620',
+    customerName: 'Quoc Huy Dang',
+    accidentTime: '2026-11-12 15:48',
+    location: 'COEX B2 Parking Aisle D4',
+    summary: 'Reverse bay egress contact',
+    stage: 'closed',
+    analysisDone: true,
+    isClosed: true,
+    closeReason: 'Mutual settlement',
+    closeMemo: 'Signed settlement agreement at 30:70 (Chart 504).',
+    closedAt: '2026-11-13 17:10',
+    selectedChart: 'KNIA-504',
+    interpretation: 'Settled under Chart 504 off-street bay rule.',
+    versions: [
+      { ver: 'v1', chartCode: 'KNIA-504', baseRatio: '70 : 30', interpretation: 'Settled under Chart 504 off-street bay rule.', createdAt: '2026-11-12 18:05:00', eventsCount: 4 },
+    ],
+    factors: [
+      { id: 'f8', side: 'insured', group: 'Scenario', title: 'Aisle speed above 15 km/h', rationale: 'Agreed prior to settlement.', delta: 0, status: 'agreed', note: 'Closed (Mutual settlement)' },
+    ],
+  },
+};
+
+export const buildInitialCases = () => {
+  const rows = Array.from(document.querySelectorAll('#accident-case-table tbody tr[data-case-row]'));
+  return rows.map((row, rowIdx) => {
+    const cells = row.querySelectorAll('td');
+    const id = cells[0]?.querySelector('code')?.textContent?.trim() || 'CASE-2026-0000';
+    const plate = cells[1]?.textContent?.trim() || '';
+    const scenario = row.dataset.scenarioKey || cells[3]?.textContent?.trim() || 'Intersection T-bone';
+    const ratio = cells[4]?.querySelector('.ds-ratio-cell__value')?.textContent?.trim() || '20 : 80';
+    const thumb = `./assets/video-thumbs/cam-0${(rowIdx % 4) + 1}.jpg`;
+    const meta = SEED_CASE_META[id] || {
+      policyNo: 'POL-2026-8801',
+      customerName: 'Customer',
+      accidentTime: '2026-11-16 09:00',
+      location: 'Seoul Urban Junction',
+      summary: scenario,
+      stage: 'pending_chart',
+      analysisDone: false,
+      selectedChart: 'KNIA-205',
+      interpretation: '',
+      versions: [],
+      factors: [],
+    };
+    const [ourPct, oppPct] = ratio.split(':').map((n) => parseInt(n.trim(), 10) || 0);
+    return {
+      id,
+      plate,
+      scenario,
+      thumb,
+      baseRatio: ratio,
+      baseInsuredPct: ourPct,
+      baseOpponentPct: oppPct,
+      archived: row.dataset.archived === 'true',
+      videos: [
+        { slot: 1, label: 'Front dashcam', name: 'front_dashcam_1080p.mp4', durationSec: 24, impactLocalSec: 12.4, masterStartSec: 2.6, masterEndSec: 26.6, sizeMb: 42, present: true },
+        { slot: 2, label: 'Rear camera', name: 'rear_cam_1080p.mp4', durationSec: 18, impactLocalSec: 8.4, masterStartSec: 6.6, masterEndSec: 24.6, sizeMb: 31, present: true },
+        { slot: 3, label: 'Counterparty cam', name: 'opponent_cam_1080p.mp4', durationSec: 13.5, impactLocalSec: 4.5, masterStartSec: 10.5, masterEndSec: 24.0, sizeMb: 22, present: true },
+        { slot: 4, label: 'Intersection CCTV', name: 'junction_cctv_720p.mp4', durationSec: 30, impactLocalSec: 15.0, masterStartSec: 0.0, masterEndSec: 30.0, sizeMb: 48, present: true },
+      ],
+      events: [
+        { id: 'ev1', shortTag: 'Entry', kind: 'entry', hud: 'Approach · 42 km/h', name: 'Corridor entry', time: '00:09.8', conf: 95, source: 'CV Track', frame: 'Frame 588', cam: 1 },
+        { id: 'ev2', shortTag: 'Signal', kind: 'signal', hud: 'Green · Verified', name: 'Green phase check', time: '00:11.6', conf: 92, source: 'Telemetry', frame: 'Frame 696', cam: 4 },
+        { id: 'ev3', shortTag: 'Impact', kind: 'impact', hud: 'Impact · 2.8G peak', name: 'Primary impact', time: '00:12.4', conf: 98, source: 'IMU + CV', frame: 'Frame 744', cam: 1 },
+        { id: 'ev4', shortTag: 'Stop', kind: 'rest', hud: 'Rest · 0 km/h', name: 'Final resting stop', time: '00:14.8', conf: 94, source: 'IMU', frame: 'Frame 888', cam: 2 },
+      ],
+      lowMatchSimulation: false,
+      manualCharts: [],
+      pdfSections: [
+        { id: 'sec1', title: '1. Case metadata', enabled: true, body: `${id} | Plate ${plate} | ${meta.location}` },
+        { id: 'sec2', title: '2. Video keyframes', enabled: true, body: 'Synced 4 feeds on 0:30.00 timeline (impact 0:15.00).' },
+        { id: 'sec3', title: '3. Accident scenario', enabled: true, body: `${scenarioLabel(meta.selectedChart || 'KNIA-205')} confirmed.` },
+        { id: 'sec4', title: '4. Final split', enabled: true, body: 'Agreed modifiers signed off.' },
+      ],
+      noticeChannel: 'kakao',
+      noticeMessage: `${id} (${plate})\n${scenarioLabel(meta.selectedChart || 'KNIA-205')} · ${ratio}\nVerified clips attached.`,
+      publicNoticeLink: '',
+      noticePrecedentState: {},
+      selectedEvidenceMap: {},
+      evidenceAnalysedChart: meta.versions?.length ? meta.selectedChart : null,
+      step3AnalysedKey: (meta.stage === 'agreed' || meta.stage === 'closed') ? getChartDefaultEvSig(meta.selectedChart) : null,
+      ...meta,
+      factors: (meta.factors || []).map((f) => ({
+        ...f,
+        note: f.note || f.rationale || 'Verified from synchronized multi-cam telemetry.',
+      })),
+    };
+  });
+};
+
+export { KNIA_CHART_CATALOG };

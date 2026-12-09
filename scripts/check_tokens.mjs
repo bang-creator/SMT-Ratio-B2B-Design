@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const t=JSON.parse(fs.readFileSync('docs/design-system/tokens.json','utf8'));
+const t=JSON.parse(fs.readFileSync('tokens/tokens.json','utf8'));
 assert.equal(Object.keys(t.color.primitive.gray).length,25);
 assert.equal(t.color.semantic.background.canvas.$extensions.mode.dark,'#212121');
 assert.equal(t.color.semantic.text.primary.$extensions.mode.dark,'#fff');
 assert.equal(t.motion.duration.basic.$value,'150ms');
 assert.equal(t.layout.sidebar.desktop.$value,'260px');
+assert.equal(t.z.modal.$value,'100');
 for (const file of ['tokens/tokens.css','tokens/tokens.dark.css']) assert.ok(fs.existsSync(file),file);
 console.log('tokens:ok');

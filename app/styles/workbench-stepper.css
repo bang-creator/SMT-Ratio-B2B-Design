@@ -1,0 +1,138 @@
+/* ── Case Workbench Primary Shell & 4-Step Flow Stepper ── */
+.ux-primary-shell {
+  --ux-step-max-w: 840px;
+  --ux-step-pad-x: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
+  container-name: workbench;
+}
+
+.ux-stepper {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 40px var(--ux-step-pad-x) 28px;
+  height: auto;
+  min-height: 76px;
+  border-bottom: 0;
+  background: var(--color-semantic-background-canvas);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.ux-stepper ds-stepper {
+  width: 100%;
+  max-width: var(--ux-step-max-w);
+  margin: 0 auto;
+}
+
+.ux-banners-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: var(--ux-step-max-w);
+  margin: 0 auto;
+  padding: var(--space-4) var(--ux-step-pad-x) 0;
+  box-sizing: border-box;
+}
+
+.ux-banners-slot:empty {
+  display: none;
+}
+
+.ux-step-panels {
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.ux-step-panel {
+  width: 100%;
+  max-width: var(--ux-step-max-w);
+  margin: 0 auto;
+  padding: var(--space-5) var(--ux-step-pad-x) 88px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-sizing: border-box;
+}
+
+.ux-step-panel--analysis {
+  gap: var(--space-5);
+}
+
+.ds-detail-workspace--primary .ux-step-panel--analysis .ds-tool-run-canvas {
+  min-height: auto;
+  padding: 0;
+  align-items: stretch;
+}
+
+.ds-detail-workspace--primary .ux-step-panel--analysis .ds-tool-run {
+  --ds-tool-run-indent: 42px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* ── Reasoning Header Thinking Orb (solving), Compact Action Slot & Vertical Stepper ── */
+.ds-detail-workspace--primary .ds-tool-run__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+
+.ds-detail-workspace--primary .ds-tool-run__group-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  padding-left: var(--space-2);
+  gap: var(--space-2);
+  min-height: 40px;
+}
+
+.ds-detail-workspace--primary .ds-tool-run__group-meta:empty {
+  display: none;
+}
+
+.ux-tool-run__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding-right: var(--space-1);
+}
+
+.ux-tool-run__actions[hidden],
+.ux-tool-run__rerun[hidden] {
+  display: none;
+}
+
+.ux-tool-run__rerun {
+  width: auto;
+  height: 28px;
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+  transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-tool-run__rerun:hover:not(:disabled) {
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-tool-run__rerun:active:not(:disabled) {
+  transform: scale(0.95);
+}

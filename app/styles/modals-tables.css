@@ -1,0 +1,519 @@
+/* ── Canonical DS Modal Overrides ── */
+ds-dialog.ux-dialog::part(dialog) {
+  max-height: 88vh;
+  max-height: 88dvh;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-semantic-background-surface-elevated);
+  color: var(--color-semantic-text-primary);
+  box-shadow: var(--ux-dialog-shadow);
+}
+
+ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
+  display: none;
+}
+
+#modal-create-case::part(dialog) {
+  height: min(800px, 92vh);
+  height: min(800px, 92dvh);
+}
+
+#modal-create-case::part(body) {
+  margin-inline: calc(var(--space-5) * -1);
+  padding: 2px var(--space-5);
+  overflow-x: hidden;
+}
+
+#modal-frame-lightbox::part(dialog) {
+  width: min(860px, calc(100vw - var(--space-8)));
+  height: min(740px, 90vh);
+  height: min(740px, 90dvh);
+}
+
+#modal-frame-lightbox::part(body) {
+  overflow: hidden;
+  padding: 0;
+}
+
+#modal-frame-lightbox .ux-dialog__body-inner {
+  flex: 1;
+  min-height: 0;
+}
+
+#modal-frame-lightbox ds-button::part(base):active {
+  transform: none;
+}
+
+#modal-knia-library::part(dialog) {
+  width: min(980px, calc(100vw - var(--space-8)));
+  height: min(640px, 86vh);
+  height: min(640px, 86dvh);
+}
+
+#modal-knia-library::part(header) {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+#modal-knia-library::part(body) {
+  overflow: hidden;
+  min-height: 0;
+  padding: 1px 0;
+}
+
+#modal-case-history::part(dialog),
+#modal-pdf-preview::part(dialog) {
+  height: auto;
+  max-height: min(520px, 82vh);
+  max-height: min(520px, 82dvh);
+}
+
+#modal-add-modifier::part(body) {
+  overflow: visible;
+}
+
+@media (max-width: 720px), (max-height: 620px) {
+  #modal-add-modifier::part(body) {
+    overflow-y: auto;
+  }
+}
+
+.ux-dialog__body-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.ux-dialog__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-bottom: 0;
+  flex-shrink: 0;
+}
+
+.ux-dialog__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ux-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-line-height-tight);
+  letter-spacing: -0.01em;
+  color: var(--color-semantic-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ux-dialog__desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--font-line-height-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-anchor: none;
+  flex: 1;
+  min-height: 0;
+}
+
+.ux-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-top: 0;
+  flex-shrink: 0;
+}
+
+.ux-dialog__footer-error {
+  margin: 0;
+  margin-right: auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Tables (Global Views & Modals using canonical .ds-table) ── */
+.ux-page-container .ds-table-wrap {
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-semantic-background-surface);
+  padding: var(--space-2) var(--space-3);
+}
+
+.ux-dialog .ds-table-wrap {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  overflow-x: auto;
+}
+
+.ux-dialog .ux-meta-strip {
+  background: transparent;
+  padding: 0 0 var(--space-3);
+  border-radius: 0;
+  border-bottom: 0;
+}
+
+.ux-dialog .ds-table-wrap .ds-table {
+  min-width: 480px;
+  border-collapse: collapse;
+}
+
+.ux-page-container .ds-table-wrap .ds-table {
+  min-width: 0;
+  border-collapse: collapse;
+}
+
+.ux-page-container .ds-table th {
+  height: 40px;
+  min-height: 40px;
+}
+
+.ux-dialog .ds-table th,
+.ux-dialog .ds-table td {
+  border: 0;
+  border-bottom: 0;
+}
+
+.ux-dialog .ds-table tbody tr,
+.ux-page-container .ds-table tbody tr {
+  background: transparent;
+}
+
+.ux-dialog .ds-table tbody tr:hover,
+.ux-page-container .ds-table tbody tr:hover {
+  background: transparent;
+}
+
+.ux-dialog .ds-table tbody tr:hover td {
+  background: var(--ux-surface-modal-item);
+}
+
+.ux-dialog .ds-table tbody tr td:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.ux-dialog .ds-table tbody tr td:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+#modal-chart-compare .ds-table-wrap {
+  border: 1px solid var(--color-semantic-table-divider);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+
+#modal-chart-compare .ds-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+#modal-chart-compare .ds-table th,
+#modal-chart-compare .ds-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-semantic-table-divider);
+  border-right: 1px solid var(--color-semantic-table-divider);
+  border-radius: 0;
+}
+
+#modal-chart-compare .ds-table th {
+  height: 36px;
+  min-height: 36px;
+  background: var(--color-semantic-background-surface-secondary);
+  color: var(--color-semantic-text-secondary);
+}
+
+#modal-chart-compare .ds-table td {
+  height: 44px;
+  min-height: 44px;
+}
+
+#modal-chart-compare .ds-table th:last-child,
+#modal-chart-compare .ds-table td:last-child {
+  border-right: 0;
+}
+
+#modal-chart-compare .ds-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ux-page-container .ds-table tbody tr:hover td {
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-dialog .ds-table tbody tr td,
+.ux-page-container .ds-table tbody tr td {
+  transition: background-color var(--motion-duration-basic) ease;
+}
+
+.ux-dialog .ds-table td,
+.ux-page-container .ds-table td {
+  height: auto;
+  min-height: 40px;
+  padding-block: var(--space-2);
+  white-space: normal;
+  font-size: var(--font-size-xs);
+}
+
+.ux-dialog .ds-table tbody tr:last-child td,
+.ux-page-container .ds-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ux-mono,
+.ux-num {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Add Accident Scenario Catalog (Gallery Grid) ── */
+#modal-knia-library .ux-lib-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+#modal-knia-library .ux-lib-pane[hidden] {
+  display: none !important;
+}
+
+#modal-knia-library [data-ux-lib-pane="catalog"] {
+  gap: var(--space-3);
+}
+
+.ux-lib-list-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ux-lib-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-3);
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 2px;
+}
+
+.ux-lib-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ux-lib-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--ux-surface-modal-item);
+}
+
+.ux-lib-item[data-selected="true"] {
+  background: var(--ux-surface-modal-control-hover);
+  box-shadow: none;
+}
+
+.ux-lib-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  border: 0;
+  background: linear-gradient(180deg, var(--ux-sim-stage-top) 0%, var(--ux-sim-stage-bg) 100%);
+  box-shadow: var(--ux-sim-stage-ring);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.ux-lib-thumb .ux-as-sim__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ux-lib-item__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ux-lib-item__title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.35;
+  color: var(--color-semantic-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ux-lib-item__sub {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-lib-item__end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-1);
+  flex-shrink: 0;
+}
+
+@container workbench (max-width: 680px) {
+  .ux-stepper,
+  .ux-banners-slot,
+  .ux-step-panel {
+    --ux-step-pad-x: var(--space-4);
+  }
+
+  .ux-grid-2,
+  .ux-meta-strip,
+  .ux-meta-strip--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container workbench (max-width: 560px) {
+  .ux-as-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ux-as-sim {
+    border-right: none;
+    border-bottom: 0;
+  }
+
+  .ux-as-sim__stage {
+    max-width: 320px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .ux-grid-2,
+  .ux-meta-strip,
+  .ux-meta-strip--3,
+  .ux-slot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .ux-lib-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  ds-dialog.ux-dialog::part(dialog),
+  ds-dialog.ux-dialog[size="lg"]::part(dialog),
+  ds-dialog.ux-dialog[size="md"]::part(dialog),
+  #modal-frame-lightbox::part(dialog),
+  #modal-knia-library::part(dialog) {
+    width: calc(100vw - var(--space-6));
+  }
+
+  ds-dialog.ux-dialog[size="sm"]::part(dialog) {
+    width: min(460px, calc(100vw - var(--space-6)));
+  }
+
+  ds-dialog.ux-dialog::part(surface) {
+    padding: var(--space-4);
+  }
+
+  #modal-create-case::part(dialog),
+  #modal-frame-lightbox::part(dialog) {
+    height: min(680px, 88vh);
+    height: min(680px, 88dvh);
+  }
+
+  #modal-create-case::part(body) {
+    margin-inline: calc(var(--space-4) * -1);
+    padding: 2px var(--space-4);
+  }
+
+  #modal-frame-lightbox::part(body) {
+    overflow-y: auto;
+  }
+
+  .ux-lb-shell,
+  .ux-lb-viewport,
+  .ux-lb-single-pane,
+  .ux-lb-grid-4 {
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  #modal-frame-lightbox .ux-lb-stage {
+    flex: 0 0 auto;
+    aspect-ratio: 16 / 9;
+    min-height: 180px;
+  }
+
+  #modal-knia-library::part(header) {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .ux-lib-list {
+    grid-template-columns: 1fr;
+  }
+}

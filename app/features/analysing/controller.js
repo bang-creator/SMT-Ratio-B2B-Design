@@ -1,0 +1,708 @@
+import { mountSolvingOrb } from './solving-orb.js';
+import {
+  escHtml,
+  getCaseAnalysisRecord,
+  CASE_EASE_STANDARD,
+  CASE_EASE_ENTER,
+  CASE_SPRING,
+  REASON_CHECK_SVG,
+  UI_SVGS,
+  copyText,
+  animateHeight,
+  createShimmer,
+  renderOutputNode,
+  formatOutputCopyText,
+  buildStepsForRecord,
+} from './step-plans.js';
+
+export const createCaseAnalysingController = (root, controllerOpts = {}) => {
+  if (!root) {
+    return { start: () => {}, stop: () => {}, completeNow: () => {} };
+  }
+
+  const getCaseRows = controllerOpts.getCaseRows || (() => []);
+  const detailCaseIdEl = controllerOpts.detailCaseIdEl || null;
+
+  const isReducedMotion = () => (
+    (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    || Boolean(root.closest('[data-reduced-motion="true"]'))
+  );
+
+  const uidBase = controllerOpts.uidBase || 'case-analysing';
+  let runId = 0;
+  let activeRecord = null;
+  let activeSkipHandler = null;
+  let activeOrb = null;
+  let timeouts = [];
+  let rafIds = [];
+  const rowMap = new Map();
+
+  const clearTimers = () => {
+    activeOrb?.destroy();
+    activeOrb = null;
+    timeouts.forEach((id) => clearTimeout(id));
+    timeouts = [];
+    rafIds.forEach((id) => cancelAnimationFrame(id));
+    rafIds = [];
+    rowMap.forEach((entry) => {
+      entry.thinkToken++;
+      clearInterval(entry.counterTimer);
+      entry.counterTimer = 0;
+      entry.titleShimmer._shimmer?.destroy();
+    });
+    rowMap.clear();
+  };
+
+  const waitMs = (ms, expectedRun) => new Promise((resolve) => {
+    const id = window.setTimeout(() => {
+      resolve(runId === expectedRun && root.isConnected);
+    }, ms);
+    timeouts.push(id);
+  });
+
+  const stop = () => {
+    runId++;
+    activeSkipHandler = null;
+    clearTimers();
+  };
+
+  const completeNow = () => {
+    activeSkipHandler?.();
+  };
+
+  const start = async (recordInput, options = {}) => {
+    const rec = recordInput || getCaseAnalysisRecord(detailCaseIdEl?.textContent?.trim(), getCaseRows);
+    const {
+      instantCollapsed = false,
+      onComplete,
+      onStateChange,
+      onRerun,
+      rerunDisabled = false,
+    } = options || {};
+    activeRecord = rec;
+    const myRun = ++runId;
+    activeSkipHandler = null;
+    clearTimers();
+
+    const steps = Array.isArray(rec?.steps) ? rec.steps : buildStepsForRecord(rec);
+    const doneGroupLabel = rec?.doneGroupLabel || '4 keyframes';
+    const runningPrefix = rec?.runningPrefix || 'Analysing step';
+    const reduced = isReducedMotion();
+    const callsState = [];
+    let groupOpen = !instantCollapsed;
+
+    root.innerHTML = '';
+
+    const slotEl = document.createElement('div');
+    slotEl.className = 'ds-tool-run__slot';
+    slotEl.hidden = !instantCollapsed;
+
+    const rootContainer = document.createElement('div');
+    rootContainer.className = 'ds-tool-run__root';
+
+    const groupEl = document.createElement('div');
+    groupEl.className = 'ds-tool-run__group';
+    if (groupOpen) groupEl.dataset.open = 'true';
+
+    const groupHead = document.createElement('div');
+    groupHead.className = 'ds-tool-run__group-head';
+
+    const listId = `${uidBase}-list`;
+    const groupToggle = document.createElement('button');
+    groupToggle.type = 'button';
+    groupToggle.className = 'ds-tool-run__group-toggle';
+    groupToggle.setAttribute('aria-expanded', String(groupOpen));
+    groupToggle.setAttribute('aria-controls', listId);
+
+    const orbWrap = document.createElement('span');
+    orbWrap.className = 'ux-reasoning-orb';
+    orbWrap.setAttribute('aria-hidden', 'true');
+    const orbCanvas = document.createElement('canvas');
+    orbCanvas.className = 'ux-reasoning-orb__canvas';
+    orbWrap.appendChild(orbCanvas);
+
+    const groupShimmer = createShimmer(instantCollapsed ? doneGroupLabel : `${runningPrefix} 1 of ${steps.length}`, !instantCollapsed, 'ds-tool-run__group-label');
+
+    const groupMetaEl = document.createElement('span');
+    groupMetaEl.className = 'ds-tool-run__group-meta';
+    groupMetaEl.hidden = true;
+
+    const groupChevronWrap = document.createElement('span');
+    groupChevronWrap.innerHTML = UI_SVGS.chevronDown;
+    const groupChevron = groupChevronWrap.firstElementChild;
+    groupChevron.classList.add('ds-tool-run__chevron');
+
+    groupToggle.appendChild(orbWrap);
+    groupToggle.appendChild(groupShimmer);
+    groupToggle.appendChild(groupMetaEl);
+    groupToggle.appendChild(groupChevron);
+    groupHead.appendChild(groupToggle);
+
+    let groupActionsEl = null;
+    let rerunBtn = null;
+    if (typeof onRerun === 'function') {
+      groupActionsEl = document.createElement('div');
+      groupActionsEl.className = 'ux-tool-run__actions';
+      groupActionsEl.hidden = !instantCollapsed;
+
+      rerunBtn = document.createElement('ds-button');
+      rerunBtn.variant = 'ghost';
+      rerunBtn.size = 'sm';
+      rerunBtn.className = 'ux-tool-run__rerun';
+      rerunBtn.dataset.uxToolRerun = 'true';
+      rerunBtn.setAttribute('aria-label', 'Re-analyse');
+      rerunBtn.setAttribute('aria-expanded', 'false');
+      rerunBtn.setAttribute('title', 'Re-analyse with context');
+      rerunBtn.disabled = Boolean(rerunDisabled);
+      rerunBtn.innerHTML = `${UI_SVGS.rotateMd}<span>Re-analyse</span>`;
+      rerunBtn.hidden = !instantCollapsed;
+
+      rerunBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (rerunBtn.disabled) return;
+        onRerun('', rerunBtn);
+      });
+
+      groupActionsEl.appendChild(rerunBtn);
+      groupHead.appendChild(groupActionsEl);
+    }
+
+    const listClip = document.createElement('div');
+    listClip.id = listId;
+    listClip.className = 'ds-tool-run__list-clip';
+    if (!groupOpen) listClip.hidden = true;
+
+    const callsEl = document.createElement('div');
+    callsEl.className = 'ds-tool-run__calls';
+    callsEl.setAttribute('role', 'list');
+    listClip.appendChild(callsEl);
+
+    groupEl.appendChild(groupHead);
+    groupEl.appendChild(listClip);
+    rootContainer.appendChild(groupEl);
+    slotEl.appendChild(rootContainer);
+
+    const liveRegion = document.createElement('span');
+    liveRegion.className = 'ds-tool-run__sr-only';
+    liveRegion.setAttribute('role', 'status');
+    liveRegion.setAttribute('aria-live', 'polite');
+
+    root.appendChild(slotEl);
+    root.appendChild(liveRegion);
+
+    activeOrb = mountSolvingOrb(orbCanvas, { size: 26, running: !instantCollapsed, isReducedMotion });
+    groupShimmer._shimmer.start();
+
+    const setGroupOpen = (nextOpen, { animate = true, duration = 300, onComplete: onDone } = {}) => {
+      groupOpen = nextOpen;
+      if (nextOpen) groupEl.dataset.open = 'true';
+      else delete groupEl.dataset.open;
+      groupToggle.setAttribute('aria-expanded', String(nextOpen));
+      if (!animate || isReducedMotion()) {
+        listClip.hidden = !nextOpen;
+        onDone?.();
+        return;
+      }
+      animateHeight(listClip, { open: nextOpen, fade: true, reduced: false, duration, onComplete: onDone });
+    };
+
+    groupToggle.addEventListener('click', () => {
+      setGroupOpen(!groupOpen, { animate: true });
+    });
+
+    const renderRowBody = (entry) => {
+      const call = entry.call;
+      if (!entry.bodyEl.children.length && call.input) {
+        const kvWrap = document.createElement('div');
+        kvWrap.innerHTML = renderKvHtml(call.input);
+        entry.bodyEl.appendChild(createSection('Input', JSON.stringify(call.input, null, 2), kvWrap.firstElementChild));
+      }
+      if (entry.outputSectionEl) {
+        entry.outputSectionEl.querySelectorAll('.ds-tool-run-shimmer').forEach((s) => s._shimmer?.destroy());
+        entry.outputSectionEl.remove();
+        entry.outputSectionEl = null;
+      }
+      let contentNode = null;
+      let copyVal = null;
+      if (call.status === 'running') {
+        const shimmer = createShimmer('Analyzing video evidence', true, 'ds-tool-run__pending');
+        shimmer._shimmer.start();
+        contentNode = shimmer;
+      } else if (call.output) {
+        copyVal = formatOutputCopyText(call.output);
+        contentNode = renderOutputNode(call.output);
+      }
+      entry.outputSectionEl = createSection('Output', copyVal, contentNode);
+      entry.bodyEl.appendChild(entry.outputSectionEl);
+    };
+
+    const syncGroupHeader = (finished) => {
+      activeOrb?.setRunning(!finished);
+      if (groupActionsEl) groupActionsEl.hidden = !finished;
+      if (rerunBtn) rerunBtn.hidden = !finished;
+      groupMetaEl.innerHTML = '';
+      groupMetaEl.hidden = true;
+      if (finished) {
+        groupShimmer._shimmer.setText(doneGroupLabel, false);
+      } else {
+        const runningPos = callsState.findIndex((c) => c.status === 'running');
+        const doneCount = callsState.filter((c) => c.status === 'success').length;
+        const activeIdx = runningPos >= 0 ? runningPos + 1 : Math.min(steps.length, Math.max(1, doneCount));
+        groupShimmer._shimmer.setText(`${runningPrefix} ${activeIdx} of ${steps.length}`, true);
+      }
+    };
+
+    const addOrUpdateRow = (call, stepNum, isLast = false) => {
+      let entry = rowMap.get(call.id);
+      const isNew = !entry;
+      if (isNew) {
+        const rowId = `${uidBase}-${call.id}`;
+        const itemEl = document.createElement('div');
+        itemEl.className = 'ds-tool-run__item';
+        itemEl.setAttribute('role', 'listitem');
+        itemEl.dataset.status = call.status;
+
+        if (!isLast) {
+          const lineEl = document.createElement('span');
+          lineEl.className = 'ux-reason-step__line';
+          lineEl.setAttribute('aria-hidden', 'true');
+          itemEl.appendChild(lineEl);
+        }
+
+        const callEl = document.createElement('div');
+        callEl.className = 'ds-tool-run__call';
+        callEl.dataset.status = call.status;
+
+        const headClip = document.createElement('div');
+        headClip.className = 'ds-tool-run__head-clip';
+
+        const headEl = document.createElement('div');
+        headEl.className = 'ds-tool-run__head';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'ds-tool-run__toggle';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.setAttribute('aria-controls', `${rowId}-body`);
+        toggleBtn.disabled = call.status === 'pending';
+
+        const markEl = document.createElement('span');
+        markEl.className = 'ds-tool-run__mark';
+        markEl.setAttribute('aria-hidden', 'true');
+        markEl.innerHTML = `<span class="ux-reason-mark__num">${stepNum}</span><span class="ux-reason-mark__check">${REASON_CHECK_SVG}</span>`;
+
+        const titleWrap = document.createElement('span');
+        titleWrap.className = 'ds-tool-run__title';
+        const titleInner = document.createElement('span');
+        titleInner.className = 'ds-tool-run__title-inner';
+        const titleText = call.status === 'success' ? call.title : (call.runningTitle || call.title);
+        const titleShimmer = createShimmer(titleText, call.status === 'running', 'ds-tool-run__title-text');
+        titleInner.appendChild(titleShimmer);
+        titleWrap.appendChild(titleInner);
+
+        const asideEl = document.createElement('span');
+        asideEl.className = 'ds-tool-run__aside';
+
+        const chevronWrap = document.createElement('span');
+        chevronWrap.innerHTML = UI_SVGS.chevronDown;
+        const chevronEl = chevronWrap.firstElementChild;
+        chevronEl.classList.add('ds-tool-run__chevron');
+
+        headEl.appendChild(toggleBtn);
+        headEl.appendChild(markEl);
+        headEl.appendChild(titleWrap);
+        headEl.appendChild(asideEl);
+        headEl.appendChild(chevronEl);
+        headClip.appendChild(headEl);
+
+        const liveClip = document.createElement('div');
+        liveClip.className = 'ds-tool-run__live-clip';
+        liveClip.setAttribute('aria-hidden', 'true');
+        liveClip.hidden = true;
+        const liveBox = document.createElement('div');
+        liveBox.className = 'ds-tool-run__live';
+        liveClip.appendChild(liveBox);
+
+        const bodyClip = document.createElement('div');
+        bodyClip.id = `${rowId}-body`;
+        bodyClip.className = 'ds-tool-run__body-clip';
+        bodyClip.hidden = true;
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'ds-tool-run__body';
+        bodyClip.appendChild(bodyEl);
+
+        callEl.appendChild(headClip);
+        callEl.appendChild(liveClip);
+        callEl.appendChild(bodyClip);
+        itemEl.appendChild(callEl);
+        callsEl.appendChild(itemEl);
+
+        entry = {
+          call,
+          open: false,
+          lastStatus: null,
+          lastAsideKey: null,
+          thinkToken: 0,
+          hasLiveContent: false,
+          runStartTime: 0,
+          lastSeconds: -1,
+          counterTimer: 0,
+          itemEl,
+          callEl,
+          toggleBtn,
+          titleShimmer,
+          asideEl,
+          liveClip,
+          liveBox,
+          bodyClip,
+          bodyEl,
+          outputSectionEl: null,
+        };
+        rowMap.set(call.id, entry);
+
+        liveClip.addEventListener('click', () => toggleBtn.click());
+        toggleBtn.addEventListener('click', () => {
+          if (entry.call.status === 'pending') return;
+          entry.open = !entry.open;
+          toggleBtn.setAttribute('aria-expanded', String(entry.open));
+          const rNow = isReducedMotion();
+          if (entry.open) {
+            callEl.dataset.open = 'true';
+            renderRowBody(entry);
+            if (!liveClip.hidden) animateHeight(liveClip, { open: false, fade: true, reduced: rNow, duration: 220 });
+          } else {
+            delete callEl.dataset.open;
+            if (entry.call.status === 'running' && entry.hasLiveContent) {
+              animateHeight(liveClip, { open: true, fade: true, reduced: rNow, duration: 240 });
+            }
+          }
+          animateHeight(bodyClip, { open: entry.open, fade: true, reduced: rNow });
+        });
+
+        titleShimmer._shimmer.start();
+      }
+
+      entry.call = call;
+      entry.itemEl.dataset.status = call.status;
+      entry.callEl.dataset.status = call.status;
+      entry.toggleBtn.disabled = call.status === 'pending';
+      entry.titleShimmer._shimmer.setText(call.status === 'success' ? call.title : (call.runningTitle || call.title), call.status === 'running');
+
+      const asideKey = call.status === 'pending'
+        ? 'pending'
+        : call.status === 'running'
+          ? 'running'
+          : `meta:${call.summary}`;
+      if (call.status !== 'running') {
+        clearInterval(entry.counterTimer);
+        entry.counterTimer = 0;
+        if (entry.hasLiveContent) {
+          entry.thinkToken++;
+          entry.hasLiveContent = false;
+          animateHeight(entry.liveClip, {
+            open: false,
+            fade: true,
+            reduced: isReducedMotion(),
+            duration: 240,
+            onComplete: () => {
+              if (!entry.hasLiveContent) entry.liveBox.innerHTML = '';
+            },
+          });
+        }
+      }
+
+      if (entry.lastAsideKey !== asideKey) {
+        entry.lastAsideKey = asideKey;
+        clearInterval(entry.counterTimer);
+        entry.counterTimer = 0;
+        entry.asideEl.innerHTML = '';
+        if (asideKey !== 'pending') {
+          const inner = document.createElement('span');
+          inner.className = 'ds-tool-run__aside-inner';
+
+          if (asideKey === 'running') {
+            entry.runStartTime = performance.now();
+            entry.lastSeconds = 0;
+            const counter = document.createElement('span');
+            counter.className = 'ds-tool-run__counter';
+            counter.setAttribute('aria-hidden', 'true');
+            const valSpan = document.createElement('span');
+            valSpan.className = 'ds-tool-run__counter-value';
+            valSpan.textContent = '0s';
+            counter.appendChild(valSpan);
+            inner.appendChild(counter);
+
+            entry.counterTimer = window.setInterval(() => {
+              if (!counter.isConnected || entry.call.status !== 'running') {
+                clearInterval(entry.counterTimer);
+                entry.counterTimer = 0;
+                return;
+              }
+              const secs = Math.max(0, Math.floor((performance.now() - entry.runStartTime) / 1000));
+              if (secs === entry.lastSeconds) return;
+              entry.lastSeconds = secs;
+              valSpan.textContent = `${secs}s`;
+            }, 250);
+          } else {
+            const meta = document.createElement('span');
+            meta.className = 'ds-tool-run__meta';
+            meta.setAttribute('aria-hidden', 'true');
+            const confMatch = String(call.summary || '').trim().match(/^(\d+(?:\.\d+)?)%\s*(conf|avg)$/i);
+            if (confMatch) {
+              const pctVal = Math.max(0, Math.min(100, parseFloat(confMatch[1]) || 0));
+              const clamped = Math.round(pctVal);
+              const tone = pctVal >= 70 ? 'success' : pctVal >= 40 ? 'warning' : 'danger';
+              meta.innerHTML = `
+                <span class="ux-metric-meter">
+                  <span class="ux-ring-meter ux-ring-meter--sm" data-tone="${tone}" aria-hidden="true">
+                    <svg class="ux-ring-meter__svg" viewBox="0 0 20 20" width="18" height="18" fill="none">
+                      <circle class="ux-ring-meter__track" cx="10" cy="10" r="7.5" />
+                      <circle class="ux-ring-meter__arc" cx="10" cy="10" r="7.5" pathLength="100" stroke-dasharray="${clamped} 100" transform="rotate(-90 10 10)" />
+                    </svg>
+                  </span>
+                  <span class="ux-metric-meter__val ux-num">${escHtml(confMatch[1])}%</span>
+                </span>
+              `;
+            } else {
+              const sumSpan = document.createElement('span');
+              sumSpan.className = 'ds-tool-run__meta-summary';
+              sumSpan.textContent = call.summary;
+              meta.appendChild(sumSpan);
+            }
+            inner.appendChild(meta);
+          }
+          entry.asideEl.appendChild(inner);
+        }
+      }
+
+      entry.lastStatus = call.status;
+      if (entry.open) renderRowBody(entry);
+    };
+
+    const runThinkingStream = async (entry, thinkingSteps) => {
+      if (!entry || !thinkingSteps?.length) return true;
+      const token = ++entry.thinkToken;
+      entry.hasLiveContent = true;
+      entry.liveBox.innerHTML = '';
+      const rNow = isReducedMotion();
+      if (!entry.open) animateHeight(entry.liveClip, { open: true, fade: true, reduced: rNow, duration: 240 });
+
+      const layer = document.createElement('div');
+      layer.className = 'ds-tool-run__live-layer';
+      const slot = document.createElement('div');
+      slot.className = 'ds-tool-run__live-slot';
+      const tail = document.createElement('div');
+      tail.className = 'ds-tool-run__live-tail';
+      slot.appendChild(tail);
+      layer.appendChild(slot);
+      entry.liveBox.appendChild(layer);
+
+      if (rNow) {
+        tail.textContent = thinkingSteps.join(' ');
+        const isOverflowing = tail.offsetHeight > slot.clientHeight;
+        if (isOverflowing) slot.dataset.overflow = 'true';
+        else delete slot.dataset.overflow;
+        if (!(await waitMs(440, myRun))) return false;
+        return entry.thinkToken === token;
+      }
+
+      let prevOverflow = 0;
+      let overflowRaf = 0;
+      const WORD_INTERVAL_MS = 44;
+
+      const scheduleOverflowSync = () => {
+        if (overflowRaf) return;
+        overflowRaf = requestAnimationFrame(() => {
+          overflowRaf = 0;
+          if (runId !== myRun || entry.thinkToken !== token || !root.isConnected) return;
+          const tailHeight = tail.offsetHeight;
+          const slotHeight = slot.clientHeight;
+          const newOverflow = Math.max(0, tailHeight - slotHeight);
+          if (newOverflow > 0) {
+            if (slot.dataset.overflow !== 'true') slot.dataset.overflow = 'true';
+          } else if (slot.dataset.overflow) {
+            delete slot.dataset.overflow;
+          }
+          const delta = newOverflow - prevOverflow;
+          prevOverflow = newOverflow;
+          if (delta > 0) {
+            tail.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0px)' }], { duration: 240, easing: CASE_EASE_STANDARD });
+          }
+        });
+        rafIds.push(overflowRaf);
+      };
+
+      for (let sIdx = 0; sIdx < thinkingSteps.length; sIdx++) {
+        if (runId !== myRun || entry.thinkToken !== token || !root.isConnected) return false;
+        if (sIdx > 0) {
+          if (!(await waitMs(260, myRun))) return false;
+          if (entry.thinkToken !== token) return false;
+        }
+
+        const words = thinkingSteps[sIdx].split(' ');
+        for (let wIdx = 0; wIdx < words.length; wIdx++) {
+          if (runId !== myRun || entry.thinkToken !== token || !root.isConnected) return false;
+          const tokenEl = document.createElement('span');
+          tokenEl.className = 'ds-streaming-token';
+          const wordEl = document.createElement('span');
+          wordEl.className = 'ds-streaming-word';
+          wordEl.textContent = words[wIdx];
+          tokenEl.appendChild(wordEl);
+          tokenEl.appendChild(document.createTextNode(' '));
+          tail.appendChild(tokenEl);
+          scheduleOverflowSync();
+
+          if (wIdx + 1 < words.length) {
+            if (!(await waitMs(WORD_INTERVAL_MS, myRun))) return false;
+            if (entry.thinkToken !== token) return false;
+          }
+        }
+      }
+
+      if (!(await waitMs(480, myRun))) return false;
+      return entry.thinkToken === token;
+    };
+
+    const finalizeRun = ({ instant = false, skipped = false } = {}) => {
+      if (myRun !== runId) return;
+      activeSkipHandler = null;
+      syncGroupHeader(true);
+      liveRegion.textContent = rec?.liveAnnouncement || `${rec.scenario} analysed via ${rec.profile?.chart || ''}`;
+      if (instant || isReducedMotion()) {
+        setGroupOpen(false, { animate: false });
+        onStateChange?.({ running: false, rec });
+        onComplete?.(rec, { instant, skipped });
+        return;
+      }
+      let done = false;
+      const fireComplete = () => {
+        if (done || myRun !== runId) return;
+        done = true;
+        onStateChange?.({ running: false, rec });
+        onComplete?.(rec, { instant, skipped });
+      };
+      setGroupOpen(false, {
+        animate: true,
+        duration: 300,
+        onComplete: () => {
+          if (myRun !== runId) return;
+          const rafId = requestAnimationFrame(fireComplete);
+          rafIds.push(rafId);
+        },
+      });
+      timeouts.push(window.setTimeout(fireComplete, 360));
+    };
+
+    if (instantCollapsed) {
+      steps.forEach((stepSpec, idx) => {
+        const doneCall = { ...stepSpec, status: 'success' };
+        callsState.push(doneCall);
+        addOrUpdateRow(doneCall, idx + 1, idx === steps.length - 1);
+      });
+      finalizeRun({ instant: true });
+      return;
+    }
+
+    activeSkipHandler = () => {
+      if (myRun !== runId) return;
+      timeouts.forEach((id) => clearTimeout(id));
+      timeouts = [];
+      rafIds.forEach((id) => cancelAnimationFrame(id));
+      rafIds = [];
+      slotEl.hidden = false;
+      for (let j = 0; j < steps.length; j++) {
+        const stepSpec = steps[j];
+        let call = callsState.find((c) => c.id === stepSpec.id);
+        if (!call) {
+          call = { ...stepSpec, status: 'success' };
+          callsState.push(call);
+        } else {
+          call.status = 'success';
+        }
+        addOrUpdateRow(call, j + 1, j === steps.length - 1);
+      }
+      finalizeRun({ instant: false, skipped: true });
+    };
+
+    onStateChange?.({ running: true, rec });
+    if (!(await waitMs(reduced ? 60 : 180, myRun))) return;
+
+    steps.forEach((stepSpec, idx) => {
+      const initCall = { ...stepSpec, status: idx === 0 ? 'running' : 'pending' };
+      callsState.push(initCall);
+      addOrUpdateRow(initCall, idx + 1, idx === steps.length - 1);
+    });
+    syncGroupHeader(false);
+    animateHeight(slotEl, { open: true, fade: true, reduced });
+
+    for (let i = 0; i < steps.length; i++) {
+      const stepSpec = steps[i];
+      const liveCall = callsState[i];
+      liveCall.status = 'running';
+      addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
+      syncGroupHeader(false);
+
+      if (!(await waitMs(reduced ? 50 : 320, myRun))) return;
+      if (!(await runThinkingStream(rowMap.get(stepSpec.id), stepSpec.thinkingSteps))) return;
+
+      liveCall.status = 'success';
+      addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
+      liveRegion.textContent = stepSpec.title;
+
+      if (i + 1 < steps.length) {
+        if (!(await waitMs(reduced ? 60 : 320, myRun))) return;
+      }
+    }
+
+    syncGroupHeader(true);
+    if (!(await waitMs(reduced ? 80 : 260, myRun))) return;
+    finalizeRun({ instant: false, skipped: false });
+  };
+
+  return { start, stop, completeNow };
+      };
+
+export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
+  const analysingRoot = document.querySelector('[data-case-analysing]');
+  const step2AnalysingRoot = document.querySelector('[data-step2-analysing]');
+  const step3AnalysingRoot = document.querySelector('[data-step3-analysing]');
+
+  const caseAnalysingController = createCaseAnalysingController(analysingRoot, { detailCaseIdEl, getCaseRows });
+  const startCaseAnalysis = (caseId, opts) => {
+    const rec = {
+      ...getCaseAnalysisRecord(caseId, getCaseRows),
+      guidance: opts?.guidance || '',
+      contexts: Array.isArray(opts?.contexts) ? opts.contexts : [],
+      ...(opts?.doneGroupLabel ? { doneGroupLabel: opts.doneGroupLabel } : {}),
+    };
+    return caseAnalysingController.start(rec, opts);
+  };
+  const stopCaseAnalysis = () => caseAnalysingController.stop();
+  const skipCaseAnalysis = () => caseAnalysingController.completeNow();
+
+  const step2AnalysingController = step2AnalysingRoot
+    ? createCaseAnalysingController(step2AnalysingRoot, { uidBase: 'step2-analysing', detailCaseIdEl, getCaseRows })
+    : null;
+  const startStep2Analysis = (record, opts) => step2AnalysingController?.start(record, opts);
+  const stopStep2Analysis = () => step2AnalysingController?.stop();
+  const skipStep2Analysis = () => step2AnalysingController?.completeNow();
+
+  const step3AnalysingController = step3AnalysingRoot
+    ? createCaseAnalysingController(step3AnalysingRoot, { uidBase: 'step3-analysing', detailCaseIdEl, getCaseRows })
+    : null;
+  const startStep3Analysis = (record, opts) => step3AnalysingController?.start(record, opts);
+  const stopStep3Analysis = () => step3AnalysingController?.stop();
+  const skipStep3Analysis = () => step3AnalysingController?.completeNow();
+
+  return {
+    startCaseAnalysis,
+    stopCaseAnalysis,
+    skipCaseAnalysis,
+    startStep2Analysis,
+    stopStep2Analysis,
+    skipStep2Analysis,
+    startStep3Analysis,
+    stopStep3Analysis,
+    skipStep3Analysis,
+  };
+}
