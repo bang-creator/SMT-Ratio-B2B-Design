@@ -137,6 +137,8 @@ export function registerStepper(ctx) {
     const c = getCase();
     if ((stepNum === 3 || stepNum === 4) && c && c.versions.length === 0 && !c.isClosed) return;
     const prevStep = store.activeStep;
+    // Compare starts closed each time the scenario step is entered
+    if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
     if (prevStep === 1 && stepNum !== 1 && !c.analysisDone) {
       runningStepState[1] = false;
       bridge.stopCaseAnalysis();
@@ -237,6 +239,7 @@ export function registerStepper(ctx) {
         return;
       }
     }
+    delete store.compareOpenByCase[c.id];
     store.activeCaseId = c.id;
     store.activeConditionTarget = null;
     store.activeStep2EvidenceTag = null;
