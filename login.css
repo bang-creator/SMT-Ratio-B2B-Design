@@ -410,7 +410,10 @@ body {
   border-bottom-width: var(--space-3);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--login-deep);
-  box-shadow: 0 24px 48px color-mix(in srgb, var(--login-deep) 50%, transparent);
+  /* 12px translucent white ring lifts the laptop off the stripes */
+  box-shadow:
+    0 0 0 var(--space-3) color-mix(in srgb, var(--login-ink) 16%, transparent),
+    0 24px 48px color-mix(in srgb, var(--login-deep) 50%, transparent);
 }
 
 .login-laptop__screen img {
