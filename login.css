@@ -405,13 +405,13 @@ body {
 }
 
 /* 12px translucent white ring around the whole laptop (screen and base). Two
-   solid shapes inside one 16% layer, so where they overlap the ring does not
+   solid shapes inside one 24% layer, so where they overlap the ring does not
    get brighter */
 .login-laptop__ring {
   position: absolute;
   inset: 0;
   z-index: -1;
-  opacity: 0.16;
+  opacity: 0.24;
 }
 
 .login-laptop__ring::before,
