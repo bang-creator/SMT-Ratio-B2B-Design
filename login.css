@@ -225,7 +225,7 @@ body {
 }
 
 .login-hero__title {
-  font-size: var(--font-size-heading2xl);
+  font-size: var(--font-size-heading3xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--font-line-height-tight);
   letter-spacing: -0.02em;
@@ -552,7 +552,7 @@ body {
     /* Story sits in the upper left of the panel */
     align-items: flex-start;
     justify-content: flex-start;
-    padding: calc(var(--space-10) * 2 + var(--space-4)) var(--space-10) var(--space-10) calc(var(--space-10) + var(--space-8));
+    padding: calc(var(--space-10) + var(--space-6)) var(--space-10) var(--space-10) calc(var(--space-10) + var(--space-8));
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
