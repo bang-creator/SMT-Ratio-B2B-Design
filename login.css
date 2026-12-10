@@ -179,6 +179,8 @@ body {
   z-index: -1;
   pointer-events: none;
   background: url("./assets/login/gradient-blue.jpg?v=1") center / cover no-repeat;
+  /* The source image is very dark; lift it a little */
+  filter: brightness(1.45) saturate(1.1);
   will-change: transform;
   animation: login-drift 14s ease-in-out infinite alternate;
 }
@@ -338,9 +340,10 @@ body {
 
   .login-visual {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-10);
+    /* Story sits in the upper left of the panel */
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: calc(var(--space-10) * 3) var(--space-10) var(--space-10) calc(var(--space-10) + var(--space-4));
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
