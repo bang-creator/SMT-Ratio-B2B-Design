@@ -177,9 +177,7 @@ body {
   inset: -8%;
   z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--login-deep) 78%, transparent), color-mix(in srgb, var(--login-deep) 40%, transparent)),
-    url("./assets/login/gradient-silk.jpg?v=1") center / cover no-repeat;
+  background: url("./assets/login/gradient-silk.jpg?v=1") center / cover no-repeat;
   will-change: transform;
   animation: login-drift 24s ease-in-out infinite alternate;
 }
@@ -197,6 +195,8 @@ body {
   width: 100%;
   max-width: 600px;
   color: var(--login-ink);
+  /* Keeps light text legible over the bright parts of the image */
+  text-shadow: 0 1px 16px color-mix(in srgb, var(--login-deep) 40%, transparent);
 }
 
 /* Zero-specificity reset so each block's own margin wins */
@@ -244,13 +244,13 @@ body {
 }
 
 .login-hero__accent {
-  color: color-mix(in srgb, var(--color-semantic-badge-blue-dot) 45%, var(--login-ink));
+  color: color-mix(in srgb, var(--login-ink) 80%, transparent);
 }
 
 .login-hero__intro {
   margin-top: var(--space-5);
   max-width: 52ch;
-  color: color-mix(in srgb, var(--login-ink) 72%, transparent);
+  color: color-mix(in srgb, var(--login-ink) 88%, transparent);
   font-size: var(--font-size-sm);
   line-height: var(--font-line-height-body);
 }
@@ -270,7 +270,7 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-  color: color-mix(in srgb, var(--login-ink) 64%, transparent);
+  color: color-mix(in srgb, var(--login-ink) 88%, transparent);
   font-size: var(--font-size-xs);
 }
 
