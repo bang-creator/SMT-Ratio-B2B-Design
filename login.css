@@ -177,7 +177,7 @@ body {
   inset: -8%;
   z-index: -1;
   pointer-events: none;
-  background: url("./assets/login/gradient-blue.jpg?v=1") center / cover no-repeat;
+  background: url("./assets/login/gradient-silk.jpg?v=1") center / cover no-repeat;
   will-change: transform;
   animation: login-drift 24s ease-in-out infinite alternate;
 }
