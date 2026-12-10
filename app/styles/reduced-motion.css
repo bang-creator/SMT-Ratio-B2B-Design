@@ -94,7 +94,17 @@
   .ux-agent-qpop__field--time,
   .ux-agent-qpop__capture-btn,
   .ux-agent-qpop__upload-zone,
-  .ux-agent-clip-item__del {
+  .ux-agent-clip-item__del,
+  .ux-video-canvas .ux-cam-tile__label,
+  .ux-ai-stage__scrim,
+  .ux-ai-hud__orb-canvas,
+  .ux-ai-hud__orb-check,
+  .ux-ai-type__bar-fill,
+  .ux-ai-sim__bar-fill,
+  .ux-ai-selected-pill,
+  .ux-ai-verdict,
+  .ux-ai-item[data-shown="true"],
+  .ux-s4-grid--notice {
     transition: none;
   }
 
@@ -124,6 +134,11 @@
   .ux-agent-chunk,
   .ux-agent-qpop,
   .ux-agent-qpop__capture-btn[data-captured="true"] {
+    animation: none;
+  }
+
+  .ux-ai-stream-word,
+  .ux-ai-stream-caret {
     animation: none;
   }
 
@@ -255,7 +270,19 @@
 [data-reduced-motion="true"] .ux-agent-qpop__capture-btn,
 [data-reduced-motion="true"] .ux-agent-qpop__capture-btn[data-captured="true"],
 [data-reduced-motion="true"] .ux-agent-qpop__upload-zone,
-[data-reduced-motion="true"] .ux-agent-clip-item__del {
+[data-reduced-motion="true"] .ux-agent-clip-item__del,
+[data-reduced-motion="true"] .ux-video-canvas .ux-cam-tile__label,
+[data-reduced-motion="true"] .ux-ai-stage__scrim,
+[data-reduced-motion="true"] .ux-ai-hud__orb-canvas,
+[data-reduced-motion="true"] .ux-ai-hud__orb-check,
+[data-reduced-motion="true"] .ux-ai-type__bar-fill,
+[data-reduced-motion="true"] .ux-ai-sim__bar-fill,
+[data-reduced-motion="true"] .ux-ai-selected-pill,
+[data-reduced-motion="true"] .ux-ai-verdict,
+[data-reduced-motion="true"] .ux-ai-stream-word,
+[data-reduced-motion="true"] .ux-ai-stream-caret,
+[data-reduced-motion="true"] .ux-ai-item[data-shown="true"],
+[data-reduced-motion="true"] .ux-s4-grid--notice {
   transition: none;
   animation: none;
 }

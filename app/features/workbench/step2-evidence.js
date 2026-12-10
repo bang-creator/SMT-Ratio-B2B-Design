@@ -15,6 +15,7 @@ import {
   ICON_EDIT_SM,
   ICON_PLUS,
 } from '../../data/icons.js';
+import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep2Evidence(ctx) {
   const { bridge, getCaseSet, hideUxToast, logActivity, showUxToast, store } = ctx;
@@ -571,6 +572,7 @@ export function registerStep2Evidence(ctx) {
       ctx.fn.renderVideoTimeline(c);
       bridge.startStep2Analysis?.(buildStep2AnalysisRecord(c, chart), {
         instantCollapsed: false,
+        overlayPlan: buildStep2OverlayPlan(c, chart, getEvidenceList(c, chart), getSimilarResolvedCases(chart)),
         onRerun: (guidance) => ctx.fn.rerunStep2(c, chart, guidance),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {

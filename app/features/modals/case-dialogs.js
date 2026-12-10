@@ -385,6 +385,10 @@ export function registerCaseDialogs(ctx) {
   };
 
   const openPdfPreviewModal = (c, heading) => {
+    if (ctx.fn.openExportReportPreview) {
+      ctx.fn.openExportReportPreview(c, heading);
+      return;
+    }
     const dlg = dialogs.pdfPreview;
     if (!dlg) return;
     dlg.querySelector('[data-ux-pdf-title]').textContent = `${heading} · ${c.id}`;

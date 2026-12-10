@@ -112,8 +112,13 @@ export function registerFloatBar(ctx) {
           ctx.fn.renderCaseQueueRows();
         }
         ctx.fn.selectStep(4);
+      } else if (action === 'confirm-report') {
+        ctx.fn.confirmStep4Report?.(curCase);
+      } else if (action === 'new-report-version') {
+        ctx.fn.createNewStep4ReportVersion?.(curCase);
       } else if (action === 'export-pdf') {
-        ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
+        if (ctx.fn.exportStep4Pdf) ctx.fn.exportStep4Pdf(curCase);
+        else ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
       }
     });
 
@@ -270,22 +275,31 @@ export function registerFloatBar(ctx) {
     }
 
     const calc = computeNegotiatedRatio(c);
+    const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
+    const step4Action = reportStatus === 'confirmed'
+      ? { action: 'export-pdf', label: 'Export PDF', ctxPrefix: 'Confirmed', tone: '', leadIcon: ICON_EXPORT_DOC, leadKey: 'export' }
+      : reportStatus === 'stale'
+        ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
+        : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
+
     return {
       phase: 'idle',
-      leadKey: 'split',
-      leadTone: '',
+      leadKey: step4Action.tone ? 'dot' : 'split',
+      leadTone: step4Action.tone,
       leadOur: calc.finalOur,
-      leadHtml: renderMiniSplitSvg(calc.finalOur),
-      ctxText: `Final ${calc.text}`,
+      leadHtml: step4Action.tone
+        ? `<span class="ux-float-bar__dot" data-tone="${step4Action.tone}"></span>`
+        : renderMiniSplitSvg(calc.finalOur),
+      ctxText: `${step4Action.ctxPrefix} · ${calc.text}`,
       contextTitle: '',
       pips: null,
       ctxSuffix: '',
       ctaVisible: true,
-      ctaAction: 'export-pdf',
-      ctaDisabled: false,
-      ctaLeadIconKey: 'export',
-      ctaLeadIconHtml: ICON_EXPORT_DOC,
-      ctaLabel: 'Export PDF',
+      ctaAction: step4Action.action,
+      ctaDisabled: Boolean(c.isClosed && reportStatus !== 'confirmed'),
+      ctaLeadIconKey: step4Action.leadKey,
+      ctaLeadIconHtml: step4Action.leadIcon,
+      ctaLabel: step4Action.label,
       ctaTrailIconKey: '',
       ctaTrailIconHtml: '',
     };

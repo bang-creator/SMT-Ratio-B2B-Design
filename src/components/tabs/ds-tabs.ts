@@ -24,7 +24,7 @@ export class DsTab extends DsElement {
         gap: var(--space-2);
         height: 34px;
         min-height: 34px;
-        padding: 0 var(--space-1);
+        padding: 0 0 var(--space-2);
         border: 0;
         background: transparent;
         color: var(--color-semantic-text-secondary);

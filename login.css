@@ -95,8 +95,8 @@ body {
 
 .login-card h1 {
   margin: 0 0 var(--space-8);
-  font-size: var(--font-size-heading-xl);
-  font-weight: var(--font-weight-semibold);
+  font-size: 2.5rem;
+  font-weight: var(--font-weight-normal);
   line-height: var(--font-line-height-tight);
   text-align: center;
 }

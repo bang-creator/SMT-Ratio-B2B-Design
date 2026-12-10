@@ -29,11 +29,11 @@
 .ds-detail-workspaces[data-reanalyse-open="true"] .ds-video-timeline {
   position: relative;
   z-index: 27;
-  width: calc(100% + 32px);
+  width: calc(100% + 24px);
   max-width: none;
-  margin-inline: -16px;
+  margin-inline: -12px;
   margin-block: calc(-1 * var(--space-3));
-  padding-inline: 16px;
+  padding-inline: 12px;
   padding-block: var(--space-3);
   box-sizing: border-box;
   border: 0;

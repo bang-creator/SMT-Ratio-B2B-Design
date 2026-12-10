@@ -391,7 +391,7 @@ body {
   display: none;
 }
 
-ds-menu:is([data-ux-theme-menu], [data-ds-language-menu])::part(menu) {
+ds-menu:is([data-ux-theme-menu], [data-ds-language-menu], [data-ux-account-menu])::part(menu) {
   width: 228px;
   max-width: calc(100vw - var(--space-6));
 }
@@ -408,6 +408,52 @@ ds-menu:is([data-ux-theme-menu], [data-ds-language-menu])::part(menu) {
 
 .ds-sidebar .ds-sidebar__account::before {
   inset: 2px 0;
+}
+
+.ds-sidebar ds-menu[open] > .ds-sidebar__account::before {
+  opacity: 1;
+  background: var(--color-semantic-background-sidebar-active);
+}
+
+.ux-account-menu__profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  min-width: 0;
+}
+
+.ux-account-menu__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ux-account-menu__name {
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ux-account-menu__sub {
+  color: var(--color-semantic-text-tertiary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ux-account-menu__sep {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-semantic-border-subtle);
 }
 
 .ds-sidebar__account-info {

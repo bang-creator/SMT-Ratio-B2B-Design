@@ -139,7 +139,7 @@ export function registerStepper(ctx) {
     const prevStep = store.activeStep;
     // Compare starts closed each time the scenario step is entered
     if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
-    if (prevStep === 1 && stepNum !== 1 && !c.analysisDone) {
+    if (prevStep === 1 && stepNum !== 1 && (!c.analysisDone || runningStepState[1])) {
       runningStepState[1] = false;
       bridge.stopCaseAnalysis();
       if (analysingEl) delete analysingEl.dataset.renderedKey;
@@ -147,7 +147,7 @@ export function registerStepper(ctx) {
         c.analysisDone = true;
       }
     }
-    if (prevStep === 2 && stepNum !== 2 && c.evidenceAnalysedChart !== (c.selectedChart || 'KNIA-205')) {
+    if (prevStep === 2 && stepNum !== 2 && (c.evidenceAnalysedChart !== (c.selectedChart || 'KNIA-205') || runningStepState[2])) {
       runningStepState[2] = false;
       bridge.stopStep2Analysis?.();
       if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
@@ -155,7 +155,7 @@ export function registerStepper(ctx) {
     if (prevStep === 3 && stepNum !== 3) {
       const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
       const sig = ctx.fn.getStep3Signature(ch, ctx.fn.getSelectedEvidenceList(c, ch));
-      if (c.step3AnalysedKey !== sig) {
+      if (c.step3AnalysedKey !== sig || runningStepState[3]) {
         runningStepState[3] = false;
         bridge.stopStep3Analysis?.();
         if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;

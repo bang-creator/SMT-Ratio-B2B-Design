@@ -1,0 +1,174 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/2025.10/",
+  "meta": {
+    "source": "Higgsfield Web Sep 2026 (/Users/bangworkinghub/Downloads/Higgsfield Web Sep 2026)",
+    "extractionMethod": "557 PNG flat-run pixel sampling (1920x1205, 98.9% dark) + 6 Contact Sheets (36 diverse clusters) + 2 native 1:1 Micro-UI Sheets",
+    "note": "Reference tokens only — not active in runtime SMT Ratio tokens.css until selectively mapped."
+  },
+  "color": {
+    "surface": {
+      "canvasDeep": {
+        "$type": "color",
+        "$value": "#0b0d0e",
+        "$description": "Deepest backdrop / media stage / fullscreen lightbox (#000000 in full cinema overlays)"
+      },
+      "canvas": {
+        "$type": "color",
+        "$value": "#0f1112",
+        "$description": "Dominant workspace background (highest pixel frequency across 557 screens)"
+      },
+      "sidebar": {
+        "$type": "color",
+        "$value": "#111314",
+        "$description": "Left navigation rail surface"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "#151719",
+        "$description": "Primary containers: modals, data-table outer cards, prompt/agent composer, inspector panels"
+      },
+      "surfaceSecondary": {
+        "$type": "color",
+        "$value": "#181a1c",
+        "$description": "Nested KPI stat cards, rich dropdown menu panels, inspector tiles"
+      },
+      "surfaceElevated": {
+        "$type": "color",
+        "$value": "#1c1e21",
+        "$description": "Recessed form inputs, active nav/chip fills, secondary buttons, hover tiles"
+      },
+      "surfaceHover": {
+        "$type": "color",
+        "$value": "#25272a",
+        "$description": "Interactive hover state (#222528 on active dropdown rows)"
+      },
+      "floatingDock": {
+        "$type": "color",
+        "$value": "rgba(20, 22, 24, 0.92)",
+        "$description": "Bottom floating action bars and canvas toolbars with subtle backdrop separation"
+      }
+    },
+    "border": {
+      "subtle": {
+        "$type": "color",
+        "$value": "rgba(255, 255, 255, 0.05)",
+        "$description": "Table row horizontal hairlines"
+      },
+      "default": {
+        "$type": "color",
+        "$value": "rgba(255, 255, 255, 0.07)",
+        "$description": "Sidebar rail border, card/panel/modal outer hairlines"
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "rgba(255, 255, 255, 0.10)",
+        "$description": "Input fields, secondary buttons, popovers, selected chips"
+      },
+      "selectedAccent": {
+        "$type": "color",
+        "$value": "#d1fe17",
+        "$description": "2px highlight ring around active variation thumbnails or selected preset cards"
+      }
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "#f4f6f8",
+        "$description": "Primary body, labels, active values (#ffffff on display headings)"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "#9aa1a8",
+        "$description": "Descriptions, timestamps, table headers, secondary metadata"
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "#687078",
+        "$description": "Input placeholders, muted captions, disabled control text"
+      },
+      "onAccent": {
+        "$type": "color",
+        "$value": "#0a0b0c",
+        "$description": "High-contrast dark ink used inside Acid Lime (#d1fe17) and Monochrome White (#ffffff) CTAs"
+      }
+    },
+    "accent": {
+      "brandLime": {
+        "$type": "color",
+        "$value": "#d1fe17",
+        "$description": "Primary AI / signature workflow CTA (Generate, Motion, Recreate, + Create, Send)"
+      },
+      "brandLimeHover": {
+        "$type": "color",
+        "$value": "#c2ee10"
+      },
+      "brandLimeTint": {
+        "$type": "color",
+        "$value": "rgba(209, 254, 23, 0.12)",
+        "$description": "Subtle tint for active preset indicators or featured promo strips"
+      },
+      "monoPrimary": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "High-contrast neutral primary CTA (Create, Save, Top-up, Go to...)"
+      },
+      "monoPrimaryHover": {
+        "$type": "color",
+        "$value": "#e8eaec"
+      },
+      "cyan": {
+        "$type": "color",
+        "$value": "#4acdfe",
+        "$description": "Positive delta / karma / system status badges (+10)"
+      },
+      "cyanTint": {
+        "$type": "color",
+        "$value": "rgba(74, 205, 254, 0.14)"
+      },
+      "yellow": {
+        "$type": "color",
+        "$value": "#ffd607",
+        "$description": "Highlight, spotlight, or credit warning accents"
+      },
+      "purple": {
+        "$type": "color",
+        "$value": "#c05af0",
+        "$description": "AI model tag / generative capability highlight"
+      },
+      "teal": {
+        "$type": "color",
+        "$value": "#6ac9bd",
+        "$description": "Balanced aqua accent for audio/collab skills"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "#e5484d",
+        "$description": "Destructive alert text and critical badges"
+      },
+      "dangerSurface": {
+        "$type": "color",
+        "$value": "#502c2d",
+        "$description": "Destructive action container / soft warning surface"
+      },
+      "dangerBorder": {
+        "$type": "color",
+        "$value": "#91342f",
+        "$description": "Destructive emphasis hairline / hover border"
+      }
+    }
+  },
+  "radius": {
+    "xs": { "$type": "dimension", "$value": "6px" },
+    "sm": { "$type": "dimension", "$value": "8px" },
+    "md": { "$type": "dimension", "$value": "10px", "$description": "Inputs, standard buttons, inspector tiles" },
+    "lg": { "$type": "dimension", "$value": "12px", "$description": "Dropdown menus, stat cards, primary CTAs" },
+    "xl": { "$type": "dimension", "$value": "14px", "$description": "Floating action docks, media cards" },
+    "2xl": { "$type": "dimension", "$value": "16px", "$description": "Modals, data table containers, AI composer box" },
+    "pill": { "$type": "dimension", "$value": "9999px", "$description": "Filter chips, status badges, + Create CTA, circular send button" }
+  },
+  "shadow": {
+    "dropdown": { "$type": "shadow", "$value": "0 16px 40px rgba(0, 0, 0, 0.6)" },
+    "modal": { "$type": "shadow", "$value": "0 24px 64px rgba(0, 0, 0, 0.72)" },
+    "floatingDock": { "$type": "shadow", "$value": "0 12px 32px rgba(0, 0, 0, 0.55)" }
+  }
+}

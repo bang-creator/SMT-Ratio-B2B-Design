@@ -74,6 +74,7 @@ export function createWorkflowContext(bridge) {
     closeCase: document.getElementById('modal-close-case'),
     caseHistory: document.getElementById('modal-case-history'),
     pdfPreview: document.getElementById('modal-pdf-preview'),
+    exportEdit: document.getElementById('modal-export-edit'),
   };
 
   const isDialogOpen = (dlg) => Boolean(dlg && dlg.open);

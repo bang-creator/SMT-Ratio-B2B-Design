@@ -95,4 +95,11 @@ export function initThemeAndLang(SMT_RATIO_APP) {
     SMT_RATIO_APP.language = value;
     document.documentElement.lang = value;
   });
+
+  const accountMenu = document.querySelector('[data-ux-account-menu]');
+  accountMenu?.addEventListener('ds-select', (event) => {
+    if (event.detail?.value === 'logout') {
+      window.location.assign('./login.html');
+    }
+  });
 }

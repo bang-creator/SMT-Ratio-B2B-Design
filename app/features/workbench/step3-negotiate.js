@@ -15,6 +15,7 @@ import {
   ICON_KB_PENDING,
   ICON_PLUS,
 } from '../../data/icons.js';
+import { buildStep3OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep3Negotiate(ctx) {
   const { bridge, closeDialogSmooth, dialogs, logActivity, openDialogSmooth, store } = ctx;
@@ -489,8 +490,11 @@ export function registerStep3Negotiate(ctx) {
       }
       ctx.fn.runningStepState[3] = true;
       ctx.fn.renderFloatBar(c);
+      const activeFactors = (c.factors || []).filter((f) => !f.archivedUnder);
+      const previewMods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence);
       bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence), {
         instantCollapsed: false,
+        overlayPlan: buildStep3OverlayPlan(c, chart, selectedEvidence, previewMods),
         onRerun: (guidance) => rerunStep3(c, guidance),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
@@ -527,42 +531,8 @@ export function registerStep3Negotiate(ctx) {
     openDialogSmooth(dlg);
   };
 
-  const renderStep4 = (c) => {
-    const panel = ctx.fn.stepPanels[4];
-    if (!panel) return;
-    const closeDisposition = c.closeReason || 'Mutual settlement';
-    panel.innerHTML = `
-      <div class="ux-section">
-        <section class="ux-info-canvas" aria-label="Export output">
-          <div class="ux-canvas-head">
-            <div class="ux-canvas-head__title-group">
-              <h3 class="ux-canvas-head__title">${c.isClosed ? `Closed · ${esc(closeDisposition)}` : 'Case completion'}</h3>
-            </div>
-            ${c.isClosed ? `
-              <div class="ux-toolbar-group">
-                <ds-button variant="secondary" data-ux-reopen-case>Reopen case</ds-button>
-              </div>
-            ` : ''}
-          </div>
-          <div class="ux-empty-card">
-            <div class="ds-platform-empty">
-              <div class="ds-platform-empty__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M3.5 2L3.5 1.25C3.08579 1.25 2.75 1.58579 2.75 2L3.5 2ZM20.5 2H21.25C21.25 1.58579 20.9142 1.25 20.5 1.25V2ZM3.5 22H2.75C2.75 22.1989 2.82902 22.3897 2.96967 22.5303C3.11032 22.671 3.30109 22.75 3.5 22.75V22ZM13.5 22V22.75H13.8107L14.0303 22.5303L13.5 22ZM20.5 15L21.0303 15.5303L21.25 15.3107V15H20.5ZM13.5 15V14.25H12.75V15H13.5ZM3.5 2.75L20.5 2.75V1.25L3.5 1.25L3.5 2.75ZM4.25 22L4.25 2L2.75 2L2.75 22H4.25ZM3.5 22.75H13.5V21.25H3.5V22.75ZM21.25 15V2H19.75V15H21.25ZM14.0303 22.5303L21.0303 15.5303L19.9697 14.4697L12.9697 21.4697L14.0303 22.5303ZM14.25 22V15H12.75V22H14.25ZM13.5 15.75H20.5V14.25H13.5V15.75Z" fill="currentColor"/><path d="M8 7H16" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 11H12" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </div>
-              <strong>No export data yet</strong>
-              <p>Export dossiers and customer notices will appear here once output data is connected.</p>
-            </div>
-          </div>
-        </section>
-      </div>
-    `;
-    panel.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => ctx.fn.reopenCase(c));
-    ctx.fn.renderFloatBar(c);
-  };
-
   ctx.fn.getStep3Signature = getStep3Signature;
   ctx.fn.renderStep3Body = renderStep3Body;
   ctx.fn.renderStep3 = renderStep3;
   ctx.fn.openCloseCaseModal = openCloseCaseModal;
-  ctx.fn.renderStep4 = renderStep4;
 }

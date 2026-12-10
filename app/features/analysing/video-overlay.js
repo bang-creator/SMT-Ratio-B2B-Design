@@ -1,0 +1,1254 @@
+import { CASE_SCENARIO_PROFILES } from '../../data/analysing-profiles.js';
+import { scenarioLabel } from '../../data/knia-catalog.js';
+import { formatAddPct, isCounterpartyMod } from '../../shared/formatters.js';
+import { mountSolvingOrb } from './solving-orb.js';
+import {
+  CASE_EASE_ENTER,
+  CASE_EASE_STANDARD,
+  CASE_SPRING,
+  UI_SVGS,
+  animateHeight,
+  createShimmer,
+  escHtml,
+} from './step-plans.js';
+
+const VERDICT_SYMBOLS = {
+  match: '●',
+  unclear: '○',
+  conflict: '×',
+};
+
+const FACT_TONES = {
+  MEASURED: 'accent',
+  VISION: 'blue',
+  UNDETERMINED: 'warning',
+};
+
+const BAND_GLYPHS = {
+  supported: '✓',
+  possible: '!',
+  'no-basis': '–',
+};
+
+function clipText(str, maxLen = 40) {
+  const s = String(str || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length <= maxLen) return s;
+  return `${s.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function conciseFactorTitle(title) {
+  const cleaned = String(title || '')
+    .replace(/^(Verified|Corroborated|Observed|Confirmed)\s+/i, '')
+    .trim();
+  const formatted = cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Fault factor';
+  return clipText(formatted, 30);
+}
+
+function formatFactTime(ev) {
+  if (!ev) return '';
+  if (ev.type === 'range' && ev.startTime && ev.endTime) {
+    return `${ev.startTime}–${ev.endTime}`;
+  }
+  return String(ev.time || ev.startTime || '');
+}
+
+export function buildStep1OverlayPlan(c, candidates = [], ctxList = []) {
+  const profile = CASE_SCENARIO_PROFILES[c?.scenario] || CASE_SCENARIO_PROFILES['Intersection T-bone'];
+  const events = Array.isArray(c?.events) ? c.events : [];
+  const cleanContexts = Array.isArray(ctxList) ? ctxList.filter((item) => item?.text) : [];
+  const sortedCandidates = [...(candidates || [])]
+    .filter((ch) => !ch.manual)
+    .sort((a, b) => (Number(b.fit) || 0) - (Number(a.fit) || 0));
+  const pool = sortedCandidates.length ? sortedCandidates : [...(candidates || [])];
+  const topCandidate = pool[0] || null;
+  const ctxTag = cleanContexts.length ? ` · ${clipText(cleanContexts[0].text, 18)}` : '';
+
+  const impactEv = events.find((e) => e.kind === 'impact') || events[2] || null;
+  const impactTime = impactEv?.time || '00:12.4';
+
+  const factsPart1 = [
+    {
+      type: 'MEASURED',
+      time: events[0]?.time || '00:09.8',
+      text: `Approach ${profile.insuredSpeed} vs ${profile.counterpartySpeed} km/h`,
+    },
+    {
+      type: 'VISION',
+      time: events[1]?.time || '00:11.6',
+      text: clipText(profile.signalState, 42),
+    },
+  ];
+
+  const factsPart2 = [
+    {
+      type: 'MEASURED',
+      time: impactTime,
+      text: `Impact impulse · 2.8G peak`,
+    },
+    {
+      type: 'VISION',
+      time: '00:12.0',
+      text: `${clipText(profile.violation, 40)}${ctxTag}`,
+    },
+    {
+      type: 'UNDETERMINED',
+      time: '',
+      text: 'Driver gaze not visible',
+    },
+  ];
+
+  const candidateCount = Math.max(201, pool.length);
+  const typeBranches = pool.slice(0, 3).map((ch, idx) => {
+    const rawFit = Number(ch.fit) || (idx === 0 ? 92 : idx === 1 ? 74 : 55);
+    const score = Math.max(0.05, Math.min(1, rawFit / 100));
+    return {
+      codeLabel: scenarioLabel(ch),
+      subTitle: clipText(ch.title, 34),
+      score,
+      scoreText: score.toFixed(2),
+      top: idx === 0,
+    };
+  });
+  if (typeBranches.length === 0) {
+    typeBranches.push({
+      codeLabel: profile.chart || 'Scenario 205',
+      subTitle: clipText(c?.scenario || 'Primary trajectory', 34),
+      score: 0.88,
+      scoreText: '0.88',
+      top: true,
+    });
+  }
+
+  const compareList = (pool.length ? pool.slice(0, 2) : [{
+    code: topCandidate?.code || 'KNIA-205',
+    short: topCandidate?.short || 'Scenario 205',
+    title: profile.chart,
+    baseRatio: profile.baseSplit || '20 : 80',
+    criteria: ['Travel direction', 'Signal priority', 'Impact geometry'],
+  }]).map((ch, idx) => {
+    const criteriaNames = Array.isArray(ch.criteria) && ch.criteria.length
+      ? ch.criteria.slice(0, 3).map((lbl) => clipText(lbl, 26))
+      : ['Travel direction', 'Signal priority', 'Impact geometry'];
+    const verdicts = idx === 0
+      ? ['match', 'match', 'match']
+      : ['match', 'unclear', 'conflict'];
+    return {
+      code: ch.code || scenarioLabel(ch),
+      title: clipText(ch.title || scenarioLabel(ch), 30),
+      baseRatio: ch.baseRatio || '20 : 80',
+      selected: idx === 0,
+      criteria: criteriaNames.map((label, cIdx) => ({
+        label,
+        verdict: verdicts[cIdx] || 'unclear',
+      })),
+    };
+  });
+
+  return {
+    steps: [
+      {
+        stageKey: 'facts',
+        append: false,
+        continuesStage: true,
+        groupLabel: 'FACTS',
+        kickerTitle: 'FACTS',
+        countTarget: factsPart1.length,
+        layout: 'facts',
+        items: factsPart1,
+      },
+      {
+        stageKey: 'facts',
+        append: true,
+        continuesStage: false,
+        groupLabel: 'FACTS',
+        kickerTitle: 'FACTS',
+        countTarget: factsPart1.length + factsPart2.length,
+        layout: 'facts',
+        items: factsPart2,
+      },
+      {
+        stageKey: 'accident-type',
+        append: false,
+        continuesStage: false,
+        groupLabel: 'ACCIDENT TYPE',
+        kickerTitle: 'ACCIDENT TYPE',
+        metaText: `${candidateCount}`,
+        layout: 'accident-type',
+        items: typeBranches,
+      },
+      {
+        stageKey: 'candidate-comparison',
+        append: false,
+        continuesStage: false,
+        groupLabel: 'CANDIDATE COMPARISON',
+        kickerTitle: 'CANDIDATE COMPARISON',
+        metaText: `${compareList.length}`,
+        layout: 'candidate-comparison',
+        items: compareList,
+      },
+    ],
+  };
+}
+
+export function buildStep2OverlayPlan(c, chart, evList = [], similarCases = []) {
+  const proofs = Array.isArray(evList) ? evList : [];
+  const allRefs = [...(chart?.disputes || []), ...(chart?.precedents || [])]
+    .sort((a, b) => (b.similarity || 0) - (a.similarity || 0));
+
+  const ev0 = proofs[0];
+  const ev1 = proofs[1];
+
+  const factsItems = [
+    ev0
+      ? {
+          type: 'MEASURED',
+          time: formatFactTime(ev0),
+          text: `${clipText(ev0.title, 26)} · Cam ${ev0.cam || 1}`,
+        }
+      : {
+          type: 'MEASURED',
+          time: '00:09.8',
+          text: 'Corridor speed · Cam 1',
+        },
+    ev1
+      ? {
+          type: 'VISION',
+          time: formatFactTime(ev1),
+          text: `${clipText(ev1.title, 26)} · Cam ${ev1.cam || 4}`,
+        }
+      : {
+          type: 'VISION',
+          time: '00:11.6',
+          text: 'Signal transition · Cam 4',
+        },
+    {
+      type: 'UNDETERMINED',
+      time: '',
+      text: 'Brake pressure unverified',
+    },
+  ];
+
+  const combinedRefs = [];
+  const pushRef = (entry) => {
+    if (!entry || combinedRefs.length >= 2) return;
+    if (combinedRefs.some((x) => x.id === entry.id)) return;
+    combinedRefs.push(entry);
+  };
+
+  if (similarCases?.[0]) {
+    const sc = similarCases[0];
+    pushRef({
+      id: sc.caseId || 'CASE-2026-0098',
+      title: clipText(sc.title || sc.scenario || 'Comparable collision settlement', 36),
+      reason: clipText(sc.summary || 'Matching collision vector & right-of-way', 46),
+      ratio: sc.settledRatio || sc.baseRatio || chart?.baseRatio || '20 : 80',
+    });
+  }
+
+  allRefs.forEach((ref) => {
+    pushRef({
+      id: ref.id || ref.title || 'KNIA Reference',
+      title: clipText(ref.title || 'Corroborating ruling', 36),
+      reason: clipText(ref.relevance || ref.summary || 'Matching junction priority & fault basis', 46),
+      ratio: ref.rulingRatio || chart?.baseRatio || '20 : 80',
+    });
+  });
+
+  (similarCases || []).forEach((sc) => {
+    pushRef({
+      id: sc.caseId || 'Prior case',
+      title: clipText(sc.title || sc.scenario || 'Settled case archive', 36),
+      reason: clipText(sc.summary || 'Verified 4-camera collision alignment', 46),
+      ratio: sc.settledRatio || sc.baseRatio || chart?.baseRatio || '20 : 80',
+    });
+  });
+
+  if (combinedRefs.length === 0) {
+    combinedRefs.push({
+      id: 'Archive baseline',
+      title: clipText(chart?.title || 'Comparable precedent match', 36),
+      reason: 'Matching right-of-way and impact point',
+      ratio: chart?.baseRatio || '20 : 80',
+    });
+  }
+
+  const firstBatch = combinedRefs.slice(0, 1);
+  const secondBatch = combinedRefs.slice(1, 2);
+
+  return {
+    steps: [
+      {
+        stageKey: 'facts',
+        append: false,
+        continuesStage: false,
+        groupLabel: 'FACTS',
+        kickerTitle: 'FACTS',
+        countTarget: factsItems.length,
+        layout: 'facts',
+        items: factsItems,
+      },
+      {
+        stageKey: 'similar-case-search',
+        append: false,
+        continuesStage: true,
+        groupLabel: 'SIMILAR CASE SEARCH',
+        kickerTitle: 'SIMILAR CASE SEARCH',
+        metaText: `${firstBatch.length} matched`,
+        layout: 'similar-case-search',
+        scanFrom: 0,
+        scanTo: 1230,
+        scanTotal: 2460,
+        items: firstBatch,
+      },
+      {
+        stageKey: 'similar-case-search',
+        append: true,
+        continuesStage: false,
+        groupLabel: 'SIMILAR CASE SEARCH',
+        kickerTitle: 'SIMILAR CASE SEARCH',
+        metaText: `${combinedRefs.length} matched`,
+        layout: 'similar-case-search',
+        scanFrom: 1230,
+        scanTo: 2460,
+        scanTotal: 2460,
+        items: secondBatch,
+      },
+    ],
+  };
+}
+
+export function buildStep3OverlayPlan(c, chart, selectedEvidence = [], mods = []) {
+  const safeMods = Array.isArray(mods) ? mods : [];
+
+  const supportedItems = (safeMods.slice(0, 2).length
+    ? safeMods.slice(0, 2)
+    : [{
+        title: selectedEvidence[0]?.title || 'Lane priority verified',
+        side: 'counterparty',
+        delta: 0,
+      }]
+  ).map((m) => {
+    const weight = Math.abs(Number(m.delta) || 0);
+    return {
+      title: conciseFactorTitle(m.title),
+      deltaText: weight === 0 ? '0%' : formatAddPct(weight),
+    };
+  });
+
+  const thirdMod = safeMods[2];
+  const possibleItems = [
+    thirdMod
+      ? {
+          title: conciseFactorTitle(thirdMod.title),
+          deltaText: formatAddPct(Math.abs(Number(thirdMod.delta) || 10)),
+        }
+      : {
+          title: 'Hazard reaction check',
+          deltaText: '-10%',
+        },
+  ];
+
+  const noBasisItems = [
+    { title: 'Restricted lane' },
+    { title: 'Signal fault' },
+    { title: 'Reckless speed' },
+  ];
+
+  return {
+    steps: [
+      {
+        stageKey: 'fault-adjustment',
+        append: false,
+        continuesStage: true,
+        groupLabel: 'FAULT ADJUSTMENT',
+        kickerTitle: 'FAULT ADJUSTMENT',
+        metaText: '',
+        layout: 'fault-adjustment',
+        group: {
+          kind: 'supported',
+          label: 'Supported',
+          items: supportedItems,
+        },
+      },
+      {
+        stageKey: 'fault-adjustment',
+        append: true,
+        continuesStage: true,
+        groupLabel: 'FAULT ADJUSTMENT',
+        kickerTitle: 'FAULT ADJUSTMENT',
+        metaText: '',
+        layout: 'fault-adjustment',
+        group: {
+          kind: 'possible',
+          label: 'Possible',
+          items: possibleItems,
+        },
+      },
+      {
+        stageKey: 'fault-adjustment',
+        append: true,
+        continuesStage: false,
+        groupLabel: 'FAULT ADJUSTMENT',
+        kickerTitle: 'FAULT ADJUSTMENT',
+        metaText: '',
+        layout: 'fault-adjustment',
+        group: {
+          kind: 'no-basis',
+          label: 'No basis',
+          items: noBasisItems,
+        },
+      },
+    ],
+  };
+}
+
+export function buildFallbackOverlaySteps(steps = [], rec = {}) {
+  return (steps || []).map((st, idx) => ({
+    stageKey: `fallback-${idx}`,
+    append: false,
+    continuesStage: false,
+    groupLabel: 'FACTS',
+    kickerTitle: 'FACTS',
+    countTarget: 1,
+    layout: 'facts',
+    items: [
+      {
+        type: 'VISION',
+        time: '',
+        text: clipText(st.runningTitle || st.title || rec.scenario || `Step ${idx + 1}`, 42),
+      },
+    ],
+  }));
+}
+
+export function createVideoAiOverlayController(videoCanvasEl) {
+  if (!videoCanvasEl) {
+    return {
+      startRun: () => {},
+      onStepRunning: () => {},
+      onStepDone: () => {},
+      completeRun: () => {},
+      stopRun: () => {},
+    };
+  }
+
+  let overlayEl = null;
+  let hudEl = null;
+  let orbHostEl = null;
+  let orbCheckEl = null;
+  let kickerEl = null;
+  let metaEl = null;
+  let bodyClipEl = null;
+  let bodyEl = null;
+  let scrollHintEl = null;
+  let whisperClipEl = null;
+  let whisperSlotEl = null;
+  let whisperTailEl = null;
+
+  let activeRunToken = null;
+  let currentStageKey = null;
+  let whisperToken = 0;
+  let activeOrb = null;
+  let kickerShimmer = null;
+  let timeouts = [];
+  let rafIds = [];
+  let activeAnims = [];
+  let currentStepFlush = null;
+
+  const isReducedMotion = () => (
+    (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    || Boolean(videoCanvasEl.closest('[data-reduced-motion="true"]'))
+    || document.documentElement?.dataset?.reducedMotion === 'true'
+  );
+
+  const trackTimeout = (fn, delay) => {
+    const id = window.setTimeout(fn, delay);
+    timeouts.push(id);
+    return id;
+  };
+
+  const trackAnim = (anim) => {
+    if (!anim) return null;
+    activeAnims.push(anim);
+    return anim;
+  };
+
+  const clearTimersAndAnims = () => {
+    whisperToken++;
+    currentStepFlush = null;
+    timeouts.forEach((id) => clearTimeout(id));
+    timeouts = [];
+    rafIds.forEach((id) => cancelAnimationFrame(id));
+    rafIds = [];
+    activeAnims.forEach((anim) => {
+      try { anim.cancel(); } catch (_) { /* noop */ }
+    });
+    activeAnims = [];
+    if (bodyClipEl) {
+      bodyClipEl.style.removeProperty('height');
+      bodyClipEl.style.removeProperty('overflow');
+    }
+    if (whisperClipEl) {
+      whisperClipEl.style.removeProperty('height');
+      whisperClipEl.style.removeProperty('opacity');
+      whisperClipEl.style.removeProperty('overflow');
+    }
+  };
+
+  const destroyInstances = () => {
+    activeOrb?.destroy();
+    activeOrb = null;
+    kickerShimmer?._shimmer?.destroy();
+    kickerShimmer = null;
+  };
+
+  const syncBodyOverflow = () => {
+    if (!bodyEl) return;
+    const topOverflow = bodyEl.scrollTop > 6;
+    const bottomOverflow = bodyEl.scrollTop + bodyEl.clientHeight < bodyEl.scrollHeight - 10;
+    if (topOverflow) bodyEl.dataset.overflowTop = 'true';
+    else delete bodyEl.dataset.overflowTop;
+    if (bottomOverflow) bodyEl.dataset.overflowBottom = 'true';
+    else delete bodyEl.dataset.overflowBottom;
+    if (scrollHintEl) scrollHintEl.hidden = !bottomOverflow;
+  };
+
+  const scrollBodyToItem = (itemEl) => {
+    if (!bodyEl || !itemEl || !itemEl.isConnected) return;
+    const id = requestAnimationFrame(() => {
+      if (!bodyEl?.isConnected || !itemEl.isConnected) return;
+      const itemBottom = itemEl.offsetTop + itemEl.offsetHeight;
+      const visibleBottom = bodyEl.scrollTop + bodyEl.clientHeight;
+      if (itemBottom > visibleBottom - 2) {
+        const targetTop = Math.max(0, itemBottom - bodyEl.clientHeight + 4);
+        bodyEl.scrollTo({
+          top: targetTop,
+          behavior: isReducedMotion() ? 'auto' : 'smooth',
+        });
+      }
+      syncBodyOverflow();
+    });
+    rafIds.push(id);
+  };
+
+  const ensureOverlayDom = () => {
+    if (overlayEl?.isConnected) return;
+    const existing = videoCanvasEl.querySelector('[data-video-ai-overlay]');
+    if (existing) existing.remove();
+
+    overlayEl = document.createElement('div');
+    overlayEl.className = 'ux-video-ai-overlay';
+    overlayEl.dataset.videoAiOverlay = 'true';
+    overlayEl.setAttribute('aria-hidden', 'true');
+    overlayEl.hidden = true;
+
+    overlayEl.innerHTML = `
+      <div class="ux-ai-stage__scrim"></div>
+      <div class="ux-ai-hud" data-ai-hud data-step-phase="running">
+        <div class="ux-ai-hud__head">
+          <span class="ux-ai-hud__orb">
+            <span class="ux-ai-hud__orb-canvas" data-ai-orb-host></span>
+            <span class="ux-ai-hud__orb-check" data-ai-orb-check></span>
+          </span>
+          <span class="ux-ai-hud__kicker" data-ai-kicker></span>
+          <span class="ux-ai-hud__meta" data-ai-meta></span>
+        </div>
+        <div class="ux-ai-hud__body-clip" data-ai-body-clip>
+          <div class="ux-ai-hud__body" data-ai-body></div>
+        </div>
+        <div class="ux-ai-scroll-hint" data-ai-scroll-hint hidden>Scroll for more</div>
+        <div class="ux-ai-hud__whisper-clip" data-ai-whisper-clip hidden>
+          <div class="ux-ai-hud__whisper">
+            <div class="ux-ai-hud__whisper-slot" data-ai-whisper-slot>
+              <div class="ux-ai-hud__whisper-tail" data-ai-whisper-tail></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const exitFullBtn = videoCanvasEl.querySelector('[data-action="video-exit-full"]');
+    if (exitFullBtn) videoCanvasEl.insertBefore(overlayEl, exitFullBtn);
+    else videoCanvasEl.appendChild(overlayEl);
+
+    hudEl = overlayEl.querySelector('[data-ai-hud]');
+    orbHostEl = overlayEl.querySelector('[data-ai-orb-host]');
+    orbCheckEl = overlayEl.querySelector('[data-ai-orb-check]');
+    kickerEl = overlayEl.querySelector('[data-ai-kicker]');
+    metaEl = overlayEl.querySelector('[data-ai-meta]');
+    bodyClipEl = overlayEl.querySelector('[data-ai-body-clip]');
+    bodyEl = overlayEl.querySelector('[data-ai-body]');
+    scrollHintEl = overlayEl.querySelector('[data-ai-scroll-hint]');
+    whisperClipEl = overlayEl.querySelector('[data-ai-whisper-clip]');
+    whisperSlotEl = overlayEl.querySelector('[data-ai-whisper-slot]');
+    whisperTailEl = overlayEl.querySelector('[data-ai-whisper-tail]');
+
+    bodyEl?.addEventListener('scroll', syncBodyOverflow, { passive: true });
+  };
+
+  const setOrbPhase = (phase) => {
+    activeOrb?.setRunning(phase !== 'done');
+    if (orbCheckEl) {
+      orbCheckEl.innerHTML = phase === 'done' ? UI_SVGS.check(false) : '';
+    }
+  };
+
+  const morphBodyWithHeight = (renderFn) => {
+    if (!bodyClipEl || !bodyEl) return;
+    const reduced = isReducedMotion();
+    const prevHeight = bodyClipEl.getBoundingClientRect().height;
+    renderFn();
+    syncBodyOverflow();
+    if (reduced || prevHeight < 2) return;
+    bodyClipEl.style.removeProperty('height');
+    const nextHeight = bodyClipEl.getBoundingClientRect().height;
+    if (Math.abs(nextHeight - prevHeight) < 2) return;
+    bodyClipEl.style.setProperty('overflow', 'hidden');
+    bodyClipEl.style.setProperty('height', `${prevHeight}px`);
+    const anim = trackAnim(bodyClipEl.animate(
+      [{ height: `${prevHeight}px` }, { height: `${nextHeight}px` }],
+      { duration: 280, easing: CASE_SPRING, fill: 'forwards' }
+    ));
+    if (anim) {
+      anim.onfinish = () => {
+        anim.cancel();
+        bodyClipEl.style.removeProperty('height');
+        bodyClipEl.style.removeProperty('overflow');
+        syncBodyOverflow();
+      };
+    }
+  };
+
+  const startWhisperStream = (runToken, lines) => {
+    if (!whisperClipEl || !whisperSlotEl || !whisperTailEl) return;
+    const token = ++whisperToken;
+    const cleanLines = Array.isArray(lines) && lines.length ? lines : ['Analysing video telemetry...'];
+    const reduced = isReducedMotion();
+
+    whisperTailEl.replaceChildren();
+    delete whisperSlotEl.dataset.overflow;
+    animateHeight(whisperClipEl, { open: true, fade: true, reduced, duration: 200 });
+
+    if (reduced) {
+      whisperTailEl.textContent = cleanLines.join(' ');
+      if (whisperTailEl.offsetHeight > whisperSlotEl.clientHeight) {
+        whisperSlotEl.dataset.overflow = 'true';
+      }
+      return;
+    }
+
+    const caretEl = document.createElement('span');
+    caretEl.className = 'ux-ai-stream-caret';
+    caretEl.setAttribute('aria-hidden', 'true');
+    whisperTailEl.appendChild(caretEl);
+
+    let prevOverflow = 0;
+    let overflowRaf = 0;
+    const syncWhisperOverflow = () => {
+      if (overflowRaf) return;
+      overflowRaf = requestAnimationFrame(() => {
+        overflowRaf = 0;
+        if (runToken !== activeRunToken || token !== whisperToken || !whisperTailEl?.isConnected) return;
+        const newOverflow = Math.max(0, whisperTailEl.offsetHeight - whisperSlotEl.clientHeight);
+        if (newOverflow > 0) whisperSlotEl.dataset.overflow = 'true';
+        else delete whisperSlotEl.dataset.overflow;
+        const delta = newOverflow - prevOverflow;
+        prevOverflow = newOverflow;
+        if (delta > 0) {
+          trackAnim(whisperTailEl.animate(
+            [{ transform: `translate3d(0, ${delta}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+            { duration: 200, easing: CASE_EASE_STANDARD }
+          ));
+        }
+      });
+      rafIds.push(overflowRaf);
+    };
+
+    const wordsQueue = [];
+    cleanLines.forEach((line, lIdx) => {
+      if (lIdx > 0) wordsQueue.push({ pauseMs: 110 });
+      String(line).trim().split(/\s+/).filter(Boolean).forEach((w) => {
+        wordsQueue.push({ word: w });
+      });
+    });
+
+    let idx = 0;
+    const pumpNext = () => {
+      if (runToken !== activeRunToken || token !== whisperToken || !whisperTailEl?.isConnected) return;
+      if (idx >= wordsQueue.length) {
+        caretEl.remove();
+        return;
+      }
+      const entry = wordsQueue[idx++];
+      if (entry.pauseMs) {
+        trackTimeout(pumpNext, entry.pauseMs);
+        return;
+      }
+      const span = document.createElement('span');
+      span.className = 'ux-ai-stream-word';
+      span.textContent = entry.word;
+      whisperTailEl.insertBefore(span, caretEl);
+      whisperTailEl.insertBefore(document.createTextNode(' '), caretEl);
+      syncWhisperOverflow();
+      trackTimeout(pumpNext, 32);
+    };
+
+    trackTimeout(pumpNext, 60);
+  };
+
+  const stopWhisperStream = () => {
+    whisperToken++;
+    if (!whisperClipEl) return;
+    whisperTailEl?.querySelectorAll('.ux-ai-stream-caret').forEach((el) => el.remove());
+    animateHeight(whisperClipEl, {
+      open: false,
+      fade: true,
+      reduced: isReducedMotion(),
+      duration: 180,
+      onComplete: () => {
+        if (whisperTailEl && whisperClipEl.hidden) {
+          whisperTailEl.replaceChildren();
+        }
+      },
+    });
+  };
+
+  const animateCount = (from, to, duration, onUpdate, onDone) => {
+    if (isReducedMotion()) {
+      onUpdate(to);
+      onDone?.();
+      return () => {};
+    }
+    let stopped = false;
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (stopped) return;
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      onUpdate(Math.round(from + (to - from) * eased));
+      if (p < 1) {
+        const id = requestAnimationFrame(tick);
+        rafIds.push(id);
+      } else {
+        onUpdate(to);
+        onDone?.();
+      }
+    };
+    const id = requestAnimationFrame(tick);
+    rafIds.push(id);
+    return () => {
+      stopped = true;
+      onUpdate(to);
+    };
+  };
+
+  const buildFactItemEl = (it, reduced) => {
+    const el = document.createElement('div');
+    el.className = 'ux-ai-fact ux-ai-item';
+    if (reduced) el.dataset.shown = 'true';
+    const tone = FACT_TONES[it.type] || 'blue';
+    el.innerHTML = `
+      <div class="ux-ai-fact__top">
+        <span class="ux-ai-tag" data-tone="${escHtml(tone)}">${escHtml(it.type)}</span>
+        ${it.time ? `<span class="ux-ai-fact__time">${escHtml(it.time)}</span>` : ''}
+      </div>
+      <p class="ux-ai-fact__text">${escHtml(it.text)}</p>
+    `;
+    return el;
+  };
+
+  const buildFaultFactorItemEl = (kind, it, reduced) => {
+    const item = document.createElement('div');
+    item.className = 'ux-ai-adj-item ux-ai-item';
+    item.dataset.kind = kind;
+    if (reduced) item.dataset.shown = 'true';
+    const badgeHtml = kind !== 'no-basis' && it.deltaText
+      ? `<span class="ux-ai-delta-badge" data-kind="${escHtml(kind)}">${escHtml(it.deltaText)}</span>`
+      : '';
+    item.innerHTML = `
+      <span class="ux-ai-adj-item__title">${escHtml(it.title)}</span>
+      ${badgeHtml}
+    `;
+    return item;
+  };
+
+  const buildSimilarCardEl = (it, reduced) => {
+    const card = document.createElement('div');
+    card.className = 'ux-ai-sim-card ux-ai-item';
+    if (reduced) card.dataset.shown = 'true';
+    card.innerHTML = `
+      <div class="ux-ai-sim-card__top">
+        <span class="ux-ai-sim-card__id">${escHtml(it.id)}</span>
+        <span class="ux-ai-mini-badge">${escHtml(it.ratio)}</span>
+      </div>
+      <div class="ux-ai-sim-card__title">${escHtml(it.title)}</div>
+      ${it.reason ? `<div class="ux-ai-sim-card__reason">${escHtml(it.reason)}</div>` : ''}
+    `;
+    return card;
+  };
+
+  const buildOrAppendStepDom = (stepPlan, isContinuation) => {
+    const layout = stepPlan?.layout || 'facts';
+    const reduced = isReducedMotion();
+    const animations = [];
+    const snapCallbacks = [];
+
+    if (layout === 'facts') {
+      let listEl = isContinuation ? bodyEl.querySelector('.ux-ai-facts') : null;
+      if (!listEl) {
+        bodyEl.replaceChildren();
+        listEl = document.createElement('div');
+        listEl.className = 'ux-ai-facts';
+        bodyEl.appendChild(listEl);
+      }
+
+      const startCount = listEl.querySelectorAll('.ux-ai-fact').length;
+      if (metaEl && !isContinuation) metaEl.textContent = String(startCount);
+
+      (stepPlan.items || []).forEach((it, idx) => {
+        const itemEl = buildFactItemEl(it, reduced);
+        listEl.appendChild(itemEl);
+        animations.push({
+          el: itemEl,
+          reveal: () => {
+            itemEl.dataset.shown = 'true';
+            if (metaEl) metaEl.textContent = String(startCount + idx + 1);
+            scrollBodyToItem(itemEl);
+          },
+        });
+      });
+
+      snapCallbacks.push(() => {
+        if (metaEl) metaEl.textContent = String(stepPlan.countTarget || listEl.querySelectorAll('.ux-ai-fact').length);
+      });
+      return { animations, snapCallbacks };
+    }
+
+    if (layout === 'accident-type') {
+      bodyEl.replaceChildren();
+      if (metaEl) metaEl.textContent = stepPlan.metaText || '';
+      const listEl = document.createElement('div');
+      listEl.className = 'ux-ai-types';
+
+      (stepPlan.items || []).forEach((it) => {
+        const row = document.createElement('div');
+        row.className = 'ux-ai-type ux-ai-item';
+        if (it.top) row.dataset.topCandidate = 'true';
+        if (reduced) {
+          row.dataset.shown = 'true';
+          if (it.top) row.dataset.winner = 'true';
+        }
+        row.innerHTML = `
+          <div class="ux-ai-type__head">
+            <span class="ux-ai-type__main">
+              <span class="ux-ai-type__code">${escHtml(it.codeLabel)}</span>
+              ${it.top && it.subTitle ? `<span class="ux-ai-type__sub">${escHtml(it.subTitle)}</span>` : ''}
+            </span>
+            <span class="ux-ai-type__score" data-top="${it.top ? 'true' : 'false'}">${escHtml(it.scoreText)}</span>
+          </div>
+          <div class="ux-ai-type__bar" data-top="${it.top ? 'true' : 'false'}">
+            <span class="ux-ai-type__bar-fill" data-top="${it.top ? 'true' : 'false'}"></span>
+          </div>
+        `;
+        const fillEl = row.querySelector('.ux-ai-type__bar-fill');
+        const targetScale = String(Math.max(0.06, Math.min(1, Number(it.score) || 0.5)));
+        if (fillEl) fillEl.style.setProperty('--bar-scale', reduced ? targetScale : '0.03');
+
+        listEl.appendChild(row);
+        animations.push({
+          el: row,
+          reveal: () => {
+            row.dataset.shown = 'true';
+            if (fillEl && !reduced) {
+              const id = requestAnimationFrame(() => {
+                if (fillEl.isConnected) fillEl.style.setProperty('--bar-scale', targetScale);
+              });
+              rafIds.push(id);
+            }
+            scrollBodyToItem(row);
+          },
+          settleWinner: () => {
+            if (it.top) row.dataset.winner = 'true';
+            if (fillEl) fillEl.style.setProperty('--bar-scale', targetScale);
+          },
+        });
+      });
+
+      bodyEl.appendChild(listEl);
+      return { animations, snapCallbacks };
+    }
+
+    if (layout === 'candidate-comparison') {
+      bodyEl.replaceChildren();
+      if (metaEl) metaEl.textContent = stepPlan.metaText || '';
+      const listEl = document.createElement('div');
+      listEl.className = 'ux-ai-cands';
+
+      (stepPlan.items || []).forEach((cand) => {
+        const card = document.createElement('div');
+        card.className = 'ux-ai-cand ux-ai-item';
+        if (cand.selected) card.dataset.winnerCand = 'true';
+        if (reduced) {
+          card.dataset.shown = 'true';
+          if (cand.selected) card.dataset.selected = 'true';
+        }
+
+        const criteriaHtml = (cand.criteria || []).map((cr) => `
+          <div class="ux-ai-cand__crit">
+            <span class="ux-ai-cand__crit-label">${escHtml(cr.label)}</span>
+            <span class="ux-ai-verdict" data-verdict="${escHtml(cr.verdict)}"${reduced ? ' data-lit="true"' : ''}>${VERDICT_SYMBOLS[cr.verdict] || '○'}</span>
+          </div>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="ux-ai-cand__head">
+            <div class="ux-ai-cand__lead">
+              <span class="ux-ai-cand__code">${escHtml(cand.code)}</span>
+              ${cand.title ? `<span class="ux-ai-cand__sub">${escHtml(cand.title)}</span>` : ''}
+            </div>
+            <div class="ux-ai-cand__aside">
+              ${cand.selected ? `<span class="ux-ai-selected-pill" data-cand-selected${reduced ? ' data-visible="true"' : ''}>SELECTED</span>` : ''}
+              <span class="ux-ai-mini-badge">${escHtml(cand.baseRatio)}</span>
+            </div>
+          </div>
+          <div class="ux-ai-cand__grid">${criteriaHtml}</div>
+        `;
+
+        const verdictEls = Array.from(card.querySelectorAll('.ux-ai-verdict'));
+        const selectedPill = card.querySelector('[data-cand-selected]');
+        listEl.appendChild(card);
+
+        animations.push({
+          el: card,
+          reveal: () => {
+            card.dataset.shown = 'true';
+            verdictEls.forEach((vEl, vIdx) => {
+              if (reduced) vEl.dataset.lit = 'true';
+              else trackTimeout(() => { if (vEl.isConnected) vEl.dataset.lit = 'true'; }, 70 + vIdx * 85);
+            });
+            scrollBodyToItem(card);
+          },
+          settleWinner: () => {
+            if (cand.selected) {
+              card.dataset.selected = 'true';
+              if (selectedPill) selectedPill.dataset.visible = 'true';
+              bodyEl?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+            }
+          },
+          settleFinal: () => {
+            verdictEls.forEach((vEl) => { vEl.dataset.lit = 'true'; });
+          },
+        });
+      });
+
+      bodyEl.appendChild(listEl);
+      return { animations, snapCallbacks };
+    }
+
+    if (layout === 'fault-adjustment') {
+      let wrapEl = isContinuation ? bodyEl.querySelector('.ux-ai-adj') : null;
+      if (!wrapEl) {
+        bodyEl.replaceChildren();
+        if (metaEl) metaEl.textContent = '';
+        wrapEl = document.createElement('div');
+        wrapEl.className = 'ux-ai-adj';
+        wrapEl.innerHTML = `<div class="ux-ai-adj__bands" data-adj-bands></div>`;
+        bodyEl.appendChild(wrapEl);
+      }
+
+      const bandsEl = wrapEl.querySelector('[data-adj-bands]');
+      const grp = stepPlan.group;
+      if (grp && bandsEl) {
+        const band = document.createElement('div');
+        band.className = 'ux-ai-adj-band ux-ai-item';
+        band.dataset.kind = grp.kind;
+        if (reduced) band.dataset.shown = 'true';
+
+        const glyph = BAND_GLYPHS[grp.kind] || '–';
+        band.innerHTML = `
+          <div class="ux-ai-adj-band__left">
+            <span class="ux-ai-adj-status" data-kind="${escHtml(grp.kind)}">${glyph} ${escHtml(grp.label)}</span>
+          </div>
+          <div class="ux-ai-adj-band__right" data-adj-items></div>
+        `;
+
+        const itemsEl = band.querySelector('[data-adj-items]');
+        bandsEl.appendChild(band);
+
+        animations.push({
+          el: band,
+          reveal: () => {
+            band.dataset.shown = 'true';
+            scrollBodyToItem(band);
+          },
+        });
+
+        (grp.items || []).forEach((it) => {
+          const row = buildFaultFactorItemEl(grp.kind, it, reduced);
+          itemsEl.appendChild(row);
+          animations.push({
+            el: row,
+            reveal: () => {
+              row.dataset.shown = 'true';
+              scrollBodyToItem(row);
+            },
+          });
+        });
+      }
+
+      return { animations, snapCallbacks };
+    }
+
+    if (layout === 'similar-case-search') {
+      let wrapEl = isContinuation ? bodyEl.querySelector('.ux-ai-sim') : null;
+      const totalScan = stepPlan.scanTotal || 2460;
+      const scanFrom = Number.isFinite(stepPlan.scanFrom) ? stepPlan.scanFrom : 0;
+      const scanTo = Number.isFinite(stepPlan.scanTo) ? stepPlan.scanTo : totalScan;
+      if (metaEl) metaEl.textContent = stepPlan.metaText || '';
+
+      if (!wrapEl) {
+        bodyEl.replaceChildren();
+        wrapEl = document.createElement('div');
+        wrapEl.className = 'ux-ai-sim';
+        wrapEl.innerHTML = `
+          <div class="ux-ai-sim__scan">
+            <div class="ux-ai-sim__scan-top">
+              <span class="ux-ai-sim__count" data-sim-scanned>${reduced ? scanTo.toLocaleString('en-US') : scanFrom.toLocaleString('en-US')}</span>
+              <span class="ux-ai-sim__total">/ ${totalScan.toLocaleString('en-US')} cases</span>
+            </div>
+            <div class="ux-ai-sim__bar">
+              <span class="ux-ai-sim__bar-fill" data-sim-fill></span>
+            </div>
+          </div>
+          <div class="ux-ai-sim__list" data-sim-list></div>
+        `;
+        bodyEl.appendChild(wrapEl);
+      }
+
+      const scannedEl = wrapEl.querySelector('[data-sim-scanned]');
+      const fillEl = wrapEl.querySelector('[data-sim-fill]');
+      const listEl = wrapEl.querySelector('[data-sim-list]');
+      const fromScale = Math.max(0.04, Math.min(1, scanFrom / totalScan));
+      const toScale = Math.max(0.06, Math.min(1, scanTo / totalScan));
+
+      if (fillEl) {
+        fillEl.style.setProperty('--bar-scale', reduced ? String(toScale) : String(fromScale));
+        if (!reduced) {
+          const id = requestAnimationFrame(() => {
+            if (fillEl.isConnected) fillEl.style.setProperty('--bar-scale', String(toScale));
+          });
+          rafIds.push(id);
+        }
+      }
+      if (scannedEl) {
+        snapCallbacks.push(animateCount(scanFrom, scanTo, 1100, (val) => {
+          if (scannedEl.isConnected) scannedEl.textContent = val.toLocaleString('en-US');
+        }));
+      }
+      snapCallbacks.push(() => {
+        fillEl?.style.setProperty('--bar-scale', String(toScale));
+      });
+
+      (stepPlan.items || []).forEach((it) => {
+        const card = buildSimilarCardEl(it, reduced);
+        listEl.appendChild(card);
+        animations.push({
+          el: card,
+          reveal: () => {
+            card.dataset.shown = 'true';
+            scrollBodyToItem(card);
+          },
+        });
+      });
+
+      return { animations, snapCallbacks };
+    }
+
+    return { animations, snapCallbacks };
+  };
+
+  const stopRun = (runToken = null) => {
+    if (runToken != null && activeRunToken !== null && runToken !== activeRunToken) return;
+    activeRunToken = null;
+    currentStageKey = null;
+    clearTimersAndAnims();
+    destroyInstances();
+    delete videoCanvasEl.dataset.aiOverlayActive;
+    if (overlayEl) {
+      overlayEl.hidden = true;
+      delete overlayEl.dataset.stepPhase;
+    }
+    if (scrollHintEl) scrollHintEl.hidden = true;
+    if (whisperClipEl) whisperClipEl.hidden = true;
+    if (whisperTailEl) whisperTailEl.replaceChildren();
+    if (bodyEl) {
+      bodyEl.innerHTML = '';
+      delete bodyEl.dataset.overflowTop;
+      delete bodyEl.dataset.overflowBottom;
+    }
+  };
+
+  const startRun = ({ runToken, workflowStep = 1, overlayPlan = null }) => {
+    clearTimersAndAnims();
+    destroyInstances();
+    ensureOverlayDom();
+    activeRunToken = runToken;
+    currentStageKey = null;
+
+    const firstStep = overlayPlan?.steps?.[0] || null;
+    const initialKicker = firstStep?.kickerTitle
+      || firstStep?.groupLabel
+      || (workflowStep === 3 ? 'FAULT ADJUSTMENT' : 'FACTS');
+
+    videoCanvasEl.dataset.aiOverlayActive = 'true';
+    overlayEl.hidden = false;
+    overlayEl.dataset.stepPhase = 'running';
+    if (hudEl) hudEl.dataset.stepPhase = 'running';
+    if (metaEl) metaEl.textContent = firstStep?.metaText || '';
+    if (scrollHintEl) scrollHintEl.hidden = true;
+    if (whisperClipEl) whisperClipEl.hidden = true;
+
+    if (kickerEl) {
+      kickerShimmer = createShimmer(initialKicker, true, 'ux-ai-hud__shimmer');
+      kickerEl.replaceChildren(kickerShimmer);
+      kickerShimmer._shimmer.start();
+    }
+
+    if (orbHostEl) {
+      const orbCanvas = document.createElement('canvas');
+      orbCanvas.setAttribute('aria-hidden', 'true');
+      orbHostEl.replaceChildren(orbCanvas);
+      activeOrb = mountSolvingOrb(orbCanvas, { size: 18, running: true, isReducedMotion });
+    }
+    setOrbPhase('running');
+
+    if (!isReducedMotion() && hudEl) {
+      trackAnim(hudEl.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.97)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        { duration: 340, easing: CASE_SPRING }
+      ));
+    }
+  };
+
+  const onStepRunning = ({ runToken, stepIndex, call, stepPlan }) => {
+    if (runToken !== activeRunToken) return;
+    ensureOverlayDom();
+    clearTimersAndAnims();
+
+    const plan = stepPlan || {
+      stageKey: `fallback-${stepIndex}`,
+      append: false,
+      continuesStage: false,
+      groupLabel: 'FACTS',
+      kickerTitle: 'FACTS',
+      layout: 'facts',
+      items: [{ type: 'VISION', time: '', text: clipText(call?.runningTitle || call?.title || `Step ${stepIndex + 1}`, 42) }],
+    };
+
+    const isContinuation = Boolean(
+      plan.append
+      && plan.stageKey
+      && plan.stageKey === currentStageKey
+      && bodyEl?.children?.length > 0
+    );
+
+    overlayEl.dataset.stepPhase = 'running';
+    if (hudEl) hudEl.dataset.stepPhase = 'running';
+    setOrbPhase('running');
+    kickerShimmer?._shimmer?.setText(plan.kickerTitle || plan.groupLabel || 'FACTS', true);
+
+    let stepResult = { animations: [], snapCallbacks: [] };
+    if (isContinuation) {
+      stepResult = buildOrAppendStepDom(plan, true);
+      syncBodyOverflow();
+    } else {
+      currentStageKey = plan.stageKey || null;
+      if (bodyEl) bodyEl.scrollTop = 0;
+      morphBodyWithHeight(() => {
+        stepResult = buildOrAppendStepDom(plan, false);
+      });
+    }
+
+    startWhisperStream(runToken, call?.thinkingSteps?.length ? call.thinkingSteps : [call?.runningTitle || plan.groupLabel]);
+
+    const flushAll = () => {
+      stepResult.snapCallbacks.forEach((snap) => snap());
+      stepResult.animations.forEach((entry) => {
+        entry.reveal?.();
+        entry.settleWinner?.();
+        entry.settleFinal?.();
+      });
+      syncBodyOverflow();
+    };
+    currentStepFlush = flushAll;
+
+    if (!isReducedMotion()) {
+      stepResult.animations.forEach((entry, idx) => {
+        if (!entry.el) return;
+        trackTimeout(() => {
+          if (runToken !== activeRunToken) return;
+          entry.reveal?.();
+          syncBodyOverflow();
+        }, 70 + idx * 180);
+      });
+    } else {
+      flushAll();
+    }
+  };
+
+  const onStepDone = ({ runToken, stepPlan }) => {
+    if (runToken !== activeRunToken) return;
+    currentStepFlush?.();
+    currentStepFlush = null;
+
+    if (stepPlan?.continuesStage) {
+      return;
+    }
+
+    overlayEl.dataset.stepPhase = 'done';
+    if (hudEl) hudEl.dataset.stepPhase = 'done';
+    setOrbPhase('done');
+    kickerShimmer?._shimmer?.setText(stepPlan?.kickerTitle || stepPlan?.groupLabel || 'COMPLETE', false);
+    stopWhisperStream();
+    syncBodyOverflow();
+  };
+
+  const completeRun = ({ runToken, skipped = false } = {}) => {
+    if (runToken !== activeRunToken) return;
+    if (skipped || isReducedMotion() || !overlayEl) {
+      stopRun(runToken);
+      return;
+    }
+    const targetToken = runToken;
+    let settled = false;
+    const finishExit = () => {
+      if (settled || activeRunToken !== targetToken) return;
+      settled = true;
+      stopRun(targetToken);
+    };
+    const exitAnim = trackAnim(overlayEl.animate(
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        { opacity: 0, transform: 'translate3d(0, -4px, 0) scale(0.988)' },
+      ],
+      { duration: 260, easing: CASE_EASE_STANDARD, fill: 'forwards' }
+    ));
+    if (exitAnim) {
+      exitAnim.onfinish = finishExit;
+      trackTimeout(finishExit, 300);
+    } else {
+      finishExit();
+    }
+  };
+
+  return {
+    startRun,
+    onStepRunning,
+    onStepDone,
+    completeRun,
+    stopRun,
+  };
+}

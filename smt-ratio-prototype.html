@@ -147,13 +147,24 @@
           <ds-menu-item value="vi">Tiếng Việt</ds-menu-item>
         </ds-menu>
 
-        <button type="button" class="ds-sidebar__account" aria-label="Thai Bang Organization">
-          <span class="ds-avatar" aria-hidden="true">T</span>
-          <span class="ds-sidebar__account-info">
-            <span class="ds-sidebar__account-title">Thai Bang</span>
-            <span class="ds-sidebar__account-support">Organization</span>
-          </span>
-        </button>
+        <ds-menu block placement="top-start" data-ux-account-menu label="Account">
+          <button slot="trigger" type="button" class="ds-sidebar__account" data-ux-account-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Thai Bang Organization">
+            <span class="ds-avatar" aria-hidden="true">T</span>
+            <span class="ds-sidebar__account-info">
+              <span class="ds-sidebar__account-title">Thai Bang</span>
+              <span class="ds-sidebar__account-support">Organization</span>
+            </span>
+          </button>
+          <div class="ux-account-menu__profile">
+            <span class="ds-avatar" aria-hidden="true">T</span>
+            <span class="ux-account-menu__meta">
+              <span class="ux-account-menu__name">Thai Bang</span>
+              <span class="ux-account-menu__sub">Organization</span>
+            </span>
+          </div>
+          <div class="ux-account-menu__sep" role="separator"></div>
+          <ds-menu-item value="logout" danger>Log out</ds-menu-item>
+        </ds-menu>
       </div>
     </aside>
 
@@ -878,13 +889,26 @@
     </div>
   </ds-dialog>
 
-  <ds-dialog id="modal-pdf-preview" class="ux-dialog" size="md" closedby="any" hide-close label="PDF preview">
+  <ds-dialog id="modal-pdf-preview" class="ux-dialog" size="lg" closedby="any" hide-close label="PDF preview">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-pdf-title" class="ux-dialog__title" data-ux-pdf-title>PDF preview</h2>
     </div>
     <div class="ux-dialog__body-inner" data-ux-pdf-body></div>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-export-edit" class="ux-dialog" size="md" closedby="any" hide-close label="Edit content">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-export-edit-title" class="ux-dialog__title" data-ux-export-edit-title>Edit content</h2>
+    </div>
+    <div class="ux-dialog__body-inner">
+      <ds-textarea id="ux-export-edit-textarea" autogrow rows="5" placeholder="Enter content..."></ds-textarea>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button variant="primary" data-ux-export-edit-save>Save changes</ds-button>
     </div>
   </ds-dialog>
 

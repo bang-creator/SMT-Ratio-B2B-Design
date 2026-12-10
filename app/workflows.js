@@ -13,6 +13,7 @@ import { registerStep2Editor } from './features/workbench/step2-editor.js';
 import { registerStep2Evidence } from './features/workbench/step2-evidence.js';
 import { registerStep3Kanban } from './features/workbench/step3-kanban.js';
 import { registerStep3Negotiate } from './features/workbench/step3-negotiate.js';
+import { registerStep4Export } from './features/workbench/step4-export.js';
 import { registerFloatBarMorph } from './features/workbench/float-bar-morph.js';
 import { registerFloatBar } from './features/workbench/float-bar.js';
 import { registerCreateCaseModal } from './features/modals/create-case-modal.js';
@@ -42,6 +43,7 @@ export function initSmtWorkflows(bridge) {
   registerStep2Evidence(ctx);
   registerStep3Kanban(ctx);
   registerStep3Negotiate(ctx);
+  registerStep4Export(ctx);
   registerFloatBarMorph(ctx);
   registerFloatBar(ctx);
   registerCreateCaseModal(ctx);

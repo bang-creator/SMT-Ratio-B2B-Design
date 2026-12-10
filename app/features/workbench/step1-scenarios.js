@@ -7,6 +7,7 @@ import {
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
 import { ICON_ALERT_CIRCLE, ICON_PLUS } from '../../data/icons.js';
+import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep1Scenarios(ctx) {
   const { bridge, getCaseSet, logActivity, store } = ctx;
@@ -453,6 +454,7 @@ export function registerStep1Scenarios(ctx) {
         doneGroupLabel: step1DoneLabel,
         guidance: c.rerunGuidance?.[1] || '',
         contexts: ctxList,
+        overlayPlan: buildStep1OverlayPlan(c, getChartsForCase(c), ctxList),
         onRerun: () => {
           if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
           else ctx.fn.openStep1ReanalyseSheet(c);

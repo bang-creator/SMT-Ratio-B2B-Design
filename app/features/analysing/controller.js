@@ -1,3 +1,7 @@
+import {
+  buildFallbackOverlaySteps,
+  createVideoAiOverlayController,
+} from './video-overlay.js';
 import { mountSolvingOrb } from './solving-orb.js';
 import {
   escHtml,
@@ -24,6 +28,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
 
   const getCaseRows = controllerOpts.getCaseRows || (() => []);
   const detailCaseIdEl = controllerOpts.detailCaseIdEl || null;
+  const videoOverlay = controllerOpts.videoOverlay || null;
+  const workflowStep = controllerOpts.workflowStep || 1;
 
   const isReducedMotion = () => (
     (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -33,6 +39,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   const uidBase = controllerOpts.uidBase || 'case-analysing';
   let runId = 0;
   let activeRecord = null;
+  let activeOverlayToken = null;
   let activeSkipHandler = null;
   let activeOrb = null;
   let timeouts = [];
@@ -65,6 +72,10 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   const stop = () => {
     runId++;
     activeSkipHandler = null;
+    if (activeOverlayToken != null) {
+      videoOverlay?.stopRun(activeOverlayToken);
+      activeOverlayToken = null;
+    }
     clearTimers();
   };
 
@@ -80,10 +91,15 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       onStateChange,
       onRerun,
       rerunDisabled = false,
+      overlayPlan = null,
     } = options || {};
     activeRecord = rec;
     const myRun = ++runId;
     activeSkipHandler = null;
+    if (activeOverlayToken != null) {
+      videoOverlay?.stopRun(activeOverlayToken);
+      activeOverlayToken = null;
+    }
     clearTimers();
 
     const steps = Array.isArray(rec?.steps) ? rec.steps : buildStepsForRecord(rec);
@@ -568,6 +584,10 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const finalizeRun = ({ instant = false, skipped = false } = {}) => {
       if (myRun !== runId) return;
       activeSkipHandler = null;
+      if (activeOverlayToken != null) {
+        videoOverlay?.completeRun({ runToken: activeOverlayToken, skipped: Boolean(instant || skipped) });
+        activeOverlayToken = null;
+      }
       syncGroupHeader(true);
       liveRegion.textContent = rec?.liveAnnouncement || `${rec.scenario} analysed via ${rec.profile?.chart || ''}`;
       if (instant || isReducedMotion()) {
@@ -626,6 +646,19 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       finalizeRun({ instant: false, skipped: true });
     };
 
+    const resolvedPlan = overlayPlan || rec?.overlayPlan || null;
+    const overlaySteps = Array.isArray(resolvedPlan?.steps)
+      ? resolvedPlan.steps
+      : buildFallbackOverlaySteps(steps, rec);
+    const overlayToken = `${uidBase}-${myRun}`;
+    activeOverlayToken = overlayToken;
+    videoOverlay?.startRun({
+      runToken: overlayToken,
+      workflowStep,
+      totalSteps: steps.length,
+      overlayPlan: resolvedPlan,
+    });
+
     onStateChange?.({ running: true, rec });
     if (!(await waitMs(reduced ? 60 : 180, myRun))) return;
 
@@ -640,9 +673,17 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     for (let i = 0; i < steps.length; i++) {
       const stepSpec = steps[i];
       const liveCall = callsState[i];
+      const stepPlan = overlaySteps[i] || overlaySteps[overlaySteps.length - 1] || null;
       liveCall.status = 'running';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       syncGroupHeader(false);
+      videoOverlay?.onStepRunning({
+        runToken: overlayToken,
+        stepIndex: i,
+        totalSteps: steps.length,
+        call: liveCall,
+        stepPlan,
+      });
 
       if (!(await waitMs(reduced ? 50 : 320, myRun))) return;
       if (!(await runThinkingStream(rowMap.get(stepSpec.id), stepSpec.thinkingSteps))) return;
@@ -650,14 +691,21 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       liveCall.status = 'success';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       liveRegion.textContent = stepSpec.title;
+      videoOverlay?.onStepDone({
+        runToken: overlayToken,
+        stepIndex: i,
+        totalSteps: steps.length,
+        call: liveCall,
+        stepPlan,
+      });
 
       if (i + 1 < steps.length) {
-        if (!(await waitMs(reduced ? 60 : 320, myRun))) return;
+        if (!(await waitMs(reduced ? 80 : 900, myRun))) return;
       }
     }
 
     syncGroupHeader(true);
-    if (!(await waitMs(reduced ? 80 : 260, myRun))) return;
+    if (!(await waitMs(reduced ? 100 : 1150, myRun))) return;
     finalizeRun({ instant: false, skipped: false });
   };
 
@@ -668,8 +716,14 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
   const analysingRoot = document.querySelector('[data-case-analysing]');
   const step2AnalysingRoot = document.querySelector('[data-step2-analysing]');
   const step3AnalysingRoot = document.querySelector('[data-step3-analysing]');
+  const videoOverlay = createVideoAiOverlayController(document.querySelector('[data-video-canvas]'));
 
-  const caseAnalysingController = createCaseAnalysingController(analysingRoot, { detailCaseIdEl, getCaseRows });
+  const caseAnalysingController = createCaseAnalysingController(analysingRoot, {
+    detailCaseIdEl,
+    getCaseRows,
+    videoOverlay,
+    workflowStep: 1,
+  });
   const startCaseAnalysis = (caseId, opts) => {
     const rec = {
       ...getCaseAnalysisRecord(caseId, getCaseRows),
@@ -683,14 +737,26 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
   const skipCaseAnalysis = () => caseAnalysingController.completeNow();
 
   const step2AnalysingController = step2AnalysingRoot
-    ? createCaseAnalysingController(step2AnalysingRoot, { uidBase: 'step2-analysing', detailCaseIdEl, getCaseRows })
+    ? createCaseAnalysingController(step2AnalysingRoot, {
+        uidBase: 'step2-analysing',
+        detailCaseIdEl,
+        getCaseRows,
+        videoOverlay,
+        workflowStep: 2,
+      })
     : null;
   const startStep2Analysis = (record, opts) => step2AnalysingController?.start(record, opts);
   const stopStep2Analysis = () => step2AnalysingController?.stop();
   const skipStep2Analysis = () => step2AnalysingController?.completeNow();
 
   const step3AnalysingController = step3AnalysingRoot
-    ? createCaseAnalysingController(step3AnalysingRoot, { uidBase: 'step3-analysing', detailCaseIdEl, getCaseRows })
+    ? createCaseAnalysingController(step3AnalysingRoot, {
+        uidBase: 'step3-analysing',
+        detailCaseIdEl,
+        getCaseRows,
+        videoOverlay,
+        workflowStep: 3,
+      })
     : null;
   const startStep3Analysis = (record, opts) => step3AnalysingController?.start(record, opts);
   const stopStep3Analysis = () => step3AnalysingController?.stop();

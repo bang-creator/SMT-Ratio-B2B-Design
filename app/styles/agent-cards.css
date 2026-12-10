@@ -29,7 +29,10 @@
 }
 
 .ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"]) {
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
   border: 0;
+  border-radius: var(--radius-xl);
   box-shadow: none;
   background: var(--color-primitive-gray-50);
 }
@@ -40,17 +43,19 @@
   background: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
 }
 
+:root[data-theme="dark"] .ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"]) :is(.ux-agent-card__meta-grid, .ux-agent-card__value-box, .ux-agent-card__ratio-box) {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"]) {
     border: 0;
     box-shadow: none;
     background: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
   }
-}
-
-.ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"])[data-collapsed="true"] {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xl);
+  :root:not([data-theme="light"]) .ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"]) :is(.ux-agent-card__meta-grid, .ux-agent-card__value-box, .ux-agent-card__ratio-box) {
+    background: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
+  }
 }
 
 .ux-agent-card:is([data-status="applied"], [data-status="canceled"], [data-status="superseded"]) .ux-agent-card__title {

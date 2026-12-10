@@ -189,6 +189,26 @@
   --ux-sim-shadow: var(--color-primitive-gray-300);
   --ux-sim-sheen: var(--color-primitive-gray-0);
   --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+  --ux-ai-hud-scrim: color-mix(in srgb, var(--color-primitive-gray-975) 34%, transparent);
+  --ux-ai-hud-card-bg: color-mix(in srgb, var(--color-primitive-gray-975) 72%, transparent);
+  --ux-ai-hud-text-primary: var(--color-primitive-gray-25);
+  --ux-ai-hud-text-secondary: color-mix(in srgb, var(--color-primitive-gray-0) 76%, transparent);
+  --ux-ai-hud-text-muted: color-mix(in srgb, var(--color-primitive-gray-0) 48%, transparent);
+  --ux-ai-hud-row-active-bg: color-mix(in srgb, var(--color-primitive-gray-0) 9%, transparent);
+  --ux-ai-hud-surface-subtle: color-mix(in srgb, var(--color-primitive-gray-0) 6%, transparent);
+  --ux-ai-hud-divider: color-mix(in srgb, var(--color-primitive-gray-0) 7%, transparent);
+  --ux-ai-hud-track-bg: color-mix(in srgb, var(--color-primitive-gray-0) 14%, transparent);
+  --ux-ai-hud-accent: var(--color-semantic-button-ai-ring-teal);
+  --ux-ai-hud-accent-soft: color-mix(in srgb, var(--color-semantic-button-ai-ring-teal) 16%, transparent);
+  --ux-ai-hud-accent-blue: var(--color-primitive-blue-300);
+  --ux-ai-hud-blue-soft: color-mix(in srgb, var(--color-primitive-blue-300) 16%, transparent);
+  --ux-ai-hud-success: var(--color-primitive-green-300);
+  --ux-ai-hud-success-soft: color-mix(in srgb, var(--color-primitive-green-300) 16%, transparent);
+  --ux-ai-hud-warning: var(--color-primitive-yellow-300);
+  --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
+  --ux-ai-hud-danger: var(--color-primitive-red-300);
+  --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
+  --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-1000) 52%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-0) 7%, transparent);
 }
 
 :root[data-theme="light"] {
@@ -450,6 +470,26 @@
   --ux-sim-shadow: var(--color-primitive-gray-0);
   --ux-sim-sheen: var(--color-primitive-gray-1000);
   --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+  --ux-ai-hud-scrim: color-mix(in srgb, var(--color-primitive-gray-0) 34%, transparent);
+  --ux-ai-hud-card-bg: color-mix(in srgb, var(--color-primitive-gray-25) 72%, transparent);
+  --ux-ai-hud-text-primary: var(--color-primitive-gray-975);
+  --ux-ai-hud-text-secondary: color-mix(in srgb, var(--color-primitive-gray-1000) 76%, transparent);
+  --ux-ai-hud-text-muted: color-mix(in srgb, var(--color-primitive-gray-1000) 48%, transparent);
+  --ux-ai-hud-row-active-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 9%, transparent);
+  --ux-ai-hud-surface-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 6%, transparent);
+  --ux-ai-hud-divider: color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
+  --ux-ai-hud-track-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 14%, transparent);
+  --ux-ai-hud-accent: var(--color-semantic-button-ai-ring-teal);
+  --ux-ai-hud-accent-soft: color-mix(in srgb, var(--color-semantic-button-ai-ring-teal) 16%, transparent);
+  --ux-ai-hud-accent-blue: var(--color-primitive-blue-300);
+  --ux-ai-hud-blue-soft: color-mix(in srgb, var(--color-primitive-blue-300) 16%, transparent);
+  --ux-ai-hud-success: var(--color-primitive-green-300);
+  --ux-ai-hud-success-soft: color-mix(in srgb, var(--color-primitive-green-300) 16%, transparent);
+  --ux-ai-hud-warning: var(--color-primitive-yellow-300);
+  --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
+  --ux-ai-hud-danger: var(--color-primitive-red-300);
+  --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
+  --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -604,6 +644,26 @@
     --ux-sim-shadow: var(--color-primitive-gray-0);
     --ux-sim-sheen: var(--color-primitive-gray-1000);
     --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
+    --ux-ai-hud-scrim: color-mix(in srgb, var(--color-primitive-gray-0) 34%, transparent);
+    --ux-ai-hud-card-bg: color-mix(in srgb, var(--color-primitive-gray-25) 72%, transparent);
+    --ux-ai-hud-text-primary: var(--color-primitive-gray-975);
+    --ux-ai-hud-text-secondary: color-mix(in srgb, var(--color-primitive-gray-1000) 76%, transparent);
+    --ux-ai-hud-text-muted: color-mix(in srgb, var(--color-primitive-gray-1000) 48%, transparent);
+    --ux-ai-hud-row-active-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 9%, transparent);
+    --ux-ai-hud-surface-subtle: color-mix(in srgb, var(--color-primitive-gray-1000) 6%, transparent);
+    --ux-ai-hud-divider: color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
+    --ux-ai-hud-track-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 14%, transparent);
+    --ux-ai-hud-accent: var(--color-semantic-button-ai-ring-teal);
+    --ux-ai-hud-accent-soft: color-mix(in srgb, var(--color-semantic-button-ai-ring-teal) 16%, transparent);
+    --ux-ai-hud-accent-blue: var(--color-primitive-blue-300);
+    --ux-ai-hud-blue-soft: color-mix(in srgb, var(--color-primitive-blue-300) 16%, transparent);
+    --ux-ai-hud-success: var(--color-primitive-green-300);
+    --ux-ai-hud-success-soft: color-mix(in srgb, var(--color-primitive-green-300) 16%, transparent);
+    --ux-ai-hud-warning: var(--color-primitive-yellow-300);
+    --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
+    --ux-ai-hud-danger: var(--color-primitive-red-300);
+    --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
+    --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
   }
 }
 
