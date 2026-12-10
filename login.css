@@ -400,6 +400,40 @@ body {
   /* Set lower and to the right of the text so the story has room */
   margin-top: calc(var(--space-10) * 2 + var(--space-6));
   margin-left: 10%;
+  position: relative;
+  isolation: isolate;
+}
+
+/* 12px translucent white ring around the whole laptop (screen and base). Two
+   solid shapes inside one 16% layer, so where they overlap the ring does not
+   get brighter */
+.login-laptop__ring {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.16;
+}
+
+.login-laptop__ring::before,
+.login-laptop__ring::after {
+  content: "";
+  position: absolute;
+  background: var(--login-ink);
+}
+
+/* Screen, grown by 12px on top and sides */
+.login-laptop__ring::before {
+  inset: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+  border-radius: calc(var(--radius-xl) + var(--space-3)) calc(var(--radius-xl) + var(--space-3)) 0 0;
+}
+
+/* Base, grown by 12px on every side */
+.login-laptop__ring::after {
+  right: calc(-6% - var(--space-3));
+  bottom: calc(var(--space-3) * -1);
+  left: calc(-6% - var(--space-3));
+  height: calc(var(--space-3) * 3);
+  border-radius: 0 0 calc(var(--radius-xl) + var(--space-3)) calc(var(--radius-xl) + var(--space-3));
 }
 
 .login-laptop__screen {
@@ -410,10 +444,7 @@ body {
   border-bottom-width: var(--space-3);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--login-deep);
-  /* 12px translucent white ring lifts the laptop off the stripes */
-  box-shadow:
-    0 0 0 var(--space-3) color-mix(in srgb, var(--login-ink) 16%, transparent),
-    0 24px 48px color-mix(in srgb, var(--login-deep) 50%, transparent);
+  box-shadow: 0 24px 48px color-mix(in srgb, var(--login-deep) 50%, transparent);
 }
 
 .login-laptop__screen img {
