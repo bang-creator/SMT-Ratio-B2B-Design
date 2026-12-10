@@ -396,10 +396,10 @@ body {
 /* Wider than the text column; the panel crops what runs past its edges */
 .login-laptop {
   flex-shrink: 0;
-  width: 170%;
+  width: 210%;
   /* Set lower and to the right of the text so the story has room */
-  margin-top: calc(var(--space-10) * 2);
-  margin-left: 8%;
+  margin-top: calc(var(--space-10) * 2 + var(--space-6));
+  margin-left: 12%;
 }
 
 .login-laptop__screen {
@@ -421,7 +421,36 @@ body {
   object-fit: cover;
   object-position: top left;
   opacity: 0;
-  animation: login-step-active 10s ease-in-out infinite both;
+  animation: login-screen-in 10s ease-in-out infinite both;
+}
+
+/* The first screen starts shown and comes back under the last one */
+.login-laptop__screen img:first-child {
+  animation-name: login-screen-first;
+}
+
+/* Each screen fades in on top of the one before, which stays fully opaque until
+   it is covered, so there is no dip between screens */
+@keyframes login-screen-in {
+  0% { opacity: 0; }
+  5%, 25% { opacity: 1; }
+  26%, 100% { opacity: 0; }
+}
+
+/* The last screen fades out to reveal the first one again */
+.login-laptop__screen img:last-child {
+  animation-name: login-screen-last;
+}
+
+@keyframes login-screen-last {
+  0% { opacity: 0; }
+  5%, 20% { opacity: 1; }
+  25%, 100% { opacity: 0; }
+}
+
+@keyframes login-screen-first {
+  0%, 25% { opacity: 1; }
+  26%, 100% { opacity: 0; }
 }
 
 /* Without motion the first screen stays */
@@ -484,10 +513,12 @@ body {
 
   .login-visual {
     display: flex;
+    /* Sized by the page, not by the oversized laptop inside it */
+    contain: size;
     /* Story sits in the upper left of the panel */
     align-items: flex-start;
     justify-content: flex-start;
-    padding: calc(var(--space-10) * 2) var(--space-10) var(--space-10) calc(var(--space-10) + var(--space-4));
+    padding: calc(var(--space-10) * 2 + var(--space-4)) var(--space-10) var(--space-10) calc(var(--space-10) + var(--space-8));
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
