@@ -396,8 +396,10 @@ body {
 /* Wider than the text column; the panel crops what runs past its edges */
 .login-laptop {
   flex-shrink: 0;
-  width: 150%;
-  margin-top: var(--space-10);
+  width: 170%;
+  /* Set lower and to the right of the text so the story has room */
+  margin-top: calc(var(--space-10) * 2);
+  margin-left: 8%;
 }
 
 .login-laptop__screen {
