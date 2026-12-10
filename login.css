@@ -247,7 +247,8 @@ body {
   line-height: var(--font-line-height-body);
 }
 
-/* Five-step flow; the highlight walks the steps once every 10s */
+/* Five-step flow on a 10s loop: the line fills from one step to the next, each
+   step brightens as it is reached, and a ring marks the current one */
 .login-steps {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -266,15 +267,90 @@ body {
   font-size: var(--font-size-xs);
 }
 
-/* Connector to the next step */
-.login-steps li:not(:last-child)::after {
+/* Connector to the next step (track) and its fill */
+.login-steps li:not(:last-child)::after,
+.login-steps li:not(:last-child)::before {
   content: "";
   position: absolute;
   top: 12px;
   left: 32px;
   right: var(--space-2);
   height: 1px;
+}
+
+.login-steps li:not(:last-child)::after {
   background: color-mix(in srgb, var(--login-ink) 24%, transparent);
+}
+
+.login-steps li:not(:last-child)::before {
+  z-index: 1;
+  background: var(--login-ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: 10s linear infinite both;
+}
+
+.login-steps li:nth-child(1)::before { animation-name: login-fill-1; }
+.login-steps li:nth-child(2)::before { animation-name: login-fill-2; }
+.login-steps li:nth-child(3)::before { animation-name: login-fill-3; }
+.login-steps li:nth-child(4)::before { animation-name: login-fill-4; }
+
+@keyframes login-fill-1 {
+  0% { opacity: 1; transform: scaleX(0); }
+  20%, 96% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes login-fill-2 {
+  0%, 20% { opacity: 1; transform: scaleX(0); }
+  40%, 96% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes login-fill-3 {
+  0%, 40% { opacity: 1; transform: scaleX(0); }
+  60%, 96% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes login-fill-4 {
+  0%, 60% { opacity: 1; transform: scaleX(0); }
+  80%, 96% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* Steps not reached yet stay dim */
+.login-steps li > span {
+  animation: 10s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+
+.login-steps li:nth-child(2) > span { animation-name: login-reach-2; }
+.login-steps li:nth-child(3) > span { animation-name: login-reach-3; }
+.login-steps li:nth-child(4) > span { animation-name: login-reach-4; }
+.login-steps li:nth-child(5) > span { animation-name: login-reach-5; }
+
+@keyframes login-reach-2 {
+  0%, 20% { opacity: 0.45; }
+  23%, 96% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+
+@keyframes login-reach-3 {
+  0%, 40% { opacity: 0.45; }
+  43%, 96% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+
+@keyframes login-reach-4 {
+  0%, 60% { opacity: 0.45; }
+  63%, 96% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+
+@keyframes login-reach-5 {
+  0%, 80% { opacity: 0.45; }
+  83%, 96% { opacity: 1; }
+  100% { opacity: 0.45; }
 }
 
 .login-steps__dot {
@@ -296,10 +372,10 @@ body {
   content: "";
   position: absolute;
   inset: -4px;
-  border: 1px solid var(--color-semantic-badge-cyan-dot);
+  border: 1px solid var(--login-ink);
   border-radius: var(--radius-full);
   opacity: 0;
-  animation: login-step-active 10s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: login-step-active 10s ease-in-out infinite both;
 }
 
 .login-steps li:nth-child(2) .login-steps__dot::after { animation-delay: 2s; }
@@ -307,17 +383,21 @@ body {
 .login-steps li:nth-child(4) .login-steps__dot::after { animation-delay: 6s; }
 .login-steps li:nth-child(5) .login-steps__dot::after { animation-delay: 8s; }
 
+/* Shared by the step ring and the laptop screens: in over 0.4s, out over 0.4s,
+   overlapping the next one so they cross-fade */
 @keyframes login-step-active {
-  0% { opacity: 0; transform: scale(0.8); }
-  3%, 17% { opacity: 1; transform: scale(1); }
-  20%, 100% { opacity: 0; transform: scale(1); }
+  0% { opacity: 0; }
+  4%, 20% { opacity: 1; }
+  24%, 100% { opacity: 0; }
 }
 
 /* Laptop showing the prototype screen for the highlighted step; it shares the
    steps' 10s timeline, so screen and step change together */
+/* Wider than the text column; the panel crops what runs past its edges */
 .login-laptop {
+  flex-shrink: 0;
+  width: 150%;
   margin-top: var(--space-10);
-  width: 100%;
 }
 
 .login-laptop__screen {
@@ -339,7 +419,7 @@ body {
   object-fit: cover;
   object-position: top left;
   opacity: 0;
-  animation: login-screen-show 10s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+  animation: login-step-active 10s ease-in-out infinite both;
 }
 
 /* Without motion the first screen stays */
@@ -351,12 +431,6 @@ body {
 .login-laptop__screen img:nth-child(3) { animation-delay: 4s; }
 .login-laptop__screen img:nth-child(4) { animation-delay: 6s; }
 .login-laptop__screen img:nth-child(5) { animation-delay: 8s; }
-
-@keyframes login-screen-show {
-  0% { opacity: 0; }
-  3%, 20% { opacity: 1; }
-  23%, 100% { opacity: 0; }
-}
 
 /* Keyboard deck, a little wider than the lid */
 .login-laptop__base {
