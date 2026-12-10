@@ -4,7 +4,7 @@ export const INITIAL_ACTIVITY_LOG = [
   { id: 'log-1', caseId: 'CASE-2026-0148', type: 'ANALYSIS', actor: 'AI VLM', action: 'Queued 4-camera video review', time: 'Today 09:12:04' },
   { id: 'log-2', caseId: 'CASE-2026-0147', type: 'REPORT', actor: 'Adjuster', action: 'Confirmed Report v1 (Scenario 252 · 70:30)', time: 'Today 08:50:12' },
   { id: 'log-3', caseId: 'CASE-2026-0146', type: 'ANALYSIS', actor: 'AI VLM', action: 'Paused at Unclear lane marking due to glare', time: 'Today 08:25:44' },
-  { id: 'log-4', caseId: 'CASE-2026-0145', type: 'NEGO', actor: 'Adjuster', action: 'Settled negotiation at 60:40 (Mutual settlement)', time: 'Yesterday 16:45:10' },
+  { id: 'log-4', caseId: 'CASE-2026-0145', type: 'NEGO', actor: 'Adjuster', action: 'Settled negotiation at 30:70 (Mutual settlement)', time: 'Yesterday 16:45:10' },
   { id: 'log-5', caseId: 'CASE-2026-0141', type: 'OTHER', actor: 'Adjuster', action: 'Closed case (Mutual settlement) · Read-only enabled', time: '2026-11-13 17:10' },
 ];
 
@@ -216,7 +216,7 @@ export const INITIAL_AGENT_SESSIONS = [
     title: 'History · Report & settlement log',
     messages: [
       { role: 'user', text: 'Show recent Adjuster report confirmations' },
-      { role: 'assistant', text: 'Adjuster issued Report v1 for CASE-2026-0147 (08:50) and settled CASE-2026-0145 at 60:40 yesterday.' },
+      { role: 'assistant', text: 'Adjuster issued Report v1 for CASE-2026-0147 (08:50) and settled CASE-2026-0145 at 30:70 yesterday.' },
     ],
   },
   {

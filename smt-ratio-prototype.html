@@ -468,7 +468,7 @@
         </header>
 
         <div class="ds-detail-workspaces" aria-label="Case detail workspaces">
-          <div class="ds-detail-workspace ds-detail-workspace--secondary ds-scrollbar" aria-label="Video inspection panel">
+          <div id="case-video-panel" class="ds-detail-workspace ds-detail-workspace--secondary ds-scrollbar" aria-label="Video inspection panel">
             <div class="ds-video-panel ds-scrollbar" data-video-panel>
               <div class="ds-video-panel__section" data-video-stage-section>
                 <div class="ds-video-panel__header">
@@ -909,6 +909,17 @@
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
       <ds-button variant="primary" data-ux-export-edit-save>Save changes</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-export-confirm" class="ux-dialog" size="md" closedby="any" hide-close label="Confirm report">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 class="ux-dialog__title">Confirm report</h2>
+    </div>
+    <div class="ux-dialog__body-inner" data-ux-export-confirm-summary></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button variant="primary" data-ux-export-confirm-submit>Confirm report</ds-button>
     </div>
   </ds-dialog>
 

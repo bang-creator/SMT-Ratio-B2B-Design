@@ -62,12 +62,12 @@ export const SEED_CASE_META = {
     stage: 'agreed',
     analysisDone: true,
     selectedChart: 'KNIA-221',
-    interpretation: 'Both insurers confirmed Scenario 221 baseline 60:40.',
+    interpretation: 'Scenario 221 applies a baseline of Insured 40% and Counterparty 60%.',
     versions: [
-      { ver: 'v1', chartCode: 'KNIA-221', baseRatio: '40 : 60', interpretation: 'Both insurers confirmed Scenario 221 baseline 60:40.', createdAt: 'Yesterday 16:30:05', eventsCount: 4 },
+      { ver: 'v1', chartCode: 'KNIA-221', baseRatio: '40 : 60', interpretation: 'Scenario 221 applies a baseline of Insured 40% and Counterparty 60%.', createdAt: 'Yesterday 16:30:05', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Settled at 60:40' },
+      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Adjustment agreed by both insurers.' },
     ],
   },
   'CASE-2026-0144': {

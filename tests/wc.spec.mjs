@@ -399,6 +399,61 @@ await page.waitForFunction(() => {
 await page.locator('#modal-create-case [data-ux-dialog-close]').first().click();
 await page.waitForFunction(() => !document.querySelector('#modal-create-case')?.open);
 
+// Step 4 report confirmations must remain immutable across later drafts.
+await page.locator('#accident-case-table tbody tr[data-case-row]', { hasText: 'CASE-2026-0145' }).click();
+await page.waitForFunction(() => document.querySelector('[data-ux-step-panel="4"]')?.hidden === false);
+assert.equal(await page.locator('#case-video-panel').isVisible(), false);
+await page.locator('[data-ux-s4-video-toggle]').click();
+assert.equal(await page.locator('#case-video-panel').isVisible(), true);
+await page.locator('[data-ux-s4-video-toggle]').click();
+
+await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.waitForFunction(() => document.querySelector('#modal-export-confirm')?.open);
+assert.equal(await page.locator('[data-ux-s4-edit-report]').count(), 3);
+await page.locator('#modal-export-confirm [data-ux-dialog-close]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
+await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.locator('[data-ux-export-confirm-submit]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
+assert.equal(await page.locator('[data-ux-s4-edit-report]').count(), 0);
+
+await page.getByRole('tab', { name: /Customer notice/ }).click();
+assert.equal(await page.locator('[data-ux-s4-nblock="result"] input').getAttribute('aria-label'), 'Processing result and conclusion');
+await page.locator('[data-ux-s4-act="approve-notice"]').click();
+assert.equal(await page.locator('[data-ux-s4-nblock="result"] input').isDisabled(), true);
+await page.getByRole('tab', { name: /Internal report/ }).click();
+await page.locator('[data-ux-s4-act="new-version"]').click();
+await page.locator('[data-ux-s4-edit-report="explanation"]').click();
+await page.locator('#ux-export-edit-textarea textarea').fill('Updated explanation for the new draft.');
+await page.locator('[data-ux-export-edit-save]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-export-edit')?.open);
+await page.locator('[data-ux-s4-toggle="versionHistoryOpen"]').click();
+await page.locator('[data-ux-s4-open-ver="1"]').click();
+assert.match(await page.locator('[data-ux-pdf-body]').innerText(), /Scenario 221 applies a baseline of Insured 40% and Counterparty 60%/);
+assert.doesNotMatch(await page.locator('[data-ux-pdf-body]').innerText(), /Updated explanation for the new draft/);
+await page.locator('#modal-pdf-preview [data-ux-dialog-close]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-pdf-preview')?.open);
+
+await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.locator('[data-ux-export-confirm-submit]').click();
+await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
+await page.getByRole('tab', { name: /Customer notice/ }).click();
+assert.equal(await page.locator('[data-ux-s4-act="approve-notice"]').isVisible(), true);
+assert.equal(await page.locator('[data-ux-s4-act="send-notice"]').count(), 0);
+
+await page.setViewportSize({ width: 320, height: 800 });
+const mobileLayout = await page.evaluate(() => {
+  const tabList = document.querySelector('[data-ux-s4-tabs]').shadowRoot.querySelector('[part="tablist"]');
+  const labels = Array.from(document.querySelector('[data-ux-stepper-control]').shadowRoot.querySelectorAll('.label'));
+  return {
+    tabOverflow: tabList.scrollWidth > tabList.clientWidth,
+    labelsOverlap: labels.some((label, index) => index > 0 && labels[index - 1].getBoundingClientRect().right > label.getBoundingClientRect().left),
+  };
+});
+assert.equal(mobileLayout.tabOverflow, false, 'Step 4 tabs should fit at 320px');
+assert.equal(mobileLayout.labelsOverlap, false, 'Workflow labels should not overlap at 320px');
+await page.setViewportSize({ width: 1280, height: 800 });
+
 assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
 assert.deepEqual(failedRequests, [], `Failed HTTP requests: ${failedRequests.join('; ')}`);
 
