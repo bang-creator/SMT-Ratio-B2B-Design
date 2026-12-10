@@ -313,6 +313,74 @@ body {
   20%, 100% { opacity: 0; transform: scale(1); }
 }
 
+/* Laptop showing the prototype screen for the highlighted step; it shares the
+   steps' 10s timeline, so screen and step change together */
+.login-laptop {
+  margin-top: var(--space-10);
+  width: 100%;
+}
+
+.login-laptop__screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: var(--space-2) solid color-mix(in srgb, var(--login-deep) 88%, var(--login-ink));
+  border-bottom-width: var(--space-3);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--login-deep);
+  box-shadow: 0 24px 48px color-mix(in srgb, var(--login-deep) 50%, transparent);
+}
+
+.login-laptop__screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  opacity: 0;
+  animation: login-screen-show 10s cubic-bezier(0.16, 1, 0.3, 1) infinite both;
+}
+
+/* Without motion the first screen stays */
+.login-laptop__screen img:first-child {
+  opacity: 1;
+}
+
+.login-laptop__screen img:nth-child(2) { animation-delay: 2s; }
+.login-laptop__screen img:nth-child(3) { animation-delay: 4s; }
+.login-laptop__screen img:nth-child(4) { animation-delay: 6s; }
+.login-laptop__screen img:nth-child(5) { animation-delay: 8s; }
+
+@keyframes login-screen-show {
+  0% { opacity: 0; }
+  3%, 20% { opacity: 1; }
+  23%, 100% { opacity: 0; }
+}
+
+/* Keyboard deck, a little wider than the lid */
+.login-laptop__base {
+  position: relative;
+  width: 112%;
+  height: var(--space-3);
+  margin-left: -6%;
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: linear-gradient(color-mix(in srgb, var(--login-ink) 55%, var(--login-deep)), color-mix(in srgb, var(--login-ink) 30%, var(--login-deep)));
+}
+
+/* Thumb notch */
+.login-laptop__base::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 18%;
+  height: var(--space-1);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: color-mix(in srgb, var(--login-ink) 22%, var(--login-deep));
+  transform: translateX(-50%);
+}
+
 @keyframes login-enter {
   from {
     opacity: 0;
