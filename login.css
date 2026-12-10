@@ -281,9 +281,13 @@ body {
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1px solid color-mix(in srgb, var(--login-ink) 28%, transparent);
   border-radius: var(--radius-full);
+  /* Solid white disc so the numbers stand out on the stripes */
+  background: var(--login-ink);
+  color: var(--login-deep);
   font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  text-shadow: none;
 }
 
 .login-steps__dot::after {
