@@ -171,234 +171,21 @@ body {
   --login-deep: var(--color-primitive-gray-0);
 }
 
-/* Tilted wall of product screens; it assembles once on load, then rests.
-   The animations fill backwards only: a held transform would keep the tilted
-   screens on stretched layers and soften them. */
-.login-wall {
+/* Blue 3D gradient (Figma: Abstract Gradient 3D Backgrounds) that drifts slowly */
+.login-backdrop {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  gap: calc(var(--space-10) * 2);
-  /* Laid out at double size and scaled back: tilted layers are drawn at their
-     layout size, so this supersamples the screens */
-  transform: translate(-50%, -50%) rotateX(24deg) rotateY(-16deg) rotateZ(34deg) scale(0.5);
-}
-
-.login-wall__col {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--space-10) * 2);
-  animation: login-column-up 2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-.login-wall__col:nth-child(even) {
-  margin-top: calc(var(--space-10) * -4);
-  animation-name: login-column-down;
-}
-
-.login-wall img {
-  display: block;
-  /* Large enough for the UI text to survive on 1x displays (shown at half) */
-  width: max(900px, 56vw);
-  height: auto;
-  image-rendering: -webkit-optimize-contrast;
-  border: 2px solid var(--color-semantic-border-subtle);
-  border-radius: calc(var(--radius-md) * 2);
-  box-shadow:
-    0 4px 16px color-mix(in srgb, var(--login-deep) 6%, transparent),
-    -24px 48px 112px -16px color-mix(in srgb, var(--login-deep) 18%, transparent);
-  animation: login-screen-in 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(1) {
-  animation-delay: 0ms;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(2) {
-  animation-delay: 110ms;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(3) {
-  animation-delay: 220ms;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(4) {
-  animation-delay: 330ms;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(5) {
-  animation-delay: 440ms;
-}
-
-.login-wall__col:nth-child(1) img:nth-child(6) {
-  animation-delay: 550ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(1) {
-  animation-delay: 90ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(2) {
-  animation-delay: 200ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(3) {
-  animation-delay: 310ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(4) {
-  animation-delay: 420ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(5) {
-  animation-delay: 530ms;
-}
-
-.login-wall__col:nth-child(2) img:nth-child(6) {
-  animation-delay: 640ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(1) {
-  animation-delay: 180ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(2) {
-  animation-delay: 290ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(3) {
-  animation-delay: 400ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(4) {
-  animation-delay: 510ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(5) {
-  animation-delay: 620ms;
-}
-
-.login-wall__col:nth-child(3) img:nth-child(6) {
-  animation-delay: 730ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(1) {
-  animation-delay: 270ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(2) {
-  animation-delay: 380ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(3) {
-  animation-delay: 490ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(4) {
-  animation-delay: 600ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(5) {
-  animation-delay: 710ms;
-}
-
-.login-wall__col:nth-child(4) img:nth-child(6) {
-  animation-delay: 820ms;
-}
-
-.login-wall img:hover {
-  cursor: none;
-}
-
-/* Collaborator-style cursor and name tag in the prototype blue */
-.login-pointer {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 0;
+  inset: -8%;
+  z-index: -1;
   pointer-events: none;
+  background: url("./assets/login/gradient-blue.jpg?v=1") center / cover no-repeat;
+  will-change: transform;
+  animation: login-drift 24s ease-in-out infinite alternate;
 }
 
-.login-pointer[hidden] {
-  display: none;
-}
-
-.login-pointer__arrow {
-  display: block;
-  width: 20px;
-  height: 20px;
-  background: var(--color-semantic-accent-control);
-  clip-path: polygon(0 0, 100% 40%, 56% 56%, 40% 100%);
-}
-
-.login-pointer__label {
-  position: absolute;
-  top: 20px;
-  left: 16px;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-semantic-accent-control);
-  color: var(--login-ink);
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
-}
-
-/* Soft see-through ring that breathes around the tag */
-.login-pointer__label::after {
-  position: absolute;
-  inset: -5px;
-  border: 5px solid color-mix(in srgb, var(--color-semantic-accent-control) 32%, transparent);
-  border-radius: calc(var(--radius-md) + 5px);
-  content: "";
-  animation: login-pointer-pulse 900ms ease-in-out infinite alternate;
-}
-
-@keyframes login-pointer-pulse {
-  from {
-    opacity: 0.3;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-.login-pointer.is-flipped .login-pointer__label {
-  right: var(--space-2);
-  left: auto;
-}
-
-@keyframes login-column-up {
-  from {
-    transform: translateY(320px);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes login-column-down {
-  from {
-    transform: translateY(-320px);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes login-screen-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+@keyframes login-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-3%, 2%, 0) scale(1.06); }
+  100% { transform: translate3d(2%, -2%, 0) scale(1.03); }
 }
 
 /* One dark glass group over the foot of the screen */
@@ -493,14 +280,9 @@ body {
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;
-    /* Gives the wall depth: screens at the top recede, lower ones come closer */
-    perspective: 1800px;
     border-left: 1px solid var(--color-semantic-border-subtle);
-    /* Very faint dot grid behind the screens */
-    background:
-      radial-gradient(color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent) 1px, transparent 1.5px)
-        0 0 / var(--space-5) var(--space-5),
-      var(--color-semantic-background-surface-secondary);
+    background: var(--color-primitive-gray-1000);
+    animation: login-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
   }
 }
 
