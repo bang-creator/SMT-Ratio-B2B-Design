@@ -177,7 +177,9 @@ body {
   inset: -8%;
   z-index: -1;
   pointer-events: none;
-  background: url("./assets/login/gradient-silk.jpg?v=1") center / cover no-repeat;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--login-deep) 78%, transparent), color-mix(in srgb, var(--login-deep) 40%, transparent)),
+    url("./assets/login/gradient-silk.jpg?v=1") center / cover no-repeat;
   will-change: transform;
   animation: login-drift 24s ease-in-out infinite alternate;
 }
@@ -188,44 +190,149 @@ body {
   100% { transform: translate3d(2%, -2%, 0) scale(1.03); }
 }
 
-/* One dark glass group over the foot of the screen */
-.login-features {
+/* Product story over the backdrop: badge, headline, intro, flow, features */
+.login-hero {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  color: var(--login-ink);
+}
+
+/* Zero-specificity reset so each block's own margin wins */
+:where(.login-hero) :where(p, h2, ol, ul) {
+  margin: 0;
+}
+
+.login-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--login-ink) 20%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--login-ink) 8%, transparent);
+  font-size: var(--font-size-xs);
+}
+
+.login-hero__badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-semantic-badge-cyan-dot);
+  animation: login-badge-pulse 1600ms ease-in-out infinite alternate;
+}
+
+@keyframes login-badge-pulse {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+.login-hero__title {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-heading2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-line-height-tight);
+  letter-spacing: -0.02em;
+}
+
+.login-hero__title span {
+  display: block;
+}
+
+.login-hero__accent {
+  color: color-mix(in srgb, var(--color-semantic-badge-blue-dot) 45%, var(--login-ink));
+}
+
+.login-hero__intro {
+  margin-top: var(--space-5);
+  max-width: 52ch;
+  color: color-mix(in srgb, var(--login-ink) 72%, transparent);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-line-height-body);
+}
+
+/* Five-step flow; the highlight walks the steps once every 10s */
+.login-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.login-steps li {
   position: relative;
-  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: color-mix(in srgb, var(--login-ink) 64%, transparent);
+  font-size: var(--font-size-xs);
+}
+
+/* Connector to the next step */
+.login-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 32px;
+  right: var(--space-2);
+  height: 1px;
+  background: color-mix(in srgb, var(--login-ink) 24%, transparent);
+}
+
+.login-steps__dot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--login-ink) 28%, transparent);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-2xs);
+}
+
+.login-steps__dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--color-semantic-badge-cyan-dot);
+  border-radius: var(--radius-full);
+  opacity: 0;
+  animation: login-step-active 10s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.login-steps li:nth-child(2) .login-steps__dot::after { animation-delay: 2s; }
+.login-steps li:nth-child(3) .login-steps__dot::after { animation-delay: 4s; }
+.login-steps li:nth-child(4) .login-steps__dot::after { animation-delay: 6s; }
+.login-steps li:nth-child(5) .login-steps__dot::after { animation-delay: 8s; }
+
+@keyframes login-step-active {
+  0% { opacity: 0; transform: scale(0.8); }
+  3%, 17% { opacity: 1; transform: scale(1); }
+  20%, 100% { opacity: 0; transform: scale(1); }
+}
+
+/* Four glass cards */
+.login-features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 0;
-  margin: 0 var(--space-6) 0 0;
-  /* Pulled in so the group has equal insets on both sides */
-  margin-left: calc(var(--space-6) - var(--space-8));
-  padding: var(--space-1) var(--space-5);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--login-deep) 65%, transparent);
-  color: var(--login-ink);
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding: 0;
   list-style: none;
-  backdrop-filter: blur(16px);
 }
 
 .login-features li {
-  padding-block: var(--space-4);
-}
-
-/* Space between columns is padding, so the divider stays one line */
-.login-features li:nth-child(odd) {
-  padding-right: var(--space-4);
-}
-
-.login-features li:nth-child(n + 3) {
-  border-top: 1px solid color-mix(in srgb, var(--login-ink) 16%, transparent);
-}
-
-/* Hidden for now: remove the attribute in login.html to bring it back */
-.login-features[hidden] {
-  display: none;
-}
-
-.login-features p {
-  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--login-ink) 14%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--login-deep) 40%, transparent);
+  backdrop-filter: blur(16px);
 }
 
 .login-features__title {
@@ -233,7 +340,7 @@ body {
   align-items: center;
   gap: var(--space-2);
   color: var(--login-ink);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
 
@@ -244,7 +351,7 @@ body {
 }
 
 .login-features .login-features__text {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   color: color-mix(in srgb, var(--login-ink) 64%, transparent);
   font-size: var(--font-size-xs);
   line-height: var(--font-line-height-body);
@@ -276,7 +383,10 @@ body {
   }
 
   .login-visual {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-10);
     justify-self: stretch;
     align-self: stretch;
     min-width: 0;

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light" />
   <title>로그인 — SMT Ratio</title>
   <link rel="stylesheet" href="./dist/ds-shell.css" />
-  <link rel="stylesheet" href="./login.css?v=60" />
+  <link rel="stylesheet" href="./login.css?v=62" />
   <script type="module" src="./dist/wc-standalone.js"></script>
 </head>
 <body>
@@ -90,7 +90,18 @@
 
     <aside class="login-visual" aria-label="SMT Ratio 소개" data-i18n-label="about">
       <div class="login-backdrop" aria-hidden="true"></div>
-      <ul class="login-features" hidden>
+      <div class="login-hero">
+        <p class="login-hero__badge" data-i18n="heroBadge">AI 과실비율 어시스턴트</p>
+        <h2 class="login-hero__title"><span data-i18n="heroTitleA">영상이 말하는 과실,</span> <span class="login-hero__accent" data-i18n="heroTitleB">근거와 함께 바로.</span></h2>
+        <p class="login-hero__intro" data-i18n="heroIntro">SMT Ratio는 블랙박스 영상을 읽고 과실비율 인정기준에서 도표를 근거와 함께 고릅니다. 상대 보험사와의 협의, 고객 안내문까지 — 조사자는 지금 무엇을 할지만 정하면 됩니다.</p>
+        <ol class="login-steps">
+          <li><span class="login-steps__dot">1</span><span data-i18n="step1">판독</span></li>
+          <li><span class="login-steps__dot">2</span><span data-i18n="step2">도표 확정</span></li>
+          <li><span class="login-steps__dot">3</span><span data-i18n="step3">과실 협의</span></li>
+          <li><span class="login-steps__dot">4</span><span data-i18n="step4">고객 안내</span></li>
+          <li><span class="login-steps__dot">5</span><span data-i18n="step5">종결</span></li>
+        </ol>
+      <ul class="login-features">
         <li>
           <p class="login-features__title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="videoTitle">영상 판독</span></p>
           <p class="login-features__text" data-i18n="videoText">비전 모델과 차량 추적이 충돌 순간, 두 차의 기동, 신호와 차로를 읽습니다.</p>
@@ -108,6 +119,7 @@
           <p class="login-features__text" data-i18n="noticeText">확정한 도표로 안내문을 쓰고, 버전마다 고객용 링크를 만듭니다.</p>
         </li>
       </ul>
+      </div>
     </aside>
   </main>
 
@@ -154,6 +166,15 @@
         needPassword: '비밀번호를 입력해 주세요.',
         language: '언어',
         languageHeader: '언어 선택',
+        heroBadge: 'AI 과실비율 어시스턴트',
+        heroTitleA: '영상이 말하는 과실,',
+        heroTitleB: '근거와 함께 바로.',
+        heroIntro: 'SMT Ratio는 블랙박스 영상을 읽고 과실비율 인정기준에서 도표를 근거와 함께 고릅니다. 상대 보험사와의 협의, 고객 안내문까지 — 조사자는 지금 무엇을 할지만 정하면 됩니다.',
+        step1: '판독',
+        step2: '도표 확정',
+        step3: '과실 협의',
+        step4: '고객 안내',
+        step5: '종결',
         about: 'SMT Ratio 소개',
         screen01: '사고 목록',
         screen02: '사고 시나리오',
@@ -194,6 +215,15 @@
         needPassword: 'Enter your password.',
         language: 'Language',
         languageHeader: 'Choose language',
+        heroBadge: 'AI fault ratio assistant',
+        heroTitleA: 'Fault, read from the video,',
+        heroTitleB: 'backed by evidence.',
+        heroIntro: 'SMT Ratio reads dashcam footage and picks the chart from the fault ratio standards, with the evidence. Negotiation with the other insurer and the client notice follow, so adjusters only decide what to do next.',
+        step1: 'Review',
+        step2: 'Chart',
+        step3: 'Negotiation',
+        step4: 'Client notice',
+        step5: 'Close',
         about: 'About SMT Ratio',
         screen01: 'Accident cases',
         screen02: 'Accident scenario',
@@ -234,6 +264,15 @@
         needPassword: 'Nhập mật khẩu.',
         language: 'Ngôn ngữ',
         languageHeader: 'Chọn ngôn ngữ',
+        heroBadge: 'Trợ lý tỷ lệ lỗi AI',
+        heroTitleA: 'Lỗi đọc từ video,',
+        heroTitleB: 'có căn cứ ngay.',
+        heroIntro: 'SMT Ratio đọc video hành trình và chọn sơ đồ trong tiêu chuẩn tỷ lệ lỗi, kèm căn cứ. Từ thương lượng với hãng bảo hiểm bên kia đến thông báo cho khách, người giám định chỉ cần quyết định bước tiếp theo.',
+        step1: 'Đọc video',
+        step2: 'Chốt sơ đồ',
+        step3: 'Thương lượng',
+        step4: 'Báo khách',
+        step5: 'Đóng hồ sơ',
         about: 'Giới thiệu SMT Ratio',
         screen01: 'Danh sách hồ sơ',
         screen02: 'Kịch bản tai nạn',
