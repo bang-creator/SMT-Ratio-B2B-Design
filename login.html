@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light" />
   <title>로그인 — SMT Ratio</title>
   <link rel="stylesheet" href="./dist/ds-shell.css" />
-  <link rel="stylesheet" href="./login.css?v=57" />
+  <link rel="stylesheet" href="./login.css?v=58" />
   <script type="module" src="./dist/wc-standalone.js"></script>
 </head>
 <body>
@@ -89,44 +89,7 @@
     </section>
 
     <aside class="login-visual" aria-label="SMT Ratio 소개" data-i18n-label="about">
-      <div class="login-wall" aria-hidden="true">
-        <div class="login-wall__col">
-          <img src="./assets/login/wall/screen-04.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-01.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-08.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-03.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-10.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-02.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-        </div>
-        <div class="login-wall__col">
-          <img src="./assets/login/wall/screen-02.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-06.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-05.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-09.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-01.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-07.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-        </div>
-        <div class="login-wall__col">
-          <img src="./assets/login/wall/screen-07.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-03.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-06.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-01.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-08.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-04.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-        </div>
-        <div class="login-wall__col">
-          <img src="./assets/login/wall/screen-09.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-10.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-02.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-07.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-05.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-          <img src="./assets/login/wall/screen-03.jpg?v=3" alt="" width="1600" height="1125" loading="lazy" decoding="async" />
-        </div>
-      </div>
-      <div class="login-pointer" aria-hidden="true" hidden>
-        <span class="login-pointer__arrow"></span>
-        <span class="login-pointer__label"></span>
-      </div>
+      <div class="login-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
       <ul class="login-features" hidden>
         <li>
           <p class="login-features__title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 5C17.5228 5 22 12 22 12C22 12 17.5228 19 12 19C6.47715 19 2 12 2 12C2 12 6.47715 5 12 5Z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="videoTitle">영상 판독</span></p>
@@ -426,27 +389,6 @@
       }
       window.setTimeout(() => window.location.assign('./smt-ratio-prototype.html'), 450);
     });
-
-    // Name tag that follows the mouse over a screen in the wall
-    const visual = document.querySelector('.login-visual');
-    const pointer = document.querySelector('.login-pointer');
-    const pointerLabel = pointer?.querySelector('.login-pointer__label');
-    const hidePointer = () => { if (pointer) pointer.hidden = true; };
-    visual?.addEventListener('pointermove', (event) => {
-      const screen = event.pointerType === 'mouse' ? event.target.closest('.login-wall img') : null;
-      const id = screen?.getAttribute('src').match(/screen-(\d+)/)?.[1];
-      if (!id || !pointer || !pointerLabel) {
-        hidePointer();
-        return;
-      }
-      const bounds = visual.getBoundingClientRect();
-      pointerLabel.textContent = t(`screen${id}`);
-      pointer.hidden = false;
-      pointer.style.translate = `${event.clientX - bounds.left}px ${event.clientY - bounds.top}px`;
-      // Near the right edge the tag opens to the left so it is not clipped
-      pointer.classList.toggle('is-flipped', bounds.right - event.clientX < pointerLabel.offsetWidth + 24);
-    });
-    visual?.addEventListener('pointerleave', hidePointer);
 
     applyLanguage(language);
     languageMenu.addEventListener('ds-select', (event) => {
