@@ -786,8 +786,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ds-detail-workspaces:has(#ux-step-panel-4:not([hidden])):not([data-s4-video-open="true"]) > .ds-detail-workspace--secondary,
-.ds-detail-workspaces:has(#ux-step-panel-4:not([hidden])):not([data-s4-video-open="true"]) > .ux-split-resizer,
-.ux-primary-shell:has(#ux-step-panel-4:not([hidden])) > .ux-float-bar-dock {
+.ds-detail-workspaces:has(#ux-step-panel-4:not([hidden])):not([data-s4-video-open="true"]) > .ux-split-resizer {
   display: none;
 }
 
