@@ -176,6 +176,17 @@ export class DsDialog extends DsElement {
         line-height: var(--font-line-height-body);
       }
 
+      .body.ds-scroll {
+        --_ds-sb-thumb: var(--color-semantic-border-strong);
+        margin-right: calc(var(--space-1) - var(--space-5));
+        padding-right: var(--space-4);
+      }
+
+      .body.ds-scroll::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
       .footer {
         display: flex;
         align-items: center;

@@ -21,6 +21,8 @@ export function initVideoTimeline({ detailView } = {}) {
   const videoSpeedBtn = document.querySelector('[data-action="video-speed"]');
   const videoSpeedLabel = document.querySelector('[data-video-speed-label]');
   const videoGridCells = Array.from(document.querySelectorAll('[data-video-grid-cell]'));
+  const video3dPane = document.querySelector('[data-video-3d-pane]');
+  const video3dFrame = document.querySelector('[data-video-3d-frame]');
 
   const SPEED_STEPS = [1, 2, 0.5];
   let speedIndex = 0;
@@ -31,6 +33,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const state = {
     activeCamId: '1',
+    viewMode: 'single',
     isGridMode: false,
     isTimelineDraftMode: false,
     currentMasterSec: MASTER_IMPACT_SEC,
@@ -48,6 +51,33 @@ export function initVideoTimeline({ detailView } = {}) {
   let activeContextMarkers = [];
   let activeStageAnims = [];
   let activeCanvasVt = null;
+  let is3dFrameReady = false;
+
+  const ensure3dFrameSrc = () => {
+    if (!video3dFrame || video3dFrame.getAttribute('src')) return;
+    const t = state.currentMasterSec.toFixed(2);
+    video3dFrame.setAttribute(
+      'src',
+      `./assets/reconstruction-3d/index.html?embed=1&duration=${MASTER_TOTAL_SEC}&impact=${MASTER_IMPACT_SEC}&t=${t}`
+    );
+  };
+
+  const post3dMessage = (payload) => {
+    if (!video3dFrame?.contentWindow) return;
+    video3dFrame.contentWindow.postMessage(payload, '*');
+  };
+
+  const sync3dFrame = () => {
+    if (state.viewMode !== '3d') return;
+    ensure3dFrameSrc();
+    if (!is3dFrameReady) return;
+    post3dMessage({
+      type: 'timeline:sync',
+      time: state.currentMasterSec,
+      duration: MASTER_TOTAL_SEC,
+      impactTime: MASTER_IMPACT_SEC,
+    });
+  };
 
   const isReducedMotionEnabled = () => (
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -115,6 +145,7 @@ export function initVideoTimeline({ detailView } = {}) {
     if (videoTimeCurrent) videoTimeCurrent.textContent = formattedMaster;
     if (state.nlePlayheadTimeEl) state.nlePlayheadTimeEl.textContent = formattedMaster;
     if (videoTimeTotal) videoTimeTotal.textContent = formattedTotal;
+    sync3dFrame();
 
     if (emitEvent) {
       const cam1RefSec = state.currentMasterSec - CAM_SOURCES['1'].masterStartSec;
@@ -131,12 +162,12 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const requestSingleModeForCamera = (camId) => {
     if (camId) setActiveCamera(camId);
-    if (state.isGridMode) {
+    if (state.viewMode !== 'single') {
       const singleTabBtn = videoViewTabs?.querySelector('button[data-value="single"]');
       if (singleTabBtn) {
         singleTabBtn.click();
       } else {
-        morphVideoViewMode(false);
+        setVideoViewMode('single');
       }
     }
   };
@@ -272,12 +303,13 @@ export function initVideoTimeline({ detailView } = {}) {
     if (isVideoPlaying) {
       const initCam = CAM_SOURCES[state.activeCamId] || CAM_SOURCES['1'];
       if (state.activeFocusRange) {
-        const initMin = state.isGridMode ? state.activeFocusRange.startMasterSec : Math.max(initCam.masterStartSec, state.activeFocusRange.startMasterSec);
-        const initMax = state.isGridMode ? state.activeFocusRange.endMasterSec : Math.min(initCam.masterEndSec, state.activeFocusRange.endMasterSec);
+        const useFullSpan = state.isGridMode || state.viewMode === '3d';
+        const initMin = useFullSpan ? state.activeFocusRange.startMasterSec : Math.max(initCam.masterStartSec, state.activeFocusRange.startMasterSec);
+        const initMax = useFullSpan ? state.activeFocusRange.endMasterSec : Math.min(initCam.masterEndSec, state.activeFocusRange.endMasterSec);
         if (initMax > initMin + 0.05 && (state.currentMasterSec < initMin - 0.05 || state.currentMasterSec >= initMax - 0.02)) {
           setMasterTime(initMin);
         }
-      } else if (!state.isGridMode && (state.currentMasterSec < initCam.masterStartSec - 0.05 || state.currentMasterSec >= initCam.masterEndSec - 0.02)) {
+      } else if (!state.isGridMode && state.viewMode !== '3d' && (state.currentMasterSec < initCam.masterStartSec - 0.05 || state.currentMasterSec >= initCam.masterEndSec - 0.02)) {
         setMasterTime(initCam.masterStartSec);
       }
       lastPlayFrameMs = performance.now();
@@ -290,11 +322,12 @@ export function initVideoTimeline({ detailView } = {}) {
         const dtSec = Math.min(0.1, Math.max(0, (now - lastPlayFrameMs) / 1000)) * SPEED_STEPS[speedIndex];
         lastPlayFrameMs = now;
         const cam = CAM_SOURCES[state.activeCamId] || CAM_SOURCES['1'];
-        let minBound = state.isGridMode ? 0 : cam.masterStartSec;
-        let maxBound = state.isGridMode ? MASTER_TOTAL_SEC : cam.masterEndSec;
+        const useFullSpan = state.isGridMode || state.viewMode === '3d';
+        let minBound = useFullSpan ? 0 : cam.masterStartSec;
+        let maxBound = useFullSpan ? MASTER_TOTAL_SEC : cam.masterEndSec;
         if (state.activeFocusRange) {
-          const rangeMin = state.isGridMode ? state.activeFocusRange.startMasterSec : Math.max(cam.masterStartSec, state.activeFocusRange.startMasterSec);
-          const rangeMax = state.isGridMode ? state.activeFocusRange.endMasterSec : Math.min(cam.masterEndSec, state.activeFocusRange.endMasterSec);
+          const rangeMin = useFullSpan ? state.activeFocusRange.startMasterSec : Math.max(cam.masterStartSec, state.activeFocusRange.startMasterSec);
+          const rangeMax = useFullSpan ? state.activeFocusRange.endMasterSec : Math.min(cam.masterEndSec, state.activeFocusRange.endMasterSec);
           if (rangeMax > rangeMin + 0.05) {
             minBound = rangeMin;
             maxBound = rangeMax;
@@ -317,7 +350,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const syncTileAriaHidden = () => {
     videoGridCells.forEach((tile) => {
-      const hideForSr = !state.isGridMode && tile.dataset.camTile !== state.activeCamId;
+      const hideForSr = state.viewMode === '3d' || (!state.isGridMode && tile.dataset.camTile !== state.activeCamId);
       if (hideForSr) tile.setAttribute('aria-hidden', 'true');
       else tile.removeAttribute('aria-hidden');
     });
@@ -547,17 +580,66 @@ export function initVideoTimeline({ detailView } = {}) {
     });
   };
 
+  const setVideoViewMode = (mode) => {
+    const nextMode = mode === '3d' ? '3d' : mode === 'grid' ? 'grid' : 'single';
+    if (nextMode === state.viewMode) return;
+
+    if (state.viewMode !== '3d' && nextMode !== '3d') {
+      state.viewMode = nextMode;
+      morphVideoViewMode(nextMode === 'grid');
+      return;
+    }
+
+    cancelStageAnims();
+    state.viewMode = nextMode;
+    state.isGridMode = nextMode === 'grid';
+
+    if (nextMode === '3d') {
+      if (videoCanvasEl) {
+        videoCanvasEl.dataset.viewMode = '3d';
+        videoCanvasEl.setAttribute('aria-label', '3D accident reconstruction');
+      }
+      if (gridTimelineEl) gridTimelineEl.dataset.viewMode = 'grid';
+      videoStageSection?.removeAttribute('data-grid-mode');
+      if (video3dPane) video3dPane.hidden = false;
+      syncTileAriaHidden();
+      ensure3dFrameSrc();
+      post3dMessage({ type: 'timeline:visibility', visible: true });
+      syncAllVideoDisplays();
+      return;
+    }
+
+    if (video3dPane) video3dPane.hidden = true;
+    post3dMessage({ type: 'timeline:visibility', visible: false });
+    if (videoCanvasEl) {
+      videoCanvasEl.dataset.viewMode = nextMode;
+      videoCanvasEl.setAttribute('aria-label', state.isGridMode ? 'Toggle 4-camera grid playback' : 'Toggle video playback');
+    }
+    if (gridTimelineEl) gridTimelineEl.dataset.viewMode = nextMode;
+    videoStageSection?.toggleAttribute('data-grid-mode', state.isGridMode);
+    syncTileAriaHidden();
+    syncAllVideoDisplays();
+  };
+
   const syncVideoTabsThumb = () => {
     videoViewTabs?.syncThumb?.();
   };
 
+  window.addEventListener('message', (event) => {
+    if (event.data?.type !== 'viewer:ready') return;
+    is3dFrameReady = true;
+    post3dMessage({ type: 'timeline:visibility', visible: state.viewMode === '3d' });
+    sync3dFrame();
+  });
+
   videoViewTabs?.addEventListener('ds-change', (event) => {
     const mode = event.detail?.value;
-    morphVideoViewMode(mode === 'grid');
+    setVideoViewMode(mode);
   });
 
   videoCanvasEl?.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="video-exit-full"]')) return;
+    if (state.viewMode === '3d' || event.target.closest('[data-video-3d-pane]')) return;
     if (state.isGridMode) {
       const clickedTile = event.target.closest('[data-cam-tile]');
       const clickedCam = clickedTile?.dataset.camTile;
@@ -570,7 +652,7 @@ export function initVideoTimeline({ detailView } = {}) {
   });
 
   videoCanvasEl?.addEventListener('dblclick', (event) => {
-    if (!state.isGridMode || event.target.closest('[data-action="video-exit-full"]')) return;
+    if (state.viewMode === '3d' || !state.isGridMode || event.target.closest('[data-action="video-exit-full"]')) return;
     const clickedTile = event.target.closest('[data-cam-tile]');
     const clickedCam = clickedTile?.dataset.camTile;
     if (clickedCam) {
@@ -580,6 +662,7 @@ export function initVideoTimeline({ detailView } = {}) {
   });
 
   videoCanvasEl?.addEventListener('keydown', (event) => {
+    if (state.viewMode === '3d') return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       setVideoPlaying(!isVideoPlaying);

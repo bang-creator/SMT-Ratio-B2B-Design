@@ -172,7 +172,7 @@ export function buildStep1OverlayPlan(c, candidates = [], ctxList = []) {
         continuesStage: false,
         groupLabel: 'ACCIDENT TYPE',
         kickerTitle: 'ACCIDENT TYPE',
-        metaText: `${candidateCount}`,
+        metaText: '',
         layout: 'accident-type',
         items: typeBranches,
       },
@@ -182,7 +182,7 @@ export function buildStep1OverlayPlan(c, candidates = [], ctxList = []) {
         continuesStage: false,
         groupLabel: 'CANDIDATE COMPARISON',
         kickerTitle: 'CANDIDATE COMPARISON',
-        metaText: `${compareList.length}`,
+        metaText: '',
         layout: 'candidate-comparison',
         items: compareList,
       },
@@ -440,19 +440,16 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   let metaEl = null;
   let bodyClipEl = null;
   let bodyEl = null;
-  let scrollHintEl = null;
-  let whisperClipEl = null;
-  let whisperSlotEl = null;
-  let whisperTailEl = null;
 
   let activeRunToken = null;
   let currentStageKey = null;
-  let whisperToken = 0;
   let activeOrb = null;
   let kickerShimmer = null;
   let timeouts = [];
   let rafIds = [];
   let activeAnims = [];
+  let pendingWaitResolvers = [];
+  let seqRunId = 0;
   let currentStepFlush = null;
 
   const isReducedMotion = () => (
@@ -474,8 +471,13 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   };
 
   const clearTimersAndAnims = () => {
-    whisperToken++;
+    seqRunId += 1;
     currentStepFlush = null;
+    const resolvers = pendingWaitResolvers;
+    pendingWaitResolvers = [];
+    resolvers.forEach((resolve) => {
+      try { resolve(false); } catch (_) { /* noop */ }
+    });
     timeouts.forEach((id) => clearTimeout(id));
     timeouts = [];
     rafIds.forEach((id) => cancelAnimationFrame(id));
@@ -488,11 +490,67 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       bodyClipEl.style.removeProperty('height');
       bodyClipEl.style.removeProperty('overflow');
     }
-    if (whisperClipEl) {
-      whisperClipEl.style.removeProperty('height');
-      whisperClipEl.style.removeProperty('opacity');
-      whisperClipEl.style.removeProperty('overflow');
+  };
+
+  const isSeqCancelled = (mySeq, runToken) => (
+    mySeq !== seqRunId || runToken !== activeRunToken
+  );
+
+  const waitSeq = (ms, mySeq, runToken) => {
+    if (isSeqCancelled(mySeq, runToken)) return Promise.resolve(false);
+    if (ms <= 0) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        pendingWaitResolvers = pendingWaitResolvers.filter((fn) => fn !== cancelResolve);
+        resolve(ok);
+      };
+      const cancelResolve = () => done(false);
+      pendingWaitResolvers.push(cancelResolve);
+      trackTimeout(() => {
+        done(!isSeqCancelled(mySeq, runToken));
+      }, ms);
+    });
+  };
+
+  const animateValueSeq = (from, to, duration, onUpdate, mySeq, runToken) => {
+    if (isSeqCancelled(mySeq, runToken)) return Promise.resolve(false);
+    if (isReducedMotion() || duration <= 0) {
+      onUpdate(to);
+      return Promise.resolve(true);
     }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        pendingWaitResolvers = pendingWaitResolvers.filter((fn) => fn !== cancelResolve);
+        if (ok) onUpdate(to);
+        resolve(ok);
+      };
+      const cancelResolve = () => finish(false);
+      pendingWaitResolvers.push(cancelResolve);
+      const t0 = performance.now();
+      const tick = (now) => {
+        if (settled || isSeqCancelled(mySeq, runToken)) {
+          finish(false);
+          return;
+        }
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        onUpdate(from + (to - from) * eased);
+        if (p < 1) {
+          const id = requestAnimationFrame(tick);
+          rafIds.push(id);
+        } else {
+          finish(true);
+        }
+      };
+      const id = requestAnimationFrame(tick);
+      rafIds.push(id);
+    });
   };
 
   const destroyInstances = () => {
@@ -510,7 +568,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     else delete bodyEl.dataset.overflowTop;
     if (bottomOverflow) bodyEl.dataset.overflowBottom = 'true';
     else delete bodyEl.dataset.overflowBottom;
-    if (scrollHintEl) scrollHintEl.hidden = !bottomOverflow;
   };
 
   const scrollBodyToItem = (itemEl) => {
@@ -556,14 +613,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         <div class="ux-ai-hud__body-clip" data-ai-body-clip>
           <div class="ux-ai-hud__body" data-ai-body></div>
         </div>
-        <div class="ux-ai-scroll-hint" data-ai-scroll-hint hidden>Scroll for more</div>
-        <div class="ux-ai-hud__whisper-clip" data-ai-whisper-clip hidden>
-          <div class="ux-ai-hud__whisper">
-            <div class="ux-ai-hud__whisper-slot" data-ai-whisper-slot>
-              <div class="ux-ai-hud__whisper-tail" data-ai-whisper-tail></div>
-            </div>
-          </div>
-        </div>
       </div>
     `;
 
@@ -578,10 +627,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     metaEl = overlayEl.querySelector('[data-ai-meta]');
     bodyClipEl = overlayEl.querySelector('[data-ai-body-clip]');
     bodyEl = overlayEl.querySelector('[data-ai-body]');
-    scrollHintEl = overlayEl.querySelector('[data-ai-scroll-hint]');
-    whisperClipEl = overlayEl.querySelector('[data-ai-whisper-clip]');
-    whisperSlotEl = overlayEl.querySelector('[data-ai-whisper-slot]');
-    whisperTailEl = overlayEl.querySelector('[data-ai-whisper-tail]');
 
     bodyEl?.addEventListener('scroll', syncBodyOverflow, { passive: true });
   };
@@ -619,127 +664,55 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     }
   };
 
-  const startWhisperStream = (runToken, lines) => {
-    if (!whisperClipEl || !whisperSlotEl || !whisperTailEl) return;
-    const token = ++whisperToken;
-    const cleanLines = Array.isArray(lines) && lines.length ? lines : ['Analysing video telemetry...'];
-    const reduced = isReducedMotion();
+  const startWhisperStream = () => {};
 
-    whisperTailEl.replaceChildren();
-    delete whisperSlotEl.dataset.overflow;
-    animateHeight(whisperClipEl, { open: true, fade: true, reduced, duration: 200 });
+  const stopWhisperStream = () => {};
 
-    if (reduced) {
-      whisperTailEl.textContent = cleanLines.join(' ');
-      if (whisperTailEl.offsetHeight > whisperSlotEl.clientHeight) {
-        whisperSlotEl.dataset.overflow = 'true';
-      }
-      return;
+  const streamWordsSeq = async (
+    targetEl,
+    fullText,
+    { mySeq, runToken, wordMs = 32, showCaret = true, scrollItemEl = null } = {}
+  ) => {
+    if (!targetEl || !targetEl.isConnected || isSeqCancelled(mySeq, runToken)) return false;
+    const text = String(fullText ?? '');
+    if (!text) return true;
+    const tokens = text.match(/\S+\s*/g) || [text];
+    targetEl.textContent = '';
+
+    let caretEl = null;
+    if (showCaret) {
+      caretEl = document.createElement('span');
+      caretEl.className = 'ux-ai-stream-caret';
+      caretEl.setAttribute('aria-hidden', 'true');
+      targetEl.appendChild(caretEl);
     }
 
-    const caretEl = document.createElement('span');
-    caretEl.className = 'ux-ai-stream-caret';
-    caretEl.setAttribute('aria-hidden', 'true');
-    whisperTailEl.appendChild(caretEl);
-
-    let prevOverflow = 0;
-    let overflowRaf = 0;
-    const syncWhisperOverflow = () => {
-      if (overflowRaf) return;
-      overflowRaf = requestAnimationFrame(() => {
-        overflowRaf = 0;
-        if (runToken !== activeRunToken || token !== whisperToken || !whisperTailEl?.isConnected) return;
-        const newOverflow = Math.max(0, whisperTailEl.offsetHeight - whisperSlotEl.clientHeight);
-        if (newOverflow > 0) whisperSlotEl.dataset.overflow = 'true';
-        else delete whisperSlotEl.dataset.overflow;
-        const delta = newOverflow - prevOverflow;
-        prevOverflow = newOverflow;
-        if (delta > 0) {
-          trackAnim(whisperTailEl.animate(
-            [{ transform: `translate3d(0, ${delta}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-            { duration: 200, easing: CASE_EASE_STANDARD }
-          ));
-        }
-      });
-      rafIds.push(overflowRaf);
-    };
-
-    const wordsQueue = [];
-    cleanLines.forEach((line, lIdx) => {
-      if (lIdx > 0) wordsQueue.push({ pauseMs: 110 });
-      String(line).trim().split(/\s+/).filter(Boolean).forEach((w) => {
-        wordsQueue.push({ word: w });
-      });
-    });
-
-    let idx = 0;
-    const pumpNext = () => {
-      if (runToken !== activeRunToken || token !== whisperToken || !whisperTailEl?.isConnected) return;
-      if (idx >= wordsQueue.length) {
-        caretEl.remove();
-        return;
-      }
-      const entry = wordsQueue[idx++];
-      if (entry.pauseMs) {
-        trackTimeout(pumpNext, entry.pauseMs);
-        return;
-      }
-      const span = document.createElement('span');
-      span.className = 'ux-ai-stream-word';
-      span.textContent = entry.word;
-      whisperTailEl.insertBefore(span, caretEl);
-      whisperTailEl.insertBefore(document.createTextNode(' '), caretEl);
-      syncWhisperOverflow();
-      trackTimeout(pumpNext, 32);
-    };
-
-    trackTimeout(pumpNext, 60);
-  };
-
-  const stopWhisperStream = () => {
-    whisperToken++;
-    if (!whisperClipEl) return;
-    whisperTailEl?.querySelectorAll('.ux-ai-stream-caret').forEach((el) => el.remove());
-    animateHeight(whisperClipEl, {
-      open: false,
-      fade: true,
-      reduced: isReducedMotion(),
-      duration: 180,
-      onComplete: () => {
-        if (whisperTailEl && whisperClipEl.hidden) {
-          whisperTailEl.replaceChildren();
-        }
-      },
-    });
-  };
-
-  const animateCount = (from, to, duration, onUpdate, onDone) => {
-    if (isReducedMotion()) {
-      onUpdate(to);
-      onDone?.();
-      return () => {};
-    }
-    let stopped = false;
-    const t0 = performance.now();
-    const tick = (now) => {
-      if (stopped) return;
-      const p = Math.min(1, (now - t0) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      onUpdate(Math.round(from + (to - from) * eased));
-      if (p < 1) {
-        const id = requestAnimationFrame(tick);
-        rafIds.push(id);
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (!targetEl.isConnected || isSeqCancelled(mySeq, runToken)) return false;
+      const wordSpan = document.createElement('span');
+      wordSpan.className = 'ux-ai-stream-word';
+      wordSpan.textContent = tokens[i];
+      if (caretEl && caretEl.parentNode === targetEl) {
+        targetEl.insertBefore(wordSpan, caretEl);
       } else {
-        onUpdate(to);
-        onDone?.();
+        targetEl.appendChild(wordSpan);
       }
-    };
-    const id = requestAnimationFrame(tick);
-    rafIds.push(id);
-    return () => {
-      stopped = true;
-      onUpdate(to);
-    };
+      if (scrollItemEl && (i === tokens.length - 1 || i % 4 === 2)) {
+        scrollBodyToItem(scrollItemEl);
+      }
+      const ok = await waitSeq(wordMs, mySeq, runToken);
+      if (!ok) return false;
+    }
+
+    if (showCaret) {
+      const ok = await waitSeq(50, mySeq, runToken);
+      if (!ok) return false;
+    }
+
+    if (targetEl.isConnected && !isSeqCancelled(mySeq, runToken)) {
+      targetEl.textContent = text;
+    }
+    return !isSeqCancelled(mySeq, runToken);
   };
 
   const buildFactItemEl = (it, reduced) => {
@@ -752,7 +725,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         <span class="ux-ai-tag" data-tone="${escHtml(tone)}">${escHtml(it.type)}</span>
         ${it.time ? `<span class="ux-ai-fact__time">${escHtml(it.time)}</span>` : ''}
       </div>
-      <p class="ux-ai-fact__text">${escHtml(it.text)}</p>
+      <p class="ux-ai-fact__text">${reduced ? escHtml(it.text) : ''}</p>
     `;
     return el;
   };
@@ -763,10 +736,10 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     item.dataset.kind = kind;
     if (reduced) item.dataset.shown = 'true';
     const badgeHtml = kind !== 'no-basis' && it.deltaText
-      ? `<span class="ux-ai-delta-badge" data-kind="${escHtml(kind)}">${escHtml(it.deltaText)}</span>`
+      ? `<span class="ux-ai-delta-badge" data-kind="${escHtml(kind)}"${reduced ? ' data-badge-shown="true"' : ''}>${escHtml(it.deltaText)}</span>`
       : '';
     item.innerHTML = `
-      <span class="ux-ai-adj-item__title">${escHtml(it.title)}</span>
+      <span class="ux-ai-adj-item__title">${reduced ? escHtml(it.title) : ''}</span>
       ${badgeHtml}
     `;
     return item;
@@ -781,8 +754,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         <span class="ux-ai-sim-card__id">${escHtml(it.id)}</span>
         <span class="ux-ai-mini-badge">${escHtml(it.ratio)}</span>
       </div>
-      <div class="ux-ai-sim-card__title">${escHtml(it.title)}</div>
-      ${it.reason ? `<div class="ux-ai-sim-card__reason">${escHtml(it.reason)}</div>` : ''}
+      <div class="ux-ai-sim-card__title">${reduced ? escHtml(it.title) : ''}</div>
     `;
     return card;
   };
@@ -790,8 +762,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   const buildOrAppendStepDom = (stepPlan, isContinuation) => {
     const layout = stepPlan?.layout || 'facts';
     const reduced = isReducedMotion();
-    const animations = [];
-    const snapCallbacks = [];
 
     if (layout === 'facts') {
       let listEl = isContinuation ? bodyEl.querySelector('.ux-ai-facts') : null;
@@ -805,23 +775,58 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       const startCount = listEl.querySelectorAll('.ux-ai-fact').length;
       if (metaEl && !isContinuation) metaEl.textContent = String(startCount);
 
-      (stepPlan.items || []).forEach((it, idx) => {
+      const factEntries = (stepPlan.items || []).map((it, idx) => {
         const itemEl = buildFactItemEl(it, reduced);
+        const textEl = itemEl.querySelector('.ux-ai-fact__text');
         listEl.appendChild(itemEl);
-        animations.push({
-          el: itemEl,
-          reveal: () => {
-            itemEl.dataset.shown = 'true';
-            if (metaEl) metaEl.textContent = String(startCount + idx + 1);
-            scrollBodyToItem(itemEl);
-          },
-        });
+        return {
+          itemEl,
+          textEl,
+          text: String(it.text || ''),
+          countAfter: startCount + idx + 1,
+        };
       });
 
-      snapCallbacks.push(() => {
+      const flushAll = () => {
+        factEntries.forEach((entry) => {
+          entry.itemEl.dataset.shown = 'true';
+          delete entry.itemEl.dataset.reasoning;
+          if (entry.textEl) entry.textEl.textContent = entry.text;
+        });
         if (metaEl) metaEl.textContent = String(stepPlan.countTarget || listEl.querySelectorAll('.ux-ai-fact').length);
-      });
-      return { animations, snapCallbacks };
+        const lastEl = factEntries[factEntries.length - 1]?.itemEl;
+        if (lastEl) scrollBodyToItem(lastEl);
+      };
+
+      const runSequential = async (mySeq, runToken) => {
+        if (!(await waitSeq(isContinuation ? 80 : 140, mySeq, runToken))) return;
+        const wordMs = factEntries.length >= 3 ? 28 : 32;
+        for (let i = 0; i < factEntries.length; i += 1) {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          const entry = factEntries[i];
+          entry.itemEl.dataset.shown = 'true';
+          entry.itemEl.dataset.reasoning = 'active';
+          scrollBodyToItem(entry.itemEl);
+          syncBodyOverflow();
+          if (!(await waitSeq(95, mySeq, runToken))) return;
+          const streamed = await streamWordsSeq(entry.textEl, entry.text, {
+            mySeq,
+            runToken,
+            wordMs,
+            showCaret: true,
+            scrollItemEl: entry.itemEl,
+          });
+          if (!streamed) return;
+          delete entry.itemEl.dataset.reasoning;
+          if (metaEl) metaEl.textContent = String(entry.countAfter);
+          if (i < factEntries.length - 1) {
+            if (!(await waitSeq(95, mySeq, runToken))) return;
+          }
+        }
+        if (metaEl) metaEl.textContent = String(stepPlan.countTarget || listEl.querySelectorAll('.ux-ai-fact').length);
+      };
+
+      return { runSequential, flushAll };
     }
 
     if (layout === 'accident-type') {
@@ -830,7 +835,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       const listEl = document.createElement('div');
       listEl.className = 'ux-ai-types';
 
-      (stepPlan.items || []).forEach((it) => {
+      const rowEntries = (stepPlan.items || []).map((it) => {
         const row = document.createElement('div');
         row.className = 'ux-ai-type ux-ai-item';
         if (it.top) row.dataset.topCandidate = 'true';
@@ -838,44 +843,124 @@ export function createVideoAiOverlayController(videoCanvasEl) {
           row.dataset.shown = 'true';
           if (it.top) row.dataset.winner = 'true';
         }
+        const initialScoreText = reduced ? it.scoreText : '0.00';
         row.innerHTML = `
           <div class="ux-ai-type__head">
             <span class="ux-ai-type__main">
-              <span class="ux-ai-type__code">${escHtml(it.codeLabel)}</span>
-              ${it.top && it.subTitle ? `<span class="ux-ai-type__sub">${escHtml(it.subTitle)}</span>` : ''}
+              <span class="ux-ai-type__code">${reduced ? escHtml(it.codeLabel) : ''}</span>
+              ${it.top && it.subTitle ? `<span class="ux-ai-type__sub">${reduced ? escHtml(it.subTitle) : ''}</span>` : ''}
             </span>
-            <span class="ux-ai-type__score" data-top="${it.top ? 'true' : 'false'}">${escHtml(it.scoreText)}</span>
+            <span class="ux-ai-type__score" data-top="${it.top ? 'true' : 'false'}">${escHtml(initialScoreText)}</span>
           </div>
           <div class="ux-ai-type__bar" data-top="${it.top ? 'true' : 'false'}">
             <span class="ux-ai-type__bar-fill" data-top="${it.top ? 'true' : 'false'}"></span>
           </div>
         `;
+        const codeEl = row.querySelector('.ux-ai-type__code');
+        const subEl = row.querySelector('.ux-ai-type__sub');
+        const scoreEl = row.querySelector('.ux-ai-type__score');
         const fillEl = row.querySelector('.ux-ai-type__bar-fill');
-        const targetScale = String(Math.max(0.06, Math.min(1, Number(it.score) || 0.5)));
-        if (fillEl) fillEl.style.setProperty('--bar-scale', reduced ? targetScale : '0.03');
+        const numericScore = Math.max(0, Math.min(1, Number(it.score) || 0));
+        const targetScale = String(Math.max(0.06, Math.min(1, numericScore || 0.5)));
+        if (fillEl) fillEl.style.setProperty('--bar-scale', reduced ? targetScale : '0');
 
         listEl.appendChild(row);
-        animations.push({
-          el: row,
-          reveal: () => {
-            row.dataset.shown = 'true';
-            if (fillEl && !reduced) {
-              const id = requestAnimationFrame(() => {
-                if (fillEl.isConnected) fillEl.style.setProperty('--bar-scale', targetScale);
-              });
-              rafIds.push(id);
-            }
-            scrollBodyToItem(row);
-          },
-          settleWinner: () => {
-            if (it.top) row.dataset.winner = 'true';
-            if (fillEl) fillEl.style.setProperty('--bar-scale', targetScale);
-          },
-        });
+        return {
+          item: it,
+          row,
+          codeEl,
+          subEl,
+          scoreEl,
+          fillEl,
+          numericScore,
+          targetScale,
+        };
       });
 
       bodyEl.appendChild(listEl);
-      return { animations, snapCallbacks };
+
+      const flushAll = () => {
+        rowEntries.forEach((entry) => {
+          entry.row.dataset.shown = 'true';
+          delete entry.row.dataset.reasoning;
+          if (entry.item.top) entry.row.dataset.winner = 'true';
+          if (entry.codeEl) entry.codeEl.textContent = entry.item.codeLabel;
+          if (entry.subEl && entry.item.top && entry.item.subTitle) {
+            entry.subEl.textContent = entry.item.subTitle;
+          }
+          if (entry.scoreEl) entry.scoreEl.textContent = entry.item.scoreText;
+          if (entry.fillEl) {
+            delete entry.fillEl.dataset.filling;
+            entry.fillEl.style.setProperty('--bar-scale', entry.targetScale);
+          }
+        });
+      };
+
+      const runSequential = async (mySeq, runToken) => {
+        if (!(await waitSeq(150, mySeq, runToken))) return;
+        for (let i = 0; i < rowEntries.length; i += 1) {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          const entry = rowEntries[i];
+          entry.row.dataset.shown = 'true';
+          entry.row.dataset.reasoning = 'active';
+          scrollBodyToItem(entry.row);
+          syncBodyOverflow();
+          if (!(await waitSeq(85, mySeq, runToken))) return;
+
+          if (entry.codeEl) {
+            const okCode = await streamWordsSeq(entry.codeEl, entry.item.codeLabel, {
+              mySeq,
+              runToken,
+              wordMs: 28,
+              showCaret: false,
+            });
+            if (!okCode) return;
+          }
+
+          if (entry.subEl && entry.item.top && entry.item.subTitle) {
+            const okSub = await streamWordsSeq(entry.subEl, entry.item.subTitle, {
+              mySeq,
+              runToken,
+              wordMs: 26,
+              showCaret: true,
+            });
+            if (!okSub) return;
+          }
+
+          if (!(await waitSeq(55, mySeq, runToken))) return;
+
+          if (entry.fillEl) entry.fillEl.dataset.filling = 'true';
+          const barDur = entry.item.top ? 440 : 300;
+          const okVal = await animateValueSeq(0, entry.numericScore, barDur, (val) => {
+            if (entry.scoreEl?.isConnected) {
+              entry.scoreEl.textContent = val.toFixed(2);
+            }
+            if (entry.fillEl?.isConnected) {
+              const clampedScale = Math.max(0.03, Math.min(1, val));
+              entry.fillEl.style.setProperty('--bar-scale', String(clampedScale));
+            }
+          }, mySeq, runToken);
+          if (!okVal) return;
+
+          if (entry.scoreEl) entry.scoreEl.textContent = entry.item.scoreText;
+          if (entry.fillEl) {
+            delete entry.fillEl.dataset.filling;
+            entry.fillEl.style.setProperty('--bar-scale', entry.targetScale);
+          }
+          delete entry.row.dataset.reasoning;
+
+          if (i < rowEntries.length - 1) {
+            if (!(await waitSeq(95, mySeq, runToken))) return;
+          }
+        }
+
+        if (!(await waitSeq(100, mySeq, runToken))) return;
+        rowEntries.forEach((entry) => {
+          if (entry.item.top) entry.row.dataset.winner = 'true';
+        });
+      };
+
+      return { runSequential, flushAll };
     }
 
     if (layout === 'candidate-comparison') {
@@ -884,7 +969,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       const listEl = document.createElement('div');
       listEl.className = 'ux-ai-cands';
 
-      (stepPlan.items || []).forEach((cand) => {
+      const cardEntries = (stepPlan.items || []).map((cand) => {
         const card = document.createElement('div');
         card.className = 'ux-ai-cand ux-ai-item';
         if (cand.selected) card.dataset.winnerCand = 'true';
@@ -894,7 +979,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         }
 
         const criteriaHtml = (cand.criteria || []).map((cr) => `
-          <div class="ux-ai-cand__crit">
+          <div class="ux-ai-cand__crit"${reduced ? ' data-crit-shown="true"' : ''}>
             <span class="ux-ai-cand__crit-label">${escHtml(cr.label)}</span>
             <span class="ux-ai-verdict" data-verdict="${escHtml(cr.verdict)}"${reduced ? ' data-lit="true"' : ''}>${VERDICT_SYMBOLS[cr.verdict] || '○'}</span>
           </div>
@@ -904,7 +989,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
           <div class="ux-ai-cand__head">
             <div class="ux-ai-cand__lead">
               <span class="ux-ai-cand__code">${escHtml(cand.code)}</span>
-              ${cand.title ? `<span class="ux-ai-cand__sub">${escHtml(cand.title)}</span>` : ''}
+              ${cand.selected && cand.title ? `<span class="ux-ai-cand__sub">${reduced ? escHtml(cand.title) : ''}</span>` : ''}
             </div>
             <div class="ux-ai-cand__aside">
               ${cand.selected ? `<span class="ux-ai-selected-pill" data-cand-selected${reduced ? ' data-visible="true"' : ''}>SELECTED</span>` : ''}
@@ -914,35 +999,101 @@ export function createVideoAiOverlayController(videoCanvasEl) {
           <div class="ux-ai-cand__grid">${criteriaHtml}</div>
         `;
 
+        const subEl = card.querySelector('.ux-ai-cand__sub');
+        const critEls = Array.from(card.querySelectorAll('.ux-ai-cand__crit'));
         const verdictEls = Array.from(card.querySelectorAll('.ux-ai-verdict'));
         const selectedPill = card.querySelector('[data-cand-selected]');
         listEl.appendChild(card);
 
-        animations.push({
-          el: card,
-          reveal: () => {
-            card.dataset.shown = 'true';
-            verdictEls.forEach((vEl, vIdx) => {
-              if (reduced) vEl.dataset.lit = 'true';
-              else trackTimeout(() => { if (vEl.isConnected) vEl.dataset.lit = 'true'; }, 70 + vIdx * 85);
-            });
-            scrollBodyToItem(card);
-          },
-          settleWinner: () => {
-            if (cand.selected) {
-              card.dataset.selected = 'true';
-              if (selectedPill) selectedPill.dataset.visible = 'true';
-              bodyEl?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-            }
-          },
-          settleFinal: () => {
-            verdictEls.forEach((vEl) => { vEl.dataset.lit = 'true'; });
-          },
-        });
+        return {
+          cand,
+          card,
+          subEl,
+          critEls,
+          verdictEls,
+          selectedPill,
+        };
       });
 
       bodyEl.appendChild(listEl);
-      return { animations, snapCallbacks };
+
+      const flushAll = () => {
+        cardEntries.forEach((entry) => {
+          entry.card.dataset.shown = 'true';
+          delete entry.card.dataset.reasoning;
+          if (entry.subEl && entry.cand.selected && entry.cand.title) {
+            entry.subEl.textContent = entry.cand.title;
+          }
+          entry.critEls.forEach((cEl) => {
+            cEl.dataset.critShown = 'true';
+            delete cEl.dataset.evaluating;
+          });
+          entry.verdictEls.forEach((vEl) => {
+            vEl.dataset.lit = 'true';
+          });
+          if (entry.cand.selected) {
+            entry.card.dataset.selected = 'true';
+            if (entry.selectedPill) entry.selectedPill.dataset.visible = 'true';
+          }
+        });
+        bodyEl?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      };
+
+      const runSequential = async (mySeq, runToken) => {
+        if (!(await waitSeq(140, mySeq, runToken))) return;
+        for (let i = 0; i < cardEntries.length; i += 1) {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          const entry = cardEntries[i];
+          entry.card.dataset.shown = 'true';
+          entry.card.dataset.reasoning = 'active';
+          scrollBodyToItem(entry.card.querySelector('.ux-ai-cand__head') || entry.card);
+          syncBodyOverflow();
+
+          if (entry.subEl && entry.cand.selected && entry.cand.title) {
+            if (!(await waitSeq(65, mySeq, runToken))) return;
+            const okSub = await streamWordsSeq(entry.subEl, entry.cand.title, {
+              mySeq,
+              runToken,
+              wordMs: 24,
+              showCaret: true,
+            });
+            if (!okSub) return;
+          } else {
+            if (!(await waitSeq(75, mySeq, runToken))) return;
+          }
+
+          for (let c = 0; c < entry.critEls.length; c += 1) {
+            if (isSeqCancelled(mySeq, runToken)) return;
+            const cEl = entry.critEls[c];
+            const vEl = entry.verdictEls[c];
+            cEl.dataset.critShown = 'true';
+            cEl.dataset.evaluating = 'true';
+            scrollBodyToItem(cEl);
+            if (!(await waitSeq(entry.cand.selected ? 90 : 75, mySeq, runToken))) return;
+            if (vEl?.isConnected) vEl.dataset.lit = 'true';
+            delete cEl.dataset.evaluating;
+            if (c < entry.critEls.length - 1) {
+              if (!(await waitSeq(65, mySeq, runToken))) return;
+            }
+          }
+
+          delete entry.card.dataset.reasoning;
+          if (i < cardEntries.length - 1) {
+            if (!(await waitSeq(110, mySeq, runToken))) return;
+          }
+        }
+
+        if (!(await waitSeq(100, mySeq, runToken))) return;
+        cardEntries.forEach((entry) => {
+          if (entry.cand.selected) {
+            entry.card.dataset.selected = 'true';
+            if (entry.selectedPill) entry.selectedPill.dataset.visible = 'true';
+          }
+        });
+        bodyEl?.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      return { runSequential, flushAll };
     }
 
     if (layout === 'fault-adjustment') {
@@ -958,8 +1109,11 @@ export function createVideoAiOverlayController(videoCanvasEl) {
 
       const bandsEl = wrapEl.querySelector('[data-adj-bands]');
       const grp = stepPlan.group;
+      let band = null;
+      const itemEntries = [];
+
       if (grp && bandsEl) {
-        const band = document.createElement('div');
+        band = document.createElement('div');
         band.className = 'ux-ai-adj-band ux-ai-item';
         band.dataset.kind = grp.kind;
         if (reduced) band.dataset.shown = 'true';
@@ -975,28 +1129,72 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         const itemsEl = band.querySelector('[data-adj-items]');
         bandsEl.appendChild(band);
 
-        animations.push({
-          el: band,
-          reveal: () => {
-            band.dataset.shown = 'true';
-            scrollBodyToItem(band);
-          },
-        });
-
         (grp.items || []).forEach((it) => {
           const row = buildFaultFactorItemEl(grp.kind, it, reduced);
+          const titleEl = row.querySelector('.ux-ai-adj-item__title');
+          const badgeEl = row.querySelector('.ux-ai-delta-badge');
           itemsEl.appendChild(row);
-          animations.push({
-            el: row,
-            reveal: () => {
-              row.dataset.shown = 'true';
-              scrollBodyToItem(row);
-            },
+          itemEntries.push({
+            row,
+            titleEl,
+            badgeEl,
+            title: String(it.title || ''),
           });
         });
       }
 
-      return { animations, snapCallbacks };
+      const flushAll = () => {
+        if (band) band.dataset.shown = 'true';
+        itemEntries.forEach((entry) => {
+          entry.row.dataset.shown = 'true';
+          delete entry.row.dataset.reasoning;
+          if (entry.titleEl) entry.titleEl.textContent = entry.title;
+          if (entry.badgeEl) entry.badgeEl.dataset.badgeShown = 'true';
+        });
+        const lastRow = itemEntries[itemEntries.length - 1]?.row || band;
+        if (lastRow) scrollBodyToItem(lastRow);
+      };
+
+      const runSequential = async (mySeq, runToken) => {
+        if (!band) return;
+        if (!(await waitSeq(isContinuation ? 80 : 130, mySeq, runToken))) return;
+        band.dataset.shown = 'true';
+        scrollBodyToItem(band);
+        syncBodyOverflow();
+        if (!(await waitSeq(130, mySeq, runToken))) return;
+
+        const wordMs = grp?.kind === 'no-basis' ? 28 : 34;
+        for (let i = 0; i < itemEntries.length; i += 1) {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          const entry = itemEntries[i];
+          entry.row.dataset.shown = 'true';
+          entry.row.dataset.reasoning = 'active';
+          scrollBodyToItem(entry.row);
+          syncBodyOverflow();
+          if (!(await waitSeq(75, mySeq, runToken))) return;
+
+          const okTitle = await streamWordsSeq(entry.titleEl, entry.title, {
+            mySeq,
+            runToken,
+            wordMs,
+            showCaret: true,
+            scrollItemEl: entry.row,
+          });
+          if (!okTitle) return;
+
+          if (entry.badgeEl) {
+            if (!(await waitSeq(60, mySeq, runToken))) return;
+            entry.badgeEl.dataset.badgeShown = 'true';
+          }
+          delete entry.row.dataset.reasoning;
+
+          if (i < itemEntries.length - 1) {
+            if (!(await waitSeq(100, mySeq, runToken))) return;
+          }
+        }
+      };
+
+      return { runSequential, flushAll };
     }
 
     if (layout === 'similar-case-search') {
@@ -1011,7 +1209,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         wrapEl = document.createElement('div');
         wrapEl.className = 'ux-ai-sim';
         wrapEl.innerHTML = `
-          <div class="ux-ai-sim__scan">
+          <div class="ux-ai-sim__scan" data-sim-scan>
             <div class="ux-ai-sim__scan-top">
               <span class="ux-ai-sim__count" data-sim-scanned>${reduced ? scanTo.toLocaleString('en-US') : scanFrom.toLocaleString('en-US')}</span>
               <span class="ux-ai-sim__total">/ ${totalScan.toLocaleString('en-US')} cases</span>
@@ -1025,6 +1223,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         bodyEl.appendChild(wrapEl);
       }
 
+      const scanEl = wrapEl.querySelector('[data-sim-scan]');
       const scannedEl = wrapEl.querySelector('[data-sim-scanned]');
       const fillEl = wrapEl.querySelector('[data-sim-fill]');
       const listEl = wrapEl.querySelector('[data-sim-list]');
@@ -1033,38 +1232,89 @@ export function createVideoAiOverlayController(videoCanvasEl) {
 
       if (fillEl) {
         fillEl.style.setProperty('--bar-scale', reduced ? String(toScale) : String(fromScale));
-        if (!reduced) {
-          const id = requestAnimationFrame(() => {
-            if (fillEl.isConnected) fillEl.style.setProperty('--bar-scale', String(toScale));
-          });
-          rafIds.push(id);
-        }
       }
-      if (scannedEl) {
-        snapCallbacks.push(animateCount(scanFrom, scanTo, 1100, (val) => {
-          if (scannedEl.isConnected) scannedEl.textContent = val.toLocaleString('en-US');
-        }));
-      }
-      snapCallbacks.push(() => {
-        fillEl?.style.setProperty('--bar-scale', String(toScale));
-      });
 
-      (stepPlan.items || []).forEach((it) => {
+      const cardEntries = (stepPlan.items || []).map((it) => {
         const card = buildSimilarCardEl(it, reduced);
+        const titleEl = card.querySelector('.ux-ai-sim-card__title');
         listEl.appendChild(card);
-        animations.push({
-          el: card,
-          reveal: () => {
-            card.dataset.shown = 'true';
-            scrollBodyToItem(card);
-          },
-        });
+        return {
+          card,
+          titleEl,
+          title: String(it.title || ''),
+        };
       });
 
-      return { animations, snapCallbacks };
+      const flushAll = () => {
+        if (scanEl) delete scanEl.dataset.scanning;
+        if (scannedEl) scannedEl.textContent = scanTo.toLocaleString('en-US');
+        if (fillEl) {
+          delete fillEl.dataset.filling;
+          fillEl.style.setProperty('--bar-scale', String(toScale));
+        }
+        cardEntries.forEach((entry) => {
+          entry.card.dataset.shown = 'true';
+          delete entry.card.dataset.reasoning;
+          if (entry.titleEl) entry.titleEl.textContent = entry.title;
+        });
+        const lastCard = cardEntries[cardEntries.length - 1]?.card;
+        if (lastCard) scrollBodyToItem(lastCard);
+      };
+
+      const runSequential = async (mySeq, runToken) => {
+        if (!(await waitSeq(isContinuation ? 75 : 140, mySeq, runToken))) return;
+
+        if (scanEl) scanEl.dataset.scanning = 'true';
+        if (fillEl) fillEl.dataset.filling = 'true';
+        const okScan = await animateValueSeq(scanFrom, scanTo, 680, (val) => {
+          if (scannedEl?.isConnected) scannedEl.textContent = Math.round(val).toLocaleString('en-US');
+          if (fillEl?.isConnected) {
+            const curScale = Math.max(0.04, Math.min(1, val / totalScan));
+            fillEl.style.setProperty('--bar-scale', String(curScale));
+          }
+        }, mySeq, runToken);
+        if (!okScan) return;
+
+        if (scannedEl) scannedEl.textContent = scanTo.toLocaleString('en-US');
+        if (fillEl) {
+          delete fillEl.dataset.filling;
+          fillEl.style.setProperty('--bar-scale', String(toScale));
+        }
+        if (scanEl) delete scanEl.dataset.scanning;
+
+        if (!(await waitSeq(120, mySeq, runToken))) return;
+
+        for (let i = 0; i < cardEntries.length; i += 1) {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          const entry = cardEntries[i];
+          entry.card.dataset.shown = 'true';
+          entry.card.dataset.reasoning = 'active';
+          scrollBodyToItem(entry.card);
+          syncBodyOverflow();
+          if (!(await waitSeq(90, mySeq, runToken))) return;
+
+          const okTitle = await streamWordsSeq(entry.titleEl, entry.title, {
+            mySeq,
+            runToken,
+            wordMs: 30,
+            showCaret: true,
+            scrollItemEl: entry.card,
+          });
+          if (!okTitle) return;
+          delete entry.card.dataset.reasoning;
+          if (i < cardEntries.length - 1) {
+            if (!(await waitSeq(100, mySeq, runToken))) return;
+          }
+        }
+      };
+
+      return { runSequential, flushAll };
     }
 
-    return { animations, snapCallbacks };
+    return {
+      runSequential: async () => {},
+      flushAll: () => {},
+    };
   };
 
   const stopRun = (runToken = null) => {
@@ -1078,9 +1328,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       overlayEl.hidden = true;
       delete overlayEl.dataset.stepPhase;
     }
-    if (scrollHintEl) scrollHintEl.hidden = true;
-    if (whisperClipEl) whisperClipEl.hidden = true;
-    if (whisperTailEl) whisperTailEl.replaceChildren();
     if (bodyEl) {
       bodyEl.innerHTML = '';
       delete bodyEl.dataset.overflowTop;
@@ -1105,8 +1352,6 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     overlayEl.dataset.stepPhase = 'running';
     if (hudEl) hudEl.dataset.stepPhase = 'running';
     if (metaEl) metaEl.textContent = firstStep?.metaText || '';
-    if (scrollHintEl) scrollHintEl.hidden = true;
-    if (whisperClipEl) whisperClipEl.hidden = true;
 
     if (kickerEl) {
       kickerShimmer = createShimmer(initialKicker, true, 'ux-ai-hud__shimmer');
@@ -1160,7 +1405,9 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     setOrbPhase('running');
     kickerShimmer?._shimmer?.setText(plan.kickerTitle || plan.groupLabel || 'FACTS', true);
 
-    let stepResult = { animations: [], snapCallbacks: [] };
+    const mySeq = seqRunId;
+
+    let stepResult = null;
     if (isContinuation) {
       stepResult = buildOrAppendStepDom(plan, true);
       syncBodyOverflow();
@@ -1175,24 +1422,16 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     startWhisperStream(runToken, call?.thinkingSteps?.length ? call.thinkingSteps : [call?.runningTitle || plan.groupLabel]);
 
     const flushAll = () => {
-      stepResult.snapCallbacks.forEach((snap) => snap());
-      stepResult.animations.forEach((entry) => {
-        entry.reveal?.();
-        entry.settleWinner?.();
-        entry.settleFinal?.();
-      });
+      stepResult?.flushAll?.();
       syncBodyOverflow();
     };
     currentStepFlush = flushAll;
 
     if (!isReducedMotion()) {
-      stepResult.animations.forEach((entry, idx) => {
-        if (!entry.el) return;
-        trackTimeout(() => {
-          if (runToken !== activeRunToken) return;
-          entry.reveal?.();
+      stepResult?.runSequential?.(mySeq, runToken).then(() => {
+        if (!isSeqCancelled(mySeq, runToken)) {
           syncBodyOverflow();
-        }, 70 + idx * 180);
+        }
       });
     } else {
       flushAll();
@@ -1201,8 +1440,9 @@ export function createVideoAiOverlayController(videoCanvasEl) {
 
   const onStepDone = ({ runToken, stepPlan }) => {
     if (runToken !== activeRunToken) return;
-    currentStepFlush?.();
-    currentStepFlush = null;
+    const flush = currentStepFlush;
+    clearTimersAndAnims();
+    flush?.();
 
     if (stepPlan?.continuesStage) {
       return;

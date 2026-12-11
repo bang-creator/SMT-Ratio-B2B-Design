@@ -6,7 +6,7 @@ import {
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
-import { ICON_ALERT_CIRCLE, ICON_PLUS } from '../../data/icons.js';
+import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS } from '../../data/icons.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep1Scenarios(ctx) {
@@ -189,10 +189,6 @@ export function registerStep1Scenarios(ctx) {
     const cols = candidates.filter((ch) => !ch.manual).slice(0, 10);
     return `
       <section class="ux-compare" data-ux-compare aria-label="Compare scenarios">
-        <div class="ux-compare__head">
-          <h3 class="ux-compare__title">Compare</h3>
-          <ds-button variant="ghost" size="sm" data-ux-close-compare>Hide</ds-button>
-        </div>
         <div class="ds-table-wrap" tabindex="0">
           <table class="ds-table">
             <thead>
@@ -291,14 +287,20 @@ export function registerStep1Scenarios(ctx) {
                 <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
               </div>
               <div class="ux-toolbar-group">
-                <ds-button variant="ghost" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">Compare</ds-button>
+                <ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">
+                  <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
+                </ds-button>
                 <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
                   ${ICON_PLUS}
                   <span>Add scenario</span>
                 </ds-button>
               </div>
             </div>
-            ${store.compareOpenByCase[c.id] ? renderCompareHtml(c, candidates) : ''}
+            <div class="ux-compare-collapse" data-ux-compare-wrap data-open="${Boolean(store.compareOpenByCase[c.id])}" aria-hidden="${!store.compareOpenByCase[c.id]}">
+              <div class="ux-compare-collapse__inner">
+                ${renderCompareHtml(c, candidates)}
+              </div>
+            </div>
             <div class="ux-chart-list ${animateReveal ? 'ux-chart-list--animate' : ''}" aria-label="Matched accident scenarios" data-has-selection="${Boolean(selectedObj)}">
               ${candidates.map((ch) => {
                 const tier = fitTier(ch.fit);
@@ -393,10 +395,10 @@ export function registerStep1Scenarios(ctx) {
     });
 
     const compareBtn = ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]');
+    const compareWrapEl = ctx.fn.step1ChartsEl.querySelector('[data-ux-compare-wrap]');
     const wireCompare = () => {
       const section = ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]');
       if (!section) return;
-      section.querySelector('[data-ux-close-compare]')?.addEventListener('click', () => setCompareOpen(false));
       const table = section.querySelector('table');
       const setHoverCol = (idx) => {
         table.querySelectorAll('[data-col-hover]').forEach((el) => el.removeAttribute('data-col-hover'));
@@ -409,11 +411,10 @@ export function registerStep1Scenarios(ctx) {
     const setCompareOpen = (open) => {
       store.compareOpenByCase[c.id] = open;
       compareBtn?.setAttribute('aria-expanded', String(open));
-      const head = ctx.fn.step1ChartsEl.querySelector('.ux-canvas-head');
-      ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]')?.remove();
-      if (!open || !head) return;
-      head.insertAdjacentHTML('afterend', renderCompareHtml(c, candidates));
-      wireCompare();
+      if (compareWrapEl) {
+        compareWrapEl.dataset.open = String(open);
+        compareWrapEl.setAttribute('aria-hidden', String(!open));
+      }
     };
     compareBtn?.addEventListener('click', () => setCompareOpen(!store.compareOpenByCase[c.id]));
     wireCompare();

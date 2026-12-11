@@ -502,6 +502,10 @@
                         <span>CCTV</span>
                       </span>
                     </div>
+                    <div class="ux-video-3d-pane" data-video-3d-pane hidden>
+                      <span class="ux-cam-tile__label"><span>3D</span></span>
+                      <iframe class="ux-video-3d-frame" data-video-3d-frame title="3D accident reconstruction" loading="lazy"></iframe>
+                    </div>
                     <ds-button variant="ghost" icon-only class="ux-video-exit-full-btn" data-action="video-exit-full" aria-label="Exit full view" title="Exit full view" hidden>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.08564 9.49979L2 3.41421L3.41421 2L9.5 8.08572L9.5 3.49979H11.5V11.4998H3.5V9.49979L8.08564 9.49979Z" fill="currentColor"/><path d="M15.9144 14.5L22 20.5856L20.5858 21.9998L14.5 15.9141L14.5 20.5H12.5V12.5H20.5V14.5L15.9144 14.5Z" fill="currentColor"/></svg>
                     </ds-button>
@@ -536,6 +540,7 @@
                         <ds-segmented class="ux-video-view-tabs" data-video-view-tabs value="single" aria-label="Video display mode">
                           <button value="single" data-icon="play-square" aria-label="1 video" title="1 video"></button>
                           <button value="grid" data-icon="grid-view" aria-label="Grid" title="Grid"></button>
+                          <button value="3d" data-icon="cube" aria-label="3D view" title="3D view"></button>
                         </ds-segmented>
                         <ds-button variant="ghost" size="sm" icon-only class="ux-video-full-btn" data-action="video-view-full" aria-label="View full" aria-pressed="false" title="View full">
                           <svg data-full-icon="expand" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.0001 2H15.0001V4H18.5861L12.4995 10.0859L13.9137 11.5002L20.0001 5.41436V9H22.0001V2Z" fill="currentColor"/><path d="M5.41436 19.9998L11.5 13.9142L10.0858 12.5L4 18.5857L4 13.9998H2V21.9998H10V19.9998L5.41436 19.9998Z" fill="currentColor"/></svg>
@@ -896,7 +901,6 @@
     <div class="ux-dialog__body-inner" data-ux-pdf-body></div>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
-      <ds-button variant="primary" data-ux-pdf-confirm hidden>Confirm report</ds-button>
     </div>
   </ds-dialog>
 
@@ -913,7 +917,7 @@
     </div>
   </ds-dialog>
 
-  <ds-dialog id="modal-export-confirm" class="ux-dialog" size="md" closedby="any" hide-close label="Confirm report">
+  <ds-dialog id="modal-export-confirm" class="ux-dialog" size="lg" closedby="any" hide-close label="Confirm report">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 class="ux-dialog__title">Confirm report</h2>
     </div>

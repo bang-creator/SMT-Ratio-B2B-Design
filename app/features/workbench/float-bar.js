@@ -116,11 +116,11 @@ export function registerFloatBar(ctx) {
         ctx.fn.confirmStep4Report?.(curCase);
       } else if (action === 'new-report-version') {
         ctx.fn.createNewStep4ReportVersion?.(curCase);
+      } else if (action === 'go-notice') {
+        ctx.fn.goToStep4Notice?.(curCase);
       } else if (action === 'export-pdf') {
         if (ctx.fn.exportStep4Pdf) ctx.fn.exportStep4Pdf(curCase);
         else ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
-      } else if (action === 'go-notice') {
-        ctx.fn.goToStep4Notice?.(curCase);
       }
     });
 
@@ -188,6 +188,7 @@ export function registerFloatBar(ctx) {
         leadOur: 0,
         leadHtml: `<span class="ux-float-bar__dot" data-tone="${dotTone}"></span>`,
         ctxText: contextText,
+        contextVisible: true,
         contextTitle: selectedObj ? `${scenarioLabel(selectedObj)} · ${selectedObj.title}` : '',
         pips: null,
         ctxSuffix: '',
@@ -279,20 +280,19 @@ export function registerFloatBar(ctx) {
     const calc = computeNegotiatedRatio(c);
     const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
     const step4Action = reportStatus === 'confirmed'
-      ? { action: 'go-notice', label: 'Send customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' }
+      ? { action: 'go-notice', label: 'Customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' }
       : reportStatus === 'stale'
         ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
         : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
 
     return {
       phase: 'idle',
-      leadKey: step4Action.tone ? 'dot' : 'split',
-      leadTone: step4Action.tone,
+      contextVisible: false,
+      leadKey: '',
+      leadTone: '',
       leadOur: calc.finalOur,
-      leadHtml: step4Action.tone
-        ? `<span class="ux-float-bar__dot" data-tone="${step4Action.tone}"></span>`
-        : renderMiniSplitSvg(calc.finalOur),
-      ctxText: `${step4Action.ctxPrefix} · ${calc.text}`,
+      leadHtml: '',
+      ctxText: '',
       contextTitle: '',
       pips: null,
       ctxSuffix: '',
@@ -314,9 +314,11 @@ export function registerFloatBar(ctx) {
 
     const model = computeFloatBarModel(c);
     const dangerVisible = (store.activeStep || 1) >= 2 && !c.isClosed && model.phase !== 'working';
+    const contextVisible = model.contextVisible !== false;
     const sig = JSON.stringify([
       c.id,
       dangerVisible,
+      contextVisible,
       model.phase,
       model.leadKey,
       model.leadTone,
@@ -369,6 +371,7 @@ export function registerFloatBar(ctx) {
 
     barEl.dataset.phase = model.phase;
     barEl.dataset.hasDanger = String(dangerVisible);
+    barEl.dataset.hasContext = String(contextVisible);
     if (model.phase === 'working') {
       barEl.setAttribute('aria-busy', 'true');
     } else {

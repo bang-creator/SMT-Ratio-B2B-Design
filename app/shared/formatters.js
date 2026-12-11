@@ -33,14 +33,15 @@ export const renderScenarioPillHtml = (c) => {
 
 export const ASK_AI_BUTTON_HTML = '<ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';
 
-export const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb }) => {
+export const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb, showSize = true }) => {
     if (error) return `<span class="ux-video-slot__meta ux-video-slot__meta--error">${esc(error)}</span>`;
     if (!hasFile) return '';
+    const metaText = showSize ? `${durationSec}s · ${sizeMb}MB` : `${durationSec}s`;
     return `
       <div class="ux-video-slot__file">
         <span class="ux-video-slot__file-icon" aria-hidden="true">${ICON_FILE_VIDEO}</span>
         <span class="ux-video-slot__file-name">${esc(name)}</span>
-        <span class="ux-video-slot__file-size ux-num">${durationSec}s · ${sizeMb}MB</span>
+        <span class="ux-video-slot__file-size ux-num">${metaText}</span>
       </div>
     `;
   };

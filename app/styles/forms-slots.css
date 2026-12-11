@@ -458,31 +458,64 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   text-overflow: ellipsis;
 }
 
-.ux-video-slot__title-group {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.ux-video-slot__kicker {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-semantic-text-tertiary);
-  flex-shrink: 0;
-}
-
 .ux-video-slot__name {
+  min-width: 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+  letter-spacing: 0.005em;
   color: var(--color-semantic-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+#modal-manage-videos::part(surface) {
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+#modal-manage-videos .ux-dialog__title-wrap {
+  gap: 6px;
+}
+
+#modal-manage-videos .ux-dialog__title {
+  letter-spacing: -0.005em;
+}
+
+#modal-manage-videos .ux-dialog__desc {
+  line-height: 1.5;
+  letter-spacing: 0.005em;
+}
+
 #modal-manage-videos .ux-slot-grid {
+  gap: var(--space-5);
+}
+
+#modal-manage-videos .ux-video-slot {
+  min-height: 164px;
+  padding: var(--space-5);
   gap: var(--space-4);
+}
+
+#modal-manage-videos .ux-video-slot__file {
+  height: 42px;
+  min-height: 42px;
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-3);
+  gap: var(--space-3);
+}
+
+#modal-manage-videos .ux-video-slot__file-name {
+  letter-spacing: 0.01em;
+}
+
+#modal-manage-videos .ux-video-slot__file-size {
+  letter-spacing: 0.02em;
+}
+
+#modal-manage-videos .ux-video-slot__actions {
+  gap: var(--space-3);
 }
 
 .ux-video-slot__meta {

@@ -402,17 +402,15 @@ await page.waitForFunction(() => !document.querySelector('#modal-create-case')?.
 // Step 4 report confirmations must remain immutable across later drafts.
 await page.locator('#accident-case-table tbody tr[data-case-row]', { hasText: 'CASE-2026-0145' }).click();
 await page.waitForFunction(() => document.querySelector('[data-ux-step-panel="4"]')?.hidden === false);
-assert.equal(await page.locator('#case-video-panel').isVisible(), false);
-await page.locator('[data-ux-s4-video-toggle]').click();
-assert.equal(await page.locator('#case-video-panel').isVisible(), true);
-await page.locator('[data-ux-s4-video-toggle]').click();
+await page.locator('#case-video-panel').waitFor({ state: 'hidden', timeout: 1500 });
+assert.equal(await page.locator('[data-ux-s4-video-toggle]').count(), 0);
 
-await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.locator('.ux-float-bar [data-fab-action="confirm-report"]').click();
 await page.waitForFunction(() => document.querySelector('#modal-export-confirm')?.open);
 assert.equal(await page.locator('[data-ux-s4-edit-report]').count(), 3);
 await page.locator('#modal-export-confirm [data-ux-dialog-close]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
-await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.locator('.ux-float-bar [data-fab-action="confirm-report"]').click();
 await page.locator('[data-ux-export-confirm-submit]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
 assert.equal(await page.locator('[data-ux-s4-edit-report]').count(), 0);
@@ -424,17 +422,16 @@ assert.equal(await page.locator('[data-ux-s4-nblock="result"] input').isDisabled
 await page.getByRole('tab', { name: /Internal report/ }).click();
 await page.locator('[data-ux-s4-act="new-version"]').click();
 await page.locator('[data-ux-s4-edit-report="explanation"]').click();
-await page.locator('#ux-export-edit-textarea textarea').fill('Updated explanation for the new draft.');
-await page.locator('[data-ux-export-edit-save]').click();
-await page.waitForFunction(() => !document.querySelector('#modal-export-edit')?.open);
-await page.locator('[data-ux-s4-toggle="versionHistoryOpen"]').click();
+await page.locator('[data-ux-s4-inline-input="explanation"] textarea').fill('Updated explanation for the new draft.');
+await page.locator('[data-ux-s4-inline-save="explanation"]').click();
+assert.equal(await page.locator('[data-ux-s4-toggle="versionHistoryOpen"]').count(), 0);
 await page.locator('[data-ux-s4-open-ver="1"]').click();
 assert.match(await page.locator('[data-ux-pdf-body]').innerText(), /Scenario 221 applies a baseline of Insured 40% and Counterparty 60%/);
 assert.doesNotMatch(await page.locator('[data-ux-pdf-body]').innerText(), /Updated explanation for the new draft/);
 await page.locator('#modal-pdf-preview [data-ux-dialog-close]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-pdf-preview')?.open);
 
-await page.locator('[data-ux-s4-act="confirm-report"]').click();
+await page.locator('.ux-float-bar [data-fab-action="confirm-report"]').click();
 await page.locator('[data-ux-export-confirm-submit]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
 await page.getByRole('tab', { name: /Customer notice/ }).click();

@@ -3,15 +3,24 @@ import { CASE_SCENARIO_PROFILES } from '../../data/analysing-profiles.js';
 import {
   ICON_ALERT_CIRCLE,
   ICON_ALERT_TRIANGLE,
+  ICON_ARROW_RIGHT,
   ICON_CHECK,
   ICON_CHEVRON_DOWN_SM,
+  ICON_CLOCK_SM,
   ICON_COPY_SM,
   ICON_EXPORT_DOC,
-  ICON_EDIT_SM,
   ICON_INFO_CIRCLE,
   ICON_RETRY_SM,
 } from '../../data/icons.js';
-import { bindZeroJumpTabStage, esc, formatAddPct, isCounterpartyMod, nowStamp, renderSplitBarHtml } from '../../shared/formatters.js';
+import {
+  bindZeroJumpTabStage,
+  clampRatioUnit,
+  esc,
+  formatAddPct,
+  isCounterpartyMod,
+  nowStamp,
+  renderSplitBarHtml,
+} from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 
 export function registerStep4Export(ctx) {
@@ -38,9 +47,15 @@ export function registerStep4Export(ctx) {
 
   const computeSourceSnapshot = (c) => {
     const chart = getChartForCase(c);
+    const allEvList = ctx.fn.getEvidenceList ? ctx.fn.getEvidenceList(c, chart) : [];
     const evList = getSelectedEvidence(c, chart);
     const calc = computeNegotiatedRatio(c);
     const mods = getActiveModifiers(c);
+    const evCams = [...new Set(evList.map((e) => {
+      const camId = e.cam || e.moments?.[0]?.cam;
+      if (!camId) return '';
+      return ctx.fn.getCamShortName ? ctx.fn.getCamShortName(camId) : `Cam ${camId}`;
+    }).filter(Boolean))].slice(0, 3);
     const videoSig = (c.videos || []).map((v) => `${v.slot}:${v.present ? 1 : 0}`).join(',');
     const evSig = evList.map((e) => `${e.id}:${e.type === 'range' ? `${e.startTime}-${e.endTime}` : e.time}`).join(',');
     const modSig = mods.map((m) => `${m.id}:${m.status}:${m.delta}:${m.side}`).join(',');
@@ -55,8 +70,13 @@ export function registerStep4Export(ctx) {
       finalOur: calc.finalOur,
       finalOpp: calc.finalOpp,
       evidenceCount: evList.length,
+      evidenceTotal: Math.max(evList.length, allEvList.length),
+      evidenceCams: evCams,
       evidenceSummary: evList.map((e) => e.title).slice(0, 3),
       modifiersCount: mods.length,
+      agreedModCount: calc.agreedCount,
+      pendingModCount: calc.pendingCount,
+      netModDelta: calc.finalOur - calc.baseOur,
       modifiersSummary: mods.map((m) => `${m.title} (${formatAddPct(Math.abs(Number(m.delta) || 0))})`).slice(0, 3),
     };
   };
@@ -86,6 +106,11 @@ export function registerStep4Export(ctx) {
       || `${scenarioLabel(chart)} (${chart.title}) matches verified camera feeds (${profile.signalState.toLowerCase()}). Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed modifiers.`;
     const defaultNextAction = buildDefaultNextAction(c, chart);
     const defaultNotes = `Internal review completed for ${c.id}. Raw 4-camera clips retained in evidence vault; excluded from external notice.`;
+    const defaultUncertainty = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
+    const missingVideos = (Array.isArray(c.videos) ? c.videos : []).filter((v) => !v.present).map((v) => v.label || v.slot);
+    const defaultCameraCoverage = missingVideos.length
+      ? `Missing camera channels: ${missingVideos.join(', ')}`
+      : 'All 4 synced camera channels present.';
 
     const versions = [];
     if (c.versions && c.versions.length > 0) {
@@ -133,10 +158,15 @@ export function registerStep4Export(ctx) {
         explanation: defaultExplanation,
         nextAction: defaultNextAction,
         internalNotes: defaultNotes,
+        uncertainty: defaultUncertainty,
+        cameraCoverage: defaultCameraCoverage,
       },
       reportVersions: versions,
+      selectedVer: curVer,
       sourceChanges: [],
-      versionHistoryOpen: false,
+      inlineEditField: null,
+      justConfirmed: false,
+      versionHistoryOpen: true,
       linkHistoryOpen: false,
       noticeHistoryOpen: false,
       notice: {
@@ -255,6 +285,148 @@ export function registerStep4Export(ctx) {
 
   const getActiveLink = (st) => st?.notice?.links?.[0] || null;
 
+  const applyReportFieldUpdate = (caseRef, key, label, rawVal) => {
+    const val = String(rawVal || '').trim();
+    if (!val) {
+      showUxToast(`${label} cannot be empty.`);
+      return false;
+    }
+    const st = ensureExportState(caseRef);
+    const stamp = nowStamp();
+    st.fields[key] = val;
+    st.updatedAt = stamp;
+    const cur = st.reportVersions.find((v) => v.ver === st.currentVer);
+    if (cur) {
+      cur.fields[key] = val;
+      cur.updatedAt = stamp;
+    }
+    if (key === 'explanation') {
+      caseRef.interpretation = val;
+      if (!st.notice.customEdited?.result) {
+        st.notice.customText.result = buildAiNoticeSummary(
+          caseRef,
+          getChartForCase(caseRef),
+          computeSourceSnapshot(caseRef),
+          st.fields
+        );
+      }
+    }
+    if (key === 'nextAction' && !st.notice.customEdited?.nextAction) {
+      st.notice.confirmedNextAction = val;
+    }
+    logActivity(caseRef.id, 'REPORT', `Updated ${label.toLowerCase()} in ${st.currentVer}`, 'Adjuster');
+    showUxToast(`${label} saved to report ${st.currentVer}.`);
+    return true;
+  };
+
+  let confirmTimer = 0;
+
+  const focusDsTextarea = (hostEl) => {
+    requestAnimationFrame(() => {
+      const inner = hostEl?.shadowRoot?.querySelector('textarea') || hostEl?.querySelector('textarea') || hostEl;
+      inner?.focus?.({ preventScroll: true });
+    });
+  };
+
+  const AI_RUN_MS = 1800;
+  const aiTimers = new Map();
+
+  const renderAiStatusHtml = (st, key) => {
+    const done = st?.aiRun?.[key] === 'done';
+    return `<span class="ux-s4-ai-status" data-ux-s4-ai-key="${key}" data-state="${done ? 'done' : 'running'}">${done
+      ? `<span class="ux-s4-ai-status__check" aria-hidden="true">${ICON_CHECK}</span><span>AI ready</span>`
+      : '<ds-ai-status variant="thinking" label="AI analyzing"></ds-ai-status>'}</span>`;
+  };
+
+  const scheduleAiRuns = (c, st, rootEl) => {
+    st.aiRun = st.aiRun || {};
+    rootEl.querySelectorAll('[data-ux-s4-ai-key]').forEach((el) => {
+      const key = el.dataset.uxS4AiKey;
+      if (st.aiRun[key] === 'done') return;
+      const timerKey = `${c.id}:${key}`;
+      if (aiTimers.has(timerKey)) return;
+      aiTimers.set(timerKey, setTimeout(() => {
+        aiTimers.delete(timerKey);
+        st.aiRun[key] = 'done';
+        if (ctx.getCase && ctx.getCase()?.id !== c.id) return;
+        ctx.fn.stepPanels[4]?.querySelectorAll(`[data-ux-s4-ai-key="${key}"]`).forEach((live) => {
+          live.outerHTML = renderAiStatusHtml(st, key);
+        });
+      }, AI_RUN_MS));
+    });
+  };
+
+  const ASSESSMENT_FIELD_LABELS = {
+    explanation: 'Employee explanation',
+    nextAction: 'Next action',
+    internalNotes: 'Internal notes',
+  };
+
+  const renderAssessmentRowInner = (key, label, canEdit, isRowEditing, val) => `
+    <div class="ux-s4-row__head">
+      <span class="ux-s4-row__title">${esc(label)}</span>
+      ${canEdit && !isRowEditing ? `<ds-button variant="secondary" data-ux-s4-edit-report="${key}" aria-label="Edit ${esc(label)}">Edit</ds-button>` : ''}
+    </div>
+    ${isRowEditing ? `
+      <div class="ux-s4-inline-editor">
+        <ds-textarea rows="3" data-ux-s4-inline-input="${key}" aria-label="${esc(label)}"></ds-textarea>
+        <div class="ux-s4-inline-editor__actions">
+          <ds-button variant="secondary" data-ux-s4-inline-cancel>Cancel</ds-button>
+          <ds-button variant="primary" data-ux-s4-inline-save="${key}">Save</ds-button>
+        </div>
+      </div>
+    ` : `<p class="ux-s4-row__desc">${esc(val || 'Not provided')}</p>`}
+  `;
+
+  const renderScenarioPlainProseHtml = (ch) => {
+    const basisMap = new Map((ch?.kniaBasis || []).map((b) => [b.id, b]));
+    const template = String(ch?.kniaProse || '');
+    if (!template) return esc((ch?.criteria || []).join(' '));
+    return esc(template.replace(/\{([a-zA-Z0-9_-]+)\}/g, (_match, id) => basisMap.get(id)?.highlight || ''));
+  };
+
+  const renderReportPaperHtml = (c, st, snapObj, fields) => {
+    const snap = snapObj?.snapshot || computeSourceSnapshot(c);
+    const verLabel = snapObj?.ver || st.currentVer;
+    const isConfirmedVer = snapObj?.status === 'confirmed';
+    return `
+      <div class="ux-s4-report-paper">
+        <div class="ux-s4-report-paper__head">
+          <div>
+            <strong>SMT Ratio · Internal Assessment Dossier</strong>
+            <span class="ux-s4-report-paper__sub">${esc(c.plate || '')} · ${esc(c.location || '')}</span>
+          </div>
+          <ds-badge pill tone="${isConfirmedVer ? 'green' : 'default'}">${esc(verLabel)}</ds-badge>
+        </div>
+        <div class="ux-s4-report-paper__metrics">
+          <div><span>Accident scenario</span><strong>${esc(snap.chartLabel)}</strong></div>
+          <div><span>Base ratio</span><strong>${esc(snap.baseRatio)}</strong></div>
+          <div><span>Final ratio</span><strong>${esc(snap.finalRatio)}</strong></div>
+          <div><span>Evidence</span><strong>${snap.evidenceCount} selected</strong></div>
+        </div>
+        <div class="ux-s4-report-paper__sec"><strong>Scenario</strong><p>${esc(snap.chartTitle)}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Selected evidence</strong><p>${esc((snap.evidenceSummary || []).join(' · ') || 'No evidence selected')}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Adjustment factors</strong><p>${esc((snap.modifiersSummary || []).join(' · ') || 'No active adjustment factors')}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Employee explanation</strong><p>${esc(fields.explanation)}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Next action</strong><p>${esc(fields.nextAction)}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Internal notes (not shared)</strong><p>${esc(fields.internalNotes)}</p></div>
+        <div class="ux-s4-report-paper__foot">
+          Metadata: Version ${esc(verLabel)} · Chart ${esc(snap.chartCode)} · ${snap.evidenceCount} evidence cues · ${snapObj?.confirmedAt ? `Confirmed ${esc(snapObj.confirmedAt)}` : 'Unconfirmed draft'}
+        </div>
+      </div>
+    `;
+  };
+
+  const formatDeltaText = (delta) => {
+    const n = Math.round(Number(delta) || 0);
+    return n > 0 ? `+${n}%` : n < 0 ? `${n}%` : '0%';
+  };
+
+  const bindSplitBarTrack = (rootEl, selector, pct) => {
+    const track = rootEl?.querySelector(selector);
+    if (track) track.style.setProperty('--ratio-a', clampRatioUnit(pct));
+  };
+
   const ensureEditDialogWired = () => {
     if (editDialogBound || !dialogs.exportEdit) return;
     editDialogBound = true;
@@ -286,31 +458,8 @@ export function registerStep4Export(ctx) {
         showUxToast(`${label} cannot be empty.`);
         return;
       }
-      const stamp = nowStamp();
       if (scope === 'report') {
-        st.fields[key] = val;
-        st.updatedAt = stamp;
-        const cur = st.reportVersions.find((v) => v.ver === st.currentVer);
-        if (cur) {
-          cur.fields[key] = val;
-          cur.updatedAt = stamp;
-        }
-        if (key === 'explanation') {
-          caseRef.interpretation = val;
-          if (!st.notice.customEdited?.result) {
-            st.notice.customText.result = buildAiNoticeSummary(
-              caseRef,
-              getChartForCase(caseRef),
-              computeSourceSnapshot(caseRef),
-              st.fields
-            );
-          }
-        }
-        if (key === 'nextAction' && !st.notice.customEdited?.nextAction) {
-          st.notice.confirmedNextAction = val;
-        }
-        logActivity(caseRef.id, 'REPORT', `Updated ${label.toLowerCase()} in ${st.currentVer}`, 'Adjuster');
-        showUxToast(`${label} saved to report ${st.currentVer}.`);
+        if (!applyReportFieldUpdate(caseRef, key, label, val)) return;
       } else if (scope === 'notice') {
         st.notice.customEdited = st.notice.customEdited || {};
         if (key === 'nextAction') {
@@ -352,21 +501,13 @@ export function registerStep4Export(ctx) {
     const titleEl = dlg.querySelector('[data-ux-pdf-title]');
     const bodyEl = dlg.querySelector('[data-ux-pdf-body]');
     if (!titleEl || !bodyEl) return;
-    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
-    if (confirmPreviewBtn) confirmPreviewBtn.hidden = true;
+
     const videos = Array.isArray(c.videos) ? c.videos : [];
     const presentCount = videos.filter((v) => v.present).length;
     const missingVideos = videos.filter((v) => !v.present).map((v) => v.label || v.slot);
+    dlg.classList.remove('ux-dialog--fit-content', 'ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680');
 
-    if (sectionKey === 'scenario') {
-      const chart = getChartForCase(c);
-      titleEl.textContent = `Accident scenario · ${scenarioLabel(chart)}`;
-      bodyEl.innerHTML = `
-        <div class="ux-s4-preview-sheet">
-          <p class="ux-s4-scenario-criteria">${esc((chart.criteria || []).join(' · ') || 'No scenario criteria recorded.')}</p>
-        </div>
-      `;
-    } else if (sectionKey === 'accidentInfo') {
+    if (sectionKey === 'accidentInfo') {
       titleEl.textContent = 'Accident information';
       const rows = [
         ['Case ID', c.id || '—'],
@@ -392,99 +533,267 @@ export function registerStep4Export(ctx) {
       `;
     } else if (sectionKey === 'mainEvents') {
       titleEl.textContent = 'Main events';
-      const events = Array.isArray(c.events) && c.events.length
-        ? c.events
-        : [
-          { time: '00:09.8', title: 'Intersection approach & entry' },
-          { time: '00:12.4', title: 'Primary impact point' },
-        ];
-      bodyEl.innerHTML = `
-        <div class="ux-s4-preview-sheet">
-          <div class="ux-s4-detail-list">
-            ${events.map((ev) => `
-              <div class="ux-s4-detail-item">
-                <span class="ux-s4-detail-item__val">${esc(ev.title || ev.label || 'Keyframe event')}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    } else {
-      titleEl.textContent = 'Uncertainty / missing data';
-      const limitationNote = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
-      const channelStatus = missingVideos.length
-        ? `Missing camera channels: ${missingVideos.join(', ')}`
-        : 'All 4 synced camera channels present.';
-      bodyEl.innerHTML = `
-        <div class="ux-s4-preview-sheet">
-          <div class="ux-s4-detail-list">
-            <div class="ux-s4-detail-item">
-              <div class="ux-s4-detail-item__head">
-                <span class="ux-s4-detail-item__val">${esc(limitationNote)}</span>
-                ${c.isClosed ? '' : `<ds-button variant="ghost" size="xs" icon-only data-ux-s4-edit-limitation aria-label="Edit limitation">${ICON_EDIT_SM}</ds-button>`}
-              </div>
+      const st = ensureExportState(c);
+      if (!Array.isArray(st.fields.mainEvents)) {
+        const srcEvents = Array.isArray(c.events) && c.events.length
+          ? c.events
+          : [{ name: 'Intersection approach & entry' }, { name: 'Primary impact point' }];
+        st.fields.mainEvents = srcEvents.map((ev) =>
+          [ev.name || ev.title || ev.label, ev.hud].filter(Boolean).join(' · ') || 'Keyframe event');
+      }
+      const renderEventsBody = (editingIdx = null) => {
+        bodyEl.innerHTML = `
+          <div class="ux-s4-preview-sheet">
+            <div class="ux-s4-detail-list">
+              ${st.fields.mainEvents.map((txt, idx) => `
+                <div class="ux-s4-detail-item">
+                  ${editingIdx === idx ? `
+                    <div class="ux-s4-inline-editor">
+                      <ds-textarea rows="2" data-ux-s4-event-input aria-label="Edit event ${idx + 1}"></ds-textarea>
+                      <div class="ux-s4-inline-editor__actions">
+                        <ds-button variant="secondary" data-ux-s4-event-cancel>Cancel</ds-button>
+                        <ds-button variant="primary" data-ux-s4-event-save>Save</ds-button>
+                      </div>
+                    </div>
+                  ` : `
+                    <span class="ux-s4-detail-item__val">${esc(txt)}</span>
+                    ${c.isClosed ? '' : `<div class="ux-s4-detail-item__actions"><ds-button variant="secondary" data-ux-s4-event-edit="${idx}" aria-label="Edit event ${idx + 1}">Edit</ds-button></div>`}
+                  `}
+                </div>
+              `).join('')}
             </div>
-            <div class="ux-s4-detail-item">
-              <span class="ux-s4-detail-item__label">Camera coverage</span>
-              <span class="ux-s4-detail-item__val">${esc(channelStatus)}</span>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-    if (sectionKey === 'uncertainty' && !c.isClosed) {
-      bodyEl.querySelector('[data-ux-s4-edit-limitation]')?.addEventListener('click', () => {
-        const detail = bodyEl.querySelector('.ux-s4-detail-item');
-        if (!detail) return;
-        const currentValue = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
-        detail.innerHTML = `
-          <ds-textarea class="ux-s4-limitation-editor" rows="3" aria-label="Limitation text"></ds-textarea>
-          <div class="ux-s4-inline-editor-actions">
-            <ds-button variant="secondary" size="xs" data-ux-s4-cancel-limitation>Cancel</ds-button>
-            <ds-button variant="primary" size="xs" data-ux-s4-save-limitation>Save</ds-button>
           </div>
         `;
-        const editor = detail.querySelector('.ux-s4-limitation-editor');
-        if (editor) editor.value = currentValue;
-        detail.querySelector('[data-ux-s4-cancel-limitation]')?.addEventListener('click', () => openReadOnlySectionModal(c, 'uncertainty'));
-        detail.querySelector('[data-ux-s4-save-limitation]')?.addEventListener('click', () => {
-          c.haltReason = String(editor?.value || '').trim();
-          logActivity(c.id, 'REPORT', 'Updated uncertainty note', 'Adjuster');
-          openReadOnlySectionModal(c, 'uncertainty');
+        if (editingIdx != null) {
+          const inputEl = bodyEl.querySelector('[data-ux-s4-event-input]');
+          if (inputEl) {
+            inputEl.value = st.fields.mainEvents[editingIdx] || '';
+            focusDsTextarea(inputEl);
+          }
+          bodyEl.querySelector('[data-ux-s4-event-cancel]')?.addEventListener('click', () => renderEventsBody(null));
+          bodyEl.querySelector('[data-ux-s4-event-save]')?.addEventListener('click', () => {
+            const nextVal = String(bodyEl.querySelector('[data-ux-s4-event-input]')?.value || '').trim();
+            if (!nextVal) {
+              showUxToast('Event cannot be empty.');
+              return;
+            }
+            st.fields.mainEvents[editingIdx] = nextVal;
+            st.updatedAt = nowStamp();
+            logActivity(c.id, 'REPORT', `Updated main event ${editingIdx + 1}`, 'Adjuster');
+            showUxToast('Event saved.');
+            renderEventsBody(null);
+          });
+        } else {
+          bodyEl.querySelectorAll('[data-ux-s4-event-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => renderEventsBody(Number(btn.dataset.uxS4EventEdit)));
+          });
+        }
+      };
+      renderEventsBody(null);
+    } else if (sectionKey === 'scenario') {
+      titleEl.textContent = 'Accident scenario';
+      const chart = getChartForCase(c);
+      const label = scenarioLabel(chart);
+      bodyEl.innerHTML = `
+        <div class="ux-as-detail" role="region" aria-label="${esc(label)} details">
+          <div class="ux-as-hero">
+            <div class="ux-as-sim">
+              <div class="ux-as-sim__stage" data-ux-sim-stage="${esc(chart.code)}">
+                ${ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(chart, { animated: true }) : ''}
+                <ds-button variant="ghost" size="xs" icon-only class="ux-heading-block__replay" data-ux-replay-sim="${esc(chart.code)}" aria-label="Replay simulation" title="Replay">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                </ds-button>
+              </div>
+            </div>
+            <div class="ux-as-ratio">
+              <div class="ux-as-ratio__summary" aria-label="Base ratio ${esc(chart.baseRatio)}">
+                <div class="ux-split-header">
+                  <div class="ux-split-side"><span class="ux-split-side__num">${esc(chart.insuredFault)}%</span></div>
+                  <div class="ux-split-side ux-split-side--right"><span class="ux-split-side__num">${esc(chart.counterpartyFault)}%</span></div>
+                </div>
+                ${renderSplitBarHtml({ cls: 'ux-as-split-track' })}
+                <div class="ux-heading-block__parties">
+                  <span class="ux-heading-block__party">
+                    <span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span>
+                    <span class="ux-heading-block__party-key">A</span>
+                    <span>${esc(chart.partyARole || 'Insured')}</span>
+                  </span>
+                  <span class="ux-heading-block__party">
+                    <span class="ux-heading-block__party-key">B</span>
+                    <span>${esc(chart.partyBRole || 'Counterparty')}</span>
+                    <span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="ux-as-basis">
+              <span class="ux-as-detail__kicker">Applicability criteria</span>
+              <p class="ux-as-basis__prose">${renderScenarioPlainProseHtml(chart)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+      bindSplitBarTrack(bodyEl, '.ux-as-split-track', chart.insuredFault);
+      ctx.fn.mountScenarioSimulations?.(bodyEl);
+      bodyEl.querySelectorAll('[data-ux-replay-sim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const svg = bodyEl.querySelector('[data-ux-sim-stage] svg');
+          if (svg) ctx.fn.playScenarioSimulation?.(svg, { force: true });
         });
       });
-    }
-    openDialogSmooth(dlg);
-  };
+    } else if (sectionKey === 'evidence') {
+      titleEl.textContent = 'Selected evidence';
+      const chart = getChartForCase(c);
+      const evList = getSelectedEvidence(c, chart);
+      bodyEl.innerHTML = evList.length === 0
+        ? '<p class="ux-subtitle">No evidence selected.</p>'
+        : `
+          <div class="ux-s4-evidence-readonly">
+            <div class="ux-ev-list">
+              ${evList.map((ev, idx) => {
+                const evId = ev.id || idx;
+                return `
+                  <div class="ux-ev-item" data-ux-ev-id="${esc(evId)}" data-selected="true" data-active="false">
+                    <div class="ux-ev-item__head">
+                      <span class="ux-ev-item__main">
+                        <span class="ux-ev-item__title">${esc(ev.title)}</span>
+                      </span>
+                      ${ev.manual ? '<span class="ux-ev-item__actions"><ds-badge pill tone="neutral">Manual</ds-badge></span>' : ''}
+                    </div>
+                    <p class="ux-ev-item__desc">${esc(ev.supportText)}</p>
+                    ${ev.type === 'range' && ctx.fn.renderCueTrackHtml ? `
+                      <div class="ux-ev-item__tags">${ctx.fn.renderCueTrackHtml(chart, ev, idx)}</div>
+                    ` : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
+                      <div class="ux-ev-item__tags">
+                        ${ev.moments.map((m) => {
+                          const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : ((ctx.fn.parseTimeSec?.(m.time || ev.time) || 0) + 2.6);
+                          const mCam = ctx.fn.getCamShortName ? ctx.fn.getCamShortName(m.cam || ev.cam || 1) : `Cam ${m.cam || ev.cam || 1}`;
+                          const mLabel = ctx.fn.formatMasterShort ? `${mCam} · ${ctx.fn.formatMasterShort(mMaster)}` : mCam;
+                          return `<span class="ux-ev-tag">${ICON_CLOCK_SM}<span class="ux-num">${esc(mLabel)}</span></span>`;
+                        }).join('')}
+                      </div>
+                    ` : '')}
+                    ${ctx.fn.renderEvidenceKeyframeStackHtml ? ctx.fn.renderEvidenceKeyframeStackHtml(c, chart, ev, idx) : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+    } else if (sectionKey === 'modifiers') {
+      titleEl.textContent = 'Adjustment factors';
+      const factors = (c.factors || []).filter((f) => !f.archivedUnder);
+      const statusBadgeMap = {
+        agreed: { label: 'Agreed', tone: 'green' },
+        negotiating: { label: 'Pending', tone: 'yellow' },
+        excluded: { label: 'Excluded', tone: 'default' },
+      };
+      bodyEl.innerHTML = factors.length === 0
+        ? '<p class="ux-subtitle">No adjustment factors configured for this case.</p>'
+        : `
+          <div class="ux-s4-modifiers-readonly" role="list" aria-label="Adjustment factors from Step 3">
+            ${factors.map((f) => {
+              const isOppAdd = isCounterpartyMod(f);
+              const sideKey = isOppAdd ? 'counterparty' : 'insured';
+              const weight = Math.abs(Number(f.delta) || 0);
+              const signedLabel = weight === 0 ? '0%' : (isOppAdd ? `-${weight}%` : `+${weight}%`);
+              const detailText = String(f.note ?? f.rationale ?? '').trim();
+              const badge = statusBadgeMap[f.status] || statusBadgeMap.negotiating;
+              return `
+                <div class="ux-mcard" role="listitem" data-readonly="true" data-ux-factor="${esc(f.id)}" data-status="${esc(f.status || 'negotiating')}" data-side="${sideKey}">
+                  <div class="ux-mcard__top">
+                    <div class="ux-mcard__meta">
+                      <span class="ux-mcard__dot ux-mcard__dot--${sideKey}" aria-hidden="true"></span>
+                      <span class="ux-mcard__party">${isOppAdd ? 'Counterparty' : 'Insured'}</span>
+                      <ds-badge pill tone="${badge.tone}">${badge.label}</ds-badge>
+                    </div>
+                    <span class="ux-mcard__weight ux-num">${esc(signedLabel)}</span>
+                  </div>
+                  <div class="ux-mcard__title">${esc(f.title)}</div>
+                  ${detailText ? `<p class="ux-s4-mcard-note">${esc(detailText)}</p>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+    } else {
+      const st = ensureExportState(c);
+      titleEl.textContent = 'Uncertainty / missing data';
+      const defaultCoverage = missingVideos.length
+        ? `Missing camera channels: ${missingVideos.join(', ')}`
+        : 'All 4 synced camera channels present.';
 
-  const openSelectedEvidenceModal = (c) => {
-    const dlg = dialogs.pdfPreview;
-    const titleEl = dlg?.querySelector('[data-ux-pdf-title]');
-    const bodyEl = dlg?.querySelector('[data-ux-pdf-body]');
-    if (!dlg || !titleEl || !bodyEl) return;
-    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
-    if (confirmPreviewBtn) confirmPreviewBtn.hidden = true;
-    const chart = getChartForCase(c);
-    const evidence = getSelectedEvidence(c, chart);
-    titleEl.textContent = 'Selected evidence';
-    bodyEl.innerHTML = `
-      <div class="ux-s4-evidence-list">
-        ${evidence.length ? evidence.map((item, index) => `
-          <article class="ux-ev-item">
-            <div class="ux-ev-item__head">
-              <span class="ux-ev-item__title">${esc(item.title || `Evidence ${index + 1}`)}</span>
-              ${Number.isFinite(Number(item.conf)) ? `<span class="ux-metric-meter__val ux-num">${esc(item.conf)}%</span>` : ''}
+      const renderUncertaintyModalBody = (editingField = null) => {
+        const items = [
+          {
+            key: 'uncertainty',
+            label: 'Edit uncertainty note',
+            value: st.fields.uncertainty || c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.',
+          },
+          {
+            key: 'cameraCoverage',
+            label: 'Edit camera coverage note',
+            value: st.fields.cameraCoverage || defaultCoverage,
+          },
+        ];
+        bodyEl.innerHTML = `
+          <div class="ux-s4-preview-sheet">
+            <div class="ux-s4-detail-list">
+              ${items.map((item) => `
+                <div class="ux-s4-detail-item">
+                  ${editingField === item.key ? `
+                    <div class="ux-s4-inline-editor">
+                      <ds-textarea rows="3" data-ux-s4-uncertainty-input="${item.key}" aria-label="${esc(item.label)}"></ds-textarea>
+                      <div class="ux-s4-inline-editor__actions">
+                        <ds-button variant="secondary" data-ux-s4-uncertainty-cancel>Cancel</ds-button>
+                        <ds-button variant="primary" data-ux-s4-uncertainty-save="${item.key}">Save</ds-button>
+                      </div>
+                    </div>
+                  ` : `
+                    <span class="ux-s4-detail-item__val">${esc(item.value)}</span>
+                    ${c.isClosed ? '' : `<div class="ux-s4-detail-item__actions"><ds-button variant="secondary" data-ux-s4-uncertainty-edit="${item.key}" aria-label="${esc(item.label)}">Edit</ds-button></div>`}
+                  `}
+                </div>
+              `).join('')}
             </div>
-            <p class="ux-ev-item__desc">${esc(item.supportText || item.description || '')}</p>
-            <div class="ux-ev-item__tags">
-              ${item.time ? `<span class="ux-ev-tag ux-num">${esc(item.time)}</span>` : ''}
-              ${item.frame ? `<span class="ux-ev-tag ux-num">${esc(item.frame)}</span>` : ''}
-              ${item.cam ? `<span class="ux-ev-tag">Camera ${esc(item.cam)}</span>` : ''}
-            </div>
-          </article>
-        `).join('') : '<p class="ux-subtitle">No evidence selected.</p>'}
-      </div>
-    `;
+          </div>
+        `;
+        if (editingField) {
+          const activeItem = items.find((it) => it.key === editingField);
+          const inputEl = bodyEl.querySelector(`[data-ux-s4-uncertainty-input="${editingField}"]`);
+          if (inputEl && activeItem) {
+            inputEl.value = activeItem.value;
+            focusDsTextarea(inputEl);
+          }
+          bodyEl.querySelector('[data-ux-s4-uncertainty-cancel]')?.addEventListener('click', () => {
+            renderUncertaintyModalBody(null);
+          });
+          bodyEl.querySelector('[data-ux-s4-uncertainty-save]')?.addEventListener('click', () => {
+            const nextVal = String(bodyEl.querySelector(`[data-ux-s4-uncertainty-input="${editingField}"]`)?.value || '').trim();
+            if (!nextVal) {
+              showUxToast('Note cannot be empty.');
+              return;
+            }
+            st.fields[editingField] = nextVal;
+            if (editingField === 'uncertainty') c.haltReason = nextVal;
+            st.updatedAt = nowStamp();
+            logActivity(c.id, 'REPORT', 'Updated uncertainty / missing data note', 'Adjuster');
+            showUxToast('Note saved.');
+            renderUncertaintyModalBody(null);
+          });
+        } else {
+          bodyEl.querySelectorAll('[data-ux-s4-uncertainty-edit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              renderUncertaintyModalBody(btn.dataset.uxS4UncertaintyEdit || 'uncertainty');
+            });
+          });
+        }
+      };
+
+      renderUncertaintyModalBody(null);
+    }
     openDialogSmooth(dlg);
   };
 
@@ -498,17 +807,10 @@ export function registerStep4Export(ctx) {
     const titleEl = dlg.querySelector('[data-ux-pdf-title]');
     const bodyEl = dlg.querySelector('[data-ux-pdf-body]');
     if (!titleEl || !bodyEl) return;
-    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
-    if (confirmPreviewBtn) {
-      confirmPreviewBtn.hidden = mode !== 'report' || st.reportStatus !== 'draft' || c.isClosed;
-      confirmPreviewBtn.onclick = () => {
-        closeDialogSmooth(dlg);
-        confirmStep4Report(c);
-      };
-    }
+    dlg.classList.remove('ux-dialog--fit-content', 'ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680');
 
     if (mode === 'changes') {
-      titleEl.textContent = `Source changes since ${st.currentVer} · ${c.id}`;
+      titleEl.textContent = `Source changes since ${st.currentVer}`;
       const rowsHtml = (st.sourceChanges || []).map((ch) => `
         <div class="ux-s4-diff-row">
           <span class="ux-s4-diff-row__field">${esc(ch.field)}</span>
@@ -531,7 +833,7 @@ export function registerStep4Export(ctx) {
     } else if (mode === 'customer-page' || mode === 'notice') {
       const n = st.notice;
       const isPage = mode === 'customer-page';
-      titleEl.textContent = isPage ? `Customer result link · ${c.id}` : `Customer notice preview · v${n.versionNum}`;
+      titleEl.textContent = isPage ? 'Customer result link' : `Customer notice preview · v${n.versionNum}`;
       bodyEl.innerHTML = `
         <div class="ux-s4-preview-stack">
           <ds-callout tone="info" title="${isPage ? 'View-only customer portal' : 'Customer-facing message preview'}">
@@ -553,37 +855,14 @@ export function registerStep4Export(ctx) {
       const readOnlyStatus = snapObj?.status === 'confirmed' || (snapObj?.status === 'superseded' && snapObj?.confirmedAt)
         ? `Confirmed snapshot · ${snapObj.ver}`
         : (snapObj?.status === 'stale' ? `Stale snapshot · ${snapObj.ver}` : `Draft preview · ${snapObj?.ver || st.currentVer}`);
-      titleEl.textContent = `Internal report · ${snapObj?.ver || st.currentVer} · ${String(c.id || '').replace(/^CASE-/, '')}`;
+      titleEl.textContent = `Internal report · ${snapObj?.ver || st.currentVer}`;
       bodyEl.innerHTML = `
         <div class="ux-s4-preview-stack">
           <ds-callout tone="neutral" title="${esc(readOnlyStatus)}">
             <span slot="icon" aria-hidden="true">${ICON_INFO_CIRCLE}</span>
             <p class="ux-s4-callout-text">Report summary for review.</p>
           </ds-callout>
-          <div class="ux-s4-report-paper">
-            <div class="ux-s4-report-paper__head">
-              <div>
-                <strong>SMT Ratio · Internal Assessment Dossier</strong>
-                <span class="ux-s4-report-paper__sub">${esc(c.id)} · ${esc(c.plate || '')} · ${esc(c.location || '')}</span>
-              </div>
-              <ds-badge pill tone="${snapObj?.status === 'confirmed' ? 'green' : 'default'}">${esc(snapObj?.ver || st.currentVer)}</ds-badge>
-            </div>
-            <div class="ux-s4-report-paper__metrics">
-              <div><span>Chart / KNIA</span><strong>${esc(snap.chartLabel)}</strong></div>
-              <div><span>Base ratio</span><strong>${esc(snap.baseRatio)}</strong></div>
-              <div><span>Final ratio</span><strong>${esc(snap.finalRatio)}</strong></div>
-              <div><span>Evidence</span><strong>${snap.evidenceCount} selected</strong></div>
-            </div>
-            <div class="ux-s4-report-paper__sec"><strong>Scenario</strong><p>${esc(snap.chartTitle)}</p></div>
-            <div class="ux-s4-report-paper__sec"><strong>Selected evidence</strong><p>${esc((snap.evidenceSummary || []).join(' · ') || 'No evidence selected')}</p></div>
-            <div class="ux-s4-report-paper__sec"><strong>Adjustment factors</strong><p>${esc((snap.modifiersSummary || []).join(' · ') || 'No active adjustment factors')}</p></div>
-            <div class="ux-s4-report-paper__sec"><strong>Employee explanation</strong><p>${esc(fields.explanation)}</p></div>
-            <div class="ux-s4-report-paper__sec"><strong>Next action</strong><p>${esc(fields.nextAction)}</p></div>
-            <div class="ux-s4-report-paper__sec"><strong>Internal notes (not shared)</strong><p>${esc(fields.internalNotes)}</p></div>
-            <div class="ux-s4-report-paper__foot">
-              Metadata: Version ${esc(snapObj?.ver || st.currentVer)} · Chart ${esc(snap.chartCode)} · ${snap.evidenceCount} evidence cues · ${snapObj?.confirmedAt ? `Confirmed ${esc(snapObj.confirmedAt)}` : 'Unconfirmed draft'}
-            </div>
-          </div>
+          ${renderReportPaperHtml(c, st, snapObj, fields)}
         </div>
       `;
     }
@@ -594,17 +873,16 @@ export function registerStep4Export(ctx) {
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
     if (st.reportStatus !== 'draft' || !dialogs.exportConfirm) return;
-    const snap = computeSourceSnapshot(c);
+    const snapObj = st.reportVersions.find((v) => v.ver === st.currentVer) || st.reportVersions[0];
     const summary = dialogs.exportConfirm.querySelector('[data-ux-export-confirm-summary]');
     if (!summary) return;
     summary.innerHTML = `
-      <div class="ux-s4-confirm-summary">
-        <p>Confirm ${esc(st.currentVer)} for ${esc(c.id)}. The confirmed version will be read-only.</p>
-        <dl>
-          <div><dt>Scenario</dt><dd>${esc(snap.chartLabel)} · ${esc(snap.chartTitle)}</dd></div>
-          <div><dt>Final ratio</dt><dd>Insured ${snap.finalOur}% · Counterparty ${snap.finalOpp}%</dd></div>
-          <div><dt>Evidence</dt><dd>${snap.evidenceCount} selected</dd></div>
-        </dl>
+      <div class="ux-s4-preview-stack">
+        <ds-callout tone="neutral" title="Confirm ${esc(st.currentVer)}">
+          <span slot="icon" aria-hidden="true">${ICON_INFO_CIRCLE}</span>
+          <p class="ux-s4-callout-text">Review this report preview carefully. The confirmed version will be read-only.</p>
+        </ds-callout>
+        ${renderReportPaperHtml(c, st, snapObj, st.fields)}
       </div>
     `;
     pendingConfirmation = c;
@@ -628,6 +906,13 @@ export function registerStep4Export(ctx) {
     const liveSnap = computeSourceSnapshot(c);
     const stamp = nowStamp();
     st.reportStatus = 'confirmed';
+    st.selectedVer = st.currentVer;
+    st.inlineEditField = null;
+    st.justConfirmed = true;
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(() => {
+      st.justConfirmed = false;
+    }, 500);
     st.updatedAt = stamp;
     st.sourceChanges = [];
 
@@ -667,6 +952,7 @@ export function registerStep4Export(ctx) {
     const nextNum = st.reportVersions.length + 1;
     const nextVer = `v${nextNum}`;
     st.currentVer = nextVer;
+    st.selectedVer = nextVer;
     st.reportStatus = 'draft';
     st.activeTab = 'report';
     st.updatedAt = stamp;
@@ -723,9 +1009,17 @@ export function registerStep4Export(ctx) {
     const isStale = st.reportStatus === 'stale';
     const curVerObj = st.reportVersions.find((v) => v.ver === st.currentVer) || st.reportVersions[0];
     const canEdit = isDraft && !c.isClosed;
-    const ratioCalc = computeNegotiatedRatio(c);
-    const evidenceSummary = `${snap.evidenceCount} selected`;
-    const signedAdjustment = ratioCalc.netOppShift >= 0 ? `+${ratioCalc.netOppShift}%` : `${ratioCalc.netOppShift}%`;
+    const netDeltaText = formatDeltaText(snap.netModDelta);
+    const liveChart = getChartForCase(c);
+    const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
+    const pipTotal = Math.max(4, snap.evidenceTotal || 4);
+    const pipActive = Math.min(pipTotal, snap.evidenceCount || 0);
+    const statusDotTone = isConfirmed ? 'confirmed' : isStale ? 'stale' : 'draft';
+    const camPillsHtml = (snap.evidenceCams || []).map((cam) => `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" aria-hidden="true"></span><span>${esc(cam)}</span></span>`).join('');
+    const modBreakdownPills = [
+      snap.agreedModCount ? `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" data-tone="success" aria-hidden="true"></span><span>${snap.agreedModCount} agreed</span></span>` : '',
+      snap.pendingModCount ? `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" data-tone="warning" aria-hidden="true"></span><span>${snap.pendingModCount} pending</span></span>` : '',
+    ].filter(Boolean).join('');
 
     const bannerHtml = isStale
       ? `
@@ -746,23 +1040,35 @@ export function registerStep4Export(ctx) {
 
         <div class="ux-s4-metrics">
           <div class="ux-s4-metric">
-            <span class="ux-s4-metric__lbl">Chart / KNIA</span>
-            <strong class="ux-s4-metric__val ux-s4-metric__val--chart ux-num">${esc(snap.chartLabel)}</strong>
-            <span class="ux-s4-metric__sub">${esc(snap.chartTitle)}</span>
+            <span class="ux-s4-metric__lbl">Accident scenario</span>
+            <div class="ux-s4-metric__body">
+              <div class="ux-s4-metric__text">
+                <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
+                <span class="ux-s4-metric__sub">${esc(snap.chartTitle)}</span>
+              </div>
+              ${miniSimSvg ? `<div class="ux-s4-metric-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
+            </div>
           </div>
           <div class="ux-s4-metric ux-s4-metric--primary">
             <span class="ux-s4-metric__lbl">Final ratio</span>
             <strong class="ux-s4-metric__val ux-num">${esc(snap.finalRatio)}</strong>
-            ${renderSplitBarHtml({ cls: 'ux-s4-ratio-bar ux-ratio-bar--neutral', attrs: 'data-ux-s4-ratio-bar' })}
+            ${renderSplitBarHtml({ cls: 'ux-s4-metric-split', role: 'img', ariaLabel: `Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%`, valuenow: snap.finalOur })}
+            <div class="ux-s4-metric-legend ux-num" aria-hidden="true">
+              <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured ${snap.finalOur}%</span></span>
+              <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>${snap.finalOpp}%</span></span>
+            </div>
           </div>
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">Evidence</span>
             <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} selected</strong>
-            <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} adjustment factor${snap.modifiersCount === 1 ? '' : 's'} · <strong class="ux-s4-adjustment-total">${esc(signedAdjustment)}</strong></span>
+            <div class="ux-s4-metric-pips" aria-hidden="true">
+              ${Array.from({ length: pipTotal }, (_, idx) => `<span class="ux-s4-metric-pip" data-active="${idx < pipActive}"></span>`).join('')}
+            </div>
+            <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} modifier${snap.modifiersCount === 1 ? '' : 's'}</span>
           </div>
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">${isConfirmed ? 'PDF status' : 'Updated'}</span>
-            <strong class="ux-s4-metric__val">${isConfirmed ? (curVerObj?.exportedPdf ? 'Exported' : 'Ready') : esc(st.updatedAt)}</strong>
+            <strong class="ux-s4-metric__val ux-s4-status-val"><span class="ux-s4-status-dot" data-tone="${statusDotTone}" aria-hidden="true"></span><span data-ux-s4-updated-val>${isConfirmed ? (curVerObj?.exportedPdf ? 'Exported' : 'Ready') : esc(st.updatedAt)}</span></strong>
           </div>
         </div>
 
@@ -772,14 +1078,17 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Accident and scenario</h4></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident information</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="accidentInfo" aria-label="View accident information">View details</ds-button></div>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident information</span><ds-button variant="secondary" data-ux-s4-view-section="accidentInfo" aria-label="View accident information">View details</ds-button></div>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Main events</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="mainEvents">View events</ds-button></div>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title-group"><span class="ux-s4-row__title">Main events</span>${renderAiStatusHtml(st, 'mainEvents')}</span><ds-button variant="secondary" data-ux-s4-view-section="mainEvents">View events</ds-button></div>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Chart &amp; KNIA basis</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="scenario">View details</ds-button></div>
-                  <p class="ux-s4-row__desc">${esc(snap.chartTitle)}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident scenario</span><ds-button variant="secondary" data-ux-s4-view-section="scenario">View details</ds-button></div>
+                  <div class="ux-s4-row-visual">
+                    ${miniSimSvg ? `<div class="ux-s4-row-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
+                    <p class="ux-s4-row__desc">${esc(snap.chartTitle)}</p>
+                  </div>
                 </div>
               </div>
             </section>
@@ -788,15 +1097,17 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Evidence and adjustments</h4></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" size="xs" data-ux-s4-view-evidence>View details</ds-button></div>
-                  <p class="ux-s4-row__desc">${esc(evidenceSummary)}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" data-ux-s4-view-section="evidence">View details</ds-button></div>
+                  <p class="ux-s4-row__desc">${snap.evidenceCount} ${snap.evidenceCount === 1 ? 'evidence' : 'evidences'}</p>
+                  ${camPillsHtml ? `<div class="ux-s4-mini-pills">${camPillsHtml}</div>` : ''}
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span></div>
-                  <p class="ux-s4-row__desc">${snap.modifiersCount} adjustment factor${snap.modifiersCount === 1 ? '' : 's'} · <strong class="ux-s4-adjustment-total">${esc(signedAdjustment)}</strong></p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span><ds-button variant="secondary" data-ux-s4-view-section="modifiers">View details</ds-button></div>
+                  <p class="ux-s4-row__desc">${snap.modifiersCount} adjustment ${snap.modifiersCount === 1 ? 'factor' : 'factors'} · <span class="ux-s4-delta-accent ux-s4-delta-pill ux-num">${esc(netDeltaText)}</span></p>
+                  ${modBreakdownPills ? `<div class="ux-s4-mini-pills">${modBreakdownPills}</div>` : ''}
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</ds-button></div>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><ds-button variant="secondary" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</ds-button></div>
                 </div>
               </div>
             </section>
@@ -808,58 +1119,66 @@ export function registerStep4Export(ctx) {
                   ['explanation', 'Employee explanation'],
                   ['nextAction', 'Next action'],
                   ['internalNotes', 'Internal notes'],
-                ].map(([key, label]) => `
-                  <div class="ux-s4-row">
-                    <div class="ux-s4-row__head">
-                      <span class="ux-s4-row__title">${esc(label)}</span>
-                      ${canEdit ? `<button type="button" class="ux-s4-inline-action" data-ux-s4-edit-report="${key}" aria-label="Edit ${esc(label)}">Edit</button>` : ''}
-                    </div>
-                    <p class="ux-s4-row__desc">${esc(st.fields[key] || 'Not provided')}</p>
-                  </div>
-                `).join('')}
+                ].map(([key, label]) => {
+                  const isRowEditing = canEdit && st.inlineEditField === key;
+                  return `<div class="ux-s4-row" data-ux-s4-field-row="${key}">${renderAssessmentRowInner(key, label, canEdit, isRowEditing, st.fields[key])}</div>`;
+                }).join('')}
               </div>
             </section>
           </div>
 
           <div class="ux-s4-col">
-            <section class="ux-s4-card ux-s4-card--secondary" aria-label="Report status">
-              <div class="ux-s4-card__head">
-                <h4 class="ux-s4-card__title">Report status</h4>
-                <ds-badge pill tone="${isStale ? 'yellow' : isConfirmed ? 'green' : 'default'}">${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</ds-badge>
+            <section class="ux-s4-card ux-s4-card--aside" aria-label="Version history and report status">
+              <div class="ux-s4-aside-sec" aria-label="Version history">
+                <div class="ux-s4-card__head">
+                  <h4 class="ux-s4-card__title">Version history</h4>
+                </div>
+                <div class="ux-s4-history-list">
+                  ${st.reportVersions.map((v, idx) => {
+                    const activeVer = st.selectedVer || st.currentVer;
+                    const isSel = v.ver === activeVer;
+                    return `
+                      <div class="ux-s4-history-row ux-s4-history-row--version" data-selected="${isSel}">
+                        <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}" aria-current="${isSel ? 'true' : 'false'}">
+                          ${isSel ? '<span class="ux-s4-history-dot" aria-hidden="true"></span>' : ''}
+                          <span>${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</span>
+                        </button>
+                        <span class="ux-s4-history-date ux-num">${esc(v.createdAt)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="ux-s4-history-footer">
+                  <ds-button variant="secondary" block data-ux-s4-act="new-version" ${c.isClosed ? 'disabled' : ''}>Create new version</ds-button>
+                </div>
               </div>
-              ${isStale ? `
-                <div class="ux-s4-stale-box">
-                  <div class="ux-s4-stale-box__title"><span aria-hidden="true">${ICON_ALERT_TRIANGLE}</span><span>Source data changed</span></div>
-                  <p class="ux-s4-stale-box__desc">${esc(st.sourceChanges[0]?.field || 'Source data')} changed after ${esc(st.currentVer)} was confirmed.</p>
-                  <ds-button variant="secondary" size="sm" data-ux-s4-act="view-changes">View changes</ds-button>
-                </div>
-              ` : `
-                <p class="ux-s4-row__desc">${isConfirmed ? 'This version is confirmed and read-only.' : 'Review the report before confirming this version.'}</p>
-                <p class="ux-s4-row__desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'The draft reflects the current source data.'}</p>
-                <div class="ux-s4-card__actions">
-                  <ds-button variant="secondary" size="sm" data-ux-s4-act="preview-report">Preview report</ds-button>
-                  ${isConfirmed ? `<ds-button variant="secondary" size="sm" data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : ''}
-                </div>
-              `}
-            </section>
 
-            <section class="ux-s4-card ux-s4-card--secondary" aria-label="Version history">
-              <div class="ux-s4-card__head">
-                <h4 class="ux-s4-card__title">Version history</h4>
-                ${!c.isClosed && (isConfirmed || isStale) ? '<ds-button variant="secondary" size="sm" data-ux-s4-act="new-version">Create new version</ds-button>' : ''}
-              </div>
-              <div class="ux-s4-history-list">
-                  ${st.reportVersions.map((v, idx) => `
-                    <div class="ux-s4-history-row ux-s4-history-row--version">
-                      <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}">${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</button>
-                      <span class="ux-s4-history-date ux-num">${esc(v.createdAt)}</span>
+              <div class="ux-s4-aside-sec" aria-label="Report status">
+                <div class="ux-s4-card__head">
+                  <h4 class="ux-s4-card__title">Report status</h4>
+                  <ds-badge pill tone="${isStale ? 'yellow' : isConfirmed ? 'green' : 'default'}">${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</ds-badge>
+                </div>
+                ${isStale ? `
+                  <div class="ux-s4-stale-box">
+                    <div class="ux-s4-stale-box__title"><span aria-hidden="true">${ICON_ALERT_TRIANGLE}</span><span>Source data changed</span></div>
+                    <p class="ux-s4-stale-box__desc">${esc(st.sourceChanges[0]?.field || 'Source data')} changed after ${esc(st.currentVer)} was confirmed.</p>
+                    <div class="ux-s4-status-actions">
+                      <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview ${esc(st.currentVer)}</ds-button>
+                      <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
                     </div>
-                  `).join('')}
+                  </div>
+                ` : `
+                  ${isConfirmed ? '' : '<p class="ux-s4-row__desc">Review the report before confirming this version.</p>'}
+                  <p class="ux-s4-row__desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'The draft reflects the current source data.'}</p>
+                  <div class="ux-s4-status-actions">
+                    <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview report</ds-button>
+                    ${isConfirmed ? `<ds-button variant="primary" data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="primary" disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
+                  </div>
+                `}
               </div>
             </section>
           </div>
         </div>
-
       </div>
     `;
   };
@@ -937,19 +1256,20 @@ export function registerStep4Export(ctx) {
                 <div class="ux-s4-compose-item">
                   <ds-checkbox aria-label="Processing result and conclusion" data-ux-s4-nblock="result" ${n.blocks.result ? 'checked' : ''} ${editAttr}>Processing result &amp; conclusion</ds-checkbox>
                   <div class="ux-s4-compose-item__meta">
-                    <button type="button" class="ux-s4-inline-action" aria-label="Edit processing result and conclusion" data-ux-s4-edit-notice="result" ${editAttr}>Edit wording</button>
+                    ${renderAiStatusHtml(st, 'noticeResult')}
+                    <ds-button variant="secondary" aria-label="Edit processing result and conclusion" data-ux-s4-edit-notice="result" ${editAttr}>Edit wording</ds-button>
                   </div>
                 </div>
                 <div class="ux-s4-compose-item">
                   <ds-checkbox aria-label="Final fault ratio" data-ux-s4-nblock="ratio" ${n.blocks.ratio ? 'checked' : ''} ${editAttr}>Final fault ratio</ds-checkbox>
                   <div class="ux-s4-compose-item__meta">
-                    <button type="button" class="ux-s4-inline-action" aria-label="Edit final fault ratio" data-ux-s4-edit-notice="ratio" ${editAttr}>Edit wording</button>
+                    <ds-button variant="secondary" aria-label="Edit final fault ratio" data-ux-s4-edit-notice="ratio" ${editAttr}>Edit wording</ds-button>
                   </div>
                 </div>
                 <div class="ux-s4-compose-item">
                   <ds-checkbox aria-label="Next action" data-ux-s4-nblock="nextAction" ${n.blocks.nextAction ? 'checked' : ''} ${editAttr}>Next action</ds-checkbox>
                   <div class="ux-s4-compose-item__meta">
-                    <button type="button" class="ux-s4-inline-action" aria-label="Edit next action" data-ux-s4-edit-notice="nextAction" ${editAttr}>Edit wording</button>
+                    <ds-button variant="secondary" aria-label="Edit next action" data-ux-s4-edit-notice="nextAction" ${editAttr}>Edit wording</ds-button>
                   </div>
                 </div>
                 <div class="ux-s4-compose-item">
@@ -1086,21 +1406,23 @@ export function registerStep4Export(ctx) {
     const isLocked = st.reportStatus !== 'confirmed';
     const noticeLabel = isLocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
     const noticeTone = isLocked || st.notice.status === 'failed' ? 'yellow' : c.isClosed ? 'default' : 'green';
+    const workspaces = panel.closest('.ds-detail-workspaces');
     panel.innerHTML = `
       <div class="ux-section ux-s4-root">
         <section class="ux-info-canvas" aria-label="Report and customer notice">
-          <div class="ux-canvas-head">
-            <div class="ux-canvas-head__title-group">
-              <h3 class="ux-canvas-head__title ux-s4-page-title">${c.isClosed ? `Closed · ${esc(closeDisposition)}` : 'Complete case'}</h3>
+          ${c.isClosed ? `
+            <div class="ux-canvas-head">
+              <div class="ux-canvas-head__title-group">
+                <h3 class="ux-canvas-head__title ux-s4-page-title">Closed · ${esc(closeDisposition)}</h3>
+              </div>
+              <div class="ux-toolbar-group"><ds-button variant="secondary" data-ux-reopen-case>Reopen case</ds-button></div>
             </div>
-            <div class="ux-toolbar-group">
-              ${c.isClosed ? '<ds-button variant="secondary" data-ux-reopen-case>Reopen case</ds-button>' : ''}
-            </div>
-          </div>
+          ` : ''}
 
           <ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
-            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${st.reportStatus === 'confirmed' ? 'green' : st.reportStatus === 'stale' ? 'yellow' : 'default'}">${esc(st.currentVer)}</ds-badge></ds-tab>
-            <ds-tab slot="tab" value="notice"><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${st.reportStatus === 'confirmed' ? 'green' : st.reportStatus === 'stale' ? 'yellow' : 'default'}">${esc(st.currentVer)}</ds-badge></ds-tab>
+            <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+            <ds-tab slot="tab" value="notice"><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
 
             <ds-tab-panel class="ux-tabpanel" value="report">
               ${renderReportTabHtml(c, st, snap)}
@@ -1113,7 +1435,16 @@ export function registerStep4Export(ctx) {
       </div>
     `;
 
-    panel.querySelector('[data-ux-s4-ratio-bar]')?.style.setProperty('--ratio-a', String(snap.finalOur / 100));
+    bindSplitBarTrack(panel, '.ux-s4-metric-split', snap.finalOur);
+    scheduleAiRuns(c, st, panel);
+
+    if (st.inlineEditField) {
+      const inlineInputEl = panel.querySelector(`[data-ux-s4-inline-input="${st.inlineEditField}"]`);
+      if (inlineInputEl) {
+        inlineInputEl.value = st.fields[st.inlineEditField] || '';
+        focusDsTextarea(inlineInputEl);
+      }
+    }
 
     panel.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => ctx.fn.reopenCase(c));
 
@@ -1137,50 +1468,79 @@ export function registerStep4Export(ctx) {
       btn.addEventListener('click', () => openReadOnlySectionModal(c, btn.dataset.uxS4ViewSection));
     });
 
-    panel.querySelector('[data-ux-s4-view-evidence]')?.addEventListener('click', () => openSelectedEvidenceModal(c));
-
     panel.querySelectorAll('[data-ux-s4-jump]').forEach((btn) => {
       btn.addEventListener('click', () => ctx.fn.selectStep(Number(btn.dataset.uxS4Jump) || 1));
     });
 
-    panel.querySelectorAll('[data-ux-s4-edit-report]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (c.isClosed || st.reportStatus !== 'draft') return;
-        const key = btn.dataset.uxS4EditReport;
-        if (key === 'nextAction') {
-          const row = btn.closest('.ux-s4-row');
-          const desc = row?.querySelector('.ux-s4-row__desc');
-          if (!row || !desc) return;
-          const editor = document.createElement('textarea');
-          editor.className = 'ux-s4-inline-editor';
-          editor.rows = 3;
-          editor.setAttribute('aria-label', 'Next action');
-          editor.value = st.fields.nextAction || '';
-          desc.replaceWith(editor);
-          btn.hidden = true;
-          const actions = document.createElement('div');
-          actions.className = 'ux-s4-inline-editor-actions';
-          actions.innerHTML = '<ds-button variant="secondary" size="xs" data-ux-s4-cancel-edit>Cancel</ds-button><ds-button variant="primary" size="xs" data-ux-s4-save-edit>Save</ds-button>';
-          row.append(actions);
-          actions.querySelector('[data-ux-s4-cancel-edit]')?.addEventListener('click', () => renderStep4(c));
-          actions.querySelector('[data-ux-s4-save-edit]')?.addEventListener('click', () => {
-            st.fields.nextAction = editor.value.trim();
-            st.updatedAt = nowStamp();
-            logActivity(c.id, 'REPORT', 'Updated employee next action', 'Adjuster');
-            renderStep4(c);
+    const wireAssessmentRowEvents = (rowEl) => {
+      if (!rowEl) return;
+      const key = rowEl.dataset.uxS4FieldRow;
+      const label = ASSESSMENT_FIELD_LABELS[key] || 'Field';
+
+      const restoreScrollStable = (savedScroll, waitEl = null) => {
+        if (savedScroll == null || !primaryScrollEl) return;
+        primaryScrollEl.scrollTop = savedScroll;
+        Promise.resolve(waitEl?.updateComplete).then(() => {
+          primaryScrollEl.scrollTop = savedScroll;
+          requestAnimationFrame(() => {
+            primaryScrollEl.scrollTop = savedScroll;
           });
-          editor.focus();
-          return;
+        });
+      };
+
+      const lockRowHeightForSwap = () => {
+        const curH = Math.ceil(rowEl.getBoundingClientRect().height);
+        if (curH > 0) {
+          rowEl.style.setProperty('--ux-s4-row-lock-h', `${curH}px`);
+          rowEl.dataset.editingLock = 'true';
         }
-        const labels = {
-          explanation: 'Employee explanation',
-          nextAction: 'Next action',
-          internalNotes: 'Internal notes',
-        };
-        const lbl = labels[key] || 'Field';
-        openEditFieldModal(c, 'report', key, lbl, st.fields[key]);
+      };
+
+      rowEl.querySelector('[data-ux-s4-edit-report]')?.addEventListener('click', () => {
+        if (c.isClosed || st.reportStatus !== 'draft') return;
+        const savedScroll = primaryScrollEl ? primaryScrollEl.scrollTop : null;
+        lockRowHeightForSwap();
+        st.inlineEditField = key;
+        rowEl.innerHTML = renderAssessmentRowInner(key, label, true, true, st.fields[key]);
+        const inputEl = rowEl.querySelector(`[data-ux-s4-inline-input="${key}"]`);
+        if (inputEl) {
+          inputEl.value = st.fields[key] || '';
+          Promise.resolve(inputEl.updateComplete).then(() => {
+            delete rowEl.dataset.editingLock;
+            restoreScrollStable(savedScroll);
+            focusDsTextarea(inputEl);
+          });
+        }
+        wireAssessmentRowEvents(rowEl);
+        restoreScrollStable(savedScroll, inputEl);
       });
-    });
+
+      rowEl.querySelector('[data-ux-s4-inline-cancel]')?.addEventListener('click', () => {
+        const savedScroll = primaryScrollEl ? primaryScrollEl.scrollTop : null;
+        delete rowEl.dataset.editingLock;
+        st.inlineEditField = null;
+        rowEl.innerHTML = renderAssessmentRowInner(key, label, true, false, st.fields[key]);
+        wireAssessmentRowEvents(rowEl);
+        restoreScrollStable(savedScroll);
+      });
+
+      rowEl.querySelector('[data-ux-s4-inline-save]')?.addEventListener('click', () => {
+        if (c.isClosed || st.reportStatus !== 'draft') return;
+        const inputEl = rowEl.querySelector(`[data-ux-s4-inline-input="${key}"]`);
+        if (applyReportFieldUpdate(c, key, label, inputEl?.value)) {
+          const savedScroll = primaryScrollEl ? primaryScrollEl.scrollTop : null;
+          delete rowEl.dataset.editingLock;
+          st.inlineEditField = null;
+          rowEl.innerHTML = renderAssessmentRowInner(key, label, true, false, st.fields[key]);
+          const updatedValEl = panel.querySelector('[data-ux-s4-updated-val]');
+          if (updatedValEl) updatedValEl.textContent = st.updatedAt;
+          wireAssessmentRowEvents(rowEl);
+          restoreScrollStable(savedScroll);
+        }
+      });
+    };
+
+    panel.querySelectorAll('[data-ux-s4-field-row]').forEach(wireAssessmentRowEvents);
 
     panel.querySelectorAll('[data-ux-s4-edit-notice]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1209,7 +1569,11 @@ export function registerStep4Export(ctx) {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.uxS4OpenVer);
         const snapObj = st.reportVersions[idx];
-        if (snapObj) openStep4PreviewModal(c, 'report', snapObj);
+        if (snapObj) {
+          st.selectedVer = snapObj.ver;
+          renderStep4(c);
+          openStep4PreviewModal(c, 'report', snapObj);
+        }
       });
     });
 
@@ -1389,14 +1753,14 @@ export function registerStep4Export(ctx) {
   };
 
   ctx.fn.renderStep4 = renderStep4;
-  ctx.fn.goToStep4Notice = (c) => {
-    const st = ensureExportState(c);
-    if (!st || !c) return;
-    st.activeTab = 'notice';
-    renderStep4(c);
-  };
   ctx.fn.openExportReportPreview = (c, _heading) => openStep4PreviewModal(c, 'report');
   ctx.fn.confirmStep4Report = confirmStep4Report;
   ctx.fn.createNewStep4ReportVersion = createNewStep4ReportVersion;
+  ctx.fn.goToStep4Notice = (c) => {
+    const st = ensureExportState(c);
+    if (!st) return;
+    st.activeTab = 'notice';
+    renderStep4(c);
+  };
   ctx.fn.exportStep4Pdf = (c) => exportStep4Pdf(c, false);
 }

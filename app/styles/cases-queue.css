@@ -138,14 +138,12 @@
   cursor: pointer;
   outline: none;
   transition: background-color 150ms ease,
-              box-shadow 150ms ease,
-              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+              box-shadow 150ms ease;
 }
 
 .ux-case-grid-card:hover {
   background: var(--ux-card-hover-bg);
   box-shadow: var(--ux-card-hover-shadow);
-  transform: translateY(-2px);
 }
 
 .ux-case-grid-card:focus-visible {

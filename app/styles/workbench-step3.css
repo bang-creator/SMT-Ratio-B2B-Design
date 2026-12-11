@@ -225,7 +225,7 @@
   transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, box-shadow 150ms ease, scale 150ms cubic-bezier(0.16, 1, 0.3, 1), rotate 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ux-mcard:not([data-status="excluded"]):not(:has([data-ux-factor-note]:disabled)):hover {
+.ux-mcard:not([data-readonly="true"]):not([data-status="excluded"]):not(:has([data-ux-factor-note]:disabled)):hover {
   background: var(--ux-surface-nested-card-hover);
   box-shadow: var(--ux-card-hover-shadow);
   cursor: grab;

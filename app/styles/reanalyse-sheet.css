@@ -57,7 +57,7 @@
   top: 0;
   bottom: 0;
   right: 0;
-  left: clamp(280px, var(--video-panel-w, 40%), calc(100% - 360px));
+  left: clamp(280px, var(--video-panel-w, 40%), min(760px, calc(100% - 360px)));
   z-index: 26;
   pointer-events: none;
 }

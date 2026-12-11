@@ -51,10 +51,7 @@ export function registerCaseDialogs(ctx) {
             ${c.videos.map((v) => `
               <div class="ux-video-slot" data-has-file="${v.present}">
                 <div class="ux-video-slot__head">
-                  <div class="ux-video-slot__title-group">
-                    <span class="ux-video-slot__kicker ux-num">CAM 0${v.slot}</span>
-                    <span class="ux-video-slot__name">${esc(v.label)}</span>
-                  </div>
+                  <span class="ux-video-slot__name">${esc(v.label)}</span>
                   <ds-badge pill tone="${v.present ? 'green' : 'default'}">${v.present ? 'Active' : 'Empty'}</ds-badge>
                 </div>
                 ${renderVideoSlotMetaHtml({
@@ -63,6 +60,7 @@ export function registerCaseDialogs(ctx) {
                   name: v.name,
                   durationSec: v.durationSec,
                   sizeMb: v.sizeMb,
+                  showSize: false,
                 })}
                 <div class="ux-video-slot__actions">
                   <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Upload'}</ds-button>
