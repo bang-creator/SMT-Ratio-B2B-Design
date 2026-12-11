@@ -1,42 +1,42 @@
 # Tóm tắt Cập nhật Giao diện SMT Ratio (10/12 – 11/12/2026)
 
-> **Lưu ý phạm vi:** Tổng hợp các thay đổi giao diện và tương tác làm trên máy kể từ lần push lên `main` trước (`df05e65`, 09/12/2026) đến 11/12/2026.
+> **Lưu ý phạm vi:** Bản nối tiếp của *Tóm tắt 08/12 – 09/12*. Chỉ liệt kê các thay đổi mới so với lần push trước, nhìn thấy trực tiếp trên giao diện.
 
 ---
 
-## 1. Danh sách Case & Điều hướng chung
-- **Tooltip cột Scenario thông minh**: Chỉ bật tooltip mô tả khi tên scenario bị cắt ngắn (`truncate`) trên bảng danh sách case và khung tìm kiếm (`ds-tooltip`), tránh hiện tooltip thừa ở dòng ngắn.
-- **Thẻ Grid view**: Bỏ hiệu ứng nhấc thẻ (`translateY`) khi hover để lưới case ổn định hơn, chỉ đổi nền và độ nổi.
-- **Thanh cuộn trong pop-up (`ds-dialog`)**: Tinh chỉnh scrollbar `.body.ds-scroll` (`8px`) gọn sát lề phải bên trong các cửa sổ dialog.
+## 1. Sidebar, Danh sách Case (Home) & Điều hướng
+- **Khung tài khoản ở sidebar** (*Thai Bang · Organization*): Bấm vào mở pop-out có nút **Log out** để quay về màn Login.
+- Tooltip tên **Scenario** trên bảng case chỉ hiện khi chữ bị cắt ngắn.
+- **Grid view**: Bỏ hiệu ứng nhấc thẻ lên khi hover, chỉ đổi nền.
 
 ---
 
 ## 2. Các Cửa sổ Pop-up / Modal
-- **Camera sources (`#modal-manage-videos`)**:
-  - Bỏ các nhãn phụ `CAM 01`, `CAM 02`, `CAM 03`, `CAM 04` ở phần đầu thẻ camera.
-  - File đã upload chỉ hiển thị **thời lượng** (`24s`, `18s`, `13.5s`, `30s`), bỏ thông số dung lượng (`MB`).
-  - Mở rộng chiều rộng modal (`740px`), tăng khoảng trắng lề hộp thoại (`24px`), khoảng cách giữa các card (`20px`), padding trong card (`20px`), tăng khoảng cách từ dòng file tới nút `Replace` / `Remove` (`24px`), và nới giãn dòng/chữ nhẹ để dễ đọc hơn.
-- **Xác nhận & Xem trước báo cáo (Bước 4)**: Nâng kích thước modal **Confirm report** lên `lg` (`#modal-export-confirm`) để xem rõ bản xem trước trước khi chốt; đưa nút xác nhận báo cáo về thanh thao tác nổi (floating bar) thay vì đặt trong modal PDF preview.
+- **Camera sources**:
+  - Bỏ nhãn phụ **CAM 01 / CAM 02 / CAM 03 / CAM 04**.
+  - File đã upload chỉ hiện **thời lượng**, không hiện dung lượng.
+  - Giãn khoảng cách giữa các thẻ, giữa dòng file và nút **Replace / Remove**, chữ thoáng hơn.
+- **Confirm report** (Bước 4): Mở rộng khung để xem trước toàn bộ báo cáo trước khi chốt.
+- Thanh cuộn trong các popup gọn gàng, sát lề phải.
 
 ---
 
-## 3. Video, 3D Reconstruction & AI Analysis Overlay
-- **Chế độ xem 3D (`3D view`)**: Thêm tab **3D** (icon khối lập phương) ngay cạnh chế độ `1 video` và `Grid` trong thanh điều khiển video, nhúng mô phỏng tai nạn 3D (`assets/reconstruction-3d/index.html`) đồng bộ trực tiếp thời gian tua/phát với master timeline.
-- **Khung panel Video bên trái**: Giới hạn chiều rộng tối đa `760px` và thêm hiệu ứng đóng/mở mượt mà (ẩn mặc định khi sang Bước 4 không giật layout; tắt transition trong lúc kéo thanh chia cột).
-- **Hiệu ứng Video AI Analysis Overlay (lúc Analysis)**: Nâng cấp chuyển động **streaming text từng từ** và **tuần tự từng nhịp** trên cả 5 trạng thái (`FACTS`, `ACCIDENT TYPE`, `CANDIDATE COMPARISON`, `SIMILAR CASE SEARCH`, `FAULT ADJUSTMENT`), giữ nguyên 100% nội dung:
-  - **`FACTS`**: Hiện tag + mốc giờ rồi mới stream nội dung từng từ kèm con trỏ nhấp nháy, hoàn tất xong mới chuyển sang dòng tiếp theo.
-  - **`ACCIDENT TYPE`**: Xử lý lần lượt từng ứng viên (tên scenario → thanh tiến trình và điểm số chạy đồng bộ 1:1 → chốt highlight ứng viên dẫn đầu).
-  - **`CANDIDATE COMPARISON`**: Đánh giá lần lượt từng tiêu chí của thẻ thứ nhất rồi mới chuyển sang thẻ thứ hai, cuối cùng mới bật badge `SELECTED`.
-  - **`SIMILAR CASE SEARCH`**: Chạy bộ đếm & thanh quét case (`0 -> 2,460`) xong trước rồi mới hiện thẻ case tương đồng và stream tiêu đề.
-  - **`FAULT ADJUSTMENT`**: Hiện cột trạng thái bên trái (`Supported` / `Possible` / `No basis`) trước, sau đó stream từng yếu tố bên phải rồi mới bật badge `%`.
-  - Bổ sung vạch scan 1px dưới header khi đang phân tích, làm nổi dịu dòng đang reasoning (`data-reasoning="active"`), giữ ẩn hoàn toàn các dòng chưa tới lượt, chỉnh neo tự cuộn chính xác và hỗ trợ đầy đủ `reduced-motion`.
+## 3. Video & AI Analysis
+- **AI analysis overlay trên video**: Trong lúc AI phân tích, video có lớp phủ tối và một khung kính tối hiển thị kết quả sau từng bước, gồm 5 trạng thái **FACTS → ACCIDENT TYPE → CANDIDATE COMPARISON → SIMILAR CASE SEARCH → FAULT ADJUSTMENT**.
+  - Phân cấp thông tin chính to, phụ nhỏ; lược bớt chữ.
+  - **Fault adjustment** chia 2 cột: mức căn cứ bên trái (**Supported / Possible / No basis**), chi tiết yếu tố bên phải, tỷ lệ `%` là badge nhỏ cuối dòng.
+  - Hiệu ứng **chữ chạy từng từ** (streaming) và các mục hiện **lần lượt, tuần tự**, không nhảy vào cùng lúc.
+- **Chế độ xem 3D**: Thêm tab **3D** cạnh *1 video / Grid*, mô phỏng tai nạn 3D chạy đồng bộ với thanh timeline.
+- **Khung video bên trái**: Giới hạn chiều rộng tối đa và đóng/mở mượt hơn.
 
 ---
 
-## 4. Chi tiết Case — Bước 1 & Bước 4 (`Report` & `Customer notice`)
-- **Bước 1 (Compare scenarios)**: Chuyển cụm so sánh ngay dưới toolbar sang hiệu ứng mở/đóng trượt mượt (`collapse` kèm xoay mũi tên chevron), bỏ thanh header phụ và nút `Hide` thừa.
-- **Bước 4 (`Export` — Internal report & Customer notice)**:
-  - Tổ chức lại giao diện khu vực báo cáo Bước 4, hiện lại thanh thao tác nổi (**floating bar**) ở Bước 4, và ẩn khung video mặc định để tập trung không gian đọc/sửa báo cáo.
-  - **Chỉnh sửa nội dung trực tiếp (inline)**: Hỗ trợ bấm `Edit` để sửa ngay tại chỗ các mục báo cáo (`Employee explanation`, `Next action`, `Internal notes`) và từng dòng **Keyframe event** mà không cần mở thêm modal chỉnh sửa riêng.
-  - **Xem trước & chi tiết cấu phần**: Bổ sung thẻ trạng thái cập nhật kèm chấm báo (`AI ready` / `AI analyzing`), xem trước **Internal report** dạng trang giấy báo cáo, xem chi tiết **Accident scenario** (kèm stage mô phỏng, tỷ lệ, điều kiện áp dụng) và danh sách **Selected evidence** ngay trong Bước 4.
-  - **Đồng bộ Customer notice & Version**: Giữ nguyên tính bất biến của các version đã confirm khi tạo nháp mới, đồng thời tự động cập nhật tóm tắt AI và `Next action` sang Customer notice khi chưa chỉnh sửa tay.
+## 4. Màn hình Chi tiết Case (Bước 1–4)
+- **Bước 1 – Compare scenarios**: Nút **Compare** có mũi tên, mở/thu gọn trượt mượt; bỏ tiêu đề và nút **Hide** thừa.
+- **Bước 4 – Export** (làm mới theo wireframe *Export & Notice*):
+  - Hai tab **Internal report** và **Customer notice**.
+  - Quản lý **version**: bản đã confirm chỉ đọc, tạo bản nháp mới không ảnh hưởng bản cũ.
+  - Sửa trực tiếp (**Edit** tại chỗ) các mục báo cáo và từng **keyframe event**, không cần mở popup riêng.
+  - Xem chi tiết **Accident scenario**, **Selected evidence**, **Adjustment factors** ngay trong Bước 4; xem trước báo cáo dạng trang giấy (PDF) và link kết quả gửi khách hàng.
+  - Trạng thái **AI ready / AI analyzing** cho các phần AI tự soạn.
+  - Hiện lại **thanh thao tác nổi** ở Bước 4 (có nút **Confirm report**); ẩn khung video mặc định để tập trung vào báo cáo.
