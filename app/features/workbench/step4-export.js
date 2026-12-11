@@ -1012,14 +1012,7 @@ export function registerStep4Export(ctx) {
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
-    const pipTotal = Math.max(4, snap.evidenceTotal || 4);
-    const pipActive = Math.min(pipTotal, snap.evidenceCount || 0);
     const statusDotTone = isConfirmed ? 'confirmed' : isStale ? 'stale' : 'draft';
-    const camPillsHtml = (snap.evidenceCams || []).map((cam) => `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" aria-hidden="true"></span><span>${esc(cam)}</span></span>`).join('');
-    const modBreakdownPills = [
-      snap.agreedModCount ? `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" data-tone="success" aria-hidden="true"></span><span>${snap.agreedModCount} agreed</span></span>` : '',
-      snap.pendingModCount ? `<span class="ux-s4-mini-pill"><span class="ux-s4-mini-pill__dot" data-tone="warning" aria-hidden="true"></span><span>${snap.pendingModCount} pending</span></span>` : '',
-    ].filter(Boolean).join('');
 
     const bannerHtml = isStale
       ? `
@@ -1061,9 +1054,6 @@ export function registerStep4Export(ctx) {
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">Evidence</span>
             <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} selected</strong>
-            <div class="ux-s4-metric-pips" aria-hidden="true">
-              ${Array.from({ length: pipTotal }, (_, idx) => `<span class="ux-s4-metric-pip" data-active="${idx < pipActive}"></span>`).join('')}
-            </div>
             <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} modifier${snap.modifiersCount === 1 ? '' : 's'}</span>
           </div>
           <div class="ux-s4-metric">
@@ -1099,12 +1089,10 @@ export function registerStep4Export(ctx) {
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" data-ux-s4-view-section="evidence">View details</ds-button></div>
                   <p class="ux-s4-row__desc">${snap.evidenceCount} ${snap.evidenceCount === 1 ? 'evidence' : 'evidences'}</p>
-                  ${camPillsHtml ? `<div class="ux-s4-mini-pills">${camPillsHtml}</div>` : ''}
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span><ds-button variant="secondary" data-ux-s4-view-section="modifiers">View details</ds-button></div>
                   <p class="ux-s4-row__desc">${snap.modifiersCount} adjustment ${snap.modifiersCount === 1 ? 'factor' : 'factors'} · <span class="ux-s4-delta-accent ux-s4-delta-pill ux-num">${esc(netDeltaText)}</span></p>
-                  ${modBreakdownPills ? `<div class="ux-s4-mini-pills">${modBreakdownPills}</div>` : ''}
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><ds-button variant="secondary" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</ds-button></div>
@@ -1163,16 +1151,16 @@ export function registerStep4Export(ctx) {
                     <div class="ux-s4-stale-box__title"><span aria-hidden="true">${ICON_ALERT_TRIANGLE}</span><span>Source data changed</span></div>
                     <p class="ux-s4-stale-box__desc">${esc(st.sourceChanges[0]?.field || 'Source data')} changed after ${esc(st.currentVer)} was confirmed.</p>
                     <div class="ux-s4-status-actions">
-                      <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview ${esc(st.currentVer)}</ds-button>
-                      <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
+                      <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview ${esc(st.currentVer)}</ds-button>
+                      <ds-button variant="secondary" block data-ux-s4-act="view-changes">View changes</ds-button>
                     </div>
                   </div>
                 ` : `
                   ${isConfirmed ? '' : '<p class="ux-s4-row__desc">Review the report before confirming this version.</p>'}
                   <p class="ux-s4-row__desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'The draft reflects the current source data.'}</p>
                   <div class="ux-s4-status-actions">
-                    <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview report</ds-button>
-                    ${isConfirmed ? `<ds-button variant="primary" data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="primary" disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
+                    <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
+                    ${isConfirmed ? `<ds-button variant="primary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="primary" block disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
                   </div>
                 `}
               </div>
@@ -1331,9 +1319,6 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-actions ux-s4-actions--compact">
                 ${n.status === 'approved' ? `
                   <ds-button variant="primary" data-ux-s4-act="send-notice" ${lockAttr}>Send customer notice</ds-button>
-                  <ds-button variant="secondary" data-ux-s4-act="edit-notice-draft" ${lockAttr}>Edit draft</ds-button>
-                  <ds-button variant="ghost" data-ux-s4-act="cancel-send" ${lockAttr}>Cancel send</ds-button>
-                  <ds-button variant="ghost" size="xs" data-ux-s4-act="send-notice-fail" ${lockAttr}>Simulate Kakao fail</ds-button>
                 ` : n.status === 'failed' ? `
                   <ds-button variant="primary" data-ux-s4-act="retry-send" ${lockAttr}>${ICON_RETRY_SM}<span>Retry Kakao</span></ds-button>
                   <ds-button variant="secondary" data-ux-s4-act="edit-notice-draft" ${lockAttr}>Edit draft</ds-button>

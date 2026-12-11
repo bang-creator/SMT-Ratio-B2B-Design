@@ -17,7 +17,7 @@ ds-tabs.ux-s4-tabs::part(tablist) {
   height: 56px;
   min-height: 56px;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--color-semantic-border-subtle);
+  border-bottom: 0;
   align-items: center;
 }
 
@@ -336,7 +336,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-aside-sec .ux-s4-card__head {
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--space-3);
 }
 
 .ux-s4-card__head {
@@ -358,6 +358,11 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 .ux-s4-card--primary .ux-s4-card__title {
   font-size: var(--font-size-heading-lg);
+  line-height: 1.25;
+}
+
+.ux-s4-aside-sec .ux-s4-card__title {
+  font-size: var(--font-size-heading-md);
   line-height: 1.25;
 }
 
@@ -1240,12 +1245,21 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-status-actions {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
   padding-top: var(--space-2);
+}
+
+.ux-s4-status-actions > ds-button,
+.ux-s4-status-actions > ds-tooltip,
+.ux-s4-status-actions ds-tooltip::part(trigger),
+.ux-s4-status-actions .ux-s4-tooltip-wrap,
+.ux-s4-status-actions .ux-s4-tooltip-wrap > ds-button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
 }
 
 .ux-s4-tooltip-wrap {

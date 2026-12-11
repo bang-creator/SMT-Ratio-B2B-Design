@@ -13,7 +13,7 @@
 
 ## 3. Video & AI Analysis
 - **AI analysis overlay trên video**: Thêm lớp hiển thị kết quả phân tích AI ngay trên video theo từng bước với hiệu ứng chữ chạy tuần tự.
-- **Chế độ xem 3D**: Thêm tab **3D** xem mô phỏng tai nạn 3D đồng bộ với video timeline.
+- **Chế độ xem 3D**: Thêm tab **3D** xem video mô phỏng tai nạn 3D kèm gizmo xoay góc nhìn và thanh tua riêng đồng bộ mốc va chạm.
 
 ## 4. Màn hình Chi tiết Case (Bước 1 & Bước 4)
 - **Bước 1 – Compare**: Mở/thu gọn mượt ngay dưới thanh công cụ.

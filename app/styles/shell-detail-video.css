@@ -326,7 +326,7 @@
 }
 
 .ux-video-canvas[data-view-mode="3d"] {
-  cursor: grab;
+  cursor: pointer;
 }
 
 .ux-video-canvas[data-view-mode="3d"] .ux-cam-tile {
@@ -351,11 +351,272 @@
   z-index: 2;
 }
 
-.ux-video-3d-frame {
+.ux-video-3d-media {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  background: var(--ux-surface-media);
+}
+
+.ux-3d-gizmo {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ux-3d-gizmo__disc {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-full);
+  background: var(--ux-video-badge-bg);
+  box-shadow: var(--ux-video-badge-ring);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: background-color 140ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-3d-gizmo__disc:hover {
+  background: var(--ux-video-badge-bg-hover);
+}
+
+.ux-3d-gizmo__disc.is-dragging,
+.ux-3d-gizmo__disc:active {
+  cursor: grabbing;
+}
+
+.ux-3d-gizmo__svg {
+  display: block;
+  overflow: visible;
+}
+
+.ux-3d-gizmo__line {
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.ux-3d-gizmo__line--neg {
+  stroke-width: 1.6;
+  stroke: var(--color-semantic-text-tertiary);
+}
+
+.ux-3d-gizmo__line--x {
+  stroke: var(--ux-fill-danger);
+}
+
+.ux-3d-gizmo__line--y {
+  stroke: var(--ux-fill-success);
+}
+
+.ux-3d-gizmo__line--z {
+  stroke: var(--ux-fill-info);
+}
+
+.ux-3d-gizmo__handle {
+  cursor: pointer;
+}
+
+.ux-3d-gizmo__handle--neg {
+  fill: var(--color-semantic-text-tertiary);
+}
+
+.ux-3d-gizmo__handle--x {
+  fill: var(--ux-fill-danger);
+}
+
+.ux-3d-gizmo__handle--y {
+  fill: var(--ux-fill-success);
+}
+
+.ux-3d-gizmo__handle--z {
+  fill: var(--ux-fill-info);
+}
+
+.ux-3d-gizmo__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.ux-3d-gizmo__btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--radius-md);
+  background: var(--ux-video-badge-bg);
+  box-shadow: var(--ux-video-badge-ring);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ux-video-badge-fg);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+  opacity: 0.86;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 140ms ease, opacity 140ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-3d-gizmo__btn:hover {
+  background: var(--ux-video-badge-bg-hover);
+  opacity: 1;
+}
+
+.ux-3d-gizmo__btn:active {
+  transform: scale(0.97);
+}
+
+.ux-3d-gizmo__btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+}
+
+.ux-3d-gizmo__btn[aria-pressed="true"] {
+  background: var(--ux-video-badge-bg-hover);
+  opacity: 1;
+}
+
+.ux-nle-timeline[hidden],
+.ux-recon-timeline[hidden] {
+  display: none;
+}
+
+.ux-recon-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  user-select: none;
+  touch-action: none;
+}
+
+.ux-recon-timeline__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.25;
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ux-recon-timeline__title {
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-recon-scrubber {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  cursor: ew-resize;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.ux-recon-scrubber:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+}
+
+.ux-recon-scrubber__track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 14%, transparent);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ux-recon-scrubber__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--recon-pct, 0%);
+  border-radius: var(--radius-full);
+  background: var(--color-semantic-accent-control);
+}
+
+.ux-recon-scrubber__impact {
+  position: absolute;
+  top: 50%;
+  left: var(--recon-impact-pct, 42.33%);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+  outline: none;
+}
+
+.ux-recon-scrubber__impact:hover .ux-nle-impact-node__dot {
+  transform: rotate(45deg) scale(1.25);
+}
+
+.ux-recon-scrubber__impact:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
+}
+
+.ux-recon-scrubber__thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--recon-pct, 0%);
+  width: 13px;
+  height: 13px;
+  border-radius: var(--radius-full);
+  background: var(--color-semantic-accent-control);
+  box-shadow: 0 0 0 2px var(--color-semantic-background-canvas);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-recon-scrubber:hover .ux-recon-scrubber__thumb,
+.ux-recon-scrubber.is-scrubbing .ux-recon-scrubber__thumb {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.ux-recon-timeline[data-at-impact="true"] .ux-recon-scrubber__fill,
+.ux-recon-timeline[data-at-impact="true"] .ux-recon-scrubber__thumb {
+  background: var(--ux-fill-danger);
+}
+
+.ux-recon-timeline__scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  line-height: 1.25;
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-semantic-text-tertiary);
 }
 
 .ux-cam-tile[data-morphing="true"] {

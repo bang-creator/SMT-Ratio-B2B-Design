@@ -504,7 +504,29 @@
                     </div>
                     <div class="ux-video-3d-pane" data-video-3d-pane hidden>
                       <span class="ux-cam-tile__label"><span>3D</span></span>
-                      <iframe class="ux-video-3d-frame" data-video-3d-frame title="3D accident reconstruction" loading="lazy"></iframe>
+                      <video class="ux-video-3d-media" data-video-3d-media src="./assets/reconstruction-3d/Sample_web_1.5x.mp4" muted playsinline preload="auto"></video>
+                      <div class="ux-3d-gizmo" data-3d-gizmo aria-label="3D view controls">
+                        <div class="ux-3d-gizmo__disc" data-3d-gizmo-disc role="application" aria-label="Drag to orbit or click an axis" title="Drag to orbit or click an axis">
+                          <svg class="ux-3d-gizmo__svg" viewBox="-44 -44 88 88" width="88" height="88" aria-hidden="true">
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--neg" data-axis-line="-x" x1="0" y1="0" x2="0" y2="0"></line>
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--neg" data-axis-line="-y" x1="0" y1="0" x2="0" y2="0"></line>
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--neg" data-axis-line="-z" x1="0" y1="0" x2="0" y2="0"></line>
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--x" data-axis-line="+x" x1="0" y1="0" x2="0" y2="0"></line>
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--y" data-axis-line="+y" x1="0" y1="0" x2="0" y2="0"></line>
+                            <line class="ux-3d-gizmo__line ux-3d-gizmo__line--z" data-axis-line="+z" x1="0" y1="0" x2="0" y2="0"></line>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--neg" data-axis="-x" r="5" cx="0" cy="0"></circle>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--neg" data-axis="-y" r="5" cx="0" cy="0"></circle>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--neg" data-axis="-z" r="5" cx="0" cy="0"></circle>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--x" data-axis="+x" r="5.8" cx="0" cy="0"></circle>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--y" data-axis="+y" r="5.8" cx="0" cy="0"></circle>
+                            <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--z" data-axis="+z" r="5.8" cx="0" cy="0"></circle>
+                          </svg>
+                        </div>
+                        <div class="ux-3d-gizmo__actions">
+                          <button type="button" class="ux-3d-gizmo__btn" data-action="3d-reset" aria-pressed="true">Reset</button>
+                          <button type="button" class="ux-3d-gizmo__btn" data-action="3d-isometric" aria-pressed="false">Isometric</button>
+                        </div>
+                      </div>
                     </div>
                     <ds-button variant="ghost" icon-only class="ux-video-exit-full-btn" data-action="video-exit-full" aria-label="Exit full view" title="Exit full view" hidden>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.08564 9.49979L2 3.41421L3.41421 2L9.5 8.08572L9.5 3.49979H11.5V11.4998H3.5V9.49979L8.08564 9.49979Z" fill="currentColor"/><path d="M15.9144 14.5L22 20.5856L20.5858 21.9998L14.5 15.9141L14.5 20.5H12.5V12.5H20.5V14.5L15.9144 14.5Z" fill="currentColor"/></svg>
@@ -549,6 +571,41 @@
                       </div>
                     </div>
                     <div class="ux-nle-timeline" data-ux-grid-timeline data-view-mode="single" aria-label="Synchronized 4-camera timeline"></div>
+                    <div class="ux-recon-timeline" data-recon-timeline hidden aria-label="3D reconstruction standalone timeline">
+                      <div class="ux-recon-timeline__header">
+                        <span class="ux-recon-timeline__title">3D Reconstruction Timeline</span>
+                        <span class="ux-recon-timeline__hint" data-recon-scale-impact>Impact 0:03.90</span>
+                      </div>
+                      <div
+                        class="ux-recon-scrubber"
+                        data-recon-scrubber
+                        role="slider"
+                        tabindex="0"
+                        aria-label="3D scene playback position"
+                        aria-valuemin="0"
+                        aria-valuemax="10"
+                        aria-valuenow="0"
+                        aria-valuetext="0:00.00 of 0:10.00"
+                      >
+                        <div class="ux-recon-scrubber__track">
+                          <div class="ux-recon-scrubber__fill"></div>
+                        </div>
+                        <button
+                          type="button"
+                          class="ux-recon-scrubber__impact"
+                          data-recon-impact-node
+                          aria-label="Jump to 3D impact frame"
+                          title="Impact (0:03.90)"
+                        >
+                          <span class="ux-nle-impact-node__dot" aria-hidden="true"></span>
+                        </button>
+                        <div class="ux-recon-scrubber__thumb" aria-hidden="true"></div>
+                      </div>
+                      <div class="ux-recon-timeline__scale" aria-hidden="true">
+                        <span>0:00</span>
+                        <span data-recon-scale-end>0:10.00</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
