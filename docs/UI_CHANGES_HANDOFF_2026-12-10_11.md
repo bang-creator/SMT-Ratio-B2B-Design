@@ -1,42 +1,20 @@
 # Tóm tắt Cập nhật Giao diện SMT Ratio (10/12 – 11/12/2026)
 
-> **Lưu ý phạm vi:** Bản nối tiếp của *Tóm tắt 08/12 – 09/12*. Chỉ liệt kê các thay đổi mới so với lần push trước, nhìn thấy trực tiếp trên giao diện.
+> Bản nối tiếp của *Tóm tắt 08/12 – 09/12*, gom ngắn gọn các thay đổi chính trên giao diện so với lần push trước.
 
 ---
 
-## 1. Sidebar, Danh sách Case (Home) & Điều hướng
-- **Khung tài khoản ở sidebar** (*Thai Bang · Organization*): Bấm vào mở pop-out có nút **Log out** để quay về màn Login.
-- Tooltip tên **Scenario** trên bảng case chỉ hiện khi chữ bị cắt ngắn.
-- **Grid view**: Bỏ hiệu ứng nhấc thẻ lên khi hover, chỉ đổi nền.
+## 1. Sidebar & Danh sách Case
+- Thêm pop-out **Log out** ở khung tài khoản dưới sidebar để quay về màn Login.
+- Tinh chỉnh lại hiển thị tooltip tên **Scenario** trong bảng case.
 
----
-
-## 2. Các Cửa sổ Pop-up / Modal
-- **Camera sources**:
-  - Bỏ nhãn phụ **CAM 01 / CAM 02 / CAM 03 / CAM 04**.
-  - File đã upload chỉ hiện **thời lượng**, không hiện dung lượng.
-  - Giãn khoảng cách giữa các thẻ, giữa dòng file và nút **Replace / Remove**, chữ thoáng hơn.
-- **Confirm report** (Bước 4): Mở rộng khung để xem trước toàn bộ báo cáo trước khi chốt.
-- Thanh cuộn trong các popup gọn gàng, sát lề phải.
-
----
+## 2. Popup / Modal
+- **Camera sources**: Bỏ nhãn `CAM 01..04`, file chỉ hiện thời lượng và làm thoáng lại các thẻ.
 
 ## 3. Video & AI Analysis
-- **AI analysis overlay trên video**: Trong lúc AI phân tích, video có lớp phủ tối và một khung kính tối hiển thị kết quả sau từng bước, gồm 5 trạng thái **FACTS → ACCIDENT TYPE → CANDIDATE COMPARISON → SIMILAR CASE SEARCH → FAULT ADJUSTMENT**.
-  - Phân cấp thông tin chính to, phụ nhỏ; lược bớt chữ.
-  - **Fault adjustment** chia 2 cột: mức căn cứ bên trái (**Supported / Possible / No basis**), chi tiết yếu tố bên phải, tỷ lệ `%` là badge nhỏ cuối dòng.
-  - Hiệu ứng **chữ chạy từng từ** (streaming) và các mục hiện **lần lượt, tuần tự**, không nhảy vào cùng lúc.
-- **Chế độ xem 3D**: Thêm tab **3D** cạnh *1 video / Grid*, mô phỏng tai nạn 3D chạy đồng bộ với thanh timeline.
-- **Khung video bên trái**: Giới hạn chiều rộng tối đa và đóng/mở mượt hơn.
+- **AI analysis overlay trên video**: Thêm lớp hiển thị kết quả phân tích AI ngay trên video theo từng bước với hiệu ứng chữ chạy tuần tự.
+- **Chế độ xem 3D**: Thêm tab **3D** xem mô phỏng tai nạn 3D đồng bộ với video timeline.
 
----
-
-## 4. Màn hình Chi tiết Case (Bước 1–4)
-- **Bước 1 – Compare scenarios**: Nút **Compare** có mũi tên, mở/thu gọn trượt mượt; bỏ tiêu đề và nút **Hide** thừa.
-- **Bước 4 – Export** (làm mới theo wireframe *Export & Notice*):
-  - Hai tab **Internal report** và **Customer notice**.
-  - Quản lý **version**: bản đã confirm chỉ đọc, tạo bản nháp mới không ảnh hưởng bản cũ.
-  - Sửa trực tiếp (**Edit** tại chỗ) các mục báo cáo và từng **keyframe event**, không cần mở popup riêng.
-  - Xem chi tiết **Accident scenario**, **Selected evidence**, **Adjustment factors** ngay trong Bước 4; xem trước báo cáo dạng trang giấy (PDF) và link kết quả gửi khách hàng.
-  - Trạng thái **AI ready / AI analyzing** cho các phần AI tự soạn.
-  - Hiện lại **thanh thao tác nổi** ở Bước 4 (có nút **Confirm report**); ẩn khung video mặc định để tập trung vào báo cáo.
+## 4. Màn hình Chi tiết Case (Bước 1 & Bước 4)
+- **Bước 1 – Compare**: Mở/thu gọn mượt ngay dưới thanh công cụ.
+- **Bước 4 – Export**: Làm mới giao diện **Internal report & Customer notice** (sửa trực tiếp nội dung, quản lý version và xem trước báo cáo/link gửi khách hàng).
