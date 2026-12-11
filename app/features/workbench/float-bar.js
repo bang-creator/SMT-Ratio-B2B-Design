@@ -119,6 +119,8 @@ export function registerFloatBar(ctx) {
       } else if (action === 'export-pdf') {
         if (ctx.fn.exportStep4Pdf) ctx.fn.exportStep4Pdf(curCase);
         else ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
+      } else if (action === 'go-notice') {
+        ctx.fn.goToStep4Notice?.(curCase);
       }
     });
 
@@ -277,7 +279,7 @@ export function registerFloatBar(ctx) {
     const calc = computeNegotiatedRatio(c);
     const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
     const step4Action = reportStatus === 'confirmed'
-      ? { action: 'export-pdf', label: 'Export PDF', ctxPrefix: 'Confirmed', tone: '', leadIcon: ICON_EXPORT_DOC, leadKey: 'export' }
+      ? { action: 'go-notice', label: 'Send customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' }
       : reportStatus === 'stale'
         ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
         : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };

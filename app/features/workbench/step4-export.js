@@ -7,10 +7,11 @@ import {
   ICON_CHEVRON_DOWN_SM,
   ICON_COPY_SM,
   ICON_EXPORT_DOC,
+  ICON_EDIT_SM,
   ICON_INFO_CIRCLE,
   ICON_RETRY_SM,
 } from '../../data/icons.js';
-import { bindZeroJumpTabStage, esc, formatAddPct, isCounterpartyMod, nowStamp } from '../../shared/formatters.js';
+import { bindZeroJumpTabStage, esc, formatAddPct, isCounterpartyMod, nowStamp, renderSplitBarHtml } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 
 export function registerStep4Export(ctx) {
@@ -351,13 +352,22 @@ export function registerStep4Export(ctx) {
     const titleEl = dlg.querySelector('[data-ux-pdf-title]');
     const bodyEl = dlg.querySelector('[data-ux-pdf-body]');
     if (!titleEl || !bodyEl) return;
-
+    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
+    if (confirmPreviewBtn) confirmPreviewBtn.hidden = true;
     const videos = Array.isArray(c.videos) ? c.videos : [];
     const presentCount = videos.filter((v) => v.present).length;
     const missingVideos = videos.filter((v) => !v.present).map((v) => v.label || v.slot);
 
-    if (sectionKey === 'accidentInfo') {
-      titleEl.textContent = `Accident information · ${c.id}`;
+    if (sectionKey === 'scenario') {
+      const chart = getChartForCase(c);
+      titleEl.textContent = `Accident scenario · ${scenarioLabel(chart)}`;
+      bodyEl.innerHTML = `
+        <div class="ux-s4-preview-sheet">
+          <p class="ux-s4-scenario-criteria">${esc((chart.criteria || []).join(' · ') || 'No scenario criteria recorded.')}</p>
+        </div>
+      `;
+    } else if (sectionKey === 'accidentInfo') {
+      titleEl.textContent = 'Accident information';
       const rows = [
         ['Case ID', c.id || '—'],
         ['Insured customer', c.customerName || 'Insured party'],
@@ -381,7 +391,7 @@ export function registerStep4Export(ctx) {
         </div>
       `;
     } else if (sectionKey === 'mainEvents') {
-      titleEl.textContent = `Main events · ${c.id}`;
+      titleEl.textContent = 'Main events';
       const events = Array.isArray(c.events) && c.events.length
         ? c.events
         : [
@@ -393,7 +403,6 @@ export function registerStep4Export(ctx) {
           <div class="ux-s4-detail-list">
             ${events.map((ev) => `
               <div class="ux-s4-detail-item">
-                <span class="ux-s4-detail-item__label ux-num">${esc(ev.time || '00:00.0')}</span>
                 <span class="ux-s4-detail-item__val">${esc(ev.title || ev.label || 'Keyframe event')}</span>
               </div>
             `).join('')}
@@ -401,7 +410,7 @@ export function registerStep4Export(ctx) {
         </div>
       `;
     } else {
-      titleEl.textContent = `Uncertainty / missing data · ${c.id}`;
+      titleEl.textContent = 'Uncertainty / missing data';
       const limitationNote = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
       const channelStatus = missingVideos.length
         ? `Missing camera channels: ${missingVideos.join(', ')}`
@@ -410,8 +419,10 @@ export function registerStep4Export(ctx) {
         <div class="ux-s4-preview-sheet">
           <div class="ux-s4-detail-list">
             <div class="ux-s4-detail-item">
-              <span class="ux-s4-detail-item__label">Telemetry limitation</span>
-              <span class="ux-s4-detail-item__val">${esc(limitationNote)}</span>
+              <div class="ux-s4-detail-item__head">
+                <span class="ux-s4-detail-item__val">${esc(limitationNote)}</span>
+                ${c.isClosed ? '' : `<ds-button variant="ghost" size="xs" icon-only data-ux-s4-edit-limitation aria-label="Edit limitation">${ICON_EDIT_SM}</ds-button>`}
+              </div>
             </div>
             <div class="ux-s4-detail-item">
               <span class="ux-s4-detail-item__label">Camera coverage</span>
@@ -421,6 +432,59 @@ export function registerStep4Export(ctx) {
         </div>
       `;
     }
+    if (sectionKey === 'uncertainty' && !c.isClosed) {
+      bodyEl.querySelector('[data-ux-s4-edit-limitation]')?.addEventListener('click', () => {
+        const detail = bodyEl.querySelector('.ux-s4-detail-item');
+        if (!detail) return;
+        const currentValue = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
+        detail.innerHTML = `
+          <ds-textarea class="ux-s4-limitation-editor" rows="3" aria-label="Limitation text"></ds-textarea>
+          <div class="ux-s4-inline-editor-actions">
+            <ds-button variant="secondary" size="xs" data-ux-s4-cancel-limitation>Cancel</ds-button>
+            <ds-button variant="primary" size="xs" data-ux-s4-save-limitation>Save</ds-button>
+          </div>
+        `;
+        const editor = detail.querySelector('.ux-s4-limitation-editor');
+        if (editor) editor.value = currentValue;
+        detail.querySelector('[data-ux-s4-cancel-limitation]')?.addEventListener('click', () => openReadOnlySectionModal(c, 'uncertainty'));
+        detail.querySelector('[data-ux-s4-save-limitation]')?.addEventListener('click', () => {
+          c.haltReason = String(editor?.value || '').trim();
+          logActivity(c.id, 'REPORT', 'Updated uncertainty note', 'Adjuster');
+          openReadOnlySectionModal(c, 'uncertainty');
+        });
+      });
+    }
+    openDialogSmooth(dlg);
+  };
+
+  const openSelectedEvidenceModal = (c) => {
+    const dlg = dialogs.pdfPreview;
+    const titleEl = dlg?.querySelector('[data-ux-pdf-title]');
+    const bodyEl = dlg?.querySelector('[data-ux-pdf-body]');
+    if (!dlg || !titleEl || !bodyEl) return;
+    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
+    if (confirmPreviewBtn) confirmPreviewBtn.hidden = true;
+    const chart = getChartForCase(c);
+    const evidence = getSelectedEvidence(c, chart);
+    titleEl.textContent = 'Selected evidence';
+    bodyEl.innerHTML = `
+      <div class="ux-s4-evidence-list">
+        ${evidence.length ? evidence.map((item, index) => `
+          <article class="ux-ev-item">
+            <div class="ux-ev-item__head">
+              <span class="ux-ev-item__title">${esc(item.title || `Evidence ${index + 1}`)}</span>
+              ${Number.isFinite(Number(item.conf)) ? `<span class="ux-metric-meter__val ux-num">${esc(item.conf)}%</span>` : ''}
+            </div>
+            <p class="ux-ev-item__desc">${esc(item.supportText || item.description || '')}</p>
+            <div class="ux-ev-item__tags">
+              ${item.time ? `<span class="ux-ev-tag ux-num">${esc(item.time)}</span>` : ''}
+              ${item.frame ? `<span class="ux-ev-tag ux-num">${esc(item.frame)}</span>` : ''}
+              ${item.cam ? `<span class="ux-ev-tag">Camera ${esc(item.cam)}</span>` : ''}
+            </div>
+          </article>
+        `).join('') : '<p class="ux-subtitle">No evidence selected.</p>'}
+      </div>
+    `;
     openDialogSmooth(dlg);
   };
 
@@ -434,6 +498,14 @@ export function registerStep4Export(ctx) {
     const titleEl = dlg.querySelector('[data-ux-pdf-title]');
     const bodyEl = dlg.querySelector('[data-ux-pdf-body]');
     if (!titleEl || !bodyEl) return;
+    const confirmPreviewBtn = dlg.querySelector('[data-ux-pdf-confirm]');
+    if (confirmPreviewBtn) {
+      confirmPreviewBtn.hidden = mode !== 'report' || st.reportStatus !== 'draft' || c.isClosed;
+      confirmPreviewBtn.onclick = () => {
+        closeDialogSmooth(dlg);
+        confirmStep4Report(c);
+      };
+    }
 
     if (mode === 'changes') {
       titleEl.textContent = `Source changes since ${st.currentVer} · ${c.id}`;
@@ -481,7 +553,7 @@ export function registerStep4Export(ctx) {
       const readOnlyStatus = snapObj?.status === 'confirmed' || (snapObj?.status === 'superseded' && snapObj?.confirmedAt)
         ? `Confirmed snapshot · ${snapObj.ver}`
         : (snapObj?.status === 'stale' ? `Stale snapshot · ${snapObj.ver}` : `Draft preview · ${snapObj?.ver || st.currentVer}`);
-      titleEl.textContent = `Internal report · ${snapObj?.ver || st.currentVer} · ${c.id}`;
+      titleEl.textContent = `Internal report · ${snapObj?.ver || st.currentVer} · ${String(c.id || '').replace(/^CASE-/, '')}`;
       bodyEl.innerHTML = `
         <div class="ux-s4-preview-stack">
           <ds-callout tone="neutral" title="${esc(readOnlyStatus)}">
@@ -651,8 +723,9 @@ export function registerStep4Export(ctx) {
     const isStale = st.reportStatus === 'stale';
     const curVerObj = st.reportVersions.find((v) => v.ver === st.currentVer) || st.reportVersions[0];
     const canEdit = isDraft && !c.isClosed;
-    const evidenceSummary = snap.evidenceSummary.length ? snap.evidenceSummary.join(' · ') : 'No evidence selected';
-    const modifiersSummary = snap.modifiersSummary.length ? snap.modifiersSummary.join(' · ') : 'No active adjustment factors';
+    const ratioCalc = computeNegotiatedRatio(c);
+    const evidenceSummary = `${snap.evidenceCount} selected`;
+    const signedAdjustment = ratioCalc.netOppShift >= 0 ? `+${ratioCalc.netOppShift}%` : `${ratioCalc.netOppShift}%`;
 
     const bannerHtml = isStale
       ? `
@@ -674,23 +747,22 @@ export function registerStep4Export(ctx) {
         <div class="ux-s4-metrics">
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">Chart / KNIA</span>
-            <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
+            <strong class="ux-s4-metric__val ux-s4-metric__val--chart ux-num">${esc(snap.chartLabel)}</strong>
             <span class="ux-s4-metric__sub">${esc(snap.chartTitle)}</span>
           </div>
           <div class="ux-s4-metric ux-s4-metric--primary">
             <span class="ux-s4-metric__lbl">Final ratio</span>
             <strong class="ux-s4-metric__val ux-num">${esc(snap.finalRatio)}</strong>
-            <span class="ux-s4-metric__sub ux-num">Insured ${snap.finalOur}% · Counterparty ${snap.finalOpp}%</span>
+            ${renderSplitBarHtml({ cls: 'ux-s4-ratio-bar ux-ratio-bar--neutral', attrs: 'data-ux-s4-ratio-bar' })}
           </div>
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">Evidence</span>
             <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} selected</strong>
-            <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} modifier${snap.modifiersCount === 1 ? '' : 's'}</span>
+            <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} adjustment factor${snap.modifiersCount === 1 ? '' : 's'} · <strong class="ux-s4-adjustment-total">${esc(signedAdjustment)}</strong></span>
           </div>
           <div class="ux-s4-metric">
             <span class="ux-s4-metric__lbl">${isConfirmed ? 'PDF status' : 'Updated'}</span>
             <strong class="ux-s4-metric__val">${isConfirmed ? (curVerObj?.exportedPdf ? 'Exported' : 'Ready') : esc(st.updatedAt)}</strong>
-            <span class="ux-s4-metric__sub">${esc(st.currentVer)} · ${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</span>
           </div>
         </div>
 
@@ -700,16 +772,14 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Accident and scenario</h4></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident information</span><button type="button" class="ux-s4-inline-action" data-ux-s4-view-section="accidentInfo" aria-label="View accident information">View details</button></div>
-                  <p class="ux-s4-row__desc">${esc(c.accidentTime || 'Time not provided')} · ${esc(c.location || 'Location not provided')}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident information</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="accidentInfo" aria-label="View accident information">View details</ds-button></div>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Main events</span><button type="button" class="ux-s4-inline-action" data-ux-s4-view-section="mainEvents">View events</button></div>
-                  <p class="ux-s4-row__desc">${esc(c.summary || 'Review the events recorded for this case.')}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Main events</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="mainEvents">View events</ds-button></div>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Chart &amp; KNIA basis</span><ds-button variant="ghost" size="xs" data-ux-s4-jump="1">Open Step 1</ds-button></div>
-                  <p class="ux-s4-row__desc">${esc(snap.chartLabel)} · ${esc(snap.chartTitle)} · Base ratio ${esc(snap.baseRatio)}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Chart &amp; KNIA basis</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="scenario">View details</ds-button></div>
+                  <p class="ux-s4-row__desc">${esc(snap.chartTitle)}</p>
                 </div>
               </div>
             </section>
@@ -718,15 +788,15 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Evidence and adjustments</h4></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="ghost" size="xs" data-ux-s4-jump="2">Open Step 2</ds-button></div>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" size="xs" data-ux-s4-view-evidence>View details</ds-button></div>
                   <p class="ux-s4-row__desc">${esc(evidenceSummary)}</p>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span><ds-button variant="ghost" size="xs" data-ux-s4-jump="3">Open Step 3</ds-button></div>
-                  <p class="ux-s4-row__desc">${esc(modifiersSummary)}</p>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span></div>
+                  <p class="ux-s4-row__desc">${snap.modifiersCount} adjustment factor${snap.modifiersCount === 1 ? '' : 's'} · <strong class="ux-s4-adjustment-total">${esc(signedAdjustment)}</strong></p>
                 </div>
                 <div class="ux-s4-row">
-                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><button type="button" class="ux-s4-inline-action" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</button></div>
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><ds-button variant="secondary" size="xs" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</ds-button></div>
                 </div>
               </div>
             </section>
@@ -766,45 +836,30 @@ export function registerStep4Export(ctx) {
               ` : `
                 <p class="ux-s4-row__desc">${isConfirmed ? 'This version is confirmed and read-only.' : 'Review the report before confirming this version.'}</p>
                 <p class="ux-s4-row__desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'The draft reflects the current source data.'}</p>
+                <div class="ux-s4-card__actions">
+                  <ds-button variant="secondary" size="sm" data-ux-s4-act="preview-report">Preview report</ds-button>
+                  ${isConfirmed ? `<ds-button variant="secondary" size="sm" data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : ''}
+                </div>
               `}
             </section>
 
             <section class="ux-s4-card ux-s4-card--secondary" aria-label="Version history">
               <div class="ux-s4-card__head">
                 <h4 class="ux-s4-card__title">Version history</h4>
-                <ds-button variant="ghost" size="xs" data-ux-s4-toggle="versionHistoryOpen" aria-expanded="${st.versionHistoryOpen}">${st.versionHistoryOpen ? 'Collapse' : `Expand (${st.reportVersions.length})`}</ds-button>
+                ${!c.isClosed && (isConfirmed || isStale) ? '<ds-button variant="secondary" size="sm" data-ux-s4-act="new-version">Create new version</ds-button>' : ''}
               </div>
-              ${st.versionHistoryOpen ? `
-                <div class="ux-s4-history-list">
+              <div class="ux-s4-history-list">
                   ${st.reportVersions.map((v, idx) => `
                     <div class="ux-s4-history-row ux-s4-history-row--version">
                       <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}">${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</button>
                       <span class="ux-s4-history-date ux-num">${esc(v.createdAt)}</span>
                     </div>
                   `).join('')}
-                </div>
-              ` : `<p class="ux-s4-muted-line">${esc(st.currentVer)} · ${st.reportVersions.length} version(s)</p>`}
+              </div>
             </section>
           </div>
         </div>
 
-        <div class="ux-s4-actions">
-          ${isDraft ? `
-            <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview report</ds-button>
-            <ds-button variant="primary" data-ux-s4-act="confirm-report" ${c.isClosed ? 'disabled' : ''}>Confirm report</ds-button>
-            <ds-button variant="secondary" disabled title="Confirm report first to export PDF">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
-          ` : isConfirmed ? `
-            <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview report</ds-button>
-            <ds-button variant="primary" data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
-            <ds-button variant="secondary" data-ux-s4-act="go-notice">Compose customer notice</ds-button>
-            <ds-button variant="ghost" data-ux-s4-act="new-version" ${c.isClosed ? 'disabled' : ''}>Create new version</ds-button>
-          ` : `
-            <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
-            <ds-button variant="primary" data-ux-s4-act="new-version" ${c.isClosed ? 'disabled' : ''}>Create new report version</ds-button>
-            <ds-button variant="secondary" data-ux-s4-act="preview-report">Preview ${esc(st.currentVer)}</ds-button>
-            <ds-button variant="ghost" data-ux-s4-act="download-archive">Download internal archive</ds-button>
-          `}
-        </div>
       </div>
     `;
   };
@@ -1031,9 +1086,6 @@ export function registerStep4Export(ctx) {
     const isLocked = st.reportStatus !== 'confirmed';
     const noticeLabel = isLocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
     const noticeTone = isLocked || st.notice.status === 'failed' ? 'yellow' : c.isClosed ? 'default' : 'green';
-    const workspaces = panel.closest('.ds-detail-workspaces');
-    const videoOpen = workspaces?.dataset.s4VideoOpen === 'true';
-
     panel.innerHTML = `
       <div class="ux-section ux-s4-root">
         <section class="ux-info-canvas" aria-label="Report and customer notice">
@@ -1042,7 +1094,6 @@ export function registerStep4Export(ctx) {
               <h3 class="ux-canvas-head__title ux-s4-page-title">${c.isClosed ? `Closed · ${esc(closeDisposition)}` : 'Complete case'}</h3>
             </div>
             <div class="ux-toolbar-group">
-              <button type="button" class="ux-s4-panel-toggle" data-ux-s4-video-toggle aria-controls="case-video-panel" aria-expanded="${videoOpen}">${videoOpen ? 'Hide videos' : 'Show videos'}</button>
               ${c.isClosed ? '<ds-button variant="secondary" data-ux-reopen-case>Reopen case</ds-button>' : ''}
             </div>
           </div>
@@ -1058,26 +1109,13 @@ export function registerStep4Export(ctx) {
               ${renderNoticeTabHtml(c, st)}
             </ds-tab-panel>
           </ds-tabs>
-          <section class="ux-s4-case-close" aria-label="Complete case">
-            <div>
-              <h4 class="ux-s4-card__title">Case completion</h4>
-              <p class="ux-s4-row__desc">${c.isClosed ? `Closed · ${esc(closeDisposition)}` : 'Close the case when your work is complete.'}</p>
-            </div>
-            ${c.isClosed ? '' : '<ds-button variant="secondary" data-ux-s4-close-case>Complete &amp; close</ds-button>'}
-          </section>
         </section>
       </div>
     `;
 
+    panel.querySelector('[data-ux-s4-ratio-bar]')?.style.setProperty('--ratio-a', String(snap.finalOur / 100));
+
     panel.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => ctx.fn.reopenCase(c));
-    panel.querySelector('[data-ux-s4-close-case]')?.addEventListener('click', () => ctx.fn.openCloseCaseModal(c));
-    panel.querySelector('[data-ux-s4-video-toggle]')?.addEventListener('click', (event) => {
-      if (!workspaces) return;
-      const nextOpen = workspaces.dataset.s4VideoOpen !== 'true';
-      workspaces.dataset.s4VideoOpen = String(nextOpen);
-      event.currentTarget.setAttribute('aria-expanded', String(nextOpen));
-      event.currentTarget.textContent = nextOpen ? 'Hide videos' : 'Show videos';
-    });
 
     const s4TabsEl = panel.querySelector('[data-ux-s4-tabs]');
     if (s4TabsEl) {
@@ -1099,6 +1137,8 @@ export function registerStep4Export(ctx) {
       btn.addEventListener('click', () => openReadOnlySectionModal(c, btn.dataset.uxS4ViewSection));
     });
 
+    panel.querySelector('[data-ux-s4-view-evidence]')?.addEventListener('click', () => openSelectedEvidenceModal(c));
+
     panel.querySelectorAll('[data-ux-s4-jump]').forEach((btn) => {
       btn.addEventListener('click', () => ctx.fn.selectStep(Number(btn.dataset.uxS4Jump) || 1));
     });
@@ -1107,6 +1147,31 @@ export function registerStep4Export(ctx) {
       btn.addEventListener('click', () => {
         if (c.isClosed || st.reportStatus !== 'draft') return;
         const key = btn.dataset.uxS4EditReport;
+        if (key === 'nextAction') {
+          const row = btn.closest('.ux-s4-row');
+          const desc = row?.querySelector('.ux-s4-row__desc');
+          if (!row || !desc) return;
+          const editor = document.createElement('textarea');
+          editor.className = 'ux-s4-inline-editor';
+          editor.rows = 3;
+          editor.setAttribute('aria-label', 'Next action');
+          editor.value = st.fields.nextAction || '';
+          desc.replaceWith(editor);
+          btn.hidden = true;
+          const actions = document.createElement('div');
+          actions.className = 'ux-s4-inline-editor-actions';
+          actions.innerHTML = '<ds-button variant="secondary" size="xs" data-ux-s4-cancel-edit>Cancel</ds-button><ds-button variant="primary" size="xs" data-ux-s4-save-edit>Save</ds-button>';
+          row.append(actions);
+          actions.querySelector('[data-ux-s4-cancel-edit]')?.addEventListener('click', () => renderStep4(c));
+          actions.querySelector('[data-ux-s4-save-edit]')?.addEventListener('click', () => {
+            st.fields.nextAction = editor.value.trim();
+            st.updatedAt = nowStamp();
+            logActivity(c.id, 'REPORT', 'Updated employee next action', 'Adjuster');
+            renderStep4(c);
+          });
+          editor.focus();
+          return;
+        }
         const labels = {
           explanation: 'Employee explanation',
           nextAction: 'Next action',
@@ -1324,6 +1389,12 @@ export function registerStep4Export(ctx) {
   };
 
   ctx.fn.renderStep4 = renderStep4;
+  ctx.fn.goToStep4Notice = (c) => {
+    const st = ensureExportState(c);
+    if (!st || !c) return;
+    st.activeTab = 'notice';
+    renderStep4(c);
+  };
   ctx.fn.openExportReportPreview = (c, _heading) => openStep4PreviewModal(c, 'report');
   ctx.fn.confirmStep4Report = confirmStep4Report;
   ctx.fn.createNewStep4ReportVersion = createNewStep4ReportVersion;

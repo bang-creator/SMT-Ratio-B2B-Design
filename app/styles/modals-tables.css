@@ -100,6 +100,29 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   max-height: min(520px, 82dvh);
 }
 
+#modal-pdf-preview::part(dialog) {
+  height: fit-content;
+  min-height: 0;
+  width: fit-content;
+  min-width: min(440px, calc(100vw - var(--space-8)));
+  max-width: min(820px, calc(100vw - var(--space-8)));
+}
+
+#modal-pdf-preview::part(surface) {
+  flex: 0 1 auto;
+}
+
+#modal-pdf-preview::part(body) {
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
+
+#modal-pdf-preview .ux-dialog__body-inner {
+  flex: 0 1 auto;
+  width: max-content;
+  max-width: 100%;
+}
+
 #modal-add-modifier::part(body) {
   overflow: visible;
 }

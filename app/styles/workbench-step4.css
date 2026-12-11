@@ -94,7 +94,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-metric__val {
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-normal);
   line-height: 1.25;
   color: var(--color-semantic-text-primary);
@@ -104,7 +104,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-metric--primary .ux-s4-metric__val {
-  font-size: var(--font-size-heading-md);
+  font-size: var(--font-size-lg);
   line-height: 1.15;
   letter-spacing: var(--font-tracking-tight);
   color: var(--color-semantic-text-accent);
@@ -117,6 +117,16 @@ ds-tabs.ux-s4-tabs::part(panels) {
   color: var(--color-semantic-text-tertiary);
   overflow-wrap: anywhere;
   margin-top: 2px;
+}
+
+.ux-s4-ratio-bar {
+  --ratio-h: 6px;
+  margin-top: var(--space-2);
+}
+
+.ux-s4-adjustment-total {
+  color: var(--color-semantic-text-info);
+  font-weight: var(--font-weight-medium);
 }
 
 /* ── Two-Column Workbench Grid ── */
@@ -561,6 +571,64 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 .ux-s4-detail-item + .ux-s4-detail-item {
   border-top: 1px solid var(--color-semantic-border-subtle);
+}
+
+.ux-s4-detail-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ux-s4-detail-item__head .ux-s4-detail-item__val {
+  min-width: 0;
+}
+
+.ux-s4-scenario-criteria {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-s4-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: min(460px, calc(100vw - var(--space-8)));
+}
+
+.ux-s4-evidence-list .ux-ev-item {
+  width: 100%;
+}
+
+.ux-s4-card__actions,
+.ux-s4-inline-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.ux-s4-inline-editor {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--ux-surface-modal-item);
+  color: var(--color-semantic-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.ux-s4-inline-editor:focus-visible {
+  outline: 2px solid var(--color-semantic-ring-focus);
+  outline-offset: 2px;
 }
 
 .ux-s4-detail-item__label {
