@@ -250,11 +250,14 @@ ds-segmented.ux-case-view-tabs::part(option) {
   min-width: 0;
 }
 
-.ux-case-scenario-cell .ux-case-knia-tooltip {
+.ux-case-scenario-cell .ux-case-knia-pill {
   flex-shrink: 0;
 }
 
 .ux-case-scenario-cell__title {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -13,6 +13,7 @@ export class DsTooltip extends DsElement {
     placement: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     open: { type: Boolean, reflect: true },
+    whenTruncated: { type: Boolean, attribute: 'when-truncated' },
   };
 
   static override styles = [
@@ -43,6 +44,7 @@ export class DsTooltip extends DsElement {
         font-weight: var(--font-weight-normal);
         line-height: var(--font-line-height-tight);
         max-width: 240px;
+        overflow-wrap: anywhere;
         pointer-events: none;
         transform: translate3d(var(--ds-x, 0px), var(--ds-y, 0px), 0);
         opacity: 0;
@@ -60,6 +62,7 @@ export class DsTooltip extends DsElement {
   declare placement: Placement;
   declare disabled: boolean;
   declare open: boolean;
+  declare whenTruncated: boolean;
 
   private cleanupFloating: (() => void) | null = null;
 
@@ -69,6 +72,7 @@ export class DsTooltip extends DsElement {
     this.placement = 'top';
     this.disabled = false;
     this.open = false;
+    this.whenTruncated = false;
   }
 
   override connectedCallback(): void {
@@ -127,9 +131,17 @@ export class DsTooltip extends DsElement {
   }
 
   private show(): void {
-    if (!this.disabled && this.text) {
+    if (!this.disabled && this.text && (!this.whenTruncated || this.isTriggerTruncated())) {
       this.open = true;
     }
+  }
+
+  private isTriggerTruncated(): boolean {
+    const trigger = this.shadowRoot?.querySelector<HTMLElement>('.trigger');
+    const slot = trigger?.querySelector<HTMLSlotElement>('slot');
+    const content = slot?.assignedElements({ flatten: true })[0];
+    if (!(content instanceof HTMLElement)) return false;
+    return content.scrollWidth > content.clientWidth;
   }
 
   private hide(): void {

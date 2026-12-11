@@ -4,7 +4,7 @@ import {
   clampRatioUnit,
   esc,
   getActivityCategoryBadge,
-  renderScenarioPillTooltipHtml,
+  renderScenarioPillHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
@@ -292,7 +292,6 @@ export function registerGlobalViews(ctx) {
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
       const thumbSrc = c.thumb || `./assets/video-thumbs/cam-0${(idx % 4) + 1}.jpg`;
-      const rowPlacement = idx === 0 ? 'bottom-start' : 'top-start';
       const tr = document.createElement('tr');
       tr.dataset.archRow = '';
       tr.dataset.caseId = c.id;
@@ -310,8 +309,10 @@ export function registerGlobalViews(ctx) {
         <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
         <td>
           <div class="ux-case-scenario-cell">
-            ${renderScenarioPillTooltipHtml(c, rowPlacement)}
-            <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
+            ${renderScenarioPillHtml(c)}
+            <ds-tooltip class="ux-case-scenario-title-tooltip" when-truncated text="${esc(scenarioTitle)}" tabindex="0" aria-label="${esc(scenarioTitle)}">
+              <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
+            </ds-tooltip>
           </div>
         </td>
         <td>

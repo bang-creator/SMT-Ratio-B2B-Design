@@ -26,18 +26,9 @@ export const formatKniaScenarioPill = (c) => {
   return scenarioLabel(ch);
 };
 
-export const formatKniaScenarioTooltip = (c) => {
-  const ch = c?.selectedChart
-    ? KNIA_CHART_CATALOG.find((x) => x.code === c.selectedChart)
-    : null;
-  if (!ch) return 'Pending scenario';
-  return `${scenarioLabel(ch)} · ${ch.title}`;
-};
-
-export const renderScenarioPillTooltipHtml = (c, placement = 'top-start') => {
+export const renderScenarioPillHtml = (c) => {
   const kniaPill = formatKniaScenarioPill(c);
-  const kniaTooltip = formatKniaScenarioTooltip(c);
-  return `<ds-tooltip class="ux-case-knia-tooltip" placement="${placement}" text="${esc(kniaTooltip)}"><ds-badge pill tone="default" class="ux-case-knia-pill" tabindex="0"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></ds-badge></ds-tooltip>`;
+  return `<ds-badge pill tone="default" class="ux-case-knia-pill"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></ds-badge>`;
 };
 
 export const ASK_AI_BUTTON_HTML = '<ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';

@@ -29,14 +29,16 @@
   background: var(--color-semantic-table-row-hover-background);
 }
 
-.ux-case-knia-tooltip {
+.ux-case-scenario-title-tooltip {
+  display: block;
+  flex: 1 1 auto;
   max-width: 100%;
   min-width: 0;
 }
 
-.ux-case-knia-tooltip:hover,
-.ux-case-knia-tooltip:focus-within {
-  z-index: 60;
+.ux-case-scenario-title-tooltip::part(trigger) {
+  display: block;
+  min-width: 0;
 }
 
 .ux-case-knia-pill {

@@ -3,7 +3,7 @@ import {
   clampRatioUnit,
   esc,
   formatKniaScenarioPill,
-  renderScenarioPillTooltipHtml,
+  renderScenarioPillHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { STAGE_META } from '../../data/constants.js';
@@ -225,7 +225,6 @@ export function registerCaseQueue(ctx) {
     store.cases.forEach((c, idx) => {
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const thumbSrc = c.thumb || `./assets/video-thumbs/cam-0${(idx % 4) + 1}.jpg`;
-      const rowPlacement = idx === 0 ? 'bottom-start' : 'top-start';
       const scenarioTitle = getCaseScenarioTitle(c);
       const chartCode = c.selectedChart || 'pending';
       const faultBias = getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct);
@@ -273,8 +272,10 @@ export function registerCaseQueue(ctx) {
         <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
         <td>
           <div class="ux-case-scenario-cell">
-            ${renderScenarioPillTooltipHtml(c, rowPlacement)}
-            <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
+            ${renderScenarioPillHtml(c)}
+            <ds-tooltip class="ux-case-scenario-title-tooltip" when-truncated text="${esc(scenarioTitle)}" tabindex="0" aria-label="${esc(scenarioTitle)}">
+              <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
+            </ds-tooltip>
           </div>
         </td>
         <td>
