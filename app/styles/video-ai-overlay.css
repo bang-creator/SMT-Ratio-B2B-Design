@@ -29,6 +29,36 @@
   box-sizing: border-box;
 }
 
+/* Step 1 only. A camera with its own media never needs a preview. */
+.ux-ai-camera-preview,
+.ux-ai-stage__sweep,
+.ux-ai-stage__reveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.ds-detail-workspaces:has([data-ux-step-panel="1"][hidden]) .ux-ai-camera-preview,
+.ux-cam-tile[data-missing="true"] .ux-ai-camera-preview {
+  display: none;
+}
+
+.ux-ai-stage__sweep,
+.ux-ai-stage__reveal {
+  z-index: 2;
+}
+
+.ux-ai-stage__sweep {
+  background: var(--color-primitive-gray-975);
+}
+
+.ux-video-ai-overlay[data-revealing] .ux-ai-stage__scrim {
+  opacity: 0;
+}
+
 /* ── Subtle Dark Scrim Over Video ── */
 .ux-ai-stage__scrim {
   position: absolute;

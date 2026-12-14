@@ -2,6 +2,7 @@ import {
   buildFallbackOverlaySteps,
   createVideoAiOverlayController,
 } from './video-overlay.js';
+import { mountCameraPreviews } from './step1-transition.js';
 import { mountSolvingOrb } from './solving-orb.js';
 import {
   escHtml,
@@ -716,7 +717,8 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
   const analysingRoot = document.querySelector('[data-case-analysing]');
   const step2AnalysingRoot = document.querySelector('[data-step2-analysing]');
   const step3AnalysingRoot = document.querySelector('[data-step3-analysing]');
-  const videoOverlay = createVideoAiOverlayController(document.querySelector('[data-video-canvas]'));
+  const videoStage = document.querySelector('[data-video-canvas]');
+  const videoOverlay = createVideoAiOverlayController(videoStage);
 
   const caseAnalysingController = createCaseAnalysingController(analysingRoot, {
     detailCaseIdEl,
@@ -724,7 +726,10 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
     videoOverlay,
     workflowStep: 1,
   });
+  let removePreviews = null;
   const startCaseAnalysis = (caseId, opts) => {
+    removePreviews?.();
+    removePreviews = videoStage && !opts?.instantCollapsed ? mountCameraPreviews(videoStage) : null;
     const rec = {
       ...getCaseAnalysisRecord(caseId, getCaseRows),
       guidance: opts?.guidance || '',
@@ -733,7 +738,11 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
     };
     return caseAnalysingController.start(rec, opts);
   };
-  const stopCaseAnalysis = () => caseAnalysingController.stop();
+  const stopCaseAnalysis = () => {
+    caseAnalysingController.stop();
+    removePreviews?.();
+    removePreviews = null;
+  };
   const skipCaseAnalysis = () => caseAnalysingController.completeNow();
 
   const step2AnalysingController = step2AnalysingRoot

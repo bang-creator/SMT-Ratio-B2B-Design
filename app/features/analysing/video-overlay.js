@@ -1,6 +1,7 @@
 import { CASE_SCENARIO_PROFILES } from '../../data/analysing-profiles.js';
 import { scenarioLabel } from '../../data/knia-catalog.js';
 import { formatAddPct, isCounterpartyMod } from '../../shared/formatters.js';
+import { startStep1Transition } from './step1-transition.js';
 import { mountSolvingOrb } from './solving-orb.js';
 import {
   CASE_EASE_ENTER,
@@ -433,6 +434,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   }
 
   let overlayEl = null;
+  let transition = null;
   let hudEl = null;
   let orbHostEl = null;
   let orbCheckEl = null;
@@ -554,6 +556,8 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   };
 
   const destroyInstances = () => {
+    transition?.destroy();
+    transition = null;
     activeOrb?.destroy();
     activeOrb = null;
     kickerShimmer?._shimmer?.destroy();
@@ -1367,7 +1371,9 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     }
     setOrbPhase('running');
 
-    if (!isReducedMotion() && hudEl) {
+    if (workflowStep === 1 && !isReducedMotion() && hudEl) {
+      transition = startStep1Transition(overlayEl, hudEl);
+    } else if (!isReducedMotion() && hudEl) {
       trackAnim(hudEl.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.97)' },
@@ -1378,7 +1384,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     }
   };
 
-  const onStepRunning = ({ runToken, stepIndex, call, stepPlan }) => {
+  const onStepRunning = async ({ runToken, stepIndex, call, stepPlan }) => {
     if (runToken !== activeRunToken) return;
     ensureOverlayDom();
     clearTimersAndAnims();
@@ -1428,17 +1434,17 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     currentStepFlush = flushAll;
 
     if (!isReducedMotion()) {
-      stepResult?.runSequential?.(mySeq, runToken).then(() => {
-        if (!isSeqCancelled(mySeq, runToken)) {
-          syncBodyOverflow();
-        }
-      });
+      if (stepIndex === 0 && transition) {
+        if (!(await waitSeq(transition.introEnd - performance.now(), mySeq, runToken))) return;
+      }
+      await stepResult?.runSequential?.(mySeq, runToken);
+      if (!isSeqCancelled(mySeq, runToken)) syncBodyOverflow();
     } else {
       flushAll();
     }
   };
 
-  const onStepDone = ({ runToken, stepPlan }) => {
+  const onStepDone = ({ runToken, stepPlan, stepIndex, totalSteps }) => {
     if (runToken !== activeRunToken) return;
     const flush = currentStepFlush;
     clearTimersAndAnims();
@@ -1454,11 +1460,12 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     kickerShimmer?._shimmer?.setText(stepPlan?.kickerTitle || stepPlan?.groupLabel || 'COMPLETE', false);
     stopWhisperStream();
     syncBodyOverflow();
+    if (stepIndex + 1 === totalSteps && !isReducedMotion()) transition?.reveal();
   };
 
   const completeRun = ({ runToken, skipped = false } = {}) => {
     if (runToken !== activeRunToken) return;
-    if (skipped || isReducedMotion() || !overlayEl) {
+    if (skipped || transition || isReducedMotion() || !overlayEl) {
       stopRun(runToken);
       return;
     }
