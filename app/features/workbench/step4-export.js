@@ -10,6 +10,7 @@ import {
   ICON_COPY_SM,
   ICON_EXPORT_DOC,
   ICON_INFO_CIRCLE,
+  ICON_PLUS,
   ICON_RETRY_SM,
 } from '../../data/icons.js';
 import {
@@ -421,6 +422,8 @@ export function registerStep4Export(ctx) {
     const n = Math.round(Number(delta) || 0);
     return n > 0 ? `+${n}%` : n < 0 ? `${n}%` : '0%';
   };
+
+  const formatCompactStamp = (stamp) => String(stamp || '').replace(/(\d{2}:\d{2}):\d{2}\b/, '$1');
 
   const bindSplitBarTrack = (rootEl, selector, pct) => {
     const track = rootEl?.querySelector(selector);
@@ -1013,6 +1016,9 @@ export function registerStep4Export(ctx) {
     const liveChart = getChartForCase(c);
     const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
     const statusDotTone = isConfirmed ? 'confirmed' : isStale ? 'stale' : 'draft';
+    const statusLabel = isConfirmed ? (curVerObj?.exportedPdf ? 'Exported' : 'Ready') : isStale ? 'Needs review' : 'Draft';
+    const ratioMetaText = snap.netModDelta !== 0 ? `Base ${snap.baseRatio} · ${netDeltaText}` : `Base ${snap.baseRatio}`;
+    const basisSubText = `${snap.modifiersCount} modifier${snap.modifiersCount === 1 ? '' : 's'}${snap.netModDelta !== 0 ? ` · ${netDeltaText} net` : ''}`;
 
     const bannerHtml = isStale
       ? `
@@ -1032,33 +1038,43 @@ export function registerStep4Export(ctx) {
         ${bannerHtml}
 
         <div class="ux-s4-metrics">
-          <div class="ux-s4-metric">
-            <span class="ux-s4-metric__lbl">Accident scenario</span>
-            <div class="ux-s4-metric__body">
-              <div class="ux-s4-metric__text">
-                <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
-                <span class="ux-s4-metric__sub">${esc(snap.chartTitle)}</span>
-              </div>
-              ${miniSimSvg ? `<div class="ux-s4-metric-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
+          <div class="ux-s4-metric ux-s4-metric--scenario">
+            <div class="ux-s4-metric__content">
+              <span class="ux-s4-metric__lbl">Accident scenario</span>
+              <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
+              <span class="ux-s4-metric__sub ux-s4-metric__sub--clamp">${esc(snap.chartTitle)}</span>
             </div>
+            ${miniSimSvg ? `<div class="ux-s4-metric-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
           </div>
           <div class="ux-s4-metric ux-s4-metric--primary">
-            <span class="ux-s4-metric__lbl">Final ratio</span>
-            <strong class="ux-s4-metric__val ux-num">${esc(snap.finalRatio)}</strong>
-            ${renderSplitBarHtml({ cls: 'ux-s4-metric-split', role: 'img', ariaLabel: `Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%`, valuenow: snap.finalOur })}
-            <div class="ux-s4-metric-legend ux-num" aria-hidden="true">
-              <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured ${snap.finalOur}%</span></span>
-              <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>${snap.finalOpp}%</span></span>
+            <div class="ux-s4-metric__top">
+              <div class="ux-s4-metric__head">
+                <span class="ux-s4-metric__lbl">Final ratio</span>
+                <span class="ux-s4-metric__meta ux-num">${esc(ratioMetaText)}</span>
+              </div>
+              <strong class="ux-s4-metric__val ux-s4-metric__val--hero ux-num">${esc(snap.finalRatio)}</strong>
+            </div>
+            <div class="ux-s4-metric__foot">
+              ${renderSplitBarHtml({ cls: 'ux-s4-metric-split', role: 'img', ariaLabel: `Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%`, valuenow: snap.finalOur })}
+              <div class="ux-s4-metric-legend ux-num" aria-hidden="true">
+                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured ${snap.finalOur}%</span></span>
+                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>Counterparty ${snap.finalOpp}%</span></span>
+              </div>
             </div>
           </div>
           <div class="ux-s4-metric">
-            <span class="ux-s4-metric__lbl">Evidence</span>
-            <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} selected</strong>
-            <span class="ux-s4-metric__sub ux-num">${snap.modifiersCount} modifier${snap.modifiersCount === 1 ? '' : 's'}</span>
+            <div class="ux-s4-metric__top">
+              <span class="ux-s4-metric__lbl">Evidence &amp; factors</span>
+              <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} evidence</strong>
+            </div>
+            <span class="ux-s4-metric__sub ux-num">${esc(basisSubText)}</span>
           </div>
           <div class="ux-s4-metric">
-            <span class="ux-s4-metric__lbl">${isConfirmed ? 'PDF status' : 'Updated'}</span>
-            <strong class="ux-s4-metric__val ux-s4-status-val"><span class="ux-s4-status-dot" data-tone="${statusDotTone}" aria-hidden="true"></span><span data-ux-s4-updated-val>${isConfirmed ? (curVerObj?.exportedPdf ? 'Exported' : 'Ready') : esc(st.updatedAt)}</span></strong>
+            <div class="ux-s4-metric__top">
+              <span class="ux-s4-metric__lbl">${isConfirmed ? 'PDF status' : 'Status'}</span>
+              <strong class="ux-s4-metric__val ux-s4-status-val"><span class="ux-s4-status-dot" data-tone="${statusDotTone}" aria-hidden="true"></span><span>${esc(statusLabel)}</span></strong>
+            </div>
+            <span class="ux-s4-metric__sub ux-num">Updated <span data-ux-s4-updated-val>${esc(formatCompactStamp(st.updatedAt))}</span></span>
           </div>
         </div>
 
@@ -1116,31 +1132,7 @@ export function registerStep4Export(ctx) {
           </div>
 
           <div class="ux-s4-col">
-            <section class="ux-s4-card ux-s4-card--aside" aria-label="Version history and report status">
-              <div class="ux-s4-aside-sec" aria-label="Version history">
-                <div class="ux-s4-card__head">
-                  <h4 class="ux-s4-card__title">Version history</h4>
-                </div>
-                <div class="ux-s4-history-list">
-                  ${st.reportVersions.map((v, idx) => {
-                    const activeVer = st.selectedVer || st.currentVer;
-                    const isSel = v.ver === activeVer;
-                    return `
-                      <div class="ux-s4-history-row ux-s4-history-row--version" data-selected="${isSel}">
-                        <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}" aria-current="${isSel ? 'true' : 'false'}">
-                          ${isSel ? '<span class="ux-s4-history-dot" aria-hidden="true"></span>' : ''}
-                          <span>${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</span>
-                        </button>
-                        <span class="ux-s4-history-date ux-num">${esc(v.createdAt)}</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-                <div class="ux-s4-history-footer">
-                  <ds-button variant="secondary" block data-ux-s4-act="new-version" ${c.isClosed ? 'disabled' : ''}>Create new version</ds-button>
-                </div>
-              </div>
-
+            <section class="ux-s4-card ux-s4-card--aside" aria-label="Report status and version history">
               <div class="ux-s4-aside-sec" aria-label="Report status">
                 <div class="ux-s4-card__head">
                   <h4 class="ux-s4-card__title">Report status</h4>
@@ -1156,13 +1148,34 @@ export function registerStep4Export(ctx) {
                     </div>
                   </div>
                 ` : `
-                  ${isConfirmed ? '' : '<p class="ux-s4-row__desc">Review the report before confirming this version.</p>'}
-                  <p class="ux-s4-row__desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'The draft reflects the current source data.'}</p>
+                  <p class="ux-s4-aside-desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'Review this draft before confirming. Source data is up to date.'}</p>
                   <div class="ux-s4-status-actions">
                     <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
-                    ${isConfirmed ? `<ds-button variant="primary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="primary" block disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
+                    ${isConfirmed ? `<ds-button variant="primary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="secondary" block disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
                   </div>
                 `}
+              </div>
+
+              <div class="ux-s4-aside-sec" aria-label="Version history">
+                <div class="ux-s4-card__head">
+                  <h4 class="ux-s4-card__title">Version history</h4>
+                  <ds-button variant="secondary" data-ux-s4-act="new-version" aria-label="Create new version" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>New</span></ds-button>
+                </div>
+                <div class="ux-s4-history-list">
+                  ${st.reportVersions.map((v, idx) => {
+                    const activeVer = st.selectedVer || st.currentVer;
+                    const isSel = v.ver === activeVer;
+                    return `
+                      <div class="ux-s4-history-row ux-s4-history-row--version" data-selected="${isSel}">
+                        <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}" aria-current="${isSel ? 'true' : 'false'}">
+                          <span class="ux-s4-history-dot" data-active="${isSel}" aria-hidden="true"></span>
+                          <span>${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</span>
+                        </button>
+                        <span class="ux-s4-history-date ux-num">${esc(formatCompactStamp(v.createdAt))}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
             </section>
           </div>
@@ -1518,7 +1531,7 @@ export function registerStep4Export(ctx) {
           st.inlineEditField = null;
           rowEl.innerHTML = renderAssessmentRowInner(key, label, true, false, st.fields[key]);
           const updatedValEl = panel.querySelector('[data-ux-s4-updated-val]');
-          if (updatedValEl) updatedValEl.textContent = st.updatedAt;
+          if (updatedValEl) updatedValEl.textContent = formatCompactStamp(st.updatedAt);
           wireAssessmentRowEvents(rowEl);
           restoreScrollStable(savedScroll);
         }

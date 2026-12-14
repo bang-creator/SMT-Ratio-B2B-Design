@@ -102,17 +102,18 @@ ds-tabs.ux-s4-tabs::part(panels) {
   gap: var(--space-2);
 }
 
-/* ── 4 Summary Metrics ── */
+/* ── 4 Summary Metrics (Refined Plan B) ── */
 .ux-s4-metrics {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) repeat(2, minmax(0, 0.95fr));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 0.8fr);
   gap: var(--space-3);
 }
 
 .ux-s4-metric {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-2xl);
   border: 0;
@@ -121,8 +122,39 @@ ds-tabs.ux-s4-tabs::part(panels) {
   min-width: 0;
 }
 
-.ux-s4-metric--primary {
-  background: var(--color-semantic-background-surface-elevated);
+.ux-s4-metric--scenario {
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ux-s4-metric__top,
+.ux-s4-metric__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ux-s4-metric__content {
+  flex: 1 1 auto;
+}
+
+.ux-s4-metric__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ux-s4-metric__meta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ux-s4-metric__lbl {
@@ -136,10 +168,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
   text-overflow: ellipsis;
 }
 
-.ux-s4-metric--primary .ux-s4-metric__lbl {
-  color: var(--color-semantic-text-tertiary);
-}
-
 .ux-s4-metric .ux-s4-metric__val {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-normal);
@@ -151,34 +179,29 @@ ds-tabs.ux-s4-tabs::part(panels) {
   text-overflow: ellipsis;
 }
 
-.ux-s4-metric--primary .ux-s4-metric__val {
-  color: var(--color-semantic-text-primary);
+.ux-s4-metric .ux-s4-metric__val--hero {
+  font-size: var(--font-size-heading-lg);
+  line-height: 1.15;
+  letter-spacing: var(--font-tracking-tight);
+  margin-top: 2px;
 }
 
-.ux-s4-metric__body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.ux-s4-metric__text {
+.ux-s4-metric__foot {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .ux-s4-metric-sim {
-  width: 56px;
-  height: 34px;
-  border-radius: var(--radius-md);
+  width: 68px;
+  height: 44px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: linear-gradient(180deg, var(--ux-sim-stage-top) 0%, var(--ux-sim-stage-bg) 100%);
   box-shadow: var(--ux-sim-stage-ring);
   flex-shrink: 0;
+  align-self: center;
 }
 
 .ux-s4-metric-sim svg {
@@ -189,7 +212,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 .ux-s4-metric-split {
   --ratio-h: 6px;
-  margin-top: var(--space-1);
+  margin-top: 2px;
 }
 
 .ux-s4-metric-split .ux-ratio-bar__seg--a {
@@ -205,7 +228,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-top: 2px;
   font-size: var(--font-size-xs);
   color: var(--color-semantic-text-tertiary);
 }
@@ -214,6 +236,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .ux-s4-metric-legend__dot {
@@ -231,24 +254,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
   background: var(--ux-ratio-neutral-b);
 }
 
-.ux-s4-metric-pips {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.ux-s4-metric-pip {
-  flex: 1 1 0;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-semantic-border-subtle);
-}
-
-.ux-s4-metric-pip[data-active="true"] {
-  background: var(--color-semantic-accent-control);
-}
-
 .ux-s4-status-val {
   display: inline-flex;
   align-items: center;
@@ -256,8 +261,8 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: var(--radius-full);
   background: var(--color-semantic-text-tertiary);
   flex-shrink: 0;
@@ -277,6 +282,13 @@ ds-tabs.ux-s4-tabs::part(panels) {
   line-height: 1.35;
   color: var(--color-semantic-text-tertiary);
   overflow-wrap: anywhere;
+}
+
+.ux-s4-metric__sub--clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin-top: 2px;
 }
 
@@ -318,6 +330,19 @@ ds-tabs.ux-s4-tabs::part(panels) {
   background: var(--color-semantic-background-surface);
 }
 
+.ux-s4-card ds-button[variant="secondary"]::part(base) {
+  border: 0;
+  background: var(--ux-surface-modal-control);
+  color: var(--color-semantic-text-primary);
+  box-shadow: none;
+}
+
+.ux-s4-card ds-button[variant="secondary"]:not([disabled]):not([data-disabled]):hover::part(base) {
+  border: 0;
+  background: var(--ux-surface-modal-control-hover);
+  box-shadow: none;
+}
+
 .ux-s4-card--aside {
   background: var(--ux-surface-nested-card);
   gap: var(--space-5);
@@ -331,12 +356,13 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-aside-sec + .ux-s4-aside-sec {
-  border-top: 1px solid var(--color-semantic-border-subtle);
+  border-top: 1px solid color-mix(in srgb, var(--color-semantic-border-subtle) 75%, transparent);
   padding-top: var(--space-5);
 }
 
 .ux-s4-aside-sec .ux-s4-card__head {
-  padding-bottom: var(--space-3);
+  padding-bottom: 0;
+  min-height: 32px;
 }
 
 .ux-s4-card__head {
@@ -362,8 +388,17 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-aside-sec .ux-s4-card__title {
-  font-size: var(--font-size-heading-md);
-  line-height: 1.25;
+  font-size: var(--font-size-md);
+  line-height: 1.3;
+  font-weight: var(--font-weight-normal);
+}
+
+.ux-s4-aside-desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.45;
+  color: var(--color-semantic-text-secondary);
 }
 
 .ux-s4-rows {
@@ -553,8 +588,8 @@ ds-tabs.ux-s4-tabs::part(panels) {
 .ux-s4-history-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-1);
+  gap: 2px;
+  padding-top: 0;
 }
 
 .ux-s4-history-row {
@@ -592,16 +627,20 @@ ds-tabs.ux-s4-tabs::part(panels) {
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
-  transition: background-color 150ms ease;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ux-s4-history-row--version + .ux-s4-history-row--version {
   border-top: 0;
 }
 
+.ux-s4-history-row--version:not([data-selected="true"]):hover {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
+}
+
 .ux-s4-history-row--version[data-selected="true"] {
-  background: var(--color-semantic-background-surface-elevated);
-  box-shadow: var(--ux-surface-ring);
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+  box-shadow: none;
 }
 
 .ux-s4-history-link {
@@ -629,8 +668,8 @@ ds-tabs.ux-s4-tabs::part(panels) {
   flex-shrink: 0;
 }
 
-.ux-s4-history-footer {
-  padding-top: var(--space-2);
+.ux-s4-history-dot[data-active="false"] {
+  opacity: 0;
 }
 
 .ux-s4-history-link:hover,
@@ -972,7 +1011,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 /* ── Responsive Adaptation inside Split Workbench ── */
-@container workbench (max-width: 620px) {
+@container workbench (max-width: 780px) {
   .ux-s4-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -991,6 +1030,12 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
   .ux-s4-grid,
   .ux-s4-grid--notice {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .ux-s4-metrics {
     grid-template-columns: 1fr;
   }
 }
@@ -1044,7 +1089,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-metric__lbl,
-.ux-s4-metric__sub {
+.ux-s4-metric__sub:not(.ux-s4-metric__sub--clamp) {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -1249,7 +1294,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
-  padding-top: var(--space-2);
+  padding-top: var(--space-1);
 }
 
 .ux-s4-status-actions > ds-button,
