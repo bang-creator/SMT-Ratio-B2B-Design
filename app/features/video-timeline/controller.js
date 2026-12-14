@@ -1,3 +1,4 @@
+import { previewTime } from '../analysing/step1-media.js';
 import { renderGridTimelineView } from './timeline-renderer.js';
 import { init3dGizmo } from './gizmo-3d.js';
 
@@ -232,7 +233,7 @@ export function initVideoTimeline({ detailView } = {}) {
       if (cellEl && cellEl.dataset.inRange !== inRangeStr) cellEl.dataset.inRange = inRangeStr;
       const clip = cellEl?.querySelector('video.ux-ai-camera-preview');
       if (clip && clip.readyState >= 1) {
-        const localTime = Math.max(0, state.currentMasterSec - cam.masterStartSec);
+        const localTime = previewTime(clip, Math.max(0, state.currentMasterSec - cam.masterStartSec), cam, SPEED_STEPS[speedIndex]);
         const visible = state.isGridMode || camId === state.activeCamId;
         const playing = visible && isVideoPlaying && inRangeStr === 'true' && localTime < clip.duration;
         if (!playing && !clip.paused) clip.pause();
@@ -241,7 +242,6 @@ export function initVideoTimeline({ detailView } = {}) {
           if (!clip.seeking && Math.abs(clip.currentTime - target) > (playing ? 0.18 : 0.025)) {
             clip.currentTime = target;
           }
-          if (clip.playbackRate !== SPEED_STEPS[speedIndex]) clip.playbackRate = SPEED_STEPS[speedIndex];
           if (playing && clip.paused && !clip.error) clip.play().catch(() => {});
         }
       }
