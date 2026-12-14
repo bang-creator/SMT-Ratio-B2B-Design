@@ -207,18 +207,19 @@ export function startStep1Transition(overlay, hud) {
   let exit;
   let fade;
 
-  function run(opening) {
+  function run(opening, onFinish) {
     cancelAnimationFrame(frameId);
     fade?.cancel();
     canvas.className = opening ? 'ux-ai-stage__sweep' : 'ux-ai-stage__reveal';
     overlay.append(canvas);
-    const start = performance.now() + (opening ? 0 : 200);
+    const start = performance.now();
     const end = start + (opening ? INTRO_MS : REVEAL_MS);
     let last = -Infinity;
     const tick = (now) => {
       if (now >= end) {
         canvas.remove();
         if (opening) overlay.parentElement.dispatchEvent(new CustomEvent('ux-step1-video-play'));
+        onFinish?.();
         return;
       }
       if (now - last >= 1000 / 60 - 1) {
@@ -243,10 +244,10 @@ export function startStep1Transition(overlay, hud) {
 
   return {
     introEnd,
-    reveal() {
+    reveal(onFinish) {
       exit = hud.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
       overlay.dataset.revealing = 'true';
-      run(false);
+      run(false, onFinish);
     },
     destroy() {
       cancelAnimationFrame(frameId);

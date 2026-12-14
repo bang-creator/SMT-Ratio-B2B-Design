@@ -1352,6 +1352,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       || (workflowStep === 3 ? 'FAULT ADJUSTMENT' : 'FACTS');
 
     videoCanvasEl.dataset.aiOverlayActive = 'true';
+    overlayEl.toggleAttribute('data-step1', workflowStep === 1);
     overlayEl.hidden = false;
     overlayEl.dataset.stepPhase = 'running';
     if (hudEl) hudEl.dataset.stepPhase = 'running';
@@ -1447,7 +1448,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     }
   };
 
-  const onStepDone = ({ runToken, stepPlan, stepIndex, totalSteps }) => {
+  const onStepDone = ({ runToken, stepPlan }) => {
     if (runToken !== activeRunToken) return;
     const flush = currentStepFlush;
     clearTimersAndAnims();
@@ -1463,13 +1464,13 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     kickerShimmer?._shimmer?.setText(stepPlan?.kickerTitle || stepPlan?.groupLabel || 'COMPLETE', false);
     stopWhisperStream();
     syncBodyOverflow();
-    if (stepIndex + 1 === totalSteps && !isReducedMotion()) transition?.reveal();
   };
 
-  const completeRun = ({ runToken, skipped = false } = {}) => {
+  const completeRun = ({ runToken, skipped = false, onExit } = {}) => {
     if (runToken !== activeRunToken) return;
-    if (skipped || transition || isReducedMotion() || !overlayEl) {
+    if (skipped || isReducedMotion() || !overlayEl) {
       stopRun(runToken);
+      onExit?.();
       return;
     }
     const targetToken = runToken;
@@ -1478,7 +1479,12 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       if (settled || activeRunToken !== targetToken) return;
       settled = true;
       stopRun(targetToken);
+      onExit?.();
     };
+    if (transition) {
+      transition.reveal(finishExit);
+      return;
+    }
     const exitAnim = trackAnim(overlayEl.animate(
       [
         { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },

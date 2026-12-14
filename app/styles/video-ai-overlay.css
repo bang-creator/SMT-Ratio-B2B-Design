@@ -64,6 +64,14 @@
   transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.ux-video-ai-overlay[data-step1] .ux-ai-stage__scrim {
+  background: color-mix(in srgb, var(--ux-ai-hud-scrim) 80%, transparent);
+}
+
+.ux-video-ai-overlay[data-step1] .ux-ai-hud {
+  background: color-mix(in srgb, var(--ux-ai-hud-card-bg) 88%, transparent);
+}
+
 /* ── Borderless Frosted-Glass HUD Card ── */
 .ux-ai-hud {
   position: absolute;

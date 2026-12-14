@@ -585,7 +585,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const finalizeRun = ({ instant = false, skipped = false } = {}) => {
       if (myRun !== runId) return;
       activeSkipHandler = null;
-      if (activeOverlayToken != null) {
+      const revealWithResults = workflowStep === 1 && !instant && !skipped && !isReducedMotion();
+      if (!revealWithResults && activeOverlayToken != null) {
         videoOverlay?.completeRun({ runToken: activeOverlayToken, skipped: Boolean(instant || skipped) });
         activeOverlayToken = null;
       }
@@ -601,6 +602,16 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       const fireComplete = () => {
         if (done || myRun !== runId) return;
         done = true;
+        if (revealWithResults && activeOverlayToken != null) {
+          // Keep the reveal cancellable if the user leaves during the animation.
+          const runToken = activeOverlayToken;
+          videoOverlay?.completeRun({
+            runToken,
+            onExit: () => {
+              if (activeOverlayToken === runToken) activeOverlayToken = null;
+            },
+          });
+        }
         onStateChange?.({ running: false, rec });
         onComplete?.(rec, { instant, skipped });
       };
