@@ -19,7 +19,8 @@ export type DsIconName =
   | 'grid-view'
   | 'cube'
   | 'image'
-  | 'play-square';
+  | 'play-square'
+  | 'lock';
 
 const STROKE_PATHS: Record<DsIconName, string> = {
   'chevron-down': 'M4 6l4 4 4-4',
@@ -39,6 +40,7 @@ const STROKE_PATHS: Record<DsIconName, string> = {
   cube: 'M8 2L13.5 5v6L8 14l-5.5-3V5L8 2ZM8 8l5.5-3M8 8v6M8 8L2.5 5',
   image: 'M2.5 3h11v10h-11zM5.8 6.8a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3 12l3.8-3.8 2.4 2.2 1.6-1.4L13 11',
   'play-square': 'M2.5 2.5h11v11h-11zM6.5 5.5l4 2.5-4 2.5z',
+  lock: 'M4.5 7.5V5.5a3.5 3.5 0 0 1 7 0v2M3.5 7.5h9a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z',
 };
 
 /** Compact tree-shakable vector icon wrapper using currentColor. */

@@ -102,6 +102,15 @@
   .ux-agent-qpop__capture-btn,
   .ux-agent-qpop__upload-zone,
   .ux-agent-clip-item__del,
+  .ux-rule-table tbody tr[data-rule-row] td,
+  .ux-rule-row-chev,
+  .ux-rule-detail,
+  .ux-panel-swap,
+  .ux-qual-kpi,
+  .ux-qual-kpi__fill,
+  .ux-qual-table tbody tr[data-qual-row] td,
+  .ux-qual-drawer,
+  [data-ux-rule-reload][data-reloading="true"] svg,
   .ux-video-canvas .ux-cam-tile__label,
   .ux-ai-stage__scrim,
   .ux-ai-hud__head::after,
@@ -310,7 +319,16 @@
 [data-reduced-motion="true"] .ux-ai-stream-word,
 [data-reduced-motion="true"] .ux-ai-stream-caret,
 [data-reduced-motion="true"] .ux-ai-item[data-shown="true"],
-[data-reduced-motion="true"] .ux-s4-grid--notice {
+[data-reduced-motion="true"] .ux-s4-grid--notice,
+[data-reduced-motion="true"] .ux-rule-table tbody tr[data-rule-row] td,
+[data-reduced-motion="true"] .ux-rule-row-chev,
+[data-reduced-motion="true"] .ux-rule-detail,
+[data-reduced-motion="true"] .ux-panel-swap,
+[data-reduced-motion="true"] .ux-qual-kpi,
+[data-reduced-motion="true"] .ux-qual-kpi__fill,
+[data-reduced-motion="true"] .ux-qual-table tbody tr[data-qual-row] td,
+[data-reduced-motion="true"] .ux-qual-drawer,
+[data-reduced-motion="true"] [data-ux-rule-reload][data-reloading="true"] svg {
   transition: none;
   animation: none;
 }

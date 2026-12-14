@@ -1,18 +1,15 @@
 import { esc } from '../../shared/formatters.js';
 import { ICON_ALERT_CIRCLE, ICON_ALERT_TRIANGLE } from '../../data/icons.js';
 import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
-import { getTopConfidenceChartCode } from '../../shared/ratio-math.js';
 import { STAGE_META } from '../../data/constants.js';
 
 export function registerStepper(ctx) {
-  const { bridge, dialogs, getCase, logActivity, openDialogSmooth, store } = ctx;
+  const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
   const STEP_LABELS = ['Accident scenario', 'Validate evidence', 'Negotiation', 'Export'];
 
   const stepperEl = document.querySelector('[data-ux-stepper]');
-
   const stepperControlEl = stepperEl?.querySelector('[data-ux-stepper-control]');
-
   let lastStepperCaseId = null;
 
   const bannersEl = document.querySelector('[data-ux-banners]');
@@ -24,12 +21,62 @@ export function registerStepper(ctx) {
     4: document.querySelector('[data-ux-step-panel="4"]'),
   };
 
-  const getFurthestStep = (c) => {
-    if (!c) return 1;
-    if (store.furthestStepByCase[c.id] != null) return store.furthestStepByCase[c.id];
-    if (c.isClosed) return 4;
-    if (c.stage === 'agreed' || (c.versions && c.versions.length > 0)) return 3;
-    return Math.max(1, store.activeStep || 1);
+  const runningStepState = { 1: false, 2: false, 3: false };
+
+  const getStepLockInfo = (c) => {
+    if (!c) {
+      return STEP_LABELS.map((_, idx) => ({
+        locked: idx > 0,
+        reason: idx > 0 ? 'Select a scenario in Step 1 first' : '',
+      }));
+    }
+
+    const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
+    const isPaused = c.stage === 'undetermined';
+    const isRunning1 = Boolean(runningStepState[1]) || c.stage === 'analyzing' || c.stage === 'pending_analysis';
+
+    const step1Confirmed = Boolean(
+      !disabledRule
+      && !isPaused
+      && c.analysisDone
+      && c.selectedChart
+      && ['pending_report', 'negotiating', 'agreed', 'closed'].includes(c.stage),
+    );
+    const latestVer = c.versions?.length ? c.versions[c.versions.length - 1] : null;
+    const step2ChartStale = Boolean(step1Confirmed && latestVer && c.selectedChart && latestVer.chartCode !== c.selectedChart && !c.isClosed);
+    const step2Confirmed = Boolean(step1Confirmed && ((c.versions?.length > 0 && !step2ChartStale) || c.isClosed));
+    const step3Settled = Boolean(step2Confirmed && (c.stage === 'agreed' || c.isClosed));
+
+    const step2Reason = disabledRule
+      ? `Blocked by disabled rule ${disabledRule.code}`
+      : isPaused
+        ? 'Resolve paused analysis in Step 1 first'
+        : isRunning1
+          ? 'Wait for Step 1 analysis to finish'
+          : 'Select a scenario in Step 1 first';
+
+    const step3Reason = disabledRule
+      ? `Blocked by disabled rule ${disabledRule.code}`
+      : step2ChartStale
+        ? 'Confirm updated scenario in Step 2 first'
+        : !step1Confirmed
+          ? step2Reason
+          : 'Confirm evidence report in Step 2 first';
+
+    const step4Reason = disabledRule
+      ? `Blocked by disabled rule ${disabledRule.code}`
+      : !step1Confirmed
+        ? step2Reason
+        : !step2Confirmed
+          ? step3Reason
+          : 'Settle final fault split in Step 3 first';
+
+    return [
+      { locked: false, reason: '' },
+      { locked: !step1Confirmed, reason: !step1Confirmed ? step2Reason : '' },
+      { locked: !step2Confirmed, reason: !step2Confirmed ? step3Reason : '' },
+      { locked: !step3Settled, reason: !step3Settled ? step4Reason : '' },
+    ];
   };
 
   const syncStepperUI = (c) => {
@@ -37,29 +84,23 @@ export function registerStepper(ctx) {
     if (stepperControlEl) {
       if (isCaseSwitch) stepperControlEl.instant = true;
 
-      const lockedAfterReport = c.versions.length === 0 && !c.isClosed;
-      const furthestStep = getFurthestStep(c);
-      const activeId = String(store.activeStep || 1);
+      const activeStep = store.activeStep || 1;
+      const locks = getStepLockInfo(c);
 
-      stepperControlEl.active = activeId;
+      stepperControlEl.active = String(activeStep);
       stepperControlEl.steps = STEP_LABELS.map((label, idx) => {
         const s = idx + 1;
-        const selected = s === (store.activeStep || 1);
-        const locked = (s === 3 || s === 4) && lockedAfterReport;
-        let done = false;
-        if (s === 1 && (c.analysisDone || furthestStep >= 2 || store.activeStep >= 2) && Boolean(c.selectedChart) && c.stage !== 'undetermined') done = true;
-        else if (s === 2 && c.versions.length > 0) done = true;
-        else if (s === 3 && (c.stage === 'agreed' || c.stage === 'closed')) done = true;
-        else if (s === 4 && c.isClosed) done = true;
-
+        const selected = s === activeStep;
+        const done = s < activeStep;
         const status = selected ? 'current' : (done ? 'completed' : 'upcoming');
-        const showCheck = status === 'completed' || (done && c.isClosed && selected);
+        const showCheck = status === 'completed' || (Boolean(c?.isClosed) && selected && s === 4);
         return {
           id: String(s),
           label,
           status,
           done,
-          locked,
+          locked: locks[idx].locked,
+          lockReason: locks[idx].reason,
           showCheck,
         };
       });
@@ -95,31 +136,40 @@ export function registerStepper(ctx) {
         </ds-callout>
       `);
     }
+    const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
+    if (disabledRule) {
+      parts.push(`
+        <ds-callout tone="warning" title="Case outside current supported scope" class="ux-callout ux-oos-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          Chart ${esc(c.selectedChart)} belongs to disabled rule ${esc(disabledRule.code)}. Evidence review and fault calculation are locked.
+          <div slot="action" class="ux-oos-callout__actions">
+            <ds-button variant="secondary" size="sm" data-ux-oos-back-chart>Back to chart selection</ds-button>
+            <ds-button variant="ghost" size="sm" data-ux-oos-view-rules>View applied rules</ds-button>
+          </div>
+        </ds-callout>
+      `);
+    }
     bannersEl.innerHTML = parts.join('');
     bannersEl.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => reopenCase(c));
     bannersEl.querySelector('[data-ux-go-step1]')?.addEventListener('click', () => selectStep(1));
+    bannersEl.querySelector('[data-ux-oos-back-chart]')?.addEventListener('click', () => {
+      if (store.activeStep !== 1) selectStep(1);
+      step1ChartsEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    bannersEl.querySelector('[data-ux-oos-view-rules]')?.addEventListener('click', () => {
+      ctx.fn.openAppliedRulesModal?.(c.selectedChart);
+    });
   };
 
   const floatBarDockEl = document.querySelector('[data-ux-float-bar-dock]');
-
-  const runningStepState = { 1: false, 2: false, 3: false };
-
   const step1WrapEl = document.querySelector('[data-ux-analysing-wrap]');
-
   const step1ChartsEl = document.querySelector('[data-ux-step1-charts]');
-
   const analysingEl = document.querySelector('[data-case-analysing]');
-
   const step2WrapEl = document.querySelector('[data-ux-step2-analysing-wrap]');
-
   const step2AnalysingEl = document.querySelector('[data-step2-analysing]');
-
   const step2BodyEl = document.querySelector('[data-ux-step2-body]');
-
   const step3WrapEl = document.querySelector('[data-ux-step3-analysing-wrap]');
-
   const step3AnalysingEl = document.querySelector('[data-step3-analysing]');
-
   const step3BodyEl = document.querySelector('[data-ux-step3-body]');
 
   const renderCurrentStepContent = (stepNum) => {
@@ -135,17 +185,20 @@ export function registerStepper(ctx) {
 
   const selectStep = (stepNum) => {
     const c = getCase();
-    if ((stepNum === 3 || stepNum === 4) && c && c.versions.length === 0 && !c.isClosed) return;
+    const locks = getStepLockInfo(c);
+    const lockInfo = locks[stepNum - 1];
+    if (lockInfo?.locked) {
+      if (lockInfo.reason) showUxToast?.(esc(lockInfo.reason), 2600);
+      syncStepperUI(c);
+      return;
+    }
+
     const prevStep = store.activeStep;
-    // Compare starts closed each time the scenario step is entered
     if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
     if (prevStep === 1 && stepNum !== 1 && (!c.analysisDone || runningStepState[1])) {
       runningStepState[1] = false;
       bridge.stopCaseAnalysis();
       if (analysingEl) delete analysingEl.dataset.renderedKey;
-      if (stepNum >= 2 && c.selectedChart && c.stage !== 'undetermined') {
-        c.analysisDone = true;
-      }
     }
     if (prevStep === 2 && stepNum !== 2 && (c.evidenceAnalysedChart !== (c.selectedChart || 'KNIA-205') || runningStepState[2])) {
       runningStepState[2] = false;
@@ -178,21 +231,8 @@ export function registerStepper(ctx) {
         ctx.fn.renderStageOverlay(null);
       }
     }
-    if (stepNum >= 2 && c && c.stage !== 'undetermined') {
-      if (!c.selectedChart) {
-        const fallbackCode = getTopConfidenceChartCode(c) || 'KNIA-205';
-        const fallbackCh = KNIA_CHART_CATALOG.find((x) => x.code === fallbackCode) || KNIA_CHART_CATALOG[0];
-        if (fallbackCh) {
-          c.selectedChart = fallbackCh.code;
-          c.baseRatio = fallbackCh.baseRatio;
-          c.baseInsuredPct = fallbackCh.insuredFault;
-          c.baseOpponentPct = fallbackCh.counterpartyFault;
-        }
-      }
-      c.analysisDone = true;
-    }
+
     store.activeStep = stepNum;
-    if (c?.id) store.furthestStepByCase[c.id] = Math.max(getFurthestStep(c), stepNum);
     syncStepperUI(c);
     Object.entries(stepPanels).forEach(([k, panel]) => {
       if (panel) panel.hidden = Number(k) !== stepNum;
@@ -216,6 +256,11 @@ export function registerStepper(ctx) {
     }
   });
 
+  stepperControlEl?.addEventListener('ds-step-blocked', (e) => {
+    const reason = e.detail?.reason || 'Complete previous step first';
+    showUxToast?.(esc(reason), 2600);
+  });
+
   const reopenCase = (c) => {
     if (!c) return;
     c.isClosed = false;
@@ -224,7 +269,9 @@ export function registerStepper(ctx) {
     ctx.fn.syncCaseClosedControls(c);
     ctx.fn.renderCaseQueueRows();
     renderBanners(c);
-    selectStep(store.activeStep);
+    const locks = getStepLockInfo(c);
+    const nextStep = locks[(store.activeStep || 1) - 1]?.locked ? (c.versions.length ? 3 : 1) : (store.activeStep || 1);
+    selectStep(nextStep);
   };
 
   const openCaseWorkbench = (caseId, respectClosedPrompt = true) => {
@@ -263,9 +310,13 @@ export function registerStepper(ctx) {
     bridge.setActiveCamera(String(firstPresentCam ? firstPresentCam.slot : 1));
     bridge.setScrubberValue(targetInitialSec);
     if (bridge.detailCaseIdEl) bridge.detailCaseIdEl.textContent = c.id;
-    const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
 
-    const initialStep = !c.analysisDone ? 1 : (stageInfo.step || 1);
+    const locks = getStepLockInfo(c);
+    const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
+    let initialStep = (!c.analysisDone || ctx.fn.getDisabledChartRuleForCase?.(c)) ? 1 : (stageInfo.step || 1);
+    if (locks[initialStep - 1]?.locked) {
+      initialStep = 1;
+    }
     if (analysingEl) delete analysingEl.dataset.renderedKey;
     if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
     if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;

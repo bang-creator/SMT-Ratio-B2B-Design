@@ -219,3 +219,98 @@ export const formatSecMMSS = (sec) => {
   };
 
 export const formatSecShort = (sec) => formatSecMMSS(sec).replace(/^00:/, '0:');
+
+export const animatePushDrawer = ({
+  workspaceEl,
+  panelEl,
+  open,
+  immediate = false,
+  animState,
+  focusOnOpen = null,
+  restoreFocusOnClose = null,
+  onAfterClose = null,
+}) => {
+  if (!panelEl) return;
+  const nextOpen = Boolean(open);
+  const token = animState ? ++animState.token : 0;
+  const isCompact = window.innerWidth <= 900;
+  const reduced = immediate || isReducedMotionPreferred() || isCompact || !workspaceEl;
+
+  if (animState?.panelAnim) {
+    animState.panelAnim.cancel();
+    animState.panelAnim = null;
+  }
+
+  if (reduced) {
+    if (workspaceEl) {
+      delete workspaceEl.dataset.panelAnimating;
+      workspaceEl.dataset.panelOpen = String(nextOpen);
+      workspaceEl.dataset.detailOpen = String(nextOpen);
+    }
+    panelEl.dataset.open = String(nextOpen);
+    panelEl.hidden = !nextOpen;
+    if (nextOpen) {
+      focusOnOpen?.focus?.({ preventScroll: true });
+    } else {
+      onAfterClose?.();
+      if (document.activeElement && panelEl.contains(document.activeElement)) {
+        restoreFocusOnClose?.()?.focus?.({ preventScroll: true });
+      }
+    }
+    return;
+  }
+
+  const prevPanelRect = !panelEl.hidden ? panelEl.getBoundingClientRect() : null;
+  panelEl.hidden = false;
+  panelEl.dataset.open = String(nextOpen);
+
+  if (workspaceEl) {
+    workspaceEl.dataset.panelOpen = String(nextOpen);
+    workspaceEl.dataset.detailOpen = String(nextOpen);
+    workspaceEl.dataset.panelAnimating = nextOpen ? 'open' : 'close';
+  }
+
+  const wsRect = workspaceEl ? workspaceEl.getBoundingClientRect() : { right: window.innerWidth };
+  const finalPanelRect = panelEl.getBoundingClientRect();
+  const edgeGap = Math.max(0, wsRect.right - finalPanelRect.right);
+  const panelWidth = (finalPanelRect.width || 492) + edgeGap;
+
+  const fromPanelX = nextOpen
+    ? (prevPanelRect ? Math.max(0, prevPanelRect.left - finalPanelRect.left) : panelWidth)
+    : (prevPanelRect ? Math.max(0, prevPanelRect.left - finalPanelRect.left) : 0);
+  const toPanelX = nextOpen ? 0 : panelWidth;
+
+  const duration = nextOpen ? 220 : 190;
+  const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+  if (typeof panelEl.animate !== 'function') {
+    if (workspaceEl) delete workspaceEl.dataset.panelAnimating;
+    if (!nextOpen) {
+      panelEl.hidden = true;
+      onAfterClose?.();
+    }
+    return;
+  }
+
+  const anim = panelEl.animate([
+    { transform: `translate3d(${fromPanelX}px, 0, 0)`, opacity: nextOpen && !prevPanelRect ? 0.94 : 1 },
+    { transform: `translate3d(${toPanelX}px, 0, 0)`, opacity: nextOpen ? 1 : 0.96 },
+  ], { duration, easing });
+
+  if (animState) animState.panelAnim = anim;
+
+  anim.finished.then(() => {
+    if (animState && token !== animState.token) return;
+    if (animState) animState.panelAnim = null;
+    if (workspaceEl) delete workspaceEl.dataset.panelAnimating;
+    if (!nextOpen) {
+      panelEl.hidden = true;
+      onAfterClose?.();
+      if (document.activeElement && panelEl.contains(document.activeElement)) {
+        restoreFocusOnClose?.()?.focus?.({ preventScroll: true });
+      }
+    } else {
+      focusOnOpen?.focus?.({ preventScroll: true });
+    }
+  }).catch(() => {});
+};

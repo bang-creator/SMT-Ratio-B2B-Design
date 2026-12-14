@@ -260,6 +260,8 @@ export function registerStep1Scenarios(ctx) {
     }
 
     const candidates = getChartsForCase(c);
+    const aiCandidates = candidates.filter((ch) => !ch.manual);
+    const featuredCode = aiCandidates.length ? getTopConfidenceChartCode(c, aiCandidates) : null;
     const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
     const defaultExpandCode = getTopConfidenceChartCode(c, candidates);
     const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, defaultExpandCode);
@@ -307,8 +309,9 @@ export function registerStep1Scenarios(ctx) {
                 const active = Boolean(selectedObj && selectedObj.code === ch.code);
                 const isExpanded = expandedSet.has(ch.code);
                 const label = scenarioLabel(ch);
-                return `
-                  <div class="ux-scenario-item" data-ux-scenario-code="${esc(ch.code)}" data-selected="${active}" data-expanded="${isExpanded}">
+                const isFeatured = Boolean(featuredCode && ch.code === featuredCode);
+                const itemHtml = `
+                  <div class="ux-scenario-item" data-ux-scenario-code="${esc(ch.code)}" data-selected="${active}" data-expanded="${isExpanded}"${isFeatured ? ' data-featured="true"' : ''}>
                     <div class="ux-scenario-row">
                       <ds-radio class="ux-scenario-row__radio" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}"></ds-radio>
                       <button type="button" class="ux-chart-card" data-ux-toggle-as="${esc(ch.code)}" aria-expanded="${isExpanded}" data-selected="${active}" data-fit="${esc(ch.fit)}" data-our="${esc(ch.insuredFault)}" data-opp="${esc(ch.counterpartyFault)}">
@@ -332,6 +335,18 @@ export function registerStep1Scenarios(ctx) {
                         ${renderScenarioDetailHtml(ch, active, c.isClosed, isExpanded)}
                       </div>
                     </div>
+                  </div>
+                `;
+                if (!isFeatured) return itemHtml;
+                return `
+                  <div class="ux-scenario-featured" data-ux-scenario-featured="true">
+                    <div class="ux-scenario-featured__bar">
+                      <span class="ux-scenario-featured__label">
+                        <svg class="ux-scenario-featured__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 2l.539 2.392a5.39 5.39 0 0 0 4.07 4.07L22 9l-2.392.539a5.39 5.39 0 0 0-4.07 4.07L15 16l-.539-2.392a5.39 5.39 0 0 0-4.07-4.07L8 9l2.392-.539a5.39 5.39 0 0 0 4.07-4.07zM7 12l.385 1.708a3.85 3.85 0 0 0 2.907 2.907L12 17l-1.708.385a3.85 3.85 0 0 0-2.907 2.907L7 22l-.385-1.708a3.85 3.85 0 0 0-2.907-2.907L2 17l1.708-.385a3.85 3.85 0 0 0 2.907-2.907z" fill="currentColor"/></svg>
+                        <span>Suggested</span>
+                      </span>
+                    </div>
+                    ${itemHtml}
                   </div>
                 `;
               }).join('')}
@@ -516,7 +531,9 @@ export function registerStep1Scenarios(ctx) {
       }
     }
 
-    if (!c.isClosed && c.selectedChart !== ch.code) {
+    const isConfirming = Boolean(opts.goToStep2 || opts.confirmScenario);
+    const chartChanged = !c.isClosed && c.selectedChart !== ch.code;
+    if (chartChanged) {
       c.selectedChart = ch.code;
       c.baseRatio = ch.baseRatio;
       c.baseInsuredPct = ch.insuredFault;
@@ -531,10 +548,19 @@ export function registerStep1Scenarios(ctx) {
       if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
       if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
       ctx.fn.clearTimelineRangeFocus(c, true);
-      if (c.stage === 'pending_chart' || c.stage === 'analyzing') c.stage = 'pending_report';
       logActivity(c.id, 'ANALYSIS', `Selected ${scenarioLabel(ch)} (${ch.baseRatio})`, 'Adjuster');
+    }
+    if (!c.isClosed && isConfirming && (c.stage === 'pending_chart' || c.stage === 'analyzing')) {
+      c.analysisDone = true;
+      c.stage = 'pending_report';
+      if (!chartChanged) {
+        logActivity(c.id, 'ANALYSIS', `Confirmed ${scenarioLabel(ch)} (${ch.baseRatio})`, 'Adjuster');
+      }
+    }
+    if (chartChanged || isConfirming) {
       ctx.fn.renderCaseQueueRows();
       ctx.fn.syncStepperUI(c);
+      ctx.fn.renderBanners?.(c);
     }
     if (opts.goToStep2) {
       ctx.fn.selectStep(2);

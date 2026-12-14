@@ -55,6 +55,7 @@
   --ux-mcard-shadow: 0 1px 3px 0 color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
   --ux-card-hover-shadow: 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 8%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
   --ux-surface-drawer: var(--color-primitive-gray-0);
+  --ux-rule-panel-bg: var(--ds-dialog-bg);
   --ux-surface-composer: var(--color-primitive-gray-75);
   --ds-dialog-bg: var(--color-primitive-gray-0);
   --ux-surface-modal-item: var(--color-primitive-gray-75);
@@ -104,6 +105,7 @@
   --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 28%, transparent);
   --ux-ratio-neutral-a: var(--ux-insured-fill);
   --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+  --ux-qual-meter-bg: color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent);
   --ux-active-brand: var(--color-semantic-text-primary);
   --ux-active-brand-ink: var(--color-semantic-text-inverse);
   --ux-orb-fg: var(--color-semantic-text-primary);
@@ -336,6 +338,7 @@
   --ux-mcard-shadow: var(--shadow-sm);
   --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
   --ux-surface-drawer: var(--color-primitive-gray-250);
+  --ux-rule-panel-bg: var(--ds-dialog-bg);
   --ux-surface-composer: var(--color-primitive-gray-300);
   --ds-dialog-bg: var(--color-primitive-gray-150);
   --ux-surface-modal-item: var(--color-primitive-gray-250);
@@ -385,6 +388,7 @@
   --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 34%, transparent);
   --ux-ratio-neutral-a: var(--ux-insured-fill);
   --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+  --ux-qual-meter-bg: color-mix(in srgb, var(--color-semantic-text-primary) 26%, transparent);
   --ux-active-brand: var(--color-semantic-text-primary);
   --ux-active-brand-ink: var(--color-semantic-text-inverse);
   --ux-orb-fg: var(--color-semantic-text-primary);
@@ -510,6 +514,7 @@
     --ux-mcard-shadow: var(--shadow-sm);
     --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
     --ux-surface-drawer: var(--color-primitive-gray-250);
+    --ux-rule-panel-bg: var(--ds-dialog-bg);
     --ux-surface-composer: var(--color-primitive-gray-300);
     --ds-dialog-bg: var(--color-primitive-gray-150);
     --ux-surface-modal-item: var(--color-primitive-gray-250);
@@ -559,6 +564,7 @@
     --ux-counterparty-dot: color-mix(in srgb, var(--color-semantic-text-primary) 34%, transparent);
     --ux-ratio-neutral-a: var(--ux-insured-fill);
     --ux-ratio-neutral-b: var(--ux-counterparty-fill);
+    --ux-qual-meter-bg: color-mix(in srgb, var(--color-semantic-text-primary) 26%, transparent);
     --ux-active-brand: var(--color-semantic-text-primary);
     --ux-active-brand-ink: var(--color-semantic-text-inverse);
     --ux-orb-fg: var(--color-semantic-text-primary);

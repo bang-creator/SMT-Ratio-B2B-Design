@@ -985,6 +985,55 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-rule-toggle" class="ux-dialog" size="sm" closedby="any" hide-close label="Confirm rule status change">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-rt-title" class="ux-dialog__title" data-ux-rt-title>Disable rule</h2>
+      <p class="ux-dialog__desc" data-ux-rt-sub></p>
+    </div>
+    <form id="ux-rule-toggle-form" class="ux-form" data-ux-rt-form novalidate>
+      <div class="ux-rt-transition" data-ux-rt-transition></div>
+      <p class="ux-rt-scope">Applies only to new or re-run analyses. In-progress runs keep their original rule snapshot.</p>
+      <div class="ux-field">
+        <label class="ds-label" for="ux-rt-reason" data-ux-rt-reason-label>Reason for disabling *</label>
+        <ds-textarea id="ux-rt-reason" rows="3" placeholder="Explain why this rule is being disabled..." data-ux-rt-reason></ds-textarea>
+        <span class="ux-rt-error" data-ux-rt-error role="alert" hidden></span>
+      </div>
+    </form>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close data-ux-rt-cancel>Cancel</ds-button>
+      <ds-button type="submit" form="ux-rule-toggle-form" variant="primary" data-ux-rt-confirm>Confirm</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-applied-rules" class="ux-dialog" size="md" closedby="any" hide-close label="Applied AI rules">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-ar-title" class="ux-dialog__title" data-ux-ar-title>Applied AI rules</h2>
+      <p class="ux-dialog__desc" data-ux-ar-sub>Read-only view · Manage rule status in Rule Management.</p>
+    </div>
+    <div class="ux-dialog__body-inner" data-ux-ar-body></div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-quality-review-reason" class="ux-dialog" size="sm" closedby="any" hide-close label="Move to Needs review">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 class="ux-dialog__title" data-ux-qrr-title>Move case to Needs review</h2>
+      <p class="ux-dialog__desc" data-ux-qrr-sub>Provide a short reason so the review queue knows what to inspect next.</p>
+    </div>
+    <form id="ux-qrr-form" class="ux-dialog__body-inner ux-qrr-body" novalidate>
+      <div class="ux-field">
+        <label class="ds-label" for="ux-qrr-reason">Reason for review *</label>
+        <ds-textarea id="ux-qrr-reason" data-ux-qrr-reason rows="3" placeholder="e.g. Confirm whether signal or intersection geometry applies before marking evaluated..."></ds-textarea>
+        <span class="ux-rt-error" data-ux-qrr-error role="alert" hidden></span>
+      </div>
+    </form>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button type="submit" form="ux-qrr-form" variant="primary" data-ux-qrr-confirm>Move to Needs review</ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-toast-region id="smt-toast-region"></ds-toast-region>
   <script type="module" src="./dist/wc-standalone.js"></script>
   <script type="module" src="./app/main.js"></script>

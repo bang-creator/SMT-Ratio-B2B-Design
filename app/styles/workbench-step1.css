@@ -129,6 +129,63 @@
   background: var(--color-semantic-background-surface);
 }
 
+/* ── Featured Top-Confidence Scenario Frame ("Suggested") ── */
+.ux-scenario-featured {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1px 1px;
+  border-radius: calc(var(--radius-2xl) + 1px);
+  background: linear-gradient(
+    90deg,
+    var(--color-primitive-blue-200) 0%,
+    var(--color-primitive-blue-300) 48%,
+    var(--color-primitive-blue-400) 100%
+  );
+  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--color-primitive-blue-300) 36%, transparent);
+}
+
+.ux-scenario-featured__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4);
+}
+
+.ux-scenario-featured__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--color-semantic-button-ultra-text);
+}
+
+.ux-scenario-featured__icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ux-scenario-featured > .ux-scenario-item {
+  border-radius: var(--radius-2xl);
+  background: var(--color-semantic-background-surface);
+  box-shadow: none;
+}
+
+.ux-scenario-featured > .ux-scenario-item:hover {
+  background: var(--ux-card-hover-bg);
+  box-shadow: none;
+}
+
+.ux-scenario-featured > .ux-scenario-item[data-selected="true"],
+.ux-scenario-featured > .ux-scenario-item[data-selected="true"]:hover {
+  background: var(--ux-surface-selected);
+  box-shadow: none;
+}
+
 .ux-scenario-row {
   display: flex;
   align-items: center;

@@ -8,6 +8,7 @@ import {
 } from '../../shared/formatters.js';
 import { STAGE_META } from '../../data/constants.js';
 import { ICON_ARCHIVE_CASE, ICON_EDIT_CASE } from '../../data/icons.js';
+import { createTablePagination } from '../../shared/table-pagination.js';
 
 export function registerCaseQueue(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
@@ -22,11 +23,14 @@ export function registerCaseQueue(ctx) {
 
   const caseFaultFilterSelect = document.querySelector('[data-case-fault-filter]');
 
-  const homePaginationEl = document.querySelector('.ds-workspace-pagination ds-pagination, .ds-workspace-pagination [data-ds-pagination]');
+  const homePaginationEl = document.querySelector('[data-view="cases"] .ds-workspace-pagination ds-pagination, [data-view="cases"] .ds-workspace-pagination [data-ds-pagination]');
 
-  let homePage = 1;
+  const homeScrollEl = document.querySelector('[data-view="cases"] .ds-workspace-table');
 
-  let homePageSize = 10;
+  const homePager = createTablePagination({
+    defaultPageSize: 10,
+    onChange: () => syncHomePagination(),
+  });
 
   const getFaultBiasKey = (ourPct, oppPct) => (
     ourPct < oppPct ? 'counterparty' : (ourPct > oppPct ? 'insured' : 'equal')
@@ -103,46 +107,18 @@ export function registerCaseQueue(ctx) {
     const allCards = Array.from(caseGridEl?.querySelectorAll('[data-case-card]') || []);
     const matchingRows = allRows.filter((r) => !r.hidden);
     const matchingIds = new Set(matchingRows.map((r) => r.dataset.caseId));
-    const totalItems = matchingRows.length;
-    const totalPages = Math.max(1, Math.ceil(totalItems / homePageSize));
-    homePage = Math.max(1, Math.min(totalPages, homePage));
-    const start = (homePage - 1) * homePageSize;
-    const end = start + homePageSize;
+    const { pageItems } = homePager.paginate(matchingRows, homePaginationEl);
 
-    const pageIds = new Set(matchingRows.slice(start, end).map((r) => r.dataset.caseId));
+    const pageIds = new Set(pageItems.map((r) => r.dataset.caseId));
     allRows.forEach((row) => {
       row.hidden = !pageIds.has(row.dataset.caseId);
     });
     allCards.forEach((card) => {
       card.hidden = !(matchingIds.has(card.dataset.caseId) && pageIds.has(card.dataset.caseId));
     });
-
-    if (!homePaginationEl) return;
-    homePaginationEl.page = homePage;
-    homePaginationEl.totalPages = totalPages;
-    homePaginationEl.pageSize = homePageSize;
-    homePaginationEl.totalItems = totalItems;
   };
 
-  if (homePaginationEl && !homePaginationEl.dataset.uxPagBound) {
-    homePaginationEl.dataset.uxPagBound = 'true';
-    homePaginationEl.addEventListener('ds-page-change', (e) => {
-      const nextPage = Number(e.detail?.page);
-      if (Number.isFinite(nextPage) && nextPage >= 1) {
-        homePage = nextPage;
-        syncHomePagination();
-      }
-    });
-
-    homePaginationEl.addEventListener('ds-page-size-change', (e) => {
-      const nextRows = Number(e.detail?.pageSize);
-      if (Number.isFinite(nextRows) && nextRows > 0) {
-        homePageSize = nextRows;
-        homePage = 1;
-        syncHomePagination();
-      }
-    });
-  }
+  homePager.bind(homePaginationEl, homeScrollEl);
 
   document.querySelectorAll('#accident-case-table th.ds-table__sortable').forEach((th) => {
     if (th.tabIndex < 0) th.tabIndex = 0;
@@ -425,27 +401,27 @@ export function registerCaseQueue(ctx) {
   const caseViewTabsEl = document.querySelector('[data-case-view-tabs]');
 
   caseSearchInputEl?.addEventListener('input', () => {
-    homePage = 1;
+    homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });
 
   caseStateFilterEl?.addEventListener('ds-change', () => {
-    homePage = 1;
+    homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });
 
   caseScenarioFilterEl?.addEventListener('ds-change', () => {
-    homePage = 1;
+    homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });
 
   caseFaultFilterEl?.addEventListener('ds-change', () => {
-    homePage = 1;
+    homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });
 
   caseFilterResetEl?.addEventListener('click', () => {
-    homePage = 1;
+    homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });
 

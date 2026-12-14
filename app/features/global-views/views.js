@@ -1,6 +1,5 @@
 import {
   ASK_AI_BUTTON_HTML,
-  bindZeroJumpTabStage,
   clampRatioUnit,
   esc,
   getActivityCategoryBadge,
@@ -9,17 +8,38 @@ import {
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { ARCHIVED_STAGE_OPTIONS, STAGE_META } from '../../data/constants.js';
+import {
+  createTablePagination,
+  renderWorkspacePaginationHtml,
+} from '../../shared/table-pagination.js';
+
+const HISTORY_CATEGORY_OPTIONS = [
+  ['all', 'All categories'],
+  ['ANALYSIS', 'Analysis'],
+  ['REPORT', 'Report'],
+  ['NEGO', 'Negotiation'],
+  ['NOTIFY', 'Notification'],
+  ['CHAT', 'Chat'],
+  ['OTHER', 'Other'],
+];
 
 export function registerGlobalViews(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
 
-  let historyFilterType = 'ALL';
+  let historyFilterType = 'all';
 
   let historyActorFilter = 'all';
 
   let historyCaseFilter = 'all';
 
   let historySearchQ = '';
+
+  let renderHistoryRowsFn = () => {};
+
+  const historyPager = createTablePagination({
+    defaultPageSize: 10,
+    onChange: () => renderHistoryRowsFn(),
+  });
 
   const renderGlobalHistoryView = () => {
     const sec = ctx.fn.viewSections.history;
@@ -38,14 +58,15 @@ export function registerGlobalViews(ctx) {
       const tbodyEl = sec.querySelector('[data-ux-hist-tbody]');
       if (!tbodyEl) return;
       const filtered = store.activityLog.filter((l) =>
-        (historyFilterType === 'ALL' || l.type === historyFilterType) &&
+        (historyFilterType === 'all' || l.type === historyFilterType) &&
         (historyActorFilter === 'all' || l.actor === historyActorFilter) &&
         (historyCaseFilter === 'all' || l.caseId === historyCaseFilter) &&
         (!historySearchQ || `${l.caseId} ${l.action} ${l.actor} ${l.type}`.toLowerCase().includes(historySearchQ))
       );
+      const { pageItems } = historyPager.paginate(filtered, sec.querySelector('[data-ux-hist-pagination]'));
       tbodyEl.innerHTML = filtered.length === 0
         ? `<tr class="ds-table__empty-row"><td colspan="5" class="ds-table__empty-cell">${store.activityLog.length === 0 ? 'No activity logs yet' : 'No matching activity logs'}</td></tr>`
-        : filtered.map((l) => `
+        : pageItems.map((l) => `
           <tr>
             <td class="ux-mono">${esc(l.time)}</td>
             <td><ds-button variant="ghost" size="sm" class="ux-mono ux-hist-case-link" data-ux-open-case="${esc(l.caseId)}">${esc(l.caseId)}</ds-button></td>
@@ -59,7 +80,7 @@ export function registerGlobalViews(ctx) {
       }));
       const resetBtn = sec.querySelector('[data-ux-hist-shell] [data-ds-filter-reset]');
       if (resetBtn) {
-        resetBtn.hidden = !(historySearchQ || historyActorFilter !== 'all' || historyCaseFilter !== 'all');
+        resetBtn.hidden = !isFiltered;
       }
     };
 
@@ -73,6 +94,8 @@ export function registerGlobalViews(ctx) {
           <div class="ds-filter-bar__group">
             <ds-input type="search" pill clearable value="${esc(historySearchQ)}" placeholder="Search case ID, actor, detail..." data-ux-hist-search aria-label="Filter history logs"></ds-input>
 
+            <ds-select variant="filter" clearable data-ux-hist-category placeholder="Category" aria-label="Filter logs by category"></ds-select>
+
             <ds-select variant="filter" clearable data-ux-hist-actor placeholder="Actor" aria-label="Filter logs by actor"></ds-select>
 
             <ds-select variant="filter" clearable data-ux-hist-case placeholder="Case" aria-label="Filter logs by case"></ds-select>
@@ -81,53 +104,49 @@ export function registerGlobalViews(ctx) {
               <ds-icon name="close" size="14"></ds-icon>
             </ds-button>
           </div>
-
-          <div class="ds-filter-bar__actions">
-            <ds-segmented size="sm" data-ux-hist-segmented value="${esc(historyFilterType)}" aria-label="Filter logs by category">
-              ${['ALL', 'ANALYSIS', 'REPORT', 'NEGO', 'NOTIFY', 'CHAT', 'OTHER'].map((t) => `<button value="${t}">${t}</button>`).join('')}
-            </ds-segmented>
-          </div>
         </div>
-        <div class="ds-table-wrap ds-workspace-table ux-tab-stage" tabindex="0" role="region" aria-label="Activity history" data-ux-hist-stage>
+        <div class="ds-table-wrap ds-workspace-table" tabindex="0" role="region" aria-label="Activity history" data-ux-hist-stage>
           <table class="ds-table" aria-label="Activity log">
             <thead><tr><th>Time</th><th>Case ID</th><th>Category</th><th>Actor</th><th>Detail</th></tr></thead>
             <tbody data-ux-hist-tbody></tbody>
           </table>
         </div>
+        ${renderWorkspacePaginationHtml({ attr: 'data-ux-hist-pagination', label: 'Activity log pagination' })}
       `;
       const histStageEl = sec.querySelector('[data-ux-hist-stage]');
-      const histSeg = sec.querySelector('[data-ux-hist-segmented]');
-      bindZeroJumpTabStage({
-        tabsEl: histSeg,
-        stageEl: histStageEl,
-        scrollEl: histStageEl,
-      });
-      histSeg?.addEventListener('ds-change', (e) => {
-        if (e.detail?.value && e.detail.value !== historyFilterType) {
-          historyFilterType = e.detail.value;
-          renderHistoryRows();
-        }
-      });
+      historyPager.bind(sec.querySelector('[data-ux-hist-pagination]'), histStageEl);
       const histSearchEl = sec.querySelector('[data-ux-hist-search]');
+      const histCategoryEl = sec.querySelector('[data-ux-hist-category]');
       const histActorEl = sec.querySelector('[data-ux-hist-actor]');
       const histCaseEl = sec.querySelector('[data-ux-hist-case]');
       histSearchEl?.addEventListener('input', (e) => {
         historySearchQ = (e.target.value || '').trim().toLowerCase();
+        historyPager.resetPage();
+        renderHistoryRows();
+      });
+      histCategoryEl?.addEventListener('ds-change', (e) => {
+        historyFilterType = e.detail?.value || 'all';
+        historyPager.resetPage();
         renderHistoryRows();
       });
       histActorEl?.addEventListener('ds-change', (e) => {
         historyActorFilter = e.detail?.value || 'all';
+        historyPager.resetPage();
         renderHistoryRows();
       });
       histCaseEl?.addEventListener('ds-change', (e) => {
         historyCaseFilter = e.detail?.value || 'all';
+        historyPager.resetPage();
         renderHistoryRows();
       });
       sec.querySelector('[data-ux-hist-shell] [data-ds-filter-reset]')?.addEventListener('click', () => {
         historySearchQ = '';
+        historyFilterType = 'all';
         historyActorFilter = 'all';
         historyCaseFilter = 'all';
+        historyPager.resetPage();
         if (histSearchEl) histSearchEl.value = '';
+        if (histCategoryEl) histCategoryEl.value = '';
         if (histActorEl) histActorEl.value = '';
         if (histCaseEl) histCaseEl.value = '';
         queueMicrotask(renderHistoryRows);
@@ -139,6 +158,8 @@ export function registerGlobalViews(ctx) {
       }
     }
 
+    renderHistoryRowsFn = renderHistoryRows;
+    ctx.fn.setFilterSelectOptions(sec.querySelector('[data-ux-hist-category]'), HISTORY_CATEGORY_OPTIONS, historyFilterType);
     ctx.fn.setFilterSelectOptions(sec.querySelector('[data-ux-hist-actor]'), actorOptions, historyActorFilter);
     ctx.fn.setFilterSelectOptions(sec.querySelector('[data-ux-hist-case]'), caseOptions, historyCaseFilter);
     renderHistoryRows();
@@ -152,6 +173,11 @@ export function registerGlobalViews(ctx) {
   let archivedScenarioFilter = 'all';
 
   let archivedViewMode = 'list';
+
+  const archivedPager = createTablePagination({
+    defaultPageSize: 10,
+    onChange: () => renderArchivedView(),
+  });
 
   const ARCHIVED_SCENARIO_OPTIONS = [
     ['all', 'All scenarios'],
@@ -211,31 +237,37 @@ export function registerGlobalViews(ctx) {
           <div class="ux-case-grid" data-ux-arch-grid hidden></div>
           <div class="ux-case-grid-empty" data-ux-arch-grid-empty hidden>No archived cases</div>
         </div>
+        ${renderWorkspacePaginationHtml({ attr: 'data-ux-arch-pagination', label: 'Archived cases pagination' })}
       `;
 
       const archSearchEl = sec.querySelector('[data-ux-arch-search]');
       const archStageEl = sec.querySelector('[data-ux-arch-stage]');
       const archScenarioEl = sec.querySelector('[data-ux-arch-scenario]');
       const archViewEl = sec.querySelector('[data-ux-arch-view]');
+      archivedPager.bind(sec.querySelector('[data-ux-arch-pagination]'), sec.querySelector('.ds-workspace-table'));
       ctx.fn.setFilterSelectOptions(archStageEl, ARCHIVED_STAGE_OPTIONS, archivedStageFilter);
       ctx.fn.setFilterSelectOptions(archScenarioEl, ARCHIVED_SCENARIO_OPTIONS, archivedScenarioFilter);
 
       archSearchEl?.addEventListener('input', (e) => {
         archivedSearchQ = (e.target.value || '').trim().toLowerCase();
+        archivedPager.resetPage();
         renderArchivedView();
       });
       archStageEl?.addEventListener('ds-change', (e) => {
         archivedStageFilter = e.detail?.value || 'all';
+        archivedPager.resetPage();
         renderArchivedView();
       });
       archScenarioEl?.addEventListener('ds-change', (e) => {
         archivedScenarioFilter = e.detail?.value || 'all';
+        archivedPager.resetPage();
         renderArchivedView();
       });
       sec.querySelector('[data-ux-arch-shell] [data-ds-filter-reset]')?.addEventListener('click', () => {
         archivedSearchQ = '';
         archivedStageFilter = 'all';
         archivedScenarioFilter = 'all';
+        archivedPager.resetPage();
         if (archSearchEl) archSearchEl.value = '';
         if (archStageEl) archStageEl.value = '';
         if (archScenarioEl) archScenarioEl.value = '';
@@ -288,7 +320,8 @@ export function registerGlobalViews(ctx) {
     `;
 
     const gridCardsHtml = [];
-    filtered.forEach((c, idx) => {
+    const { pageItems: archPageItems } = archivedPager.paginate(filtered, sec.querySelector('[data-ux-arch-pagination]'));
+    archPageItems.forEach((c, idx) => {
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
       const thumbSrc = c.thumb || `./assets/video-thumbs/cam-0${(idx % 4) + 1}.jpg`;
@@ -384,32 +417,6 @@ export function registerGlobalViews(ctx) {
     bridge.syncAgentTriggers?.();
   };
 
-  const renderRuleManagementView = () => {
-    const sec = ctx.fn.viewSections['rule-management'];
-    if (!sec) return;
-    sec.innerHTML = `
-      <header class="ds-workspace-header">
-        <h1 class="ds-workspace-header__title">Rule Management</h1>
-        <div class="ds-workspace-header__actions">${ASK_AI_BUTTON_HTML}</div>
-      </header>
-      <div class="ux-view-scroll">
-        <div class="ux-page-container">
-          <div class="ux-empty-card">
-            <div class="ds-platform-empty">
-              <div class="ds-platform-empty__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M7.99908 22V22.75H8.30974L8.52941 22.5303L7.99908 22ZM21.9991 8L22.5294 8.53033C22.8223 8.23744 22.8223 7.76256 22.5294 7.46967L21.9991 8ZM2 16L1.46965 15.4697L1.25 15.6894V16H2ZM15.9991 2L16.5294 1.46967C16.3888 1.32901 16.198 1.25 15.9991 1.25C15.8001 1.25 15.6094 1.32903 15.4687 1.46969L15.9991 2ZM2 22H1.25V22.75H2V22ZM8.52941 22.5303L22.5294 8.53033L21.4687 7.46967L7.46875 21.4697L8.52941 22.5303ZM2.53035 16.5303L16.5294 2.53031L15.4687 1.46969L1.46965 15.4697L2.53035 16.5303ZM15.4687 2.53033L21.4687 8.53033L22.5294 7.46967L16.5294 1.46967L15.4687 2.53033ZM7.99908 21.25H2V22.75H7.99908V21.25ZM2.75 22V16H1.25V22H2.75Z" fill="currentColor"/><path d="M12 6L18 12" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 22L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </div>
-              <strong>No rule data yet</strong>
-              <p>Rule governance tables, divergence reviews, and proposals will appear here once datasets are connected.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-    bridge.syncAgentTriggers?.();
-  };
-
   ctx.fn.renderGlobalHistoryView = renderGlobalHistoryView;
   ctx.fn.renderArchivedView = renderArchivedView;
-  ctx.fn.renderRuleManagementView = renderRuleManagementView;
 }

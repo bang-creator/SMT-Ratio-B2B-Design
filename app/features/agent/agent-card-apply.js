@@ -161,7 +161,7 @@ export function registerAgentCardApply(ctx) {
         if (!Array.isArray(targetCase.manualCharts)) targetCase.manualCharts = [];
         targetCase.manualCharts = [ch.code, ...targetCase.manualCharts.filter((x) => x !== ch.code)];
       }
-      ctx.fn.handleSelectChart(targetCase, ch.code, { forceExpand: true });
+      ctx.fn.handleSelectChart(targetCase, ch.code, { forceExpand: true, confirmScenario: Boolean(p.isSwitch) });
       if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
         ctx.fn.renderBanners(targetCase);
         ctx.fn.selectStep(p.isSwitch ? 2 : 1);

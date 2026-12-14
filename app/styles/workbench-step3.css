@@ -92,6 +92,18 @@
   overflow: hidden;
 }
 
+.ux-kb-column[data-status="negotiating"] {
+  --kb-col-accent: var(--color-semantic-text-warning);
+}
+
+.ux-kb-column[data-status="agreed"] {
+  --kb-col-accent: var(--color-semantic-text-success);
+}
+
+.ux-kb-column[data-status="excluded"] {
+  --kb-col-accent: var(--color-semantic-text-danger);
+}
+
 .ux-kb-colhead {
   display: flex;
   align-items: center;
@@ -110,7 +122,7 @@
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  color: var(--color-semantic-text-secondary);
+  color: var(--kb-col-accent, var(--color-semantic-text-secondary));
   display: block;
 }
 
@@ -137,8 +149,8 @@
 }
 
 .ux-kb-col[data-drop-target="true"] {
-  background: color-mix(in srgb, var(--color-semantic-text-tertiary) 8%, var(--ux-surface-pane));
-  outline-color: var(--color-semantic-border-strong);
+  background: color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-text-tertiary)) 7%, var(--ux-surface-pane));
+  outline-color: color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-border-strong)) 42%, transparent);
 }
 
 @keyframes uxKbSkeletonPulse {
@@ -155,8 +167,8 @@
   height: var(--ph-h, 88px);
   padding: var(--space-3);
   border-radius: var(--radius-xl);
-  border: 1.5px dashed color-mix(in srgb, var(--color-semantic-border-strong) 65%, transparent);
-  background: color-mix(in srgb, var(--color-semantic-text-tertiary) 6%, var(--color-semantic-background-surface));
+  border: 1.5px dashed color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-border-strong)) 55%, transparent);
+  background: color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-text-tertiary)) 10%, var(--color-semantic-background-surface));
   overflow: hidden;
   pointer-events: none;
 }
@@ -178,7 +190,7 @@
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-semantic-text-tertiary) 32%, transparent);
+  background: color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-text-tertiary)) 62%, transparent);
   flex-shrink: 0;
 }
 
@@ -186,7 +198,7 @@
   display: block;
   height: 8px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-semantic-text-tertiary) 20%, transparent);
+  background: color-mix(in srgb, var(--kb-col-accent, var(--color-semantic-text-tertiary)) 26%, transparent);
 }
 
 .ux-kb-placeholder__bar--xxs {

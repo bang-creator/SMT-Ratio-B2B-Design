@@ -157,6 +157,28 @@ export function registerFloatBar(ctx) {
     }
 
     if (step === 1) {
+      const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
+      if (disabledRule) {
+        return {
+          phase: 'idle',
+          leadKey: 'dot',
+          leadTone: 'warning',
+          leadOur: 0,
+          leadHtml: '<span class="ux-float-bar__dot" data-tone="warning"></span>',
+          ctxText: 'Out of supported scope',
+          contextTitle: `Rule ${disabledRule.code} for ${c.selectedChart} is disabled`,
+          pips: null,
+          ctxSuffix: '',
+          ctaVisible: true,
+          ctaAction: '',
+          ctaDisabled: true,
+          ctaLeadIconKey: '',
+          ctaLeadIconHtml: '',
+          ctaLabel: 'Locked',
+          ctaTrailIconKey: '',
+          ctaTrailIconHtml: '',
+        };
+      }
       const isPaused = c.stage === 'undetermined' && !c.lowMatchSimulation;
       if (isPaused) {
         return {

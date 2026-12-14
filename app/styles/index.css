@@ -18,6 +18,8 @@
 @import "./agent-cards.css";
 @import "./agent-turns.css";
 @import "./agent-qpop.css";
+@import "./rule-management.css";
+@import "./ai-quality.css";
 @import "./reduced-motion.css";
 @import "./shell-sidebar.css";
 @import "./shell-home.css";

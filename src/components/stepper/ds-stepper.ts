@@ -10,6 +10,7 @@ export interface StepItem {
   status?: 'completed' | 'current' | 'upcoming';
   done?: boolean;
   locked?: boolean;
+  lockReason?: string;
   showCheck?: boolean;
 }
 
@@ -159,48 +160,42 @@ export class DsStepper extends DsElement {
       }
 
       /* ── Workflow Variant (4-step workbench header rail) ── */
-      .halo-rail {
+      .marker-slot {
+        display: inline-flex;
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .marker-halo {
         display: none;
       }
 
-      .halo-track {
-        display: none;
-      }
-
-      :host([variant='workflow']) .halo-rail {
-        position: absolute;
-        top: -4px;
-        left: -4px;
-        right: -4px;
-        height: 36px;
-        display: block;
-        overflow: hidden;
-        pointer-events: none;
+      :host([variant='workflow']) .marker-slot {
         z-index: 2;
+        width: 28px;
+        height: 28px;
+        display: inline-grid;
+        place-items: center;
       }
 
-      :host([variant='workflow']) .halo-track {
+      :host([variant='workflow']) .marker-halo {
+        display: block;
         position: absolute;
-        top: 0;
-        left: 0;
-        width: calc((100% - 36px) / var(--_step-segs, 3));
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        pointer-events: none;
-        transform: translate3d(calc(var(--_active-idx, 0) * 100%), 0, 0);
-        transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      :host([variant='workflow']) .halo-ring {
-        width: 36px;
-        height: 36px;
+        inset: -4px;
+        z-index: 0;
         border-radius: var(--radius-full);
         background: var(--_halo);
+        pointer-events: none;
+        opacity: 0;
+        transform: scale(0.72);
         transition:
-          transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 220ms ease;
+          transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      :host([variant='workflow']) .step[data-status='current'] .marker-halo {
+        opacity: 1;
+        transform: scale(1);
       }
 
       :host([variant='workflow']) .list {
@@ -227,7 +222,8 @@ export class DsStepper extends DsElement {
       }
 
       :host([variant='workflow']) .marker {
-        z-index: 3;
+        position: relative;
+        z-index: 1;
         display: inline-grid;
         place-items: center;
         width: 28px;
@@ -239,7 +235,7 @@ export class DsStepper extends DsElement {
         overflow: hidden;
         font-weight: var(--font-weight-normal);
         transition:
-          background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+          background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
           color 220ms cubic-bezier(0.16, 1, 0.3, 1),
           transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -255,8 +251,8 @@ export class DsStepper extends DsElement {
         transform: scale(0.5);
         pointer-events: none;
         transition:
-          transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+          transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .step-icon {
@@ -267,7 +263,7 @@ export class DsStepper extends DsElement {
         align-items: center;
         justify-content: center;
         transition:
-          transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
           opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
@@ -295,13 +291,13 @@ export class DsStepper extends DsElement {
         transform: scale(1) rotate(0deg);
       }
 
-      :host([variant='workflow']) .step:hover:not([data-locked='true']) .marker {
-        transform: scale(1.07);
+      :host([variant='workflow']) .step:hover:not([data-locked='true']):not([data-status='current']) .marker {
+        transform: scale(1.06);
       }
 
-      :host([variant='workflow']) .step:active:not([data-locked='true']) .marker {
-        transform: scale(0.93);
-        transition-duration: 120ms;
+      :host([variant='workflow']) .step:active:not([data-locked='true']):not([data-status='current']) .marker {
+        transform: scale(0.95);
+        transition-duration: 100ms;
       }
 
       :host([variant='workflow']) .step[data-status='upcoming']:hover:not([data-locked='true']) .marker {
@@ -325,6 +321,7 @@ export class DsStepper extends DsElement {
 
       :host([variant='workflow']) .step[data-locked='true'][data-status='upcoming'] .marker {
         color: var(--color-semantic-text-tertiary);
+        opacity: 0.65;
       }
 
       :host([variant='workflow']) .line {
@@ -350,7 +347,7 @@ export class DsStepper extends DsElement {
         background: var(--_brand);
         transform-origin: left center;
         transform: scaleX(0);
-        transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+        transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       :host([variant='workflow']) .line::after {
@@ -368,8 +365,8 @@ export class DsStepper extends DsElement {
         transform: scaleX(0);
         opacity: 0;
         transition:
-          transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 220ms ease;
+          transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       :host([variant='workflow']) .step[data-done='true'] .line::before {
@@ -379,7 +376,6 @@ export class DsStepper extends DsElement {
       :host([variant='workflow']) .step[data-status='current']:not([data-done='true']) .line::after {
         transform: scaleX(1);
         opacity: 1;
-        transition-delay: 60ms;
       }
 
       :host([variant='workflow']) .label-wrap {
@@ -397,14 +393,23 @@ export class DsStepper extends DsElement {
         display: block;
         font-size: var(--font-size-xs);
         font-weight: var(--font-weight-normal);
-        color: var(--color-semantic-text-secondary);
-        transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        color: var(--color-semantic-text-tertiary);
+        opacity: 0.85;
+        transition:
+          color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      :host([variant='workflow']) .step[data-status='current'] .label,
-      :host([variant='workflow']) .step:hover:not([data-locked='true']) .label {
+      :host([variant='workflow']) .step[data-status='current'] .label {
         font-weight: var(--font-weight-normal);
         color: var(--color-semantic-text-primary);
+        opacity: 1;
+      }
+
+      :host([variant='workflow']) .step:hover:not([data-locked='true']):not([data-status='current']) .label {
+        font-weight: var(--font-weight-normal);
+        color: var(--color-semantic-text-secondary);
+        opacity: 1;
       }
 
       :host([variant='workflow']) .step[data-locked='true'][data-status='upcoming'] .label {
@@ -417,8 +422,7 @@ export class DsStepper extends DsElement {
         outline-offset: 4px;
       }
 
-      :host([variant='workflow'][instant]) .halo-track,
-      :host([variant='workflow'][instant]) .halo-ring,
+      :host([variant='workflow'][instant]) .marker-halo,
       :host([variant='workflow'][instant]) .marker,
       :host([variant='workflow'][instant]) .marker::after,
       :host([variant='workflow'][instant]) .step-icon,
@@ -463,16 +467,26 @@ export class DsStepper extends DsElement {
     const rail = this.shadowRoot?.querySelector<HTMLElement>('.rail');
     if (!rail) return;
     const segs = Math.max(1, this.steps.length - 1);
-    const activeIdx = Math.max(
-      0,
-      this.steps.findIndex((s, i) => this.resolveStatus(s, i) === 'current'),
-    );
     rail.style.setProperty('--_step-segs', String(segs));
-    rail.style.setProperty('--_active-idx', String(activeIdx));
   }
 
   private selectStep(step: StepItem, idx: number): void {
-    if (step.locked) return;
+    if (step.locked) {
+      this.emit('ds-step-blocked', { id: step.id, index: idx, reason: step.lockReason || '' });
+      if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const marker = this.shadowRoot?.querySelector<HTMLElement>(`.step[data-step-id="${CSS.escape(step.id)}"] .marker`);
+        marker?.animate?.(
+          [
+            { transform: 'translateX(0)' },
+            { transform: 'translateX(-3px)' },
+            { transform: 'translateX(3px)' },
+            { transform: 'translateX(0)' },
+          ],
+          { duration: 180, easing: 'ease-out' },
+        );
+      }
+      return;
+    }
     this.active = step.id;
     this.emit('ds-step-change', { id: step.id, index: idx });
   }
@@ -505,11 +519,6 @@ export class DsStepper extends DsElement {
     const workflow = this.variant === 'workflow';
     return html`
       <div class="rail">
-        <div class="halo-rail" aria-hidden="true">
-          <div class="halo-track">
-            <span class="halo-ring"></span>
-          </div>
-        </div>
         <div part="base" class="list" role="list">
           ${this.steps.map((step, idx) => {
             const status = this.resolveStatus(step, idx);
@@ -528,23 +537,29 @@ export class DsStepper extends DsElement {
                 data-done=${done ? 'true' : 'false'}
                 data-locked=${step.locked ? 'true' : 'false'}
                 data-show-check=${showCheck ? 'true' : 'false'}
+                title=${step.locked && step.lockReason ? step.lockReason : ''}
                 aria-disabled=${step.locked ? 'true' : 'false'}
                 aria-current=${status === 'current' ? 'step' : 'false'}
                 aria-label=${workflow ? `Step ${idx + 1}: ${step.label}` : step.label}
                 @click=${() => this.selectStep(step, idx)}
                 @keydown=${(e: KeyboardEvent) => this.onKeyDown(e, step)}
               >
-                <span part="marker" class="marker" aria-hidden="true">
-                  ${workflow
-                    ? html`
-                        <span class="step-icon step-icon--num">${idx + 1}</span>
-                        <span class="step-icon step-icon--check">
-                          <ds-icon name="check" size="14"></ds-icon>
-                        </span>
-                      `
-                    : showCheck
-                      ? html`<ds-icon name="check" size="12"></ds-icon>`
-                      : idx + 1}
+                <span class="marker-slot" aria-hidden="true">
+                  ${workflow ? html`<span class="marker-halo"></span>` : null}
+                  <span part="marker" class="marker">
+                    ${workflow
+                      ? step.locked
+                        ? html`<span class="step-icon"><ds-icon name="lock" size="12"></ds-icon></span>`
+                        : html`
+                            <span class="step-icon step-icon--num">${idx + 1}</span>
+                            <span class="step-icon step-icon--check">
+                              <ds-icon name="check" size="14"></ds-icon>
+                            </span>
+                          `
+                      : showCheck
+                        ? html`<ds-icon name="check" size="12"></ds-icon>`
+                        : idx + 1}
+                  </span>
                 </span>
                 <span class="label-wrap">
                   <span part="label" class="label">${step.label}</span>

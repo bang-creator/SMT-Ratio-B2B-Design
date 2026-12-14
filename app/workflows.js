@@ -25,6 +25,8 @@ import { registerAgentParsersCards } from './features/agent/agent-parsers-cards.
 import { registerAgentCardApply } from './features/agent/agent-card-apply.js';
 import { registerAgentController } from './features/agent/agent-controller.js';
 import { registerGlobalViews } from './features/global-views/views.js';
+import { registerRuleManagement } from './features/rules/rule-management.js';
+import { registerAiQuality } from './features/rules/ai-quality.js';
 
 export { POLICY_DIRECTORY };
 
@@ -55,6 +57,8 @@ export function initSmtWorkflows(bridge) {
   registerAgentCardApply(ctx);
   registerAgentController(ctx);
   registerGlobalViews(ctx);
+  registerRuleManagement(ctx);
+  registerAiQuality(ctx);
 
   ctx.fn.renderCaseQueueRows();
   ctx.fn.wireCreateCaseModal();

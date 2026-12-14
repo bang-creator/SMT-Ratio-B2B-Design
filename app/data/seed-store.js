@@ -1,4 +1,6 @@
 import { buildInitialCases } from './seed-cases.js';
+import { buildInitialRules } from './seed-rules.js';
+import { buildInitialQualityCases } from './seed-quality.js';
 
 export const INITIAL_ACTIVITY_LOG = [
   { id: 'log-1', caseId: 'CASE-2026-0148', type: 'ANALYSIS', actor: 'AI VLM', action: 'Queued 4-camera video review', time: 'Today 09:12:04' },
@@ -253,6 +255,12 @@ export const INITIAL_AGENT_SESSIONS = [
 
 export const createInitialStore = () => ({
   cases: buildInitialCases(),
+  rules: buildInitialRules(),
+  qualityCases: buildInitialQualityCases(),
+  ruleModuleTab: 'rules',
+  selectedRuleId: null,
+  selectedQualityCaseId: null,
+  ruleLoadState: 'ready',
   activeCaseId: 'CASE-2026-0148',
   activeStep: 1,
   activeNav: 'home',
