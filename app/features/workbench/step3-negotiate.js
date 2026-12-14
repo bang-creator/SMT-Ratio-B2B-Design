@@ -489,6 +489,7 @@ export function registerStep3Negotiate(ctx) {
         ctx.fn.step3BodyEl.hidden = true;
       }
       ctx.fn.runningStepState[3] = true;
+      ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
       const activeFactors = (c.factors || []).filter((f) => !f.archivedUnder);
       const previewMods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence);

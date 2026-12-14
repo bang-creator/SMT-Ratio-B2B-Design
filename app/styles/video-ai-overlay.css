@@ -29,7 +29,8 @@
   box-sizing: border-box;
 }
 
-/* Step 1 only. A camera with its own media never needs a preview. */
+/* The shader sits below the scrim and HUD. */
+.ux-ai-stage__shader,
 .ux-ai-camera-preview,
 .ux-ai-stage__sweep,
 .ux-ai-stage__reveal {
@@ -41,7 +42,6 @@
   pointer-events: none;
 }
 
-.ds-detail-workspaces:has([data-ux-step-panel="1"][hidden]) .ux-ai-camera-preview,
 .ux-cam-tile[data-missing="true"] .ux-ai-camera-preview {
   display: none;
 }

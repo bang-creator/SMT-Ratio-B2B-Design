@@ -80,3 +80,37 @@ export function scanDemo(stage, elapsed) {
     : Math.max(0, Math.min(clip.duration - 0.05, (clip.duration * index) / DEMO_FRAMES.length));
   if (Math.abs(clip.currentTime - frame) > 0.01) clip.currentTime = frame;
 }
+
+function sampleCamera(ctx, media, x, y, w, h) {
+  if (!media || (media instanceof HTMLVideoElement && media.readyState < 2)) return false;
+  const mw = media.videoWidth || media.naturalWidth || media.width;
+  const mh = media.videoHeight || media.naturalHeight || media.height;
+  if (!mw || !mh || media.complete === false) return false;
+  const scale = Math.max(w / mw, h / mh);
+  const sw = w / scale;
+  const sh = h / scale;
+  ctx.drawImage(media, (mw - sw) / 2, (mh - sh) / 2, sw, sh, x, y, w, h);
+  return true;
+}
+
+export function drawCameras(ctx, stage, width, height, tiles = stage.querySelectorAll('[data-cam-tile]')) {
+  const view = stage.dataset.viewMode;
+  ctx.clearRect(0, 0, width, height);
+  let ready = false;
+  let moving = view === '3d';
+  if (view === '3d') {
+    ready = sampleCamera(ctx, stage.querySelector('[data-video-3d-media]'), 0, 0, width, height);
+  } else {
+    const grid = view === 'grid';
+    const w = grid ? width / 2 : width;
+    const h = grid ? height / 2 : height;
+    for (const tile of tiles) {
+      if (tile.dataset.missing === 'true' || (!grid && tile.dataset.active !== 'true')) continue;
+      const slot = grid ? Number(tile.dataset.camTile) - 1 : 0;
+      const media = tile.querySelector('video, img, canvas');
+      if (media && !(media instanceof HTMLImageElement) && !media.paused) moving = true;
+      if (sampleCamera(ctx, media, slot % 2 * w, Math.floor(slot / 2) * h, w, h)) ready = true;
+    }
+  }
+  return { moving, ready };
+}

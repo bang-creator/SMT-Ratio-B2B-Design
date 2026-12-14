@@ -1,7 +1,8 @@
 import { CASE_SCENARIO_PROFILES } from '../../data/analysing-profiles.js';
 import { scenarioLabel } from '../../data/knia-catalog.js';
 import { formatAddPct, isCounterpartyMod } from '../../shared/formatters.js';
-import { startStep1Transition } from './step1-transition.js';
+import { createAnalysisShaders } from './analysis-shaders.js';
+import { startAnalysisTransition } from './step1-transition.js';
 import { mountSolvingOrb } from './solving-orb.js';
 import {
   CASE_EASE_ENTER,
@@ -435,6 +436,17 @@ export function createVideoAiOverlayController(videoCanvasEl) {
 
   let overlayEl = null;
   let transition = null;
+  let shaders = null;
+  let effects = [];
+  const sequences = {
+    1: [null, 'edge', 'grid'],
+    2: ['grid', 'glass', 'edge'],
+    3: [null, 'glass', 'grid'],
+  };
+  const stopShaders = () => {
+    shaders?.destroy();
+    shaders = null;
+  };
   let hudEl = null;
   let orbHostEl = null;
   let orbCheckEl = null;
@@ -556,6 +568,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   };
 
   const destroyInstances = () => {
+    stopShaders();
     transition?.destroy();
     transition = null;
     activeOrb?.destroy();
@@ -1372,18 +1385,11 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     }
     setOrbPhase('running');
 
-    if (workflowStep === 1 && !isReducedMotion() && hudEl) {
-      transition = startStep1Transition(overlayEl, hudEl);
-    } else if (!isReducedMotion() && hudEl) {
-      trackAnim(hudEl.animate(
-        [
-          { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.97)' },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
-        ],
-        { duration: 340, easing: CASE_SPRING }
-      ));
+    effects = sequences[workflowStep];
+    if (!isReducedMotion() && hudEl) {
+      transition = startAnalysisTransition(overlayEl, hudEl, workflowStep);
     }
-    if (workflowStep === 1 && isReducedMotion()) {
+    if (workflowStep !== 1 || isReducedMotion()) {
       videoCanvasEl.dispatchEvent(new CustomEvent('ux-step1-video-play'));
     }
   };
@@ -1392,6 +1398,12 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     if (runToken !== activeRunToken) return;
     ensureOverlayDom();
     clearTimersAndAnims();
+
+    const effect = effects[stepIndex];
+    if (transition && effect && !isReducedMotion()) {
+      shaders ??= createAnalysisShaders(overlayEl);
+      shaders?.show(effect);
+    }
 
     const plan = stepPlan || {
       stageKey: `fallback-${stepIndex}`,
@@ -1482,6 +1494,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       onExit?.();
     };
     if (transition) {
+      stopShaders();
       transition.reveal(finishExit);
       return;
     }

@@ -1,5 +1,5 @@
 import { buildLight } from './step1-light.js';
-import { scanDemo } from './step1-media.js';
+import { scanDemo, drawCameras } from './step1-media.js';
 
 const INTRO_MS = 2000;
 const REVEAL_MS = 28 / 30 * 1000;
@@ -10,18 +10,6 @@ const SAMPLE_H = 72;
 const SCALE = 5;
 const W = SAMPLE_W * SCALE;
 const H = SAMPLE_H * SCALE;
-
-function sampleCamera(ctx, media, x, y, w, h) {
-  if (!media || (media instanceof HTMLVideoElement && media.readyState < 2)) return false;
-  const mw = media.videoWidth || media.naturalWidth || media.width;
-  const mh = media.videoHeight || media.naturalHeight || media.height;
-  if (!mw || !mh || media.complete === false) return false;
-  const scale = Math.max(w / mw, h / mh);
-  const sw = w / scale;
-  const sh = h / scale;
-  ctx.drawImage(media, (mw - sw) / 2, (mh - sh) / 2, sw, sh, x, y, w, h);
-  return true;
-}
 
 function createSampler(stage) {
   const buffer = document.createElement('canvas');
@@ -52,23 +40,7 @@ function createSampler(stage) {
       return smooth;
     }
     stillFrame = null;
-    ctx.clearRect(0, 0, SAMPLE_W, SAMPLE_H);
-    let ready = false;
-    let moving = view === '3d';
-    if (view === '3d') {
-      ready = sampleCamera(ctx, stage.querySelector('[data-video-3d-media]'), 0, 0, SAMPLE_W, SAMPLE_H);
-    } else {
-      const grid = view === 'grid';
-      const w = grid ? SAMPLE_W / 2 : SAMPLE_W;
-      const h = grid ? SAMPLE_H / 2 : SAMPLE_H;
-      for (const tile of tiles) {
-        if (tile.dataset.missing === 'true' || (!grid && tile.dataset.active !== 'true')) continue;
-        const slot = grid ? Number(tile.dataset.camTile) - 1 : 0;
-        const media = tile.querySelector('video, img, canvas');
-        if (media && !(media instanceof HTMLImageElement) && !media.paused) moving = true;
-        if (sampleCamera(ctx, media, slot % 2 * w, Math.floor(slot / 2) * h, w, h)) ready = true;
-      }
-    }
+    const { moving, ready } = drawCameras(ctx, stage, SAMPLE_W, SAMPLE_H, tiles);
     interval = moving || !ready || opening ? 1000 / 24 - 1 : 250;
     if (!ready) return smooth.fill(0);
     let pixels;
@@ -200,7 +172,7 @@ function createRenderer(canvas, stage) {
   };
 }
 
-export function startStep1Transition(overlay, hud) {
+export function startAnalysisTransition(overlay, hud, workflowStep) {
   const canvas = document.createElement('canvas');
   const draw = createRenderer(canvas, overlay.parentElement);
   let frameId;
@@ -218,12 +190,12 @@ export function startStep1Transition(overlay, hud) {
     const tick = (now) => {
       if (now >= end) {
         canvas.remove();
-        if (opening) overlay.parentElement.dispatchEvent(new CustomEvent('ux-step1-video-play'));
+        if (opening && workflowStep === 1) overlay.parentElement.dispatchEvent(new CustomEvent('ux-step1-video-play'));
         onFinish?.();
         return;
       }
       if (now - last >= 1000 / 60 - 1) {
-        if (opening) scanDemo(overlay.parentElement, Math.max(0, now - start));
+        if (opening && workflowStep === 1) scanDemo(overlay.parentElement, Math.max(0, now - start));
         draw(now, now - start, opening);
         last = now;
       }
@@ -236,11 +208,12 @@ export function startStep1Transition(overlay, hud) {
     return end;
   }
 
-  const introEnd = run(true);
+  const sweep = workflowStep !== 2;
+  const introEnd = sweep ? run(true) : performance.now();
   const enter = hud.animate([
     { opacity: 0, transform: 'translateY(8px) scale(0.97)' },
     { opacity: 1, transform: 'none' },
-  ], { delay: INTRO_MS, duration: 340, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+  ], { delay: sweep ? INTRO_MS : 0, duration: 340, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
 
   return {
     introEnd,
@@ -252,7 +225,7 @@ export function startStep1Transition(overlay, hud) {
     destroy() {
       cancelAnimationFrame(frameId);
       enter.cancel();
-      fade.cancel();
+      fade?.cancel();
       exit?.cancel();
       canvas.remove();
       delete overlay.dataset.revealing;

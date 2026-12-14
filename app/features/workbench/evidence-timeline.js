@@ -502,8 +502,8 @@ export function registerEvidenceTimeline(ctx) {
     const isRaw = isRawVideoState(c);
     const hasImpact = Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 
-    if (videoCanvasEl && store.activeStep === 1 && store.activeNav === 'case-detail') {
-      syncCameraPreviews(videoCanvasEl, c?.videos, ctx.fn.runningStepState[1]);
+    if (videoCanvasEl && [1, 2, 3].includes(store.activeStep) && store.activeNav === 'case-detail') {
+      syncCameraPreviews(videoCanvasEl, c?.videos, ctx.fn.runningStepState[store.activeStep]);
     } else {
       clearCameraPreviews(videoCanvasEl);
     }

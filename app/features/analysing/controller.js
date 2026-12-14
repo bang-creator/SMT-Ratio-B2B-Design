@@ -585,7 +585,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const finalizeRun = ({ instant = false, skipped = false } = {}) => {
       if (myRun !== runId) return;
       activeSkipHandler = null;
-      const revealWithResults = workflowStep === 1 && !instant && !skipped && !isReducedMotion();
+      const revealWithResults = !instant && !skipped && !isReducedMotion();
       if (!revealWithResults && activeOverlayToken != null) {
         videoOverlay?.completeRun({ runToken: activeOverlayToken, skipped: Boolean(instant || skipped) });
         activeOverlayToken = null;
