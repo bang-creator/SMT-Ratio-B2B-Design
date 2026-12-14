@@ -522,10 +522,6 @@
                             <circle class="ux-3d-gizmo__handle ux-3d-gizmo__handle--z" data-axis="+z" r="5.8" cx="0" cy="0"></circle>
                           </svg>
                         </div>
-                        <div class="ux-3d-gizmo__actions">
-                          <button type="button" class="ux-3d-gizmo__btn" data-action="3d-reset" aria-pressed="true">Reset</button>
-                          <button type="button" class="ux-3d-gizmo__btn" data-action="3d-isometric" aria-pressed="false">Isometric</button>
-                        </div>
                       </div>
                     </div>
                     <ds-button variant="ghost" icon-only class="ux-video-exit-full-btn" data-action="video-exit-full" aria-label="Exit full view" title="Exit full view" hidden>
@@ -571,41 +567,7 @@
                       </div>
                     </div>
                     <div class="ux-nle-timeline" data-ux-grid-timeline data-view-mode="single" aria-label="Synchronized 4-camera timeline"></div>
-                    <div class="ux-recon-timeline" data-recon-timeline hidden aria-label="3D reconstruction standalone timeline">
-                      <div class="ux-recon-timeline__header">
-                        <span class="ux-recon-timeline__title">3D Reconstruction Timeline</span>
-                        <span class="ux-recon-timeline__hint" data-recon-scale-impact>Impact 0:03.90</span>
-                      </div>
-                      <div
-                        class="ux-recon-scrubber"
-                        data-recon-scrubber
-                        role="slider"
-                        tabindex="0"
-                        aria-label="3D scene playback position"
-                        aria-valuemin="0"
-                        aria-valuemax="10"
-                        aria-valuenow="0"
-                        aria-valuetext="0:00.00 of 0:10.00"
-                      >
-                        <div class="ux-recon-scrubber__track">
-                          <div class="ux-recon-scrubber__fill"></div>
-                        </div>
-                        <button
-                          type="button"
-                          class="ux-recon-scrubber__impact"
-                          data-recon-impact-node
-                          aria-label="Jump to 3D impact frame"
-                          title="Impact (0:03.90)"
-                        >
-                          <span class="ux-nle-impact-node__dot" aria-hidden="true"></span>
-                        </button>
-                        <div class="ux-recon-scrubber__thumb" aria-hidden="true"></div>
-                      </div>
-                      <div class="ux-recon-timeline__scale" aria-hidden="true">
-                        <span>0:00</span>
-                        <span data-recon-scale-end>0:10.00</span>
-                      </div>
-                    </div>
+                    <div class="ux-nle-timeline ux-nle-timeline--recon" data-recon-timeline hidden aria-label="3D reconstruction timeline"></div>
                   </div>
                 </div>
               </div>
@@ -966,7 +928,23 @@
       <h2 id="dlg-export-edit-title" class="ux-dialog__title" data-ux-export-edit-title>Edit content</h2>
     </div>
     <div class="ux-dialog__body-inner">
-      <ds-textarea id="ux-export-edit-textarea" autogrow rows="5" placeholder="Enter content..."></ds-textarea>
+      <ds-textarea id="ux-export-edit-textarea" autogrow rows="10" placeholder="Enter content..."></ds-textarea>
+      <div class="ux-s4-ratio-editor" data-ux-export-ratio-editor hidden>
+        <div class="ux-s4-ratio-editor__readout">
+          <div class="ux-s4-ratio-editor__side">
+            <span class="ux-s4-ratio-editor__lbl">Insured</span>
+            <strong class="ux-s4-ratio-editor__val ux-num" data-ux-export-ratio-our>20%</strong>
+          </div>
+          <div class="ux-s4-ratio-editor__side ux-s4-ratio-editor__side--right">
+            <span class="ux-s4-ratio-editor__lbl">Counterparty</span>
+            <strong class="ux-s4-ratio-editor__val ux-num" data-ux-export-ratio-opp>80%</strong>
+          </div>
+        </div>
+        <input type="range" id="ux-export-edit-ratio-slider" class="ux-s4-ratio-slider" min="0" max="100" step="5" value="20" aria-label="Insured fault percentage" />
+        <div class="ux-s4-ratio-editor__scale ux-num" aria-hidden="true">
+          <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+        </div>
+      </div>
     </div>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>

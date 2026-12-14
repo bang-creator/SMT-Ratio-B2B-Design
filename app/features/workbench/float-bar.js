@@ -118,6 +118,14 @@ export function registerFloatBar(ctx) {
         ctx.fn.createNewStep4ReportVersion?.(curCase);
       } else if (action === 'go-notice') {
         ctx.fn.goToStep4Notice?.(curCase);
+      } else if (action === 'approve-notice') {
+        ctx.fn.approveStep4Notice?.(curCase);
+      } else if (action === 'send-notice') {
+        ctx.fn.sendStep4Notice?.(curCase);
+      } else if (action === 'retry-send') {
+        ctx.fn.retryStep4Notice?.(curCase);
+      } else if (action === 'create-notice-update') {
+        ctx.fn.createStep4NoticeUpdate?.(curCase);
       } else if (action === 'export-pdf') {
         if (ctx.fn.exportStep4Pdf) ctx.fn.exportStep4Pdf(curCase);
         else ctx.fn.openPdfPreviewModal(curCase, 'Case Dossier Export');
@@ -301,8 +309,19 @@ export function registerFloatBar(ctx) {
 
     const calc = computeNegotiatedRatio(c);
     const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
+    const activeTab = c.exportState?.activeTab || 'report';
+    const noticeStatus = c.exportState?.notice?.status || 'draft';
+    const noticeAction = noticeStatus === 'approved'
+      ? { action: 'send-notice', label: 'Send notice', ctxPrefix: 'Approved', tone: '', leadIcon: '', leadKey: '' }
+      : noticeStatus === 'failed'
+        ? { action: 'retry-send', label: 'Retry Kakao', ctxPrefix: 'Needs attention', tone: 'warning', leadIcon: '', leadKey: '' }
+        : noticeStatus === 'sent'
+          ? { action: 'create-notice-update', label: 'Create update', ctxPrefix: 'Sent', tone: '', leadIcon: '', leadKey: '' }
+          : { action: 'approve-notice', label: 'Approve', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
     const step4Action = reportStatus === 'confirmed'
-      ? { action: 'go-notice', label: 'Customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' }
+      ? (activeTab === 'notice'
+        ? noticeAction
+        : { action: 'go-notice', label: 'Customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' })
       : reportStatus === 'stale'
         ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
         : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };

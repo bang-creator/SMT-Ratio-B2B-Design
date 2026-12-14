@@ -356,12 +356,22 @@ export function registerEvidenceTimeline(ctx) {
     return { moments, primaryMomentIdx, primaryCam, totalCount };
   };
 
-  const renderEvidenceKeyframeStackHtml = (c, chart, ev, idx = 0) => {
+  const renderEvidenceKeyframeStackHtml = (c, chart, ev, idx = 0, opts = {}) => {
+    const showAll = Boolean(opts?.showAll);
+    const readonly = Boolean(opts?.readonly);
     const evId = ev.id ?? idx;
     const { moments, primaryMomentIdx, primaryCam, totalCount } = buildEvidenceKeyframeMoments(c, ev);
     const primaryMoment = moments[primaryMomentIdx] || moments[0];
     let previewFrames;
-    if (ev?.type === 'range') {
+    if (showAll) {
+      if (ev?.type === 'range') {
+        previewFrames = moments
+          .map((m) => m.frames.find((f) => f.cam === primaryCam) || m.frames[0])
+          .filter(Boolean);
+      } else {
+        previewFrames = moments.flatMap((m) => m.frames || []).filter(Boolean);
+      }
+    } else if (ev?.type === 'range') {
       previewFrames = moments
         .slice(0, 3)
         .map((m) => m.frames.find((f) => f.cam === primaryCam) || m.frames[0])
@@ -392,16 +402,28 @@ export function registerEvidenceTimeline(ctx) {
         .map((slot) => primaryMoment.frames.find((f) => f.cam === slot))
         .filter(Boolean);
     }
-    const remainingCount = Math.max(0, totalCount - previewFrames.length);
+    const remainingCount = showAll ? 0 : Math.max(0, totalCount - previewFrames.length);
+    const thumbsHtml = previewFrames.map((pf) => `
+      <span class="ux-ev-kf-thumb" aria-hidden="true">
+        <img class="ux-ev-kf-thumb__img" src="${pf.imgSrc}" alt="" decoding="async" />
+      </span>
+    `).join('');
+
+    if (readonly) {
+      return `
+        <div class="ux-ev-kf-row">
+          <div class="ux-ev-kf-stack ${showAll ? 'ux-ev-kf-stack--all' : ''}" aria-label="${totalCount} keyframes for ${esc(ev.title)}">
+            ${thumbsHtml}
+            ${remainingCount > 0 ? `<span class="ux-ev-kf-more" aria-hidden="true">+${remainingCount}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
 
     return `
       <div class="ux-ev-kf-row">
         <button type="button" class="ux-ev-kf-stack" data-ux-ev-kf-open="${esc(evId)}" data-ux-ev-kf-moment="${primaryMomentIdx}" data-ux-ev-kf-cam="${primaryCam}" data-ux-ev-kf-view="single" aria-label="View all ${totalCount} keyframes for ${esc(ev.title)}">
-          ${previewFrames.map((pf) => `
-            <span class="ux-ev-kf-thumb" aria-hidden="true">
-              <img class="ux-ev-kf-thumb__img" src="${pf.imgSrc}" alt="" decoding="async" />
-            </span>
-          `).join('')}
+          ${thumbsHtml}
           ${remainingCount > 0 ? `<span class="ux-ev-kf-more" aria-hidden="true">+${remainingCount}</span>` : ''}
         </button>
       </div>

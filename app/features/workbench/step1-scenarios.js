@@ -12,8 +12,36 @@ import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 export function registerStep1Scenarios(ctx) {
   const { bridge, getCaseSet, logActivity, store } = ctx;
 
-  const renderBasisProseHtml = (ch, basis, activeCondKey) => {
+  const resolveBasisCondStatus = (c, ch, cond, idx, total) => {
+    const camMissing = Boolean(
+      c?.videos?.length
+      && cond?.cam
+      && c.videos.find((v) => Number(v.id) === Number(cond.cam))?.missing
+    );
+    if (camMissing) return 'unknown';
+    if (cond?.status === 'match' || cond?.status === 'unmatch' || cond?.status === 'unknown') {
+      return cond.status;
+    }
+    const fit = Number(ch?.fit) || 0;
+    if (fit >= 80) {
+      if (total >= 3 && idx === 1) return 'unknown';
+      return 'match';
+    }
+    if (fit >= 50) {
+      if (idx === 0) return 'unmatch';
+      if (idx === 1) return 'match';
+      return 'unknown';
+    }
+    return idx % 2 === 0 ? 'unmatch' : 'unknown';
+  };
+
+  const formatCondStatusLabel = (status) => (
+    status === 'match' ? 'Match' : status === 'unknown' ? 'Unknown' : 'Unmatch'
+  );
+
+  const renderBasisProseHtml = (ch, basis, activeCondKey, c = null) => {
     if (!basis.length) return esc(ch.criteria?.join(', ') || ch.title || '');
+    const indexById = new Map(basis.map((cond, idx) => [cond.id, idx]));
     const byId = new Map(basis.map((cond) => [cond.id, cond]));
     const template = ch.kniaProse || basis.map((cond) => `{${cond.id}}`).join(' · ');
     const tokenRe = /\{([^}]+)\}/g;
@@ -29,10 +57,14 @@ export function registerStep1Scenarios(ctx) {
         if (ch.manual) {
           html += esc(cond.highlight);
         } else {
+          const condIdx = indexById.get(cond.id) ?? 0;
+          const status = resolveBasisCondStatus(c, ch, cond, condIdx, basis.length);
+          const statusLabel = formatCondStatusLabel(status);
           const condKey = `${ch.code}:${cond.id}`;
           const isActiveCond = activeCondKey === condKey;
           const cleanTime = String(cond.time || '').replace(/^00:/, '');
-          html += `<button type="button" class="ux-as-cond-hl" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="Jump to ${esc(ctx.fn.getCamShortName(cond.cam))} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
+          const camShort = ctx.fn.getCamShortName(cond.cam);
+          html += `<button type="button" class="ux-as-cond-hl" data-status="${esc(status)}" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" title="${esc(statusLabel)} · ${esc(camShort)} · 0:${esc(cleanTime)}" aria-label="${esc(statusLabel)} — jump to ${esc(camShort)} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
         }
       } else {
         html += esc(match[0]);
@@ -45,7 +77,7 @@ export function registerStep1Scenarios(ctx) {
     return html;
   };
 
-  const renderScenarioDetailHtml = (ch, isSelected = false, isClosed = false, isExpanded = false) => {
+  const renderScenarioDetailHtml = (ch, isSelected = false, isClosed = false, isExpanded = false, caseObj = null) => {
     const basis = ch.kniaBasis || [];
     const activeCondKey = store.activeConditionTarget?.key || '';
     const label = scenarioLabel(ch);
@@ -90,8 +122,17 @@ export function registerStep1Scenarios(ctx) {
           </div>
 
           <div class="ux-as-basis">
-            <span class="ux-as-detail__kicker">Applicability criteria</span>
-            <p class="ux-as-basis__prose">${renderBasisProseHtml(ch, basis, activeCondKey)}</p>
+            <div class="ux-as-basis__head">
+              <span class="ux-as-detail__kicker">Applicability criteria</span>
+              ${!ch.manual && basis.length ? `
+                <div class="ux-as-basis__legend" aria-label="Evidence match status legend">
+                  <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--match" aria-hidden="true"></span><span>Match</span></span>
+                  <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--unmatch" aria-hidden="true"></span><span>Unmatch</span></span>
+                  <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--unknown" aria-hidden="true"></span><span>Unknown</span></span>
+                </div>
+              ` : ''}
+            </div>
+            <p class="ux-as-basis__prose">${renderBasisProseHtml(ch, basis, activeCondKey, caseObj)}</p>
           </div>
         </div>
       </div>
@@ -332,7 +373,7 @@ export function registerStep1Scenarios(ctx) {
                     </div>
                     <div class="ux-collapse" data-open="${isExpanded}" ${isExpanded ? '' : 'inert'}>
                       <div class="ux-collapse__inner">
-                        ${renderScenarioDetailHtml(ch, active, c.isClosed, isExpanded)}
+                        ${renderScenarioDetailHtml(ch, active, c.isClosed, isExpanded, c)}
                       </div>
                     </div>
                   </div>

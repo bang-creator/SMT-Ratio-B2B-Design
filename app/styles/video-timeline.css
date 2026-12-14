@@ -618,3 +618,20 @@
     padding-block: var(--space-2);
   }
 }
+
+/* ── 3D Reconstruction Timeline (Same NLE Ruler + Playhead, Without Video Lanes) ── */
+.ux-nle-timeline--recon .ux-nle-stage--recon {
+  row-gap: 0;
+  padding-bottom: var(--space-3);
+}
+
+.ux-nle-timeline--recon .ux-nle-ruler__track {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.ux-nle-timeline--recon .ux-nle-playhead__line {
+  top: 18px;
+  bottom: 0;
+}

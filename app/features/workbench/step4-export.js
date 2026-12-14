@@ -436,13 +436,30 @@ export function registerStep4Export(ctx) {
     const dlg = dialogs.exportEdit;
     const saveBtn = dlg.querySelector('[data-ux-export-edit-save]');
     const textareaEl = dlg.querySelector('#ux-export-edit-textarea');
+    const ratioSliderEl = dlg.querySelector('#ux-export-edit-ratio-slider');
+    const ratioOurEl = dlg.querySelector('[data-ux-export-ratio-our]');
+    const ratioOppEl = dlg.querySelector('[data-ux-export-ratio-opp]');
+
+    const syncRatioSliderUi = (ourVal) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(ourVal) || 0)));
+      if (ratioSliderEl) {
+        ratioSliderEl.value = String(clamped);
+        ratioSliderEl.style.setProperty('--ratio-pct', `${clamped}%`);
+      }
+      if (ratioOurEl) ratioOurEl.textContent = `${clamped}%`;
+      if (ratioOppEl) ratioOppEl.textContent = `${100 - clamped}%`;
+    };
+
+    ratioSliderEl?.addEventListener('input', () => {
+      syncRatioSliderUi(ratioSliderEl.value);
+    });
 
     saveBtn?.addEventListener('click', () => {
       if (!activeEditTarget) {
         closeDialogSmooth(dlg);
         return;
       }
-      const { caseRef, scope, key, label } = activeEditTarget;
+      const { caseRef, scope, key, label, mode } = activeEditTarget;
       const st = ensureExportState(caseRef);
       if (scope === 'report' && (caseRef.isClosed || st.reportStatus !== 'draft')) {
         activeEditTarget = null;
@@ -454,6 +471,19 @@ export function registerStep4Export(ctx) {
         activeEditTarget = null;
         closeDialogSmooth(dlg);
         showUxToast('Open an editable notice draft before changing its wording.');
+        return;
+      }
+      if (mode === 'ratio-slider') {
+        const ourPct = Math.max(0, Math.min(100, Math.round(Number(ratioSliderEl?.value) || 0)));
+        const nextRatioText = `Insured ${ourPct}% : Counterparty ${100 - ourPct}%`;
+        st.notice.customEdited = st.notice.customEdited || {};
+        st.notice.customText.ratio = nextRatioText;
+        st.notice.customEdited.ratio = true;
+        logActivity(caseRef.id, 'REPORT', `Updated notice "${label}" (${nextRatioText})`, 'Adjuster');
+        showUxToast(`Updated "${label}" for customer notice draft.`);
+        activeEditTarget = null;
+        closeDialogSmooth(dlg);
+        renderStep4(caseRef);
         return;
       }
       const val = String(textareaEl?.value || '').trim();
@@ -485,16 +515,40 @@ export function registerStep4Export(ctx) {
     ensureEditDialogWired();
     const dlg = dialogs.exportEdit;
     if (!dlg) return;
-    activeEditTarget = { caseRef: c, scope, key, label };
+    const isRatioSlider = scope === 'notice' && key === 'ratio';
+    activeEditTarget = { caseRef: c, scope, key, label, mode: isRatioSlider ? 'ratio-slider' : 'text' };
     const titleEl = dlg.querySelector('[data-ux-export-edit-title]');
     const subEl = dlg.querySelector('[data-ux-export-edit-sub]');
     const textareaEl = dlg.querySelector('#ux-export-edit-textarea');
-    if (titleEl) titleEl.textContent = `Edit ${label}`;
+    const ratioEditorEl = dlg.querySelector('[data-ux-export-ratio-editor]');
+    const ratioSliderEl = dlg.querySelector('#ux-export-edit-ratio-slider');
+    const ratioOurEl = dlg.querySelector('[data-ux-export-ratio-our]');
+    const ratioOppEl = dlg.querySelector('[data-ux-export-ratio-opp]');
+
+    if (titleEl) titleEl.textContent = isRatioSlider ? 'Adjust final fault ratio' : `Edit ${label}`;
     if (subEl) {
       subEl.textContent = '';
       subEl.hidden = true;
     }
-    if (textareaEl) textareaEl.value = currentVal || '';
+    if (isRatioSlider) {
+      const m = String(currentVal || '').match(/(\d+)\s*%/);
+      const parsedOur = m ? Number(m[1]) : computeSourceSnapshot(c).finalOur;
+      const clampedOur = Math.max(0, Math.min(100, Math.round((Number.isFinite(parsedOur) ? parsedOur : 20) / 5) * 5));
+      if (textareaEl) textareaEl.hidden = true;
+      if (ratioEditorEl) ratioEditorEl.hidden = false;
+      if (ratioSliderEl) {
+        ratioSliderEl.value = String(clampedOur);
+        ratioSliderEl.style.setProperty('--ratio-pct', `${clampedOur}%`);
+      }
+      if (ratioOurEl) ratioOurEl.textContent = `${clampedOur}%`;
+      if (ratioOppEl) ratioOppEl.textContent = `${100 - clampedOur}%`;
+    } else {
+      if (ratioEditorEl) ratioEditorEl.hidden = true;
+      if (textareaEl) {
+        textareaEl.hidden = false;
+        textareaEl.value = currentVal || '';
+      }
+    }
     openDialogSmooth(dlg);
   };
 
@@ -512,25 +566,50 @@ export function registerStep4Export(ctx) {
 
     if (sectionKey === 'accidentInfo') {
       titleEl.textContent = 'Accident information';
-      const rows = [
+      const infoItems = [
         ['Case ID', c.id || '—'],
         ['Insured customer', c.customerName || 'Insured party'],
         ['Policy number', c.policyNo || 'POL-2026'],
         ['Vehicle plate', c.plate || '—'],
         ['Accident time', c.accidentTime || 'Recent'],
-        ['Location', c.location || 'Intersection zone'],
         ['Scenario', c.scenario || '—'],
-        ['Camera feeds', `${presentCount} of ${videos.length || 4} channels synced`],
+        ['Location', c.location || 'Intersection zone', true],
       ];
+      const slotDefs = videos.length
+        ? videos
+        : [1, 2, 3, 4].map((slot) => ({ slot, label: ctx.fn.getCamShortName ? ctx.fn.getCamShortName(slot) : `Cam ${slot}`, present: false }));
       bodyEl.innerHTML = `
-        <div class="ux-s4-preview-sheet">
-          <div class="ux-s4-detail-list">
-            ${rows.map(([lbl, val]) => `
-              <div class="ux-s4-detail-item">
+        <div class="ux-s4-info-modal">
+          <div class="ux-s4-info-grid">
+            ${infoItems.map(([lbl, val, spanFull]) => `
+              <div class="ux-s4-info-cell ${spanFull ? 'ux-s4-info-cell--full' : ''}">
                 <span class="ux-s4-detail-item__label">${esc(lbl)}</span>
                 <span class="ux-s4-detail-item__val">${esc(val)}</span>
               </div>
             `).join('')}
+          </div>
+          <div class="ux-s4-info-cameras">
+            <div class="ux-s4-info-cameras__head">
+              <span class="ux-s4-detail-item__label">Camera feeds</span>
+              <span class="ux-s4-info-cameras__count ux-num">${presentCount} of ${slotDefs.length} synced</span>
+            </div>
+            <div class="ux-slot-grid ux-slot-grid--readonly">
+              ${slotDefs.map((v) => {
+                const camLabel = v.label || (ctx.fn.getCamShortName ? ctx.fn.getCamShortName(v.slot) : `Cam ${v.slot}`);
+                const clipMeta = v.present
+                  ? `${v.name || `cam0${v.slot}_synced.mp4`}${v.durationSec ? ` · ${v.durationSec}s` : ''}`
+                  : 'No clip uploaded';
+                return `
+                  <div class="ux-video-slot" data-has-file="${Boolean(v.present)}">
+                    <div class="ux-video-slot__head">
+                      <span class="ux-video-slot__name">${esc(camLabel)}</span>
+                      <ds-badge pill tone="${v.present ? 'green' : 'default'}">${v.present ? 'Ready' : 'Empty'}</ds-badge>
+                    </div>
+                    <div class="ux-s4-info-slot-meta ux-num">${esc(clipMeta)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         </div>
       `;
@@ -666,19 +745,22 @@ export function registerStep4Export(ctx) {
                       ${ev.manual ? '<span class="ux-ev-item__actions"><ds-badge pill tone="neutral">Manual</ds-badge></span>' : ''}
                     </div>
                     <p class="ux-ev-item__desc">${esc(ev.supportText)}</p>
-                    ${ev.type === 'range' && ctx.fn.renderCueTrackHtml ? `
-                      <div class="ux-ev-item__tags">${ctx.fn.renderCueTrackHtml(chart, ev, idx)}</div>
-                    ` : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
+                    ${ev.type === 'range' ? (() => {
+                      const camName = ctx.fn.getCamShortName ? ctx.fn.getCamShortName(ev.cam || 1) : `Cam ${ev.cam || 1}`;
+                      const startStr = String(ev.startTime || '00:09.6').replace(/^00:/, '');
+                      const endStr = String(ev.endTime || '00:11.2').replace(/^00:/, '');
+                      return `<div class="ux-ev-item__tags"><span class="ux-ev-tag ux-ev-tag--readonly">${ICON_CLOCK_SM}<span class="ux-num">${esc(`${camName} · 0:${startStr} – 0:${endStr}`)}</span></span></div>`;
+                    })() : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
                       <div class="ux-ev-item__tags">
                         ${ev.moments.map((m) => {
                           const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : ((ctx.fn.parseTimeSec?.(m.time || ev.time) || 0) + 2.6);
                           const mCam = ctx.fn.getCamShortName ? ctx.fn.getCamShortName(m.cam || ev.cam || 1) : `Cam ${m.cam || ev.cam || 1}`;
                           const mLabel = ctx.fn.formatMasterShort ? `${mCam} · ${ctx.fn.formatMasterShort(mMaster)}` : mCam;
-                          return `<span class="ux-ev-tag">${ICON_CLOCK_SM}<span class="ux-num">${esc(mLabel)}</span></span>`;
+                          return `<span class="ux-ev-tag ux-ev-tag--readonly">${ICON_CLOCK_SM}<span class="ux-num">${esc(mLabel)}</span></span>`;
                         }).join('')}
                       </div>
                     ` : '')}
-                    ${ctx.fn.renderEvidenceKeyframeStackHtml ? ctx.fn.renderEvidenceKeyframeStackHtml(c, chart, ev, idx) : ''}
+                    ${ctx.fn.renderEvidenceKeyframeStackHtml ? ctx.fn.renderEvidenceKeyframeStackHtml(c, chart, ev, idx, { showAll: true, readonly: true }) : ''}
                   </div>
                 `;
               }).join('')}
@@ -1040,25 +1122,24 @@ export function registerStep4Export(ctx) {
         <div class="ux-s4-metrics">
           <div class="ux-s4-metric ux-s4-metric--scenario">
             <div class="ux-s4-metric__content">
-              <span class="ux-s4-metric__lbl">Accident scenario</span>
-              <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
+              <div class="ux-s4-metric__top">
+                <span class="ux-s4-metric__lbl">Accident scenario</span>
+                <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
+              </div>
               <span class="ux-s4-metric__sub ux-s4-metric__sub--clamp">${esc(snap.chartTitle)}</span>
             </div>
             ${miniSimSvg ? `<div class="ux-s4-metric-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
           </div>
           <div class="ux-s4-metric ux-s4-metric--primary">
             <div class="ux-s4-metric__top">
-              <div class="ux-s4-metric__head">
-                <span class="ux-s4-metric__lbl">Final ratio</span>
-                <span class="ux-s4-metric__meta ux-num">${esc(ratioMetaText)}</span>
-              </div>
-              <strong class="ux-s4-metric__val ux-s4-metric__val--hero ux-num">${esc(snap.finalRatio)}</strong>
+              <span class="ux-s4-metric__lbl">Final ratio</span>
+              <strong class="ux-s4-metric__val ux-num">${esc(snap.finalRatio)}</strong>
             </div>
             <div class="ux-s4-metric__foot">
               ${renderSplitBarHtml({ cls: 'ux-s4-metric-split', role: 'img', ariaLabel: `Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%`, valuenow: snap.finalOur })}
-              <div class="ux-s4-metric-legend ux-num" aria-hidden="true">
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured ${snap.finalOur}%</span></span>
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>Counterparty ${snap.finalOpp}%</span></span>
+              <div class="ux-s4-metric-legend" aria-hidden="true">
+                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured</span></span>
+                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>Counterparty</span></span>
               </div>
             </div>
           </div>
@@ -1068,13 +1149,6 @@ export function registerStep4Export(ctx) {
               <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} evidence</strong>
             </div>
             <span class="ux-s4-metric__sub ux-num">${esc(basisSubText)}</span>
-          </div>
-          <div class="ux-s4-metric">
-            <div class="ux-s4-metric__top">
-              <span class="ux-s4-metric__lbl">${isConfirmed ? 'PDF status' : 'Status'}</span>
-              <strong class="ux-s4-metric__val ux-s4-status-val"><span class="ux-s4-status-dot" data-tone="${statusDotTone}" aria-hidden="true"></span><span>${esc(statusLabel)}</span></strong>
-            </div>
-            <span class="ux-s4-metric__sub ux-num">Updated <span data-ux-s4-updated-val>${esc(formatCompactStamp(st.updatedAt))}</span></span>
           </div>
         </div>
 
@@ -1278,7 +1352,7 @@ export function registerStep4Export(ctx) {
                 </div>
               </div>
               ${n.validationError ? `
-                <ds-callout tone="danger" title="${esc(n.validationError)}" class="ux-s4-callout ux-s4-callout--compact">
+                <ds-callout tone="danger" title="${esc(n.validationError)}" class="ux-s4-callout ux-s4-callout--compact" data-ux-s4-notice-validation>
                   <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
                 </ds-callout>
               ` : ''}
@@ -1291,21 +1365,21 @@ export function registerStep4Export(ctx) {
               </div>
               <div class="ux-s4-link-box" data-state="${esc(link?.status || 'active')}">
                 <div class="ux-s4-link-box__url">${esc(link?.url || '')}</div>
-                <div class="ux-s4-link-box__meta">
-                  ${linkBad ? `Link ${esc(linkLabel.toLowerCase())} — create a new link before sharing.` : `Expires ${esc(link?.expiresAt || '')} · View-only · No login · No video`}
-                </div>
                 <div class="ux-s4-link-box__actions">
                   <ds-button variant="secondary" size="xs" data-ux-s4-act="copy-link" ${isLocked || linkBad ? 'disabled' : ''}>${ICON_COPY_SM}<span>Copy</span></ds-button>
                   <ds-button variant="secondary" size="xs" data-ux-s4-act="open-link" ${isLocked || linkBad ? 'disabled' : ''}>Open page</ds-button>
-                  ${linkBad ? `<ds-button variant="primary" size="xs" data-ux-s4-act="regen-link" ${editAttr}>Create new link</ds-button>` : ''}
+                  ${linkBad && n.status === 'draft' && !c.isClosed ? `<ds-button variant="primary" size="xs" data-ux-s4-act="regen-link" ${editAttr}>Create new link</ds-button>` : ''}
                   <ds-menu placement="bottom-end" data-ux-s4-link-menu label="Link actions">
-                    <ds-button slot="trigger" variant="ghost" size="xs" ${editAttr}><span>More</span>${ICON_CHEVRON_DOWN_SM}</ds-button>
-                    <ds-menu-item value="regen-link">Create new link</ds-menu-item>
-                    <ds-menu-item value="revoke-link" danger>Revoke link</ds-menu-item>
-                    <ds-menu-item value="expire-link">Simulate expired</ds-menu-item>
+                    <ds-button slot="trigger" variant="ghost" size="xs" ${isLocked ? 'disabled' : ''}><span>More</span>${ICON_CHEVRON_DOWN_SM}</ds-button>
+                    <ds-menu-item value="regen-link" ${editAttr ? 'disabled' : ''}>Create new link</ds-menu-item>
+                    <ds-menu-item value="revoke-link" danger ${editAttr || link?.status === 'revoked' ? 'disabled' : ''}>Revoke link</ds-menu-item>
+                    <ds-menu-item value="expire-link" ${editAttr || link?.status === 'expired' ? 'disabled' : ''}>Simulate expired</ds-menu-item>
                     <ds-menu-item value="toggle-link-history">${st.linkHistoryOpen ? 'Hide link history' : 'View link history'}</ds-menu-item>
                   </ds-menu>
                 </div>
+              </div>
+              <div class="ux-s4-link-box__meta">
+                ${linkBad ? `Link ${esc(linkLabel.toLowerCase())} — create a new link before sharing.` : `Expires ${esc(link?.expiresAt || '')}`}
               </div>
               ${st.linkHistoryOpen ? `
                 <div class="ux-s4-history-list">
@@ -1340,8 +1414,6 @@ export function registerStep4Export(ctx) {
                   <ds-button variant="secondary" data-ux-s4-act="preview-notice">View sent version</ds-button>
                   <ds-button variant="primary" data-ux-s4-act="create-notice-update" ${lockAttr}>Create update</ds-button>
                 ` : `
-                  <ds-button variant="secondary" data-ux-s4-act="save-notice" ${lockAttr}>Save draft</ds-button>
-                  <ds-button variant="secondary" data-ux-s4-act="preview-notice" ${lockAttr}>Preview</ds-button>
                   <ds-button variant="primary" data-ux-s4-act="approve-notice" ${lockAttr}>Approve content</ds-button>
                 `}
               </div>
@@ -1352,7 +1424,7 @@ export function registerStep4Export(ctx) {
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Customer preview">
               <div class="ux-s4-card__head">
                 <h4 class="ux-s4-card__title">What customer will see</h4>
-                <span class="ux-s4-tag-muted">Live preview</span>
+                <ds-button variant="secondary" size="sm" data-ux-s4-act="preview-notice" ${isLocked ? 'disabled' : ''}>Preview</ds-button>
               </div>
               <div class="ux-s4-customer-paper ux-s4-customer-paper--compact">
                 <div class="ux-s4-customer-paper__head">
@@ -1362,7 +1434,7 @@ export function registerStep4Export(ctx) {
                 ${n.blocks.result ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Processing result &amp; conclusion</span><p>${esc(n.customText.result)}</p></div>` : ''}
                 ${n.blocks.ratio ? `<div class="ux-s4-customer-paper__ratio"><span class="ux-s4-customer-paper__lbl">Final fault ratio</span><strong>${esc(n.customText.ratio)}</strong></div>` : ''}
                 ${n.blocks.nextAction ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Next action</span><p>${esc(n.confirmedNextAction)}</p></div>` : ''}
-                ${n.blocks.resultLink ? `<div class="ux-s4-customer-paper__link">${linkBad ? 'New result link required before sharing' : 'View result online (no login · view-only)'}</div>` : ''}
+                ${n.blocks.resultLink ? `<div class="ux-s4-customer-paper__link">${linkBad ? 'New result link required before sharing' : 'View result online'}</div>` : ''}
               </div>
             </section>
 
@@ -1398,6 +1470,8 @@ export function registerStep4Export(ctx) {
     if (!panel || !c) return;
     const primaryScrollEl = document.querySelector('.ds-detail-workspace--primary');
     const prevScrollTop = primaryScrollEl && panel.querySelector('.ux-s4-root') ? primaryScrollEl.scrollTop : null;
+    const prevPanelH = prevScrollTop != null ? Math.ceil(panel.getBoundingClientRect().height) : 0;
+    if (prevPanelH > 0) panel.style.minHeight = `${prevPanelH}px`;
     const st = syncExportStaleness(c);
     const snap = computeSourceSnapshot(c);
     const closeDisposition = c.closeReason || 'Mutual settlement';
@@ -1418,7 +1492,7 @@ export function registerStep4Export(ctx) {
           ` : ''}
 
           <ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
-            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${st.reportStatus === 'confirmed' ? 'green' : st.reportStatus === 'stale' ? 'yellow' : 'default'}">${esc(st.currentVer)}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${st.reportStatus === 'stale' ? 'yellow' : 'default'}">${esc(st.currentVer)}</ds-badge></ds-tab>
             <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
             <ds-tab slot="tab" value="notice"><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
 
@@ -1459,6 +1533,7 @@ export function registerStep4Export(ctx) {
       const next = e.detail?.value;
       if ((next === 'report' || next === 'notice') && next !== st.activeTab) {
         st.activeTab = next;
+        ctx.fn.renderFloatBar(c);
       }
     });
 
@@ -1593,23 +1668,25 @@ export function registerStep4Export(ctx) {
         const ch = chk.dataset.uxS4Channel;
         st.notice.channels[ch] = Boolean(e.detail?.checked);
         st.notice.validationError = '';
-        renderStep4(c);
+        panel.querySelector('[data-ux-s4-notice-validation]')?.remove();
+        ctx.fn.renderFloatBar(c);
       });
     });
 
     const handleLinkAction = (val) => {
       const linkObj = getActiveLink(st);
-      if (val === 'revoke-link' && linkObj) {
+      const canMutateLink = !c.isClosed && st.reportStatus === 'confirmed' && st.notice.status === 'draft';
+      if (val === 'revoke-link' && linkObj && canMutateLink && linkObj.status !== 'revoked') {
         linkObj.status = 'revoked';
         logActivity(c.id, 'REPORT', `Revoked customer result link ${linkObj.id}`, 'Adjuster');
         showUxToast('Result link revoked. Create a new link before sharing.');
         renderStep4(c);
-      } else if (val === 'expire-link' && linkObj) {
+      } else if (val === 'expire-link' && linkObj && canMutateLink && linkObj.status !== 'expired') {
         linkObj.status = 'expired';
         logActivity(c.id, 'REPORT', `Customer result link ${linkObj.id} expired`, 'System');
         showUxToast('Result link marked expired. Create a new link before sharing.');
         renderStep4(c);
-      } else if (val === 'regen-link') {
+      } else if (val === 'regen-link' && canMutateLink) {
         st.notice.links.forEach((lk) => {
           if (lk.status === 'active') lk.status = 'revoked';
         });
@@ -1621,6 +1698,7 @@ export function registerStep4Export(ctx) {
           createdAt: nowStamp(),
           expiresAt: '2026-12-23 23:59',
         });
+        st.notice.validationError = '';
         logActivity(c.id, 'REPORT', `Created new customer result link ${nextId}`, 'Adjuster');
         showUxToast(`Created new active result link (${nextId}).`);
         renderStep4(c);
@@ -1665,33 +1743,18 @@ export function registerStep4Export(ctx) {
           st.activeTab = 'notice';
           if (s4TabsEl) s4TabsEl.value = 'notice';
           else renderStep4(c);
+          ctx.fn.renderFloatBar(c);
         } else if (act === 'go-report') {
           st.activeTab = 'report';
           if (s4TabsEl) s4TabsEl.value = 'report';
           else renderStep4(c);
+          ctx.fn.renderFloatBar(c);
         } else if (act === 'copy-link' && linkObj) copySecureLink(linkObj.url);
         else if (act === 'open-link') openStep4PreviewModal(c, 'customer-page');
         else if (act === 'regen-link') handleLinkAction('regen-link');
-        else if (act === 'save-notice') showUxToast(`Customer notice draft v${n.versionNum} saved.`);
         else if (act === 'preview-notice') openStep4PreviewModal(c, 'notice');
-        else if (act === 'approve-notice') {
-          const missingRequired = ['result', 'ratio', 'nextAction'].some((k) => !n.blocks[k]);
-          const missingChannel = !n.channels.email && !n.channels.kakao;
-          const badLink = n.blocks.resultLink && linkObj && linkObj.status !== 'active';
-          if (missingRequired) {
-            n.validationError = 'Select all required content blocks before approving.';
-          } else if (badLink) {
-            n.validationError = 'Active result link is revoked or expired. Create a new link or uncheck Result view link.';
-          } else if (missingChannel) {
-            n.validationError = 'Select at least one delivery channel (Email or Kakao).';
-          } else {
-            n.validationError = '';
-            n.status = 'approved';
-            logActivity(c.id, 'REPORT', `Approved customer notice v${n.versionNum} (Report ${st.currentVer})`, 'Adjuster');
-            showUxToast(`Customer notice v${n.versionNum} approved.`);
-          }
-          renderStep4(c);
-        } else if (act === 'cancel-send') {
+        else if (act === 'approve-notice') approveStep4Notice(c);
+        else if (act === 'cancel-send') {
           n.status = 'draft';
           showUxToast('Send cancelled. Draft and approved wording preserved.');
           renderStep4(c);
@@ -1699,61 +1762,120 @@ export function registerStep4Export(ctx) {
           n.status = 'draft';
           renderStep4(c);
         } else if (act === 'send-notice' || act === 'send-notice-fail') {
-          const isPartialFail = act === 'send-notice-fail' && n.channels.kakao;
-          const chList = [n.channels.email ? 'Email' : '', n.channels.kakao ? 'Kakao' : ''].filter(Boolean).join(' + ');
-          n.channelResults = {
-            email: n.channels.email ? 'sent' : 'pending',
-            kakao: n.channels.kakao ? (isPartialFail ? 'failed' : 'sent') : 'pending',
-          };
-          n.status = isPartialFail ? 'failed' : 'sent';
-          const summary = [
-            n.channels.email ? `Email ${n.channelResults.email}` : '',
-            n.channels.kakao ? `Kakao ${n.channelResults.kakao}` : '',
-          ].filter(Boolean).join(' · ');
-          n.history.unshift({
-            ver: n.versionNum,
-            reportVer: st.currentVer,
-            channels: chList,
-            statusLabel: isPartialFail ? 'Partial fail' : 'Sent',
-            channelSummary: summary,
-            sentAt: nowStamp(),
-            hasFailedChannel: isPartialFail,
-          });
-          logActivity(c.id, 'REPORT', `Notice v${n.versionNum}: ${summary}`, 'Adjuster');
-          showUxToast(isPartialFail ? 'Email sent · Kakao delivery failed. Retry available.' : `Customer notice sent (${summary}).`);
-          renderStep4(c);
+          sendStep4Notice(c, act === 'send-notice-fail');
         } else if (act === 'retry-send') {
-          n.channelResults.kakao = 'sent';
-          n.status = 'sent';
-          if (n.history[0]?.hasFailedChannel) {
-            n.history[0].hasFailedChannel = false;
-            n.history[0].statusLabel = 'Sent (Retried)';
-            n.history[0].channelSummary = 'Email sent · Kakao sent';
-          }
-          logActivity(c.id, 'REPORT', `Retried Kakao delivery for notice v${n.versionNum} — succeeded`, 'Adjuster');
-          showUxToast('Kakao delivery retry succeeded.');
-          renderStep4(c);
+          retryStep4Notice(c);
         } else if (act === 'create-notice-update') {
-          n.versionNum += 1;
-          n.status = 'draft';
-          n.channelResults = { email: 'pending', kakao: 'pending' };
-          showUxToast(`Created new customer notice draft v${n.versionNum}.`);
-          renderStep4(c);
+          createStep4NoticeUpdate(c);
         }
       });
     });
 
     if (prevScrollTop != null && primaryScrollEl) {
       primaryScrollEl.scrollTop = prevScrollTop;
+      Promise.resolve(s4TabsEl?.updateComplete).then(() => {
+        primaryScrollEl.scrollTop = prevScrollTop;
+        requestAnimationFrame(() => {
+          primaryScrollEl.scrollTop = prevScrollTop;
+          panel.style.minHeight = '';
+        });
+      });
+    } else {
+      panel.style.minHeight = '';
     }
 
     ctx.fn.renderFloatBar(c);
+  };
+
+  const approveStep4Notice = (c) => {
+    if (!c || c.isClosed) return;
+    const st = syncExportStaleness(c);
+    if (st.reportStatus !== 'confirmed') return;
+    const n = st.notice;
+    const linkObj = getActiveLink(st);
+    const missingRequired = ['result', 'ratio', 'nextAction'].some((k) => !n.blocks[k]);
+    const missingChannel = !n.channels.email && !n.channels.kakao;
+    const badLink = n.blocks.resultLink && linkObj && linkObj.status !== 'active';
+    if (missingRequired) {
+      n.validationError = 'Select all required content blocks before approving.';
+    } else if (badLink) {
+      n.validationError = 'Active result link is revoked or expired. Create a new link or uncheck Result view link.';
+    } else if (missingChannel) {
+      n.validationError = 'Select at least one delivery channel (Email or Kakao).';
+    } else {
+      n.validationError = '';
+      n.status = 'approved';
+      logActivity(c.id, 'REPORT', `Approved customer notice v${n.versionNum} (Report ${st.currentVer})`, 'Adjuster');
+      showUxToast(`Customer notice v${n.versionNum} approved.`);
+    }
+    renderStep4(c);
+  };
+
+  const sendStep4Notice = (c, allowPartialFail = false) => {
+    if (!c || c.isClosed) return;
+    const st = syncExportStaleness(c);
+    if (st.reportStatus !== 'confirmed') return;
+    const n = st.notice;
+    const isPartialFail = Boolean(allowPartialFail && n.channels.kakao);
+    const chList = [n.channels.email ? 'Email' : '', n.channels.kakao ? 'Kakao' : ''].filter(Boolean).join(' + ');
+    n.channelResults = {
+      email: n.channels.email ? 'sent' : 'pending',
+      kakao: n.channels.kakao ? (isPartialFail ? 'failed' : 'sent') : 'pending',
+    };
+    n.status = isPartialFail ? 'failed' : 'sent';
+    const summary = [
+      n.channels.email ? `Email ${n.channelResults.email}` : '',
+      n.channels.kakao ? `Kakao ${n.channelResults.kakao}` : '',
+    ].filter(Boolean).join(' · ');
+    n.history.unshift({
+      ver: n.versionNum,
+      reportVer: st.currentVer,
+      channels: chList,
+      statusLabel: isPartialFail ? 'Partial fail' : 'Sent',
+      channelSummary: summary,
+      sentAt: nowStamp(),
+      hasFailedChannel: isPartialFail,
+    });
+    logActivity(c.id, 'REPORT', `Notice v${n.versionNum}: ${summary}`, 'Adjuster');
+    showUxToast(isPartialFail ? 'Email sent · Kakao delivery failed. Retry available.' : `Customer notice sent (${summary}).`);
+    renderStep4(c);
+  };
+
+  const retryStep4Notice = (c) => {
+    if (!c || c.isClosed) return;
+    const st = syncExportStaleness(c);
+    const n = st.notice;
+    n.channelResults.kakao = 'sent';
+    n.status = 'sent';
+    if (n.history[0]?.hasFailedChannel) {
+      n.history[0].hasFailedChannel = false;
+      n.history[0].statusLabel = 'Sent (Retried)';
+      n.history[0].channelSummary = 'Email sent · Kakao sent';
+    }
+    logActivity(c.id, 'REPORT', `Retried Kakao delivery for notice v${n.versionNum} — succeeded`, 'Adjuster');
+    showUxToast('Kakao delivery retry succeeded.');
+    renderStep4(c);
+  };
+
+  const createStep4NoticeUpdate = (c) => {
+    if (!c || c.isClosed) return;
+    const st = syncExportStaleness(c);
+    const n = st.notice;
+    n.versionNum += 1;
+    n.status = 'draft';
+    n.channelResults = { email: 'pending', kakao: 'pending' };
+    showUxToast(`Created new customer notice draft v${n.versionNum}.`);
+    renderStep4(c);
   };
 
   ctx.fn.renderStep4 = renderStep4;
   ctx.fn.openExportReportPreview = (c, _heading) => openStep4PreviewModal(c, 'report');
   ctx.fn.confirmStep4Report = confirmStep4Report;
   ctx.fn.createNewStep4ReportVersion = createNewStep4ReportVersion;
+  ctx.fn.approveStep4Notice = approveStep4Notice;
+  ctx.fn.sendStep4Notice = sendStep4Notice;
+  ctx.fn.retryStep4Notice = retryStep4Notice;
+  ctx.fn.createStep4NoticeUpdate = createStep4NoticeUpdate;
   ctx.fn.goToStep4Notice = (c) => {
     const st = ensureExportState(c);
     if (!st) return;

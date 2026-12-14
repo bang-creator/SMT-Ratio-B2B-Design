@@ -26,13 +26,14 @@ export function initVideoTimeline({ detailView } = {}) {
   const video3dPane = document.querySelector('[data-video-3d-pane]');
   const video3dMedia = document.querySelector('[data-video-3d-media]');
   const reconTimelineEl = document.querySelector('[data-recon-timeline]');
-  const reconScrubberEl = document.querySelector('[data-recon-scrubber]');
-  const reconImpactNodeEl = document.querySelector('[data-recon-impact-node]');
-  const reconScaleImpactEl = document.querySelector('[data-recon-scale-impact]');
-  const reconScaleEndEl = document.querySelector('[data-recon-scale-end]');
   const reconGizmoEl = document.querySelector('[data-3d-gizmo]');
   const RECON_IMPACT_SEC = 3.90;
   const RECON_DEFAULT_DURATION_SEC = 10.0;
+  let reconStageEl = null;
+  let reconScrubberEl = null;
+  let reconImpactNodeEl = null;
+  let reconPlayheadTimeEl = null;
+  let renderedReconDur = null;
 
   const SPEED_STEPS = [1, 2, 0.5];
   let speedIndex = 0;
@@ -133,24 +134,152 @@ export function initVideoTimeline({ detailView } = {}) {
     const formattedTotal = formatClockTime(dur, dur);
     const formattedImpact = formatClockTime(impactSec, dur);
 
+    if (reconStageEl) {
+      reconStageEl.style.setProperty('--playhead-pct', `${pct.toFixed(3)}%`);
+      reconStageEl.style.setProperty('--impact-pct', `${impactPct.toFixed(3)}%`);
+      reconStageEl.dataset.atImpact = String(atImpact);
+    }
     if (reconTimelineEl) {
-      reconTimelineEl.style.setProperty('--recon-pct', `${pct.toFixed(3)}%`);
-      reconTimelineEl.style.setProperty('--recon-impact-pct', `${impactPct.toFixed(3)}%`);
       reconTimelineEl.dataset.atImpact = String(atImpact);
+    }
+    if (reconPlayheadTimeEl) {
+      reconPlayheadTimeEl.textContent = formattedNow;
     }
     if (reconScrubberEl) {
       reconScrubberEl.setAttribute('aria-valuemax', dur.toFixed(2));
       reconScrubberEl.setAttribute('aria-valuenow', state.reconTimeSec.toFixed(2));
       reconScrubberEl.setAttribute('aria-valuetext', `${formattedNow} of ${formattedTotal}`);
     }
-    if (reconScaleImpactEl) reconScaleImpactEl.textContent = `Impact ${formattedImpact}`;
-    if (reconScaleEndEl) reconScaleEndEl.textContent = formattedTotal;
-    if (reconImpactNodeEl) reconImpactNodeEl.title = `Impact (${formattedImpact})`;
+    if (reconImpactNodeEl) {
+      reconImpactNodeEl.title = `Impact · ${formattedImpact}`;
+      reconImpactNodeEl.setAttribute('aria-label', `Jump to 3D impact frame at ${formattedImpact}`);
+    }
 
     if (state.viewMode === '3d') {
       if (videoTimeCurrent) videoTimeCurrent.textContent = formattedNow;
       if (videoTimeTotal) videoTimeTotal.textContent = formattedTotal;
     }
+  };
+
+  const renderReconTimelineView = () => {
+    if (!reconTimelineEl) return;
+    const dur = getReconDuration();
+    renderedReconDur = dur;
+    const step = dur <= 12 ? 2 : 5;
+    const majorTicks = [];
+    for (let s = step; s < dur - step * 0.25; s += step) {
+      majorTicks.push(s);
+    }
+    const tickCount = dur <= 12 ? 21 : 31;
+    const majorMod = dur <= 12 ? 4 : 5;
+    const tickNodes = Array.from({ length: tickCount }, (_, i) => (
+      `<span class="ux-nle-tick ${i % majorMod === 0 ? 'ux-nle-tick--major' : ''}" aria-hidden="true"></span>`
+    )).join('');
+    const formattedImpact = formatClockTime(Math.min(dur, RECON_IMPACT_SEC), dur);
+
+    reconTimelineEl.innerHTML = `
+      <div class="ux-nle-layout">
+        <div class="ux-nle-stage ux-nle-stage--recon" data-recon-stage>
+          <div class="ux-nle-ruler">
+            <div class="ux-nle-ruler__track" data-recon-scrubber role="slider" tabindex="0" aria-label="3D reconstruction playback timeline" aria-valuemin="0" aria-valuemax="${dur.toFixed(2)}" aria-valuenow="${state.reconTimeSec.toFixed(2)}" aria-valuetext="${formatClockTime(state.reconTimeSec, dur)} of ${formatClockTime(dur, dur)}"></div>
+            <div class="ux-nle-ruler__labels" aria-hidden="true">
+              ${majorTicks.map((s) => `<span class="ux-nle-ruler__label" data-recon-tick="${s}">${s}s</span>`).join('')}
+            </div>
+            <div class="ux-nle-ruler__ticks" aria-hidden="true">${tickNodes}</div>
+            <button type="button" class="ux-nle-impact-node" data-recon-impact-node aria-label="Jump to 3D impact frame at ${formattedImpact}" title="Impact · ${formattedImpact}">
+              <span class="ux-nle-impact-node__dot" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="ux-nle-playhead-rail" data-recon-playhead aria-hidden="true">
+            <div class="ux-nle-playhead__head">
+              <span class="ux-nle-playhead__arrow ux-nle-playhead__arrow--left"></span>
+              <span class="ux-nle-playhead__pill ux-num" data-recon-playhead-time>${formatClockTime(state.reconTimeSec, dur)}</span>
+              <span class="ux-nle-playhead__arrow ux-nle-playhead__arrow--right"></span>
+            </div>
+            <span class="ux-nle-playhead__line"></span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    reconStageEl = reconTimelineEl.querySelector('[data-recon-stage]');
+    reconScrubberEl = reconTimelineEl.querySelector('[data-recon-scrubber]');
+    reconImpactNodeEl = reconTimelineEl.querySelector('[data-recon-impact-node]');
+    reconPlayheadTimeEl = reconTimelineEl.querySelector('[data-recon-playhead-time]');
+
+    majorTicks.forEach((s) => {
+      const labelEl = reconTimelineEl.querySelector(`[data-recon-tick="${s}"]`);
+      if (labelEl) labelEl.style.setProperty('--tick-x', `${((s / dur) * 100).toFixed(2)}%`);
+    });
+
+    if (reconStageEl) {
+      let scrubPointerId = null;
+      const seekFromClientX = (clientX) => {
+        const rect = reconStageEl.getBoundingClientRect();
+        const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
+        setReconTime(ratio * getReconDuration(), { forceSeek: true });
+      };
+
+      reconStageEl.addEventListener('pointerdown', (event) => {
+        if (event.button && event.button !== 0) return;
+        if (event.target.closest('[data-recon-impact-node]')) return;
+        event.preventDefault();
+        scrubPointerId = event.pointerId;
+        reconStageEl.setPointerCapture?.(event.pointerId);
+        reconStageEl.classList.add('is-scrubbing');
+        setVideoPlaying(false);
+        seekFromClientX(event.clientX);
+      });
+
+      reconStageEl.addEventListener('pointermove', (event) => {
+        if (scrubPointerId === null || event.pointerId !== scrubPointerId) return;
+        seekFromClientX(event.clientX);
+      });
+
+      const endScrub = (event) => {
+        if (scrubPointerId === null || event.pointerId !== scrubPointerId) return;
+        scrubPointerId = null;
+        reconStageEl.classList.remove('is-scrubbing');
+        reconStageEl.releasePointerCapture?.(event.pointerId);
+      };
+      reconStageEl.addEventListener('pointerup', endScrub);
+      reconStageEl.addEventListener('pointercancel', endScrub);
+    }
+
+    reconScrubberEl?.addEventListener('keydown', (event) => {
+      const stepSec = event.shiftKey ? 1.0 : 0.25;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setVideoPlaying(false);
+        setReconTime(state.reconTimeSec - stepSec, { forceSeek: true });
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setVideoPlaying(false);
+        setReconTime(state.reconTimeSec + stepSec, { forceSeek: true });
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        setVideoPlaying(false);
+        setReconTime(0, { forceSeek: true });
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        setVideoPlaying(false);
+        setReconTime(getReconDuration(), { forceSeek: true });
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        setVideoPlaying(!isVideoPlaying);
+      }
+    });
+
+    reconImpactNodeEl?.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+    });
+    reconImpactNodeEl?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setVideoPlaying(false);
+      setReconTime(Math.min(getReconDuration(), RECON_IMPACT_SEC), { forceSeek: true });
+    });
+
+    syncReconTimelineDisplay();
   };
 
   const sync3dMedia = ({ forceSeek = false } = {}) => {
@@ -800,77 +929,14 @@ export function initVideoTimeline({ detailView } = {}) {
 
   ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach((evt) => {
     video3dMedia?.addEventListener(evt, () => {
+      const dur = getReconDuration();
+      if (renderedReconDur === null || Math.abs(dur - renderedReconDur) > 0.5) {
+        renderReconTimelineView();
+      }
       if (state.viewMode !== '3d') return;
       syncReconTimelineDisplay();
       sync3dMedia({ forceSeek: !isVideoPlaying });
     });
-  });
-
-  if (reconScrubberEl) {
-    let scrubPointerId = null;
-    const seekFromClientX = (clientX) => {
-      const rect = reconScrubberEl.getBoundingClientRect();
-      const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
-      setReconTime(ratio * getReconDuration(), { forceSeek: true });
-    };
-
-    reconScrubberEl.addEventListener('pointerdown', (event) => {
-      if (event.button && event.button !== 0) return;
-      if (event.target.closest('[data-recon-impact-node]')) return;
-      event.preventDefault();
-      scrubPointerId = event.pointerId;
-      reconScrubberEl.setPointerCapture?.(event.pointerId);
-      reconScrubberEl.classList.add('is-scrubbing');
-      setVideoPlaying(false);
-      seekFromClientX(event.clientX);
-    });
-
-    reconScrubberEl.addEventListener('pointermove', (event) => {
-      if (scrubPointerId === null || event.pointerId !== scrubPointerId) return;
-      seekFromClientX(event.clientX);
-    });
-
-    const endScrub = (event) => {
-      if (scrubPointerId === null || event.pointerId !== scrubPointerId) return;
-      scrubPointerId = null;
-      reconScrubberEl.classList.remove('is-scrubbing');
-      reconScrubberEl.releasePointerCapture?.(event.pointerId);
-    };
-    reconScrubberEl.addEventListener('pointerup', endScrub);
-    reconScrubberEl.addEventListener('pointercancel', endScrub);
-
-    reconScrubberEl.addEventListener('keydown', (event) => {
-      const step = event.shiftKey ? 1.0 : 0.25;
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        setVideoPlaying(false);
-        setReconTime(state.reconTimeSec - step, { forceSeek: true });
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        setVideoPlaying(false);
-        setReconTime(state.reconTimeSec + step, { forceSeek: true });
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        setVideoPlaying(false);
-        setReconTime(0, { forceSeek: true });
-      } else if (event.key === 'End') {
-        event.preventDefault();
-        setVideoPlaying(false);
-        setReconTime(getReconDuration(), { forceSeek: true });
-      } else if (event.key === ' ' || event.key === 'Enter') {
-        event.preventDefault();
-        setVideoPlaying(!isVideoPlaying);
-      }
-    });
-  }
-
-  reconImpactNodeEl?.addEventListener('pointerdown', (event) => {
-    event.stopPropagation();
-  });
-  reconImpactNodeEl?.addEventListener('click', (event) => {
-    event.stopPropagation();
-    setVideoPlaying(false);
-    setReconTime(Math.min(getReconDuration(), RECON_IMPACT_SEC), { forceSeek: true });
   });
 
   videoViewTabs?.addEventListener('ds-change', (event) => {
@@ -995,6 +1061,7 @@ export function initVideoTimeline({ detailView } = {}) {
   });
 
   renderGridTimeline();
+  renderReconTimelineView();
   syncTileAriaHidden();
   syncAllVideoDisplays();
   document.addEventListener('ux-timeline-meta-sync', syncAllVideoDisplays);
