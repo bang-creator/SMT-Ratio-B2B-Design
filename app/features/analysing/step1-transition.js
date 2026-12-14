@@ -218,6 +218,7 @@ export function startStep1Transition(overlay, hud) {
     const tick = (now) => {
       if (now >= end) {
         canvas.remove();
+        if (opening) overlay.parentElement.dispatchEvent(new CustomEvent('ux-step1-video-play'));
         return;
       }
       if (now - last >= 1000 / 60 - 1) {

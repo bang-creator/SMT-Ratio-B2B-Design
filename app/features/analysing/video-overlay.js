@@ -1382,6 +1382,9 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         { duration: 340, easing: CASE_SPRING }
       ));
     }
+    if (workflowStep === 1 && isReducedMotion()) {
+      videoCanvasEl.dispatchEvent(new CustomEvent('ux-step1-video-play'));
+    }
   };
 
   const onStepRunning = async ({ runToken, stepIndex, call, stepPlan }) => {

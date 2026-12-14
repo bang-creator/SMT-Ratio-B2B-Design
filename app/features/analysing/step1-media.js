@@ -1,6 +1,5 @@
 // The demo's last scan frame is the close approach, before the lens is obscured.
 const DEMO_FRAMES = [0, 3.125, 6.25, 226 / 24];
-const DEMO_CONTACT = DEMO_FRAMES.at(-1);
 const sources = new WeakMap();
 let demoBlob;
 
@@ -67,23 +66,17 @@ export function syncCameraPreviews(stage, cameras, analysing) {
   }
 }
 
-// Keep the prototype's existing timeline and align its impact marker with
-// the frame used for the reveal. User-supplied clips retain their own time.
 export function previewTime(clip, time, cam, speed) {
-  const demo = clip.hasAttribute('data-scan-demo');
-  let rate = 1;
-  if (demo) {
-    rate = time < cam.impactLocalSec
-      ? DEMO_CONTACT / cam.impactLocalSec
-      : (clip.duration - DEMO_CONTACT) / (cam.durationSec - cam.impactLocalSec);
-  }
-  if (clip.playbackRate !== speed * rate) clip.playbackRate = speed * rate;
-  return demo ? DEMO_CONTACT + (time - cam.impactLocalSec) * rate : time;
+  if (clip.playbackRate !== speed) clip.playbackRate = speed;
+  return time;
 }
 
 export function scanDemo(stage, elapsed) {
-  const clip = stage.querySelector('video[data-scan-demo]');
+  const clip = stage.querySelector('[data-cam-tile][data-active="true"] video.ux-ai-camera-preview');
   if (!clip || !clip.paused || clip.readyState < 1 || clip.seeking) return;
-  const frame = DEMO_FRAMES[Math.min(DEMO_FRAMES.length - 1, Math.floor(elapsed / 500))];
+  const index = Math.min(DEMO_FRAMES.length - 1, Math.floor(elapsed / 500));
+  const frame = clip.hasAttribute('data-scan-demo')
+    ? DEMO_FRAMES[index]
+    : Math.max(0, Math.min(clip.duration - 0.05, (clip.duration * index) / DEMO_FRAMES.length));
   if (Math.abs(clip.currentTime - frame) > 0.01) clip.currentTime = frame;
 }

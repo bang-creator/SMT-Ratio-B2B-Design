@@ -483,8 +483,10 @@ export function registerStep1Scenarios(ctx) {
             c.stage = 'pending_chart';
           }
           if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = `${c.id}:done`;
-          ctx.state.lastCam1RefSec = 12.4;
-          bridge.setScrubberValue(12.4);
+          if (!bridge.getVideoPlayheadState?.()?.isPlaying) {
+            ctx.state.lastCam1RefSec = 12.4;
+            bridge.setScrubberValue(12.4);
+          }
           ctx.fn.renderVideoTimeline(c);
           ctx.fn.renderBanners(c);
           ctx.fn.syncStepperUI(c);

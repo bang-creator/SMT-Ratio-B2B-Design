@@ -363,6 +363,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const getVideoPlayheadState = () => ({
       activeCamId: state.activeCamId,
+    isPlaying: isVideoPlaying,
     masterSec: state.currentMasterSec,
     cam1Sec: Math.max(0, Math.min(24, state.currentMasterSec - CAM_SOURCES['1'].masterStartSec)),
     activeFocusRange: state.activeFocusRange ? { ...activeFocusRange } : null,
@@ -472,6 +473,11 @@ export function initVideoTimeline({ detailView } = {}) {
         const cam = CAM_SOURCES[state.activeCamId] || CAM_SOURCES['1'];
         let minBound = state.isGridMode ? 0 : cam.masterStartSec;
         let maxBound = state.isGridMode ? MASTER_TOTAL_SEC : cam.masterEndSec;
+        const activeClip = videoGridCells.find((tile) => tile.dataset.camTile === state.activeCamId)
+          ?.querySelector('video.ux-ai-camera-preview');
+        if (!state.isGridMode && Number.isFinite(activeClip?.duration) && activeClip.duration > 0) {
+          maxBound = Math.min(maxBound, cam.masterStartSec + activeClip.duration);
+        }
         if (state.activeFocusRange) {
           const rangeMin = state.isGridMode ? state.activeFocusRange.startMasterSec : Math.max(cam.masterStartSec, state.activeFocusRange.startMasterSec);
           const rangeMax = state.isGridMode ? state.activeFocusRange.endMasterSec : Math.min(cam.masterEndSec, state.activeFocusRange.endMasterSec);
@@ -494,6 +500,17 @@ export function initVideoTimeline({ detailView } = {}) {
       videoRafId = requestAnimationFrame(tickPlayback);
     }
   };
+
+  videoCanvasEl?.addEventListener('ux-step1-video-play', () => {
+    if (isVideoPlaying) return;
+    const clip = videoGridCells.find((tile) => tile.dataset.camTile === state.activeCamId)
+      ?.querySelector('video.ux-ai-camera-preview');
+    if (clip && clip.readyState >= 1) {
+      const cam = CAM_SOURCES[state.activeCamId] || CAM_SOURCES['1'];
+      setMasterTime(cam.masterStartSec + clip.currentTime);
+    }
+    setVideoPlaying(true);
+  });
 
   const syncTileAriaHidden = () => {
     videoGridCells.forEach((tile) => {
