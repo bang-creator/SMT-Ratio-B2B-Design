@@ -14,6 +14,7 @@ varying vec2 uv;
 uniform sampler2D frame;
 uniform vec2 size;
 uniform float time;
+uniform float front;
 uniform int mode;
 
 float pulse(float d, float width) {
@@ -28,7 +29,7 @@ void main() {
   if (mode == 1) {
     // The initial ignition settles into a flat white core with a blue penumbra.
     float bounce = smoothstep(1.04, 1.47, time);
-    float y = .035 + .93 * (smoothstep(.09, 1.04, time) - bounce);
+    float y = front;
     float flash = pulse(time - .125, .052) + pulse(time - 1.06, .079);
     float d = uv.y - y;
     float luma = dot(source.rgb, vec3(.2126, .7152, .0722));
@@ -44,7 +45,7 @@ void main() {
     alpha = (1. - restore) * (1. - smoothstep(1.46,1.73,time));
   } else if (mode == 2) {
     // A vertical leading edge inverts the picture. The trailing edge restores it.
-    float lead = mix(-.05, 1.05, smoothstep(.03, 1.08, time));
+    float lead = front;
     float tail = mix(-.05, 1.05, smoothstep(.55, 1.72, time));
     float x = uv.x;
     float strip = smoothstep(tail-.012,tail+.012,x) * (1. - smoothstep(lead-.008,lead+.008,x));
@@ -105,13 +106,24 @@ export function createAnalysisShaders(overlay) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const size = gl.getUniformLocation(program, 'size');
   const time = gl.getUniformLocation(program, 'time');
+  const front = gl.getUniformLocation(program, 'front');
   const mode = gl.getUniformLocation(program, 'mode');
   canvas.className = 'ux-ai-stage__shader';
   overlay.prepend(canvas);
-  let id, start, last, duration, frameInterval;
+  let id, start, last, duration, frameInterval, onScan;
+  function smooth(a, b, t) {
+    const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  }
+  function stop() {
+    cancelAnimationFrame(id);
+    canvas.hidden = true;
+    onScan = null;
+  }
   function tick(now) {
     if (now - start >= duration) {
-      canvas.hidden = true;
+      onScan?.(1, 1, true);
+      stop();
       return;
     }
     id = requestAnimationFrame(tick);
@@ -131,15 +143,25 @@ export function createAnalysisShaders(overlay) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
     } catch (error) {
       if (error.name !== 'SecurityError') throw error;
-      cancelAnimationFrame(id);
-      canvas.hidden = true;
+      onScan?.(1, 1, true);
+      stop();
       return;
     }
-    gl.uniform1f(time, (now - start) / 1000);
+    const t = Math.max(0, (now - start) / 1000);
+    if (onScan) {
+      const flash = canvas.dataset.effect === 'flash';
+      const progress = flash ? smooth(.09, 1.04, t) : smooth(.03, 1.08, t);
+      const position = flash ? .035 + .93 * (progress - smooth(1.04, 1.47, t)) : 1.1 * progress - .05;
+      gl.uniform1f(front, position);
+      onScan(progress, position, false);
+    }
+    gl.uniform1f(time, t);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return {
-    show(effect) {
+    stop,
+    show(effect, update) {
+      onScan = update;
       cancelAnimationFrame(id);
       canvas.dataset.effect = effect;
       canvas.hidden = false;

@@ -32,6 +32,8 @@ const detailCaseIdEl = document.querySelector('[data-detail-case-id]');
 const detailSwitcher = document.querySelector('[data-detail-case-switcher]');
 const homeNavItem = document.querySelector('[data-nav-id="home"]');
 
+const videoTimeline = initVideoTimeline({ detailView });
+
 const {
   startCaseAnalysis,
   stopCaseAnalysis,
@@ -42,7 +44,7 @@ const {
   startStep3Analysis,
   stopStep3Analysis,
   skipStep3Analysis,
-} = initAnalysingControllers({ detailCaseIdEl, getCaseRows });
+} = initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTimeline });
 
 const {
   syncVideoTabsThumb,
@@ -55,7 +57,7 @@ const {
   setTimelineDraftMode,
   setTimelineContextMarkers,
   getVideoPlayheadState,
-} = initVideoTimeline({ detailView });
+} = videoTimeline;
 
 const {
   isAgentOpen,

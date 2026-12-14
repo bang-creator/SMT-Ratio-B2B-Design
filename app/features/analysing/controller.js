@@ -724,12 +724,12 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   return { start, stop, completeNow };
       };
 
-export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
+export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTimeline }) {
   const analysingRoot = document.querySelector('[data-case-analysing]');
   const step2AnalysingRoot = document.querySelector('[data-step2-analysing]');
   const step3AnalysingRoot = document.querySelector('[data-step3-analysing]');
   const videoStage = document.querySelector('[data-video-canvas]');
-  const videoOverlay = createVideoAiOverlayController(videoStage);
+  const videoOverlay = createVideoAiOverlayController(videoStage, videoTimeline);
 
   const caseAnalysingController = createCaseAnalysingController(analysingRoot, {
     detailCaseIdEl,

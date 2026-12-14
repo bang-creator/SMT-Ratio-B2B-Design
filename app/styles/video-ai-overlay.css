@@ -1007,3 +1007,38 @@
   left: 20px;
   width: min(388px, 42%);
 }
+
+/* The same scan front crosses the picture and the frosted panel. */
+.ux-ai-hud[data-scan]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --scan-direction: to bottom;
+  background: linear-gradient(var(--scan-direction),
+    transparent calc(var(--scan-at) - 28px),
+    color-mix(in srgb, var(--ux-ai-hud-text-primary) 12%, transparent) calc(var(--scan-at) - 2px),
+    color-mix(in srgb, var(--ux-ai-hud-text-primary) 52%, transparent) var(--scan-at),
+    transparent calc(var(--scan-at) + 3px));
+}
+
+.ux-ai-hud[data-scan="negative"]::after {
+  --scan-direction: to right;
+}
+
+.ux-ai-hud[data-scan] .ux-ai-hud__orb-canvas {
+  filter: brightness(1.45);
+}
+
+.ux-ai-scan-frame {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  background: var(--ux-ai-hud-card-bg);
+  color: var(--ux-ai-hud-text-primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}

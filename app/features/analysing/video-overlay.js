@@ -164,6 +164,7 @@ export function buildStep1OverlayPlan(c, candidates = [], ctxList = []) {
         continuesStage: false,
         groupLabel: 'FACTS',
         kickerTitle: 'FACTS',
+        frameTime: impactTime,
         countTarget: factsPart1.length + factsPart2.length,
         layout: 'facts',
         items: factsPart2,
@@ -175,6 +176,7 @@ export function buildStep1OverlayPlan(c, candidates = [], ctxList = []) {
         groupLabel: 'ACCIDENT TYPE',
         kickerTitle: 'ACCIDENT TYPE',
         metaText: '',
+        frameTime: factsPart1[0].time,
         layout: 'accident-type',
         items: typeBranches,
       },
@@ -297,6 +299,7 @@ export function buildStep2OverlayPlan(c, chart, evList = [], similarCases = []) 
         kickerTitle: 'SIMILAR CASE SEARCH',
         metaText: `${firstBatch.length} matched`,
         layout: 'similar-case-search',
+        frameTime: formatFactTime(ev0),
         scanFrom: 0,
         scanTo: 1230,
         scanTotal: 2460,
@@ -310,6 +313,7 @@ export function buildStep2OverlayPlan(c, chart, evList = [], similarCases = []) 
         kickerTitle: 'SIMILAR CASE SEARCH',
         metaText: `${combinedRefs.length} matched`,
         layout: 'similar-case-search',
+        frameTime: formatFactTime(ev1),
         scanFrom: 1230,
         scanTo: 2460,
         scanTotal: 2460,
@@ -380,6 +384,7 @@ export function buildStep3OverlayPlan(c, chart, selectedEvidence = [], mods = []
         kickerTitle: 'FAULT ADJUSTMENT',
         metaText: '',
         layout: 'fault-adjustment',
+        frameTime: formatFactTime(selectedEvidence[0]),
         group: {
           kind: 'possible',
           label: 'Possible',
@@ -394,6 +399,7 @@ export function buildStep3OverlayPlan(c, chart, selectedEvidence = [], mods = []
         kickerTitle: 'FAULT ADJUSTMENT',
         metaText: '',
         layout: 'fault-adjustment',
+        frameTime: formatFactTime(selectedEvidence[1] || selectedEvidence[0]),
         group: {
           kind: 'no-basis',
           label: 'No basis',
@@ -423,7 +429,7 @@ export function buildFallbackOverlaySteps(steps = [], rec = {}) {
   }));
 }
 
-export function createVideoAiOverlayController(videoCanvasEl) {
+export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
   if (!videoCanvasEl) {
     return {
       startRun: () => {},
@@ -484,7 +490,19 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     return anim;
   };
 
+  let releaseFrame = null;
+  const finishScan = () => {
+    shaders?.stop();
+    releaseFrame?.();
+    releaseFrame = null;
+    if (hudEl) {
+      delete hudEl.dataset.scan;
+      hudEl.style.removeProperty('--scan-at');
+    }
+  };
+
   const clearTimersAndAnims = () => {
+    finishScan();
     seqRunId += 1;
     currentStepFlush = null;
     const resolvers = pendingWaitResolvers;
@@ -776,6 +794,41 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     return card;
   };
 
+  // Reveal each row once as the scan advances. Keep the active row lit until the next hit.
+  const scanRows = (entries, reveal) => {
+    let next = 0;
+    let active;
+    let hits;
+    return (progress, position) => {
+      const flash = hudEl.dataset.scan === 'flash';
+      if (!hits) {
+        // Reserve wrapped text before measuring the rows, including previously shown facts.
+        for (const entry of entries) {
+          if (entry.textEl) entry.textEl.textContent = entry.text;
+          if (entry.titleEl) entry.titleEl.textContent = entry.title;
+        }
+        const bounds = overlayEl.getBoundingClientRect();
+        hits = entries.map((entry, index) => {
+          if (!flash) return (index + 1) / (entries.length + 1);
+          const rect = (entry.itemEl || entry.row).getBoundingClientRect();
+          return Math.min(.95, (rect.top - bounds.top + rect.height * .25) / bounds.height);
+        });
+      }
+      const front = flash ? position : progress;
+      while (next < entries.length && (progress === 1 || front >= hits[next])) {
+        if (active) delete active.dataset.reasoning;
+        active = reveal(entries[next++]);
+        active.dataset.shown = 'true';
+        active.dataset.reasoning = 'active';
+        scrollBodyToItem(active);
+      }
+      if (progress === 1 && active) {
+        delete active.dataset.reasoning;
+        active = null;
+      }
+    };
+  };
+
   const buildOrAppendStepDom = (stepPlan, isContinuation) => {
     const layout = stepPlan?.layout || 'facts';
     const reduced = isReducedMotion();
@@ -843,7 +896,12 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         if (metaEl) metaEl.textContent = String(stepPlan.countTarget || listEl.querySelectorAll('.ux-ai-fact').length);
       };
 
-      return { runSequential, flushAll };
+      const scan = scanRows(factEntries, (entry) => {
+        entry.textEl.textContent = entry.text;
+        if (metaEl) metaEl.textContent = String(entry.countAfter);
+        return entry.itemEl;
+      });
+      return { runSequential, flushAll, scan };
     }
 
     if (layout === 'accident-type') {
@@ -977,7 +1035,27 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         });
       };
 
-      return { runSequential, flushAll };
+      const scan = (progress) => {
+        rowEntries.forEach((entry, index) => {
+          const value = Math.min(1, Math.max(0, (progress - .08 - index * .12) / .6));
+          if (!value) return;
+          if (!entry.row.dataset.shown) {
+            entry.row.dataset.shown = 'true';
+            entry.row.dataset.reasoning = 'active';
+            entry.codeEl.textContent = entry.item.codeLabel;
+            if (entry.subEl) entry.subEl.textContent = entry.item.subTitle;
+            entry.fillEl.dataset.filling = 'true';
+          }
+          entry.scoreEl.textContent = (entry.numericScore * value).toFixed(2);
+          entry.fillEl.style.setProperty('--bar-scale', String(value * entry.numericScore));
+          if (progress === 1 && entry.row.dataset.reasoning) {
+            delete entry.row.dataset.reasoning;
+            delete entry.fillEl.dataset.filling;
+            if (entry.item.top) entry.row.dataset.winner = 'true';
+          }
+        });
+      };
+      return { runSequential, flushAll, scan };
     }
 
     if (layout === 'candidate-comparison') {
@@ -1211,7 +1289,20 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         }
       };
 
-      return { runSequential, flushAll };
+      const revealItems = scanRows(itemEntries, (entry) => {
+        entry.titleEl.textContent = entry.title;
+        return entry.row;
+      });
+      const scan = (progress, position) => {
+        if (band && progress >= .1) band.dataset.shown = 'true';
+        revealItems(progress, position);
+        if (progress >= .9) {
+          itemEntries.forEach(({ badgeEl }) => {
+            if (badgeEl) badgeEl.dataset.badgeShown = 'true';
+          });
+        }
+      };
+      return { runSequential, flushAll, scan };
     }
 
     if (layout === 'similar-case-search') {
@@ -1263,6 +1354,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
       });
 
       const flushAll = () => {
+        if (metaEl) metaEl.textContent = stepPlan.metaText || '';
         if (scanEl) delete scanEl.dataset.scanning;
         if (scannedEl) scannedEl.textContent = scanTo.toLocaleString('en-US');
         if (fillEl) {
@@ -1325,7 +1417,20 @@ export function createVideoAiOverlayController(videoCanvasEl) {
         }
       };
 
-      return { runSequential, flushAll };
+      let matched = false;
+      const scan = (progress) => {
+        if (matched) return;
+        if (progress < 1 && metaEl && metaEl.textContent) metaEl.textContent = '';
+        const count = Math.round(scanFrom + (scanTo - scanFrom) * progress);
+        scannedEl.textContent = count.toLocaleString('en-US');
+        fillEl.dataset.filling = 'true';
+        fillEl.style.setProperty('--bar-scale', String(count / totalScan));
+        if (progress === 1) {
+          flushAll();
+          matched = true;
+        }
+      };
+      return { runSequential, flushAll, scan };
     }
 
     return {
@@ -1400,10 +1505,7 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     clearTimersAndAnims();
 
     const effect = effects[stepIndex];
-    if (transition && effect && !isReducedMotion()) {
-      shaders ??= createAnalysisShaders(overlayEl);
-      shaders?.show(effect);
-    }
+
 
     const plan = stepPlan || {
       stageKey: `fallback-${stepIndex}`,
@@ -1452,6 +1554,51 @@ export function createVideoAiOverlayController(videoCanvasEl) {
     if (!isReducedMotion()) {
       if (stepIndex === 0 && transition) {
         if (!(await waitSeq(transition.introEnd - performance.now(), mySeq, runToken))) return;
+      }
+      if (effect && transition) shaders ??= createAnalysisShaders(overlayEl);
+      if (effect === 'grid') shaders?.show(effect);
+      if (effect && effect !== 'grid' && shaders && stepResult?.scan) {
+        const clip = videoCanvasEl.querySelector('[data-cam-tile][data-active="true"] video.ux-ai-camera-preview');
+        const frame = document.createElement('span');
+        frame.className = 'ux-ai-scan-frame';
+        const hold = clip && videoTimeline && videoCanvasEl.dataset.viewMode === 'single';
+        const resume = hold && !clip.paused;
+        releaseFrame = () => {
+          frame.remove();
+          if (resume && clip.isConnected && clip.paused) videoTimeline.setVideoPlaying(true);
+        };
+        if (hold) {
+          videoTimeline.setVideoPlaying(false);
+          const stamp = /^(\d+):(\d+(?:\.\d+)?)/.exec(plan.frameTime || '');
+          if (stamp && clip.closest('[data-cam-tile]').dataset.camTile === '1' && Number.isFinite(clip.duration)) {
+            const seconds = Number(stamp[1]) * 60 + Number(stamp[2]);
+            if (seconds < clip.duration) videoTimeline.setScrubberValue(seconds);
+          }
+          const deadline = performance.now() + 400;
+          while (clip.seeking && performance.now() < deadline) {
+            if (!(await waitSeq(16, mySeq, runToken))) return;
+          }
+          if (clip.readyState >= 2 && !clip.seeking) {
+            const sec = clip.currentTime;
+            frame.textContent = `FRAME  ${String(Math.floor(sec / 60)).padStart(2, '0')}:${(sec % 60).toFixed(2).padStart(5, '0')}`;
+            overlayEl.append(frame);
+          }
+        }
+        hudEl.dataset.scan = effect;
+        const vertical = effect === 'negative';
+        const span = vertical ? overlayEl.clientWidth : overlayEl.clientHeight;
+        const offset = vertical ? hudEl.offsetLeft : hudEl.offsetTop;
+        shaders.show(effect, (progress, position, done) => {
+          if (isSeqCancelled(mySeq, runToken)) return;
+          if (done) {
+            flushAll();
+            finishScan();
+            return;
+          }
+          hudEl.style.setProperty('--scan-at', `${position * span - offset}px`);
+          stepResult.scan(progress, position);
+        });
+        return;
       }
       await stepResult?.runSequential?.(mySeq, runToken);
       if (!isSeqCancelled(mySeq, runToken)) syncBodyOverflow();
