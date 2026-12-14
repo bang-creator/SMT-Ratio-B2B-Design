@@ -74,6 +74,7 @@ export function registerCaseDialogs(ctx) {
           b.addEventListener('click', () => {
             const v = c.videos.find((x) => x.slot === Number(b.dataset.uxMvToggle));
             if (!v || c.isClosed) return;
+            delete v.localFile;
             v.present = true;
             v.name = `cam0${v.slot}_synced.mp4`;
             v.durationSec = 24;
@@ -87,6 +88,7 @@ export function registerCaseDialogs(ctx) {
           b.addEventListener('click', () => {
             const v = c.videos.find((x) => x.slot === Number(b.dataset.uxMvRemove));
             if (!v || c.isClosed || c.videos.filter((x) => x.present).length <= 1) return;
+            delete v.localFile;
             v.present = false;
             v.name = 'Empty slot';
             v.sizeMb = 0;

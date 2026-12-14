@@ -443,6 +443,7 @@ export function registerCreateCaseModal(ctx) {
           const dropped = e.dataTransfer?.files?.[0];
           if (dropped) {
             applySlotFile(slotNo, {
+              localFile: dropped,
               name: dropped.name,
               durationSec: 24,
               sizeMb: Math.max(1, Math.round(dropped.size / (1024 * 1024))),
@@ -503,6 +504,7 @@ export function registerCreateCaseModal(ctx) {
         const matchVid = (c.videos || []).find((v) => Number(v.slot) === s.slot);
         if (matchVid && matchVid.present && matchVid.name && matchVid.name !== 'Empty slot') {
           s.file = {
+            localFile: matchVid.localFile,
             name: matchVid.name,
             durationSec: Number(matchVid.durationSec) || 24,
             sizeMb: Number(matchVid.sizeMb) || 35,
@@ -620,6 +622,7 @@ export function registerCreateCaseModal(ctx) {
               ...oldVid,
               slot: s.slot,
               label: s.label,
+              localFile: s.file?.localFile,
               name: s.file?.name || 'Empty slot',
               durationSec: s.file?.durationSec || oldVid.durationSec || 24,
               sizeMb: s.file?.sizeMb || 0,
@@ -676,6 +679,7 @@ export function registerCreateCaseModal(ctx) {
           { id: `f-${Date.now()}`, side: 'counterparty', group: 'Scenario', title: 'Insured entered under green phase', rationale: 'Initial AI flag.', delta: 10, status: 'negotiating', note: '' },
         ],
         videos: newCaseState.slots.map((s) => ({
+          localFile: s.file?.localFile,
           slot: s.slot, label: s.label, name: s.file?.name || 'Empty slot', durationSec: s.file?.durationSec || 24, sizeMb: s.file?.sizeMb || 0, present: Boolean(s.file),
         })),
         events: [

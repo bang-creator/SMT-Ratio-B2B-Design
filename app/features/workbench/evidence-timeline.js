@@ -1,3 +1,4 @@
+import { clearCameraPreviews, syncCameraPreviews } from '../analysing/step1-media.js';
 import { esc, formatSecMMSS, formatSecShort } from '../../shared/formatters.js';
 
 export function registerEvidenceTimeline(ctx) {
@@ -501,6 +502,11 @@ export function registerEvidenceTimeline(ctx) {
     const isRaw = isRawVideoState(c);
     const hasImpact = Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 
+    if (videoCanvasEl && store.activeStep === 1 && store.activeNav === 'case-detail') {
+      syncCameraPreviews(videoCanvasEl, c?.videos, ctx.fn.runningStepState[1]);
+    } else {
+      clearCameraPreviews(videoCanvasEl);
+    }
     if (videoJumpImpactBtn) videoJumpImpactBtn.hidden = !hasImpact;
     if (gridTimelineEl) {
       gridTimelineEl.dataset.hasImpact = String(hasImpact);

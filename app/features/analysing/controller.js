@@ -2,7 +2,7 @@ import {
   buildFallbackOverlaySteps,
   createVideoAiOverlayController,
 } from './video-overlay.js';
-import { mountCameraPreviews } from './step1-transition.js';
+import { clearCameraPreviews } from './step1-media.js';
 import { mountSolvingOrb } from './solving-orb.js';
 import {
   escHtml,
@@ -726,10 +726,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
     videoOverlay,
     workflowStep: 1,
   });
-  let removePreviews = null;
   const startCaseAnalysis = (caseId, opts) => {
-    removePreviews?.();
-    removePreviews = videoStage && !opts?.instantCollapsed ? mountCameraPreviews(videoStage) : null;
     const rec = {
       ...getCaseAnalysisRecord(caseId, getCaseRows),
       guidance: opts?.guidance || '',
@@ -740,8 +737,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows }) {
   };
   const stopCaseAnalysis = () => {
     caseAnalysingController.stop();
-    removePreviews?.();
-    removePreviews = null;
+    clearCameraPreviews(videoStage);
   };
   const skipCaseAnalysis = () => caseAnalysingController.completeNow();
 

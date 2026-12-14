@@ -51,10 +51,6 @@
   z-index: 2;
 }
 
-.ux-ai-stage__sweep {
-  background: var(--color-primitive-gray-975);
-}
-
 .ux-video-ai-overlay[data-revealing] .ux-ai-stage__scrim {
   opacity: 0;
 }

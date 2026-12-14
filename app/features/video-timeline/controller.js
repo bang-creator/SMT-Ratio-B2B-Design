@@ -230,6 +230,21 @@ export function initVideoTimeline({ detailView } = {}) {
       const inRangeStr = String(state.currentMasterSec >= cam.masterStartSec - 0.02 && state.currentMasterSec <= cam.masterEndSec + 0.02);
       const cellEl = videoGridCells.find((cell) => cell.dataset.videoGridCell === camId);
       if (cellEl && cellEl.dataset.inRange !== inRangeStr) cellEl.dataset.inRange = inRangeStr;
+      const clip = cellEl?.querySelector('video.ux-ai-camera-preview');
+      if (clip && clip.readyState >= 1) {
+        const localTime = Math.max(0, state.currentMasterSec - cam.masterStartSec);
+        const visible = state.isGridMode || camId === state.activeCamId;
+        const playing = visible && isVideoPlaying && inRangeStr === 'true' && localTime < clip.duration;
+        if (!playing && !clip.paused) clip.pause();
+        if (visible) {
+          const target = Math.min(localTime, Math.max(0, clip.duration - 0.04));
+          if (!clip.seeking && Math.abs(clip.currentTime - target) > (playing ? 0.18 : 0.025)) {
+            clip.currentTime = target;
+          }
+          if (clip.playbackRate !== SPEED_STEPS[speedIndex]) clip.playbackRate = SPEED_STEPS[speedIndex];
+          if (playing && clip.paused && !clip.error) clip.play().catch(() => {});
+        }
+      }
       const headEl = state.videoTrackHeads.find((head) => head.dataset.nleCam === camId);
       if (headEl && headEl.dataset.inRange !== inRangeStr) headEl.dataset.inRange = inRangeStr;
       const laneEl = state.videoTrackLanes.find((lane) => lane.dataset.nleLane === camId);
@@ -390,6 +405,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const setVideoPlaying = (playing) => {
     isVideoPlaying = Boolean(playing);
+    if (!isVideoPlaying) videoCanvasEl?.querySelectorAll('video.ux-ai-camera-preview').forEach((clip) => clip.pause());
     if (videoPlayBtn) {
       videoPlayBtn.setAttribute('aria-pressed', String(isVideoPlaying));
       videoPlayBtn.setAttribute('aria-label', isVideoPlaying ? 'Pause video' : 'Play video');
