@@ -689,7 +689,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       liveCall.status = 'running';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       syncGroupHeader(false);
-      videoOverlay?.onStepRunning({
+      const scan = videoOverlay?.onStepRunning({
         runToken: overlayToken,
         stepIndex: i,
         totalSteps: steps.length,
@@ -700,6 +700,9 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       if (!(await waitMs(reduced ? 50 : 320, myRun))) return;
       if (!(await runThinkingStream(rowMap.get(stepSpec.id), stepSpec.thinkingSteps))) return;
 
+      // A short reasoning stream must not cut off the second pass.
+      const scanEndedAt = await scan;
+      if (myRun !== runId || activeOverlayToken !== overlayToken) return;
       liveCall.status = 'success';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       liveRegion.textContent = stepSpec.title;
@@ -712,7 +715,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       });
 
       if (i + 1 < steps.length) {
-        if (!(await waitMs(reduced ? 80 : 900, myRun))) return;
+        const pause = scanEndedAt ? Math.max(1200, 2000 - (performance.now() - scanEndedAt)) : 900;
+        if (!(await waitMs(reduced ? 80 : pause, myRun))) return;
       }
     }
 

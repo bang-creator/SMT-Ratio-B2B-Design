@@ -1,5 +1,9 @@
 import { drawCameras } from './step1-media.js';
 
+const PASS_MS = 1000;
+const HOLD_MS = 1200;
+const NEGATIVE_MS = 2 * PASS_MS + HOLD_MS;
+
 const vertex = `
 attribute vec2 position;
 varying vec2 uv;
@@ -15,6 +19,7 @@ uniform sampler2D frame;
 uniform vec2 size;
 uniform float time;
 uniform float front;
+uniform bool restoring;
 uniform int mode;
 
 float pulse(float d, float width) {
@@ -44,16 +49,13 @@ void main() {
     float restore = smoothstep(1.05,1.47,time) * smoothstep(-.06,.09,d);
     alpha = (1. - restore) * (1. - smoothstep(1.46,1.73,time));
   } else if (mode == 2) {
-    // A vertical leading edge inverts the picture. The trailing edge restores it.
-    float lead = front;
-    float tail = mix(-.05, 1.05, smoothstep(.55, 1.72, time));
-    float x = uv.x;
-    float strip = smoothstep(tail-.012,tail+.012,x) * (1. - smoothstep(lead-.008,lead+.008,x));
-    float rim = pulse(x-lead,.003) + .62 * pulse(x-tail,.002);
-    vec3 negative = 1. - source.rgb;
-    color = mix(source.rgb, negative, strip)
-          + vec3(.64,.85,1.) * (1.35 * rim + .28 * pulse(x-lead,.04));
-    alpha = 1. - smoothstep(1.70,1.78,time);
+    // Both passes travel left to right. Keep the whole picture inverted between them.
+    float d = uv.x - front;
+    float original = smoothstep(-.008, .008, d);
+    if (restoring) original = 1. - original;
+    color = mix(1. - source.rgb, source.rgb, original)
+          + vec3(.64,.85,1.) * (1.35 * pulse(d,.003) + .28 * pulse(d,.04));
+    alpha = 1.;
   } else {
     vec2 px = 1. / size;
     vec3 pearl = vec3(1., .93, .78);
@@ -106,6 +108,7 @@ export function createAnalysisShaders(overlay) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const size = gl.getUniformLocation(program, 'size');
   const time = gl.getUniformLocation(program, 'time');
+  const restoring = gl.getUniformLocation(program, 'restoring');
   const front = gl.getUniformLocation(program, 'front');
   const mode = gl.getUniformLocation(program, 'mode');
   canvas.className = 'ux-ai-stage__shader';
@@ -149,9 +152,19 @@ export function createAnalysisShaders(overlay) {
     }
     const t = Math.max(0, (now - start) / 1000);
     if (onScan) {
-      const flash = canvas.dataset.effect === 'flash';
-      const progress = flash ? smooth(.09, 1.04, t) : smooth(.03, 1.08, t);
-      const position = flash ? .035 + .93 * (progress - smooth(1.04, 1.47, t)) : 1.1 * progress - .05;
+      let progress, position;
+      if (canvas.dataset.effect === 'flash') {
+        progress = smooth(.09, 1.04, t);
+        position = .035 + .93 * (progress - smooth(1.04, 1.47, t));
+      } else {
+        const elapsed = t * 1000;
+        const restore = elapsed >= PASS_MS + HOLD_MS;
+        const pass = smooth(0, PASS_MS, restore ? elapsed - PASS_MS - HOLD_MS : elapsed);
+        position = 1.1 * pass - .05;
+        // The HUD continues processing while the scan line is offscreen.
+        progress = restore ? .6 + .4 * pass : .4 * pass + .2 * smooth(PASS_MS, PASS_MS + HOLD_MS, elapsed);
+        gl.uniform1i(restoring, restore ? 1 : 0);
+      }
       gl.uniform1f(front, position);
       onScan(progress, position, false);
     }
@@ -165,7 +178,7 @@ export function createAnalysisShaders(overlay) {
       cancelAnimationFrame(id);
       canvas.dataset.effect = effect;
       canvas.hidden = false;
-      duration = effect === 'grid' ? Infinity : 1800;
+      duration = { grid: Infinity, flash: 1800, negative: NEGATIVE_MS }[effect];
       frameInterval = 1000 / (effect === 'grid' ? 30 : 60) - 1;
       gl.uniform1i(mode, { flash: 1, negative: 2, grid: 3 }[effect]);
       start = performance.now();

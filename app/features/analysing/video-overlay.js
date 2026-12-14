@@ -1563,10 +1563,13 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
         frame.className = 'ux-ai-scan-frame';
         const hold = clip && videoTimeline && videoCanvasEl.dataset.viewMode === 'single';
         const resume = hold && !clip.paused;
-        releaseFrame = () => {
-          frame.remove();
-          if (resume && clip.isConnected && clip.paused) videoTimeline.setVideoPlaying(true);
-        };
+        const completed = new Promise((resolve) => {
+          releaseFrame = () => {
+            frame.remove();
+            if (resume && clip.isConnected && clip.paused) videoTimeline.setVideoPlaying(true);
+            resolve(performance.now());
+          };
+        });
         if (hold) {
           videoTimeline.setVideoPlaying(false);
           const stamp = /^(\d+):(\d+(?:\.\d+)?)/.exec(plan.frameTime || '');
@@ -1598,10 +1601,11 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
           hudEl.style.setProperty('--scan-at', `${position * span - offset}px`);
           stepResult.scan(progress, position);
         });
-        return;
+        return completed;
       }
-      await stepResult?.runSequential?.(mySeq, runToken);
-      if (!isSeqCancelled(mySeq, runToken)) syncBodyOverflow();
+      stepResult?.runSequential?.(mySeq, runToken).then(() => {
+        if (!isSeqCancelled(mySeq, runToken)) syncBodyOverflow();
+      });
     } else {
       flushAll();
     }
