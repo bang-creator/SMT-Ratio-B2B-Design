@@ -439,9 +439,9 @@ export function createVideoAiOverlayController(videoCanvasEl) {
   let shaders = null;
   let effects = [];
   const sequences = {
-    1: [null, 'edge', 'grid'],
-    2: ['grid', 'glass', 'edge'],
-    3: [null, 'glass', 'grid'],
+    1: [null, 'flash', 'negative'],
+    2: ['grid', 'negative', 'flash'],
+    3: [null, 'negative', 'flash'],
   };
   const stopShaders = () => {
     shaders?.destroy();

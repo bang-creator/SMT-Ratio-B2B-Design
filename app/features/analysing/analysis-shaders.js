@@ -16,38 +16,47 @@ uniform vec2 size;
 uniform float time;
 uniform int mode;
 
-float luma(vec2 p) {
-  return dot(texture2D(frame, p).rgb, vec3(.2126, .7152, .0722));
+float pulse(float d, float width) {
+  return exp(-d * d / (width * width));
 }
 
 void main() {
-  vec2 px = 1. / size;
-  vec3 pearl = vec3(1., .93, .78);
-  vec3 ice = vec3(.55, .89, 1.);
   vec4 source = texture2D(frame, uv);
-  float phase = fract(time / 2.65);
-  float d = uv.x + .13 * (uv.y - .5) - mix(-.34, 1.34, phase);
-  float a = abs(d);
-  float band = 1. - smoothstep(.045, .27, a);
-  float fade = smoothstep(0., .25, time);
   vec3 color;
   float alpha;
+  float fade = smoothstep(0., .12, time);
   if (mode == 1) {
-    // Bend the picture toward the centre of a moving glass strip.
-    float lens = 1. - smoothstep(.09, .148, a);
-    vec2 shift = vec2(d * .19, (uv.y - .5) * .055) * lens;
-    float bevel = 1. - smoothstep(.001, .006, abs(a - .126));
-    color = texture2D(frame, uv - shift).rgb + ice * (.09 + .46 * bevel);
-    alpha = lens;
+    // The initial ignition settles into a flat white core with a blue penumbra.
+    float bounce = smoothstep(1.04, 1.47, time);
+    float y = .035 + .93 * (smoothstep(.09, 1.04, time) - bounce);
+    float flash = pulse(time - .125, .052) + pulse(time - 1.06, .079);
+    float d = uv.y - y;
+    float luma = dot(source.rgb, vec3(.2126, .7152, .0722));
+    float transmission = smoothstep(.065, .47, luma);
+    float core = 1. - smoothstep(.022, .035, abs(d) / (1. + flash));
+    float wake = pulse(d, .19) * smoothstep(-.02,.04, d * (2. * bounce - 1.));
+    vec3 light = vec3(.22,.38,1.) * pulse(d,.066)
+               + vec3(.34,.44,.74) * (pulse(d,.115) + .42 * wake)
+               + vec3(1.18) * core;
+    color = vec3(.012,.022,.046) + source.rgb * (.12 + .24 * wake)
+          + light * (.04 + transmission) + vec3(.53,.67,1.) * flash * pulse(d,.38);
+    float restore = smoothstep(1.05,1.47,time) * smoothstep(-.06,.09,d);
+    alpha = (1. - restore) * (1. - smoothstep(1.46,1.73,time));
   } else if (mode == 2) {
-    vec2 h = vec2(px.x * 1.5, 0.);
-    vec2 v = vec2(0., px.y * 1.5);
-    float edge = length(vec2(luma(uv+h) - luma(uv-h), luma(uv+v) - luma(uv-v)));
-    float line = 1. - smoothstep(0., .006, a);
-    color = source.rgb * .32 + mix(ice, pearl, smoothstep(-.1,.1,d))
-          * (smoothstep(.035, .34, edge) + .28 * line);
-    alpha = band * .94;
+    // A vertical leading edge inverts the picture. The trailing edge restores it.
+    float lead = mix(-.05, 1.05, smoothstep(.03, 1.08, time));
+    float tail = mix(-.05, 1.05, smoothstep(.55, 1.72, time));
+    float x = uv.x;
+    float strip = smoothstep(tail-.012,tail+.012,x) * (1. - smoothstep(lead-.008,lead+.008,x));
+    float rim = pulse(x-lead,.003) + .62 * pulse(x-tail,.002);
+    vec3 negative = 1. - source.rgb;
+    color = mix(source.rgb, negative, strip)
+          + vec3(.64,.85,1.) * (1.35 * rim + .28 * pulse(x-lead,.04));
+    alpha = 1. - smoothstep(1.70,1.78,time);
   } else {
+    vec2 px = 1. / size;
+    vec3 pearl = vec3(1., .93, .78);
+    float phase = fract(time / 2.65);
     // Quantize at fixed scales so cells stay anchored while the wave moves.
     vec2 cell = vec2(14.);
     vec2 index = floor(uv * size / cell);
@@ -99,10 +108,14 @@ export function createAnalysisShaders(overlay) {
   const mode = gl.getUniformLocation(program, 'mode');
   canvas.className = 'ux-ai-stage__shader';
   overlay.prepend(canvas);
-  let id, start, last;
+  let id, start, last, duration, frameInterval;
   function tick(now) {
+    if (now - start >= duration) {
+      canvas.hidden = true;
+      return;
+    }
     id = requestAnimationFrame(tick);
-    if (now - last < 1000 / 30 - 1) return;
+    if (now - last < frameInterval) return;
     last = now;
     const w = Math.min(800, stage.clientWidth);
     if (!w) return;
@@ -129,7 +142,10 @@ export function createAnalysisShaders(overlay) {
     show(effect) {
       cancelAnimationFrame(id);
       canvas.dataset.effect = effect;
-      gl.uniform1i(mode, { glass: 1, edge: 2, grid: 3 }[effect]);
+      canvas.hidden = false;
+      duration = effect === 'grid' ? Infinity : 1800;
+      frameInterval = 1000 / (effect === 'grid' ? 30 : 60) - 1;
+      gl.uniform1i(mode, { flash: 1, negative: 2, grid: 3 }[effect]);
       start = performance.now();
       last = -Infinity;
       id = requestAnimationFrame(tick);
