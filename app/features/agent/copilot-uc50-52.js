@@ -6,8 +6,8 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
 
   if (activeUc === 'uc50') {
     const nextDraft = (draft?.uc === 'uc50' && !newUcIntent)
-      ? { ...draft, clips: [...(draft.clips || [])] }
-      : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [] };
+      ? { ...draft, clips: [...(draft.clips || [])], partyStatements: [...(draft.partyStatements || [])] }
+      : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [], partyStatements: [] };
 
     const polM = ctx.fn.parsePolicyInText(trimmed);
     if (polM) {
@@ -80,6 +80,20 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
       nextDraft.summary = sumM[1].trim();
     } else if (/skip\s+optional|để\s*sau|bỏ\s*qua/i.test(lower)) {
       nextDraft.optionalSkipped = true;
+    }
+    const stmtM = trimmed.match(/(?:party\s+statement|statement|lời\s*khai)\s*[:\-]\s*([^;\n]+)/i);
+    if (stmtM) {
+      const rawStmt = stmtM[1].trim();
+      if (rawStmt) {
+        nextDraft.partyStatements = [{
+          id: `stmt-${Date.now()}`,
+          party: /counterparty|đối\s*phương/i.test(rawStmt) ? 'counterparty' : (/adjuster|giám\s*định/i.test(rawStmt) ? 'adjuster' : 'insured'),
+          title: rawStmt.length > 48 ? `${rawStmt.slice(0, 45).trim()}...` : rawStmt,
+          statement: rawStmt,
+          status: 'unknown',
+          evidenceNote: 'Entered via AI Chat as analysis input.',
+        }];
+      }
     }
 
     store.agentDraftBySession[activeSess.id] = nextDraft;

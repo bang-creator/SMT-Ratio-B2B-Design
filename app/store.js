@@ -71,6 +71,7 @@ export function createWorkflowContext(bridge) {
     kniaLibrary: document.getElementById('modal-knia-library'),
     addModifier: document.getElementById('modal-add-modifier'),
     versionWarning: document.getElementById('modal-version-warning'),
+    statementChanged: document.getElementById('modal-statement-changed'),
     closeCase: document.getElementById('modal-close-case'),
     caseHistory: document.getElementById('modal-case-history'),
     pdfPreview: document.getElementById('modal-pdf-preview'),
@@ -110,7 +111,8 @@ export function createWorkflowContext(bridge) {
 
   Object.values(dialogs).forEach((dlg) => {
     if (!dlg) return;
-    dlg.addEventListener('ds-close', () => {
+    dlg.addEventListener('ds-close', (e) => {
+      if (e.target !== dlg) return;
       if (dlg === dialogs.frameLightbox) ctx.state.activeLightboxState = null;
       dlg.dispatchEvent(new CustomEvent('ux-dialog-closed'));
     });

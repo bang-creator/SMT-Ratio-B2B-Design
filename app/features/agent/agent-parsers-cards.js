@@ -245,6 +245,7 @@ export function registerAgentParsersCards(ctx) {
         summary: autoSummary || 'Intersection T-bone',
         userEditedSummary: Boolean(data.userSummary),
         clips: data.clips.map((x) => ({ ...x })),
+        partyStatements: Array.isArray(data.partyStatements) ? data.partyStatements.map((s) => ({ ...s })) : [],
       },
     };
   };

@@ -1,7 +1,8 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
-import { esc, formatSecMMSS, nowStamp } from '../../shared/formatters.js';
+import { esc, formatSecMMSS } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
+import { normalizePartyStatements, statementSignature, toStatementContextItems } from '../../shared/party-statements.js';
 
 export function registerAgentCardApply(ctx) {
   const { getCase, logActivity, showUxToast, store } = ctx;
@@ -27,6 +28,12 @@ export function registerAgentCardApply(ctx) {
           present: Boolean(match),
         };
       });
+      const normalizedStmts = normalizePartyStatements(p.partyStatements).map((s) => ({
+        ...s,
+        signature: statementSignature(s),
+      }));
+      const initialContexts = p.summary ? [{ id: 'case-summary', kind: 'text', label: 'Case summary', text: p.summary }] : [];
+      initialContexts.push(...toStatementContextItems(normalizedStmts));
       const newCase = {
         id: p.id,
         plate: p.plate,
@@ -46,7 +53,8 @@ export function registerAgentCardApply(ctx) {
         selectedChart: 'KNIA-205',
         interpretation: '',
         rerunGuidance: p.summary ? { 1: p.summary } : {},
-        step1Contexts: p.summary ? [{ id: 'case-summary', kind: 'text', label: 'Case summary', text: p.summary }] : [],
+        step1Contexts: initialContexts,
+        partyStatements: normalizedStmts,
         versions: [],
         factors: [
           { id: `f-${Date.now()}`, side: 'counterparty', group: 'Scenario', title: 'Insured entered under green phase', rationale: 'Initial AI flag.', delta: 10, status: 'negotiating', note: '' },

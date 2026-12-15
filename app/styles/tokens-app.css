@@ -117,6 +117,10 @@
   --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
   --ux-cond-hl-ring: none;
   --ux-surface-selected: var(--color-primitive-gray-0);
+  --ux-phone-frame: var(--color-primitive-gray-800);
+  --ux-phone-bezel: var(--color-primitive-gray-950);
+  --ux-phone-hardware-btn: var(--color-primitive-gray-700);
+  --ux-phone-island: var(--color-primitive-gray-950);
   --color-semantic-background-sidebar: var(--color-primitive-gray-0);
   --color-semantic-background-sidebar-active: var(--color-primitive-gray-75);
   --color-semantic-background-canvas: color-mix(in srgb, var(--color-primitive-gray-75) 72%, var(--color-primitive-gray-50));
@@ -400,7 +404,10 @@
   --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
   --ux-cond-hl-ring: none;
   --ux-surface-selected: var(--color-primitive-gray-300);
-  --color-semantic-background-sidebar: var(--color-primitive-gray-50);
+  --ux-phone-frame: var(--color-primitive-gray-350);
+  --ux-phone-bezel: var(--color-primitive-gray-0);
+  --ux-phone-hardware-btn: var(--color-primitive-gray-400);
+  --ux-phone-island: var(--color-primitive-gray-0);
   --color-semantic-background-sidebar-active: var(--color-primitive-gray-200);
   --color-semantic-background-canvas: var(--color-primitive-gray-100);
   --color-semantic-background-surface: var(--color-primitive-gray-200);
@@ -576,7 +583,10 @@
     --ux-cond-hl-hover-fg: var(--color-semantic-text-primary);
     --ux-cond-hl-ring: none;
     --ux-surface-selected: var(--color-primitive-gray-300);
-    --color-semantic-background-sidebar: var(--color-primitive-gray-50);
+    --ux-phone-frame: var(--color-primitive-gray-350);
+    --ux-phone-bezel: var(--color-primitive-gray-0);
+    --ux-phone-hardware-btn: var(--color-primitive-gray-400);
+    --ux-phone-island: var(--color-primitive-gray-0);
     --color-semantic-background-sidebar-active: var(--color-primitive-gray-200);
     --color-semantic-background-canvas: var(--color-primitive-gray-100);
     --color-semantic-background-surface: var(--color-primitive-gray-200);

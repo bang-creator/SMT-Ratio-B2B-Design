@@ -7,6 +7,7 @@ import {
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
 import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS } from '../../data/icons.js';
+import { normalizePartyStatements, toStatementContextItems } from '../../shared/party-statements.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep1Scenarios(ctx) {
@@ -490,10 +491,16 @@ export function registerStep1Scenarios(ctx) {
 
     if (ctx.fn.step1WrapEl) ctx.fn.step1WrapEl.hidden = false;
 
-    const ctxList = Array.isArray(c.step1Contexts) ? c.step1Contexts : [];
-    const step1DoneLabel = ctxList.length
-      ? `4 keyframes · ${ctxList.length} context${ctxList.length === 1 ? '' : 's'}`
-      : '4 keyframes';
+    const manualContexts = Array.isArray(c.step1Contexts) ? c.step1Contexts : [];
+    const statementList = normalizePartyStatements(c.partyStatements);
+    const existingStmtIds = new Set(manualContexts.filter((x) => x.kind === 'statement').map((x) => x.id));
+    const extraStatements = toStatementContextItems(statementList).filter((ctxItem) => !existingStmtIds.has(ctxItem.id));
+    const ctxList = [...manualContexts, ...extraStatements];
+    const labelParts = ['4 keyframes'];
+    if (statementList.length > 0) labelParts.push(`${statementList.length} statement${statementList.length === 1 ? '' : 's'}`);
+    const otherCtxCount = manualContexts.filter((x) => x.kind !== 'statement').length;
+    if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
+    const step1DoneLabel = labelParts.join(' · ');
 
     if (!c.analysisDone || forceRun) {
       const targetKey = `${c.id}:live:${forceRun ? Date.now() : 'init'}`;

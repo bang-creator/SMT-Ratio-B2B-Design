@@ -747,11 +747,29 @@
             </div>
           </div>
           <div class="ux-field">
-            <div class="ux-clips-head">
-              <span class="ux-label">Camera clips</span>
-              <span class="ux-hint">Upload at least one clip (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB)</span>
+            <div class="ux-section-row-head">
+              <div class="ux-clips-head">
+                <span class="ux-label">Camera clips</span>
+                <span class="ux-hint">Upload at least one clip (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources)</span>
+              </div>
+              <ds-button variant="secondary" size="sm" data-ux-cc-add-video>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
+                <span>Add video</span>
+              </ds-button>
             </div>
-            <div class="ux-slot-grid" data-ux-create-slots></div>
+            <div class="ux-video-list" data-ux-create-slots></div>
+          </div>
+          <div class="ux-field ux-cc-stmt-field">
+            <div class="ux-section-row-head">
+              <div class="ux-clips-head">
+                <span class="ux-label">Party statements</span>
+              </div>
+              <ds-button variant="secondary" size="sm" data-ux-cc-add-stmt>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
+                <span>Add statement</span>
+              </ds-button>
+            </div>
+            <div class="ux-stmt-list" data-ux-create-statements></div>
           </div>
           <div class="ux-field ux-cc-summary-field" data-ux-cc-summary-box data-ai-state="idle">
             <div class="ux-cc-summary-head">
@@ -796,7 +814,6 @@
   <ds-dialog id="modal-manage-videos" class="ux-dialog" size="md" closedby="any" hide-close label="Camera sources">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-mv-title" class="ux-dialog__title">Camera sources</h2>
-      <p class="ux-dialog__desc">4 synced camera feeds &middot; MP4, MOV, AVI, MKV</p>
     </div>
     <div class="ux-dialog__body-inner" data-ux-manage-videos-body></div>
     <div class="ux-dialog__footer" slot="footer">
@@ -890,6 +907,17 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-statement-changed" class="ux-dialog ux-dialog--compact" size="sm" closedby="none" hide-close label="Party statements updated">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-stmt-changed-title" class="ux-dialog__title">Party statements updated</h2>
+      <p class="ux-dialog__desc">Choose how to handle the current analysis result.</p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-stmt-keep>Keep current result</ds-button>
+      <ds-button variant="primary" data-ux-stmt-reanalyze autofocus>Re-analyze from Step 1</ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-close-case" class="ux-dialog" size="sm" closedby="any" hide-close label="Close case">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-close-title" class="ux-dialog__title">Close case</h2>
@@ -930,19 +958,28 @@
     <div class="ux-dialog__body-inner">
       <ds-textarea id="ux-export-edit-textarea" autogrow rows="10" placeholder="Enter content..."></ds-textarea>
       <div class="ux-s4-ratio-editor" data-ux-export-ratio-editor hidden>
-        <div class="ux-s4-ratio-editor__readout">
+        <div class="ux-s4-ratio-editor__summary">
           <div class="ux-s4-ratio-editor__side">
-            <span class="ux-s4-ratio-editor__lbl">Insured</span>
-            <strong class="ux-s4-ratio-editor__val ux-num" data-ux-export-ratio-our>20%</strong>
+            <span class="ux-s4-ratio-editor__lbl"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a" aria-hidden="true"></span><span>Insured</span></span>
+            <strong class="ux-s4-ratio-editor__val ux-s4-ratio-editor__val--insured ux-num" data-ux-export-ratio-our>20%</strong>
           </div>
+          <span class="ux-s4-ratio-editor__colon" aria-hidden="true">:</span>
           <div class="ux-s4-ratio-editor__side ux-s4-ratio-editor__side--right">
-            <span class="ux-s4-ratio-editor__lbl">Counterparty</span>
+            <span class="ux-s4-ratio-editor__lbl"><span>Counterparty</span><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b" aria-hidden="true"></span></span>
             <strong class="ux-s4-ratio-editor__val ux-num" data-ux-export-ratio-opp>80%</strong>
           </div>
         </div>
-        <input type="range" id="ux-export-edit-ratio-slider" class="ux-s4-ratio-slider" min="0" max="100" step="5" value="20" aria-label="Insured fault percentage" />
-        <div class="ux-s4-ratio-editor__scale ux-num" aria-hidden="true">
-          <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+        <div class="ux-s4-ratio-editor__control">
+          <input type="range" id="ux-export-edit-ratio-slider" class="ux-s4-ratio-slider" min="0" max="100" step="5" value="20" aria-label="Insured fault percentage" />
+          <div class="ux-s4-ratio-presets" role="group" aria-label="Quick fault ratio presets">
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="0">0 : 100</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="20">20 : 80</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="30">30 : 70</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="50">50 : 50</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="70">70 : 30</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="80">80 : 20</button>
+            <button type="button" class="ux-s4-ratio-preset ux-num" data-ux-ratio-preset="100">100 : 0</button>
+          </div>
         </div>
       </div>
     </div>

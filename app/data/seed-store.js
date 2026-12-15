@@ -269,6 +269,7 @@ export const createInitialStore = () => ({
   expandedScenarioByCase: {},
   compareOpenByCase: {},
   expandedRefByCase: {},
+  expandedStatementByCase: {},
   expandedModByCase: {},
   activeConditionTarget: null,
   activeTimelineRange: null,

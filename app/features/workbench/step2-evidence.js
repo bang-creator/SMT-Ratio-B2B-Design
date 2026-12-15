@@ -10,15 +10,29 @@ import {
 } from '../../shared/formatters.js';
 import { parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import {
+  ICON_ALERT_TRIANGLE,
   ICON_ARROW_RIGHT,
+  ICON_CHECK,
   ICON_CLOCK_SM,
   ICON_EDIT_SM,
+  ICON_INFO_CIRCLE,
   ICON_PLUS,
+  ICON_TRASH_SM,
 } from '../../data/icons.js';
+import { PARTY_STATEMENT_ROLES } from '../../data/constants.js';
+import {
+  getPartyRoleLabel,
+  getStatementStatusMeta,
+  normalizePartyStatements,
+  serializePartyStatements,
+  statementSignature,
+  syncCaseStatementContexts,
+} from '../../shared/party-statements.js';
 import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep2Evidence(ctx) {
   const { bridge, getCaseSet, hideUxToast, logActivity, showUxToast, store } = ctx;
+  let stmtUiState = { caseId: null, editingId: null, bulkDraft: null };
 
   const formatEvidenceCue = (ev) => {
     if (!ev) return '0:12.4';
@@ -220,10 +234,15 @@ export function registerStep2Evidence(ctx) {
     const nextVer = `v${c.versions.length + 1}`;
     const chartChanged = Boolean(latest && latest.chartCode !== chart.code);
     if (store.step2SubTab === 'factors') store.step2SubTab = 'references';
+    if (stmtUiState.caseId !== c.id) {
+      stmtUiState = { caseId: c.id, editingId: null, bulkDraft: null };
+    }
     const evList = getEvidenceList(c, chart);
     const selectedList = getSelectedEvidenceList(c, chart);
+    const statements = normalizePartyStatements(c.partyStatements);
     const similarCases = getSimilarResolvedCases(chart);
     const expandedRefSet = getCaseSet(store.expandedRefByCase, c.id);
+    const expandedStmtSet = getCaseSet(store.expandedStatementByCase, c.id);
     const disputes = chart.disputes || [];
     const precedents = chart.precedents || [];
     const allRefsCount = disputes.length + precedents.length;
@@ -330,7 +349,7 @@ export function registerStep2Evidence(ctx) {
 
         <section class="ux-info-canvas" aria-label="Corroboration and proof">
           <ds-tabs class="ux-s2-tabs" data-ux-s2-tabs value="${esc(store.step2SubTab)}" label="Corroboration sections">
-            <ds-tab slot="tab" value="supporting">Evidences <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="supporting">Evidence &amp; Party statements <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length + statements.length}</ds-badge></ds-tab>
             <ds-tab slot="tab" value="references">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></ds-tab>
             <ds-tab slot="tab" value="precedents">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></ds-tab>
 
@@ -339,6 +358,7 @@ export function registerStep2Evidence(ctx) {
                 <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
               </div>
               ${renderSupportingEvidenceHtml()}
+              <div class="ux-s2-stmt-section" data-ux-s2-stmt-section></div>
             </ds-tab-panel>
 
             <ds-tab-panel id="ux-s2-panel-references" class="ux-tabpanel" value="references">
@@ -445,6 +465,7 @@ export function registerStep2Evidence(ctx) {
     ctx.fn.step2BodyEl.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => ctx.fn.openEvidenceEditor(c, chart, null));
 
     s2TabsEl?.addEventListener('ds-change', (e) => {
+      if (e.target !== s2TabsEl) return;
       if (e.detail?.value) {
         store.step2SubTab = e.detail.value;
       }
@@ -463,9 +484,10 @@ export function registerStep2Evidence(ctx) {
         });
       }
       const liveSelected = getSelectedEvidenceList(c, chart);
+      const liveStmtCount = normalizePartyStatements(c.partyStatements).length;
       const evCountBadge = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ev-count]');
       if (evCountBadge) {
-        evCountBadge.textContent = String(liveSelected.length);
+        evCountBadge.textContent = String(liveSelected.length + liveStmtCount);
       }
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
@@ -530,6 +552,312 @@ export function registerStep2Evidence(ctx) {
       });
     };
 
+    const commitStep2Statements = (nextRawList) => {
+      const prevSig = serializePartyStatements(c.partyStatements);
+      const prevById = new Map(normalizePartyStatements(c.partyStatements).map((item) => [item.id, item]));
+      const nextList = normalizePartyStatements(nextRawList).map((s) => {
+        const sig = statementSignature(s);
+        const prev = prevById.get(s.id);
+        if (prev && (prev.signature || statementSignature(prev)) === sig) {
+          return { ...s, status: prev.status || 'unknown', evidenceNote: prev.evidenceNote || '', signature: sig };
+        }
+        return {
+          ...s,
+          status: 'unknown',
+          evidenceNote: 'Updated by adjuster — re-analyze from Step 1 to cross-check against video evidence.',
+          signature: sig,
+        };
+      });
+      const nextSig = serializePartyStatements(nextList);
+      stmtUiState.editingId = null;
+      stmtUiState.bulkDraft = null;
+      if (prevSig === nextSig) {
+        renderStep2StatementsSection();
+        return;
+      }
+      c.partyStatements = nextList;
+      syncCaseStatementContexts(c, nextList);
+      logActivity(c.id, 'OTHER', 'Updated party statements in Validate evidence', 'Adjuster');
+      refreshEvidencePanel();
+      renderStep2StatementsSection();
+      ctx.fn.openStatementChangedModal?.(c);
+    };
+
+    const renderStep2StatementsSection = ({ focusIdx = -1, focusStmtId = null } = {}) => {
+      const sectionEl = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-stmt-section]');
+      if (!sectionEl) return;
+      const liveStmts = normalizePartyStatements(c.partyStatements);
+      const isBulk = Array.isArray(stmtUiState.bulkDraft) && !c.isClosed;
+
+      const defaultStatusNote = (status) => (
+        status === 'matched'
+          ? 'Confirmed by synced video frames.'
+          : status === 'unmatched'
+            ? 'Conflicts with observed camera frames.'
+            : 'Insufficient visual detail in video.'
+      );
+
+      const renderEditorCardHtml = (item, idx, { singleMode = false } = {}) => `
+        <div class="ux-stmt-s2-card ux-stmt-s2-card--editing" data-ux-s2-editor-idx="${idx}" data-ux-s2-editor-id="${esc(item.id)}">
+          <div class="ux-stmt-s2-editor">
+            <div class="ux-stmt-card__top">
+              <div class="ux-stmt-card__party-field">
+                <ds-select data-ux-s2-stmt-party="${idx}" value="${esc(item.party || 'insured')}" aria-label="Party"></ds-select>
+              </div>
+              <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-s2-stmt-del="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
+            </div>
+            <div class="ux-field">
+              <label class="ux-label" for="ux-s2-stmt-title-${esc(item.id)}">Title</label>
+              <ds-input id="ux-s2-stmt-title-${esc(item.id)}" type="text" data-ux-s2-stmt-title="${idx}" placeholder="Short summary" aria-label="Statement title"></ds-input>
+            </div>
+            <div class="ux-field">
+              <label class="ux-label" for="ux-s2-stmt-body-${esc(item.id)}">Statement</label>
+              <ds-textarea id="ux-s2-stmt-body-${esc(item.id)}" rows="3" autogrow data-ux-s2-stmt-body="${idx}" placeholder="Enter party statement details..." aria-label="Party statement details"></ds-textarea>
+            </div>
+            ${singleMode ? `
+              <p class="ux-error" data-ux-s2-stmt-err hidden></p>
+              <div class="ux-s2-stmt-editor-actions">
+                <ds-button variant="secondary" data-ux-s2-stmt-cancel>Cancel</ds-button>
+                <ds-button variant="primary" data-ux-s2-stmt-save="${esc(item.id)}">Save</ds-button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const renderViewCardHtml = (stmt) => {
+        const isOpen = expandedStmtSet.has(stmt.id);
+        const meta = getStatementStatusMeta(stmt.status);
+        const roleLabel = getPartyRoleLabel(stmt.party);
+        const statusKey = stmt.status || 'unknown';
+        const statusHeading = statusKey === 'matched'
+          ? 'Video match'
+          : statusKey === 'unmatched'
+            ? 'Video conflict'
+            : 'Unverified on video';
+        const statusIcon = statusKey === 'matched'
+          ? ICON_CHECK
+          : statusKey === 'unmatched'
+            ? ICON_ALERT_TRIANGLE
+            : ICON_INFO_CIRCLE;
+        return `
+          <div class="ux-stmt-s2-card" data-ux-s2-stmt-id="${esc(stmt.id)}" data-expanded="${isOpen}">
+            <div class="ux-stmt-s2-card__head">
+              <button type="button" class="ux-stmt-s2-card__toggle" data-ux-s2-stmt-toggle="${esc(stmt.id)}" aria-expanded="${isOpen}">
+                <span class="ux-stmt-s2-card__main">
+                  <span class="ux-stmt-s2-card__title">${esc(stmt.title)}</span>
+                  <span class="ux-stmt-s2-card__party">${esc(roleLabel)}</span>
+                </span>
+                <span class="ux-stmt-s2-card__aside">
+                  <ds-badge pill tone="${esc(meta.tone)}">${esc(meta.label)}</ds-badge>
+                  <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
+              <div class="ux-collapse__inner">
+                <div class="ux-stmt-s2-card__detail">
+                  <blockquote class="ux-stmt-s2-quote" data-party="${esc(stmt.party || 'insured')}">${esc(stmt.statement)}</blockquote>
+                  <div class="ux-stmt-s2-check" data-status="${esc(statusKey)}">
+                    <div class="ux-stmt-s2-check__head">
+                      <span class="ux-stmt-s2-check__flow">
+                        <span class="ux-stmt-s2-check__icon" aria-hidden="true">${statusIcon}</span>
+                        <span class="ux-stmt-s2-check__title">${statusHeading}</span>
+                      </span>
+                    </div>
+                    <p class="ux-stmt-s2-check__desc">${esc(stmt.evidenceNote || defaultStatusNote(statusKey))}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const draftItems = isBulk
+        ? stmtUiState.bulkDraft
+        : (stmtUiState.editingId
+            ? liveStmts.filter((s) => s.id === stmtUiState.editingId).map((s) => ({ ...s }))
+            : []);
+
+      sectionEl.innerHTML = `
+        <div class="ux-s2-stmt-head">
+          <div class="ux-s2-stmt-head__info">
+            <div class="ux-s2-stmt-head__top">
+              <h3 class="ux-s2-stmt-title">Party statements</h3>
+              <ds-badge pill tone="default" class="ux-num">${isBulk ? stmtUiState.bulkDraft.length : liveStmts.length}</ds-badge>
+            </div>
+          </div>
+          <div class="ux-s2-stmt-head__actions">
+            ${isBulk ? `
+              <ds-button variant="secondary" data-ux-s2-stmt-bulk-add>${ICON_PLUS}<span>Add statement</span></ds-button>
+              <ds-button variant="secondary" data-ux-s2-stmt-bulk-cancel>Cancel</ds-button>
+              <ds-button variant="primary" data-ux-s2-stmt-bulk-save>Save changes</ds-button>
+            ` : `
+              <ds-button variant="secondary" data-ux-s2-edit-statements ${c.isClosed ? 'disabled' : ''}>Edit statements</ds-button>
+            `}
+          </div>
+        </div>
+        ${isBulk ? '<p class="ux-error" data-ux-s2-stmt-bulk-err hidden></p>' : ''}
+        <div class="ux-s2-stmt-list">
+          ${isBulk
+            ? (stmtUiState.bulkDraft.length
+                ? stmtUiState.bulkDraft.map((item, idx) => renderEditorCardHtml(item, idx, { singleMode: false })).join('')
+                : '<p class="ux-stmt-empty">No party statements. Click Add statement or Save changes.</p>')
+            : (liveStmts.length
+                ? liveStmts.map((stmt) => {
+                    if (stmtUiState.editingId === stmt.id && !c.isClosed) {
+                      return renderEditorCardHtml(draftItems[0] || stmt, 0, { singleMode: true });
+                    }
+                    return renderViewCardHtml(stmt);
+                  }).join('')
+                : '<p class="ux-stmt-empty">No party statements recorded yet.</p>')}
+        </div>
+      `;
+
+      const activeDraftList = isBulk ? stmtUiState.bulkDraft : draftItems;
+      activeDraftList.forEach((item, idx) => {
+        const cardEl = sectionEl.querySelector(`[data-ux-s2-editor-idx="${idx}"]`);
+        if (!cardEl) return;
+        const partySel = cardEl.querySelector(`[data-ux-s2-stmt-party="${idx}"]`);
+        const titleEl = cardEl.querySelector(`[data-ux-s2-stmt-title="${idx}"]`);
+        const bodyEl = cardEl.querySelector(`[data-ux-s2-stmt-body="${idx}"]`);
+
+        if (partySel) {
+          partySel.options = PARTY_STATEMENT_ROLES.map((r) => ({ value: r.value, label: r.label }));
+          partySel.value = item.party || 'insured';
+          partySel.addEventListener('ds-change', (e) => {
+            item.party = e.detail?.value || partySel.value || 'insured';
+          });
+        }
+        if (titleEl) {
+          titleEl.value = item.title || '';
+          titleEl.addEventListener('input', () => {
+            item.title = titleEl.value;
+          });
+        }
+        if (bodyEl) {
+          bodyEl.value = item.statement || '';
+          bodyEl.addEventListener('input', () => {
+            item.statement = bodyEl.value;
+          });
+        }
+        cardEl.querySelector(`[data-ux-s2-stmt-del="${idx}"]`)?.addEventListener('click', () => {
+          if (isBulk) {
+            stmtUiState.bulkDraft.splice(idx, 1);
+            renderStep2StatementsSection();
+          } else {
+            const nextList = liveStmts.filter((s) => s.id !== item.id);
+            commitStep2Statements(nextList);
+          }
+        });
+      });
+
+      if (isBulk) {
+        sectionEl.querySelector('[data-ux-s2-stmt-bulk-add]')?.addEventListener('click', () => {
+          stmtUiState.bulkDraft.push({
+            id: `stmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            party: 'insured',
+            title: '',
+            statement: '',
+            status: 'unknown',
+            evidenceNote: '',
+            signature: '',
+          });
+          renderStep2StatementsSection({ focusIdx: stmtUiState.bulkDraft.length - 1 });
+        });
+        sectionEl.querySelector('[data-ux-s2-stmt-bulk-cancel]')?.addEventListener('click', () => {
+          stmtUiState.bulkDraft = null;
+          renderStep2StatementsSection();
+        });
+        sectionEl.querySelector('[data-ux-s2-stmt-bulk-save]')?.addEventListener('click', () => {
+          const invalid = stmtUiState.bulkDraft.find((s) => {
+            const t = String(s.title || '').trim();
+            const b = String(s.statement || '').trim();
+            return (t && !b) || (!t && b) || (!t && !b);
+          });
+          const errEl = sectionEl.querySelector('[data-ux-s2-stmt-bulk-err]');
+          if (invalid) {
+            if (errEl) {
+              errEl.textContent = 'Enter both title and statement for each statement card, or remove blank cards.';
+              errEl.hidden = false;
+            }
+            return;
+          }
+          commitStep2Statements(stmtUiState.bulkDraft);
+        });
+      } else {
+        sectionEl.querySelector('[data-ux-s2-edit-statements]')?.addEventListener('click', () => {
+          if (c.isClosed) return;
+          stmtUiState.editingId = null;
+          stmtUiState.bulkDraft = liveStmts.map((s) => ({ ...s }));
+          renderStep2StatementsSection({ focusIdx: stmtUiState.bulkDraft.length ? 0 : -1 });
+        });
+
+        sectionEl.querySelectorAll('[data-ux-s2-stmt-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.uxS2StmtToggle;
+            const cardEl = btn.closest('.ux-stmt-s2-card');
+            const collapseEl = cardEl?.querySelector(':scope > .ux-collapse');
+            const expanded = !(cardEl?.dataset.expanded === 'true');
+            if (id) {
+              if (expanded) expandedStmtSet.add(id);
+              else expandedStmtSet.delete(id);
+            }
+            if (cardEl) cardEl.dataset.expanded = String(expanded);
+            btn.setAttribute('aria-expanded', String(expanded));
+            if (collapseEl) {
+              collapseEl.dataset.open = String(expanded);
+              collapseEl.inert = !expanded;
+            }
+          });
+        });
+
+        sectionEl.querySelectorAll('[data-ux-s2-stmt-edit]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (c.isClosed) return;
+            stmtUiState.bulkDraft = null;
+            stmtUiState.editingId = btn.dataset.uxS2StmtEdit || null;
+            renderStep2StatementsSection({ focusStmtId: stmtUiState.editingId });
+          });
+        });
+
+        sectionEl.querySelector('[data-ux-s2-stmt-cancel]')?.addEventListener('click', () => {
+          stmtUiState.editingId = null;
+          renderStep2StatementsSection();
+        });
+
+        sectionEl.querySelector('[data-ux-s2-stmt-save]')?.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.uxS2StmtSave;
+          const edited = draftItems[0];
+          const errEl = sectionEl.querySelector('[data-ux-s2-stmt-err]');
+          if (!edited || !String(edited.title || '').trim() || !String(edited.statement || '').trim()) {
+            if (errEl) {
+              errEl.textContent = 'Both title and statement are required.';
+              errEl.hidden = false;
+            }
+            return;
+          }
+          const nextList = liveStmts.map((s) => (s.id === id ? edited : s));
+          commitStep2Statements(nextList);
+        });
+      }
+
+      if (focusIdx >= 0) {
+        requestAnimationFrame(() => {
+          sectionEl.querySelector(`[data-ux-s2-stmt-title="${focusIdx}"]`)?.focus?.();
+        });
+      } else if (focusStmtId) {
+        requestAnimationFrame(() => {
+          sectionEl.querySelector(`[data-ux-s2-editor-id="${focusStmtId}"] ds-input`)?.focus?.();
+        });
+      }
+    };
+
+    renderStep2StatementsSection();
     bindSupportingEvidenceEvents(ctx.fn.step2BodyEl.querySelector('#ux-s2-panel-supporting'));
 
     const toggleRefCardInPlace = (btn, setObj, key) => {

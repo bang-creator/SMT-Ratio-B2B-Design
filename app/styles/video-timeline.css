@@ -500,9 +500,13 @@
   box-shadow: 0 0 0 2px var(--color-semantic-ring-focus);
 }
 
-.ux-nle-timeline[data-view-mode="grid"] .ux-nle-lane-row[data-in-range="false"],
-.ux-nle-lane-row[data-missing="true"] {
+.ux-nle-timeline[data-view-mode="grid"] .ux-nle-lane-row[data-in-range="false"] {
   opacity: 0.42;
+}
+
+.ux-nle-lane-row[data-missing="true"],
+.ux-nle-lane-row[hidden] {
+  display: none;
 }
 
 .ux-nle-head {

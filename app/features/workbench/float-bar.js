@@ -121,7 +121,8 @@ export function registerFloatBar(ctx) {
       } else if (action === 'approve-notice') {
         ctx.fn.approveStep4Notice?.(curCase);
       } else if (action === 'send-notice') {
-        ctx.fn.sendStep4Notice?.(curCase);
+        if (ctx.fn.confirmStep4Notice) ctx.fn.confirmStep4Notice(curCase);
+        else ctx.fn.sendStep4Notice?.(curCase);
       } else if (action === 'retry-send') {
         ctx.fn.retryStep4Notice?.(curCase);
       } else if (action === 'create-notice-update') {
@@ -311,17 +312,15 @@ export function registerFloatBar(ctx) {
     const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
     const activeTab = c.exportState?.activeTab || 'report';
     const noticeStatus = c.exportState?.notice?.status || 'draft';
-    const noticeAction = noticeStatus === 'approved'
-      ? { action: 'send-notice', label: 'Send notice', ctxPrefix: 'Approved', tone: '', leadIcon: '', leadKey: '' }
-      : noticeStatus === 'failed'
-        ? { action: 'retry-send', label: 'Retry Kakao', ctxPrefix: 'Needs attention', tone: 'warning', leadIcon: '', leadKey: '' }
-        : noticeStatus === 'sent'
-          ? { action: 'create-notice-update', label: 'Create update', ctxPrefix: 'Sent', tone: '', leadIcon: '', leadKey: '' }
-          : { action: 'approve-notice', label: 'Approve', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
+    const noticeAction = noticeStatus === 'failed'
+      ? { action: 'retry-send', label: 'Retry Kakao', ctxPrefix: 'Needs attention', tone: 'warning', leadIcon: '', leadKey: '' }
+      : noticeStatus === 'sent'
+        ? { action: 'create-notice-update', label: 'Create update', ctxPrefix: 'Sent', tone: '', leadIcon: '', leadKey: '' }
+        : { action: 'send-notice', label: 'Send notice', ctxPrefix: noticeStatus === 'approved' ? 'Approved' : 'Ready', tone: '', leadIcon: '', leadKey: '' };
     const step4Action = reportStatus === 'confirmed'
       ? (activeTab === 'notice'
         ? noticeAction
-        : { action: 'go-notice', label: 'Customer notice', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '' })
+        : { action: 'go-notice', label: 'Next', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '', trailKey: 'arrow', trailIcon: ICON_ARROW_RIGHT })
       : reportStatus === 'stale'
         ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
         : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
@@ -343,8 +342,8 @@ export function registerFloatBar(ctx) {
       ctaLeadIconKey: step4Action.leadKey,
       ctaLeadIconHtml: step4Action.leadIcon,
       ctaLabel: step4Action.label,
-      ctaTrailIconKey: '',
-      ctaTrailIconHtml: '',
+      ctaTrailIconKey: step4Action.trailKey || '',
+      ctaTrailIconHtml: step4Action.trailIcon || '',
     };
   }
 

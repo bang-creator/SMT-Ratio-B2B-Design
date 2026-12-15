@@ -496,7 +496,10 @@ export function registerEvidenceTimeline(ctx) {
       const headEl = document.querySelector(`[data-nle-cam="${v.slot}"]`);
       if (headEl) headEl.dataset.missing = missing;
       const laneEl = document.querySelector(`[data-nle-lane="${v.slot}"]`);
-      if (laneEl) laneEl.dataset.missing = missing;
+      if (laneEl) {
+        laneEl.dataset.missing = missing;
+        laneEl.hidden = !v.present;
+      }
       const cellEl = videoCanvasEl?.querySelector(`[data-video-grid-cell="${v.slot}"]`);
       if (cellEl) cellEl.dataset.missing = missing;
       const durEl = document.querySelector(`[data-video-card-dur="${v.slot}"]`);

@@ -363,17 +363,6 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   animation: none;
 }
 
-.ux-dialog .ux-fieldset {
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
-  border: 0;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .ux-field .ds-label {
   margin-bottom: 0;
   font-size: var(--font-size-xs);
@@ -382,8 +371,7 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
 }
 
 .ux-dialog .ux-label,
-.ux-dialog .ux-field .ds-label,
-.ux-dialog .ux-legend {
+.ux-dialog .ux-field .ds-label {
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
@@ -448,14 +436,6 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   justify-content: space-between;
   gap: var(--space-2);
   min-height: 22px;
-}
-
-.ux-video-slot__title {
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ux-video-slot__name {
@@ -531,10 +511,6 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.ux-video-slot__meta--empty {
-  color: var(--color-semantic-text-tertiary);
 }
 
 .ux-video-slot__meta--error {
@@ -615,4 +591,141 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   flex-wrap: nowrap;
   min-height: var(--space-7);
   margin-top: auto;
+}
+
+/* ── Dynamic Video Rows & Party Statements (Create/Edit Case & Manage Videos) ── */
+.ux-section-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ux-mv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.ux-video-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ux-video-slot--row {
+  min-height: 0;
+  gap: var(--space-3);
+}
+
+.ux-video-slot__source-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 240px;
+}
+
+ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select::part(trigger),
+ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea)::part(control) {
+  border: 0;
+  background: var(--ux-surface-modal-control);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select:not([disabled])::part(trigger):hover,
+  ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover {
+    background: var(--ux-surface-modal-control-hover);
+  }
+}
+
+.ux-stmt-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ux-stmt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--ux-surface-modal-item);
+  box-shadow: none;
+  min-width: 0;
+}
+
+.ux-stmt-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ux-stmt-card__party-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.ux-stmt-card__remove {
+  color: var(--color-semantic-text-tertiary);
+  flex-shrink: 0;
+}
+
+.ux-stmt-card__remove:hover {
+  color: var(--color-semantic-text-danger);
+}
+
+.ux-stmt-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--ux-surface-modal-item);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ux-stmt-empty--icon,
+.ux-video-empty {
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--ux-surface-modal-item);
+  color: var(--color-semantic-text-tertiary);
+}
+
+.ux-video-empty {
+  border: 0;
+  width: 100%;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ux-video-empty:hover,
+.ux-video-empty[data-dragover="true"] {
+  background: var(--ux-surface-modal-control);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-video-empty svg {
+  width: 32px;
+  height: 32px;
+  opacity: 0.72;
+}
+
+.ux-stmt-empty__icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  opacity: 0.72;
 }

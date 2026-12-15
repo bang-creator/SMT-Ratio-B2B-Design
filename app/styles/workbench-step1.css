@@ -463,7 +463,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
   line-height: 1.2;
   color: var(--color-semantic-text-tertiary);
@@ -477,7 +477,7 @@
 }
 
 .ux-as-basis__legend-dot--match {
-  background: var(--color-semantic-badge-info-dot);
+  background: var(--color-semantic-badge-green-dot);
 }
 
 .ux-as-basis__legend-dot--unmatch {
@@ -531,22 +531,22 @@
 }
 
 .ux-as-cond-hl[data-status="match"] {
-  background: var(--color-semantic-badge-info-background);
+  background: var(--color-semantic-badge-green-background);
   box-shadow: none;
-  color: var(--color-semantic-badge-info-text);
+  color: var(--color-semantic-badge-green-text);
 }
 
 .ux-as-cond-hl[data-status="match"]:hover {
-  background: color-mix(in srgb, var(--color-semantic-badge-info-dot) 18%, var(--color-semantic-badge-info-background));
+  background: color-mix(in srgb, var(--color-semantic-badge-green-dot) 18%, var(--color-semantic-badge-green-background));
   box-shadow: none;
-  color: var(--color-semantic-badge-info-text);
+  color: var(--color-semantic-badge-green-text);
 }
 
 .ux-as-cond-hl[data-status="match"][data-active="true"] {
-  background: color-mix(in srgb, var(--color-semantic-badge-info-dot) 26%, var(--color-semantic-badge-info-background));
+  background: color-mix(in srgb, var(--color-semantic-badge-green-dot) 26%, var(--color-semantic-badge-green-background));
   box-shadow: none;
   border: 0;
-  color: var(--color-semantic-badge-info-text);
+  color: var(--color-semantic-badge-green-text);
 }
 
 .ux-as-cond-hl[data-status="unmatch"] {

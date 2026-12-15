@@ -50,3 +50,16 @@ export const ARCHIVED_STAGE_OPTIONS = [
   ['agreed', 'Settled'],
   ['closed', 'Closed'],
 ];
+
+export const PARTY_STATEMENT_ROLES = [
+  { value: 'insured', label: 'Insured party' },
+  { value: 'counterparty', label: 'Counterparty' },
+  { value: 'other', label: 'Other involved party' },
+  { value: 'adjuster', label: 'Adjuster' },
+];
+
+export const PARTY_STATEMENT_STATUS_META = {
+  matched: { label: 'Matched', tone: 'green' },
+  unmatched: { label: 'Unmatched', tone: 'yellow' },
+  unknown: { label: 'Unknown', tone: 'default' },
+};

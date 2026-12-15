@@ -6,14 +6,83 @@ import {
   renderMiniSplitSvg,
   renderVideoSlotMetaHtml,
 } from '../../shared/formatters.js';
-import { getChartsForCase, parseRatioInsuredPct } from '../../shared/ratio-math.js';
+import { parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { ICON_PLUS } from '../../data/icons.js';
+import { SLOT_PRESETS } from '../../data/constants.js';
+import {
+  evaluateStatementAgainstCase,
+  normalizeCaseVideosFromRows,
+  normalizePartyStatements,
+  syncCaseStatementContexts,
+} from '../../shared/party-statements.js';
 
 export function registerCaseDialogs(ctx) {
-  const { bridge, closeDialogSmooth, dialogs, getCase, logActivity, openDialogSmooth, store } = ctx;
+  const { bridge, closeDialogSmooth, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
+
+  let pendingStatementChange = null;
+
+  const openStatementChangedModal = (c, callbacks = {}) => {
+    const dlg = dialogs.statementChanged;
+    if (!dlg || !c) return;
+    pendingStatementChange = { caseRef: c, ...callbacks };
+    openDialogSmooth(dlg);
+  };
 
   ctx.fn.wireCaseDialogs = () => {
     const closedDlg = dialogs.closedEntry;
+    const stmtChangedDlg = dialogs.statementChanged;
+
+    stmtChangedDlg?.querySelector('[data-ux-stmt-keep]')?.addEventListener('click', () => {
+      const ctxInfo = pendingStatementChange;
+      pendingStatementChange = null;
+      closeDialogSmooth(stmtChangedDlg);
+      const c = ctxInfo?.caseRef;
+      if (!c) return;
+      logActivity(c.id, 'ANALYSIS', 'Party statements updated · Adjuster confirmed keeping current analysis result', 'Adjuster');
+      showUxToast('Current analysis result kept and logged.');
+      ctxInfo?.onKeep?.();
+      if (store.activeNav === 'case-detail' && store.activeCaseId === c.id) {
+        if (store.activeStep === 2) {
+          const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+          ctx.fn.renderStep2Body?.(c, ch, false);
+        } else if (store.activeStep === 4) {
+          ctx.fn.renderStep4?.(c);
+        }
+        ctx.fn.renderBanners?.(c);
+      }
+    });
+
+    stmtChangedDlg?.querySelector('[data-ux-stmt-reanalyze]')?.addEventListener('click', () => {
+      const ctxInfo = pendingStatementChange;
+      pendingStatementChange = null;
+      closeDialogSmooth(stmtChangedDlg);
+      const c = ctxInfo?.caseRef;
+      if (!c || c.isClosed) return;
+      c.partyStatements = normalizePartyStatements(c.partyStatements).map((s) => evaluateStatementAgainstCase(s, c));
+      syncCaseStatementContexts(c, c.partyStatements);
+      c.analysisDone = false;
+      c.lowMatchSimulation = false;
+      if (c.stage === 'undetermined') c.stage = 'pending_chart';
+      c.evidenceAnalysedChart = null;
+      c.step3AnalysedKey = null;
+      delete store.expandedScenarioByCase[c.id];
+      store.activeConditionTarget = null;
+      ctx.fn.clearTimelineRangeFocus?.(c, false);
+      ctx.fn.renderStageOverlay?.(null);
+      bridge.setVideoPlaying?.(false);
+      ctx.state.lastCam1RefSec = 0;
+      bridge.setScrubberValue?.(0);
+      if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
+      if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
+      if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
+      logActivity(c.id, 'ANALYSIS', 'Re-analyzing from Step 1 after party statement update', 'Adjuster');
+      showUxToast('Re-analyzing from Step 1 with updated party statements.');
+      ctxInfo?.onReanalyze?.();
+      ctx.fn.renderCaseQueueRows?.();
+      ctx.fn.syncStepperUI?.(c);
+      ctx.fn.selectStep(1);
+    });
 
     closedDlg?.querySelector('[data-ux-closed-view]')?.addEventListener('click', () => {
       const id = closedDlg.dataset.pendingCaseId;
@@ -43,62 +112,168 @@ export function registerCaseDialogs(ctx) {
       const c = getCase();
       if (!c || c.isClosed) return;
       const body = dlg.querySelector('[data-ux-manage-videos-body]');
+      const descEl = dlg.querySelector('[data-ux-mv-desc]');
+
+      const presentVids = (c.videos || []).filter((v) => v.present);
+      let mvRows = presentVids.length > 0
+        ? presentVids.map((v, idx) => ({
+            rowId: `mv-${v.slot}-${idx}`,
+            slot: Number(v.slot),
+            isDefault: Number(v.slot) === 1,
+            file: {
+              localFile: v.localFile,
+              name: v.name || `cam0${v.slot}_synced.mp4`,
+              durationSec: Number(v.durationSec) || 24,
+              sizeMb: Number(v.sizeMb) || 36,
+            },
+            error: '',
+          }))
+        : [{ rowId: 'mv-default-1', slot: 1, isDefault: true, file: null, error: '' }];
+
+      if (!mvRows.some((r) => r.isDefault) && mvRows.length < 4) {
+        mvRows.unshift({ rowId: 'mv-default-1', slot: 1, isDefault: true, file: null, error: '' });
+      }
+
+      const commitMvRows = () => {
+        c.videos = normalizeCaseVideosFromRows(mvRows, c.videos);
+        if (ctx.fn.videoCanvasEl?.dataset.activeCam) {
+          const curSlot = Number(ctx.fn.videoCanvasEl.dataset.activeCam);
+          const curMatch = c.videos.find((v) => Number(v.slot) === curSlot && v.present);
+          if (!curMatch) {
+            const fallbackCam = c.videos.find((x) => x.present);
+            if (fallbackCam) bridge.setActiveCamera(String(fallbackCam.slot));
+          }
+        }
+        ctx.fn.renderVideoTimeline(c);
+        ctx.fn.renderCaseQueueRows();
+        if (store.activeStep === 4) ctx.fn.renderStep4?.(c);
+      };
+
       const renderManageVideosBody = () => {
         if (!body) return;
-        const presentCount = c.videos.filter((x) => x.present).length;
+        const presentCount = mvRows.filter((x) => x.file).length;
+        const getUsedSlots = (excludeId) => new Set(
+          mvRows.filter((r) => r.rowId !== excludeId && Number(r.slot) > 0).map((r) => Number(r.slot))
+        );
+
         body.innerHTML = `
-          <div class="ux-slot-grid">
-            ${c.videos.map((v) => `
-              <div class="ux-video-slot" data-has-file="${v.present}">
-                <div class="ux-video-slot__head">
-                  <span class="ux-video-slot__name">${esc(v.label)}</span>
-                  <ds-badge pill tone="${v.present ? 'green' : 'default'}">${v.present ? 'Active' : 'Empty'}</ds-badge>
+          <div class="ux-mv-toolbar">
+            <ds-button variant="secondary" size="sm" data-ux-mv-add ${mvRows.length >= 4 || c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add video</span></ds-button>
+          </div>
+          <div class="ux-video-list">
+            ${mvRows.map((row) => {
+              const preset = SLOT_PRESETS.find((p) => p.slot === Number(row.slot));
+              const usedSlots = getUsedSlots(row.rowId);
+              const badgeTone = !row.file ? 'default' : 'green';
+              const badgeText = !row.file ? 'Empty' : 'Active';
+              const canRemove = (!row.file && !row.isDefault) || (Boolean(row.file) && presentCount > 1);
+              return `
+                <div class="ux-video-slot ux-video-slot--row" data-has-file="${Boolean(row.file)}" data-invalid="${Boolean(row.error)}">
+                  <div class="ux-video-slot__head">
+                    ${row.isDefault
+                      ? `<span class="ux-video-slot__name">${esc(preset?.label || 'Front dashcam')}</span>`
+                      : `<ds-select class="ux-video-slot__source-select" size="sm" placeholder="Select camera source" data-ux-mv-source="${esc(row.rowId)}" value="${row.slot ? esc(String(row.slot)) : ''}" aria-label="Select camera source">
+                          ${SLOT_PRESETS.map((p) => `<option value="${p.slot}"${Number(row.slot) === p.slot ? ' selected' : ''}${usedSlots.has(p.slot) ? ' disabled' : ''}>${esc(p.label)}</option>`).join('')}
+                        </ds-select>`}
+                    <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
+                  </div>
+                  ${renderVideoSlotMetaHtml({
+                    hasFile: Boolean(row.file),
+                    error: row.error,
+                    name: row.file?.name || '',
+                    durationSec: row.file?.durationSec || 24,
+                    sizeMb: row.file?.sizeMb || 0,
+                    showSize: false,
+                  })}
+                  <div class="ux-video-slot__actions">
+                    <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${esc(row.rowId)}" ${c.isClosed ? 'disabled' : ''}>${row.file ? 'Replace' : 'Upload'}</ds-button>
+                    ${canRemove ? `<ds-button variant="danger" size="sm" data-ux-mv-remove="${esc(row.rowId)}" ${c.isClosed ? 'disabled' : ''}>Remove</ds-button>` : ''}
+                  </div>
                 </div>
-                ${renderVideoSlotMetaHtml({
-                  hasFile: v.present,
-                  error: '',
-                  name: v.name,
-                  durationSec: v.durationSec,
-                  sizeMb: v.sizeMb,
-                  showSize: false,
-                })}
-                <div class="ux-video-slot__actions">
-                  <ds-button variant="secondary" size="sm" data-ux-mv-toggle="${v.slot}" ${c.isClosed ? 'disabled' : ''}>${v.present ? 'Replace' : 'Upload'}</ds-button>
-                  ${v.present && presentCount > 1 ? `<ds-button variant="danger" size="sm" data-ux-mv-remove="${v.slot}" ${c.isClosed ? 'disabled' : ''}>Remove</ds-button>` : ''}
-                </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         `;
-        body.querySelectorAll('[data-ux-mv-toggle]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const v = c.videos.find((x) => x.slot === Number(b.dataset.uxMvToggle));
-            if (!v || c.isClosed) return;
-            delete v.localFile;
-            v.present = true;
-            v.name = `cam0${v.slot}_synced.mp4`;
-            v.durationSec = 24;
-            v.sizeMb = 36;
-            logActivity(c.id, 'OTHER', `Updated video slot CAM 0${v.slot}`, 'Adjuster');
+
+        body.querySelector('[data-ux-mv-add]')?.addEventListener('click', () => {
+          if (c.isClosed || mvRows.length >= 4) return;
+          mvRows.push({
+            rowId: `mv-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            slot: '',
+            isDefault: false,
+            file: null,
+            error: '',
+          });
+          renderManageVideosBody();
+        });
+
+        body.querySelectorAll('[data-ux-mv-source]').forEach((sel) => {
+          const rowId = sel.dataset.uxMvSource;
+          const usedSlots = getUsedSlots(rowId);
+          sel.options = SLOT_PRESETS.map((p) => ({
+            value: String(p.slot),
+            label: p.label,
+            disabled: usedSlots.has(p.slot),
+          }));
+          const row = mvRows.find((r) => r.rowId === rowId);
+          sel.value = row?.slot ? String(row.slot) : '';
+          sel.addEventListener('ds-change', (e) => {
+            const target = mvRows.find((r) => r.rowId === rowId);
+            if (!target) return;
+            const prevSlot = target.slot;
+            const nextSlot = Number(e.detail?.value || sel.value || 0);
+            target.slot = nextSlot > 0 ? nextSlot : '';
+            target.error = '';
+            if (target.file && target.slot) {
+              commitMvRows();
+              logActivity(c.id, 'OTHER', `Moved camera feed CAM 0${prevSlot || '?'} -> CAM 0${target.slot}`, 'Adjuster');
+            }
             renderManageVideosBody();
-            ctx.fn.renderVideoTimeline(c);
           });
         });
+
+        body.querySelectorAll('[data-ux-mv-toggle]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (c.isClosed) return;
+            const row = mvRows.find((x) => x.rowId === b.dataset.uxMvToggle);
+            if (!row) return;
+            if (!row.slot) {
+              row.error = 'Select a camera source first.';
+              renderManageVideosBody();
+              return;
+            }
+            const preset = SLOT_PRESETS.find((p) => p.slot === Number(row.slot));
+            row.file = {
+              name: preset?.name || `cam0${row.slot}_synced.mp4`,
+              durationSec: preset?.durationSec || 24,
+              sizeMb: preset?.sizeMb || 36,
+            };
+            row.error = '';
+            commitMvRows();
+            logActivity(c.id, 'OTHER', `Updated video source ${preset?.label || `CAM 0${row.slot}`}`, 'Adjuster');
+            renderManageVideosBody();
+          });
+        });
+
         body.querySelectorAll('[data-ux-mv-remove]').forEach((b) => {
           b.addEventListener('click', () => {
-            const v = c.videos.find((x) => x.slot === Number(b.dataset.uxMvRemove));
-            if (!v || c.isClosed || c.videos.filter((x) => x.present).length <= 1) return;
-            delete v.localFile;
-            v.present = false;
-            v.name = 'Empty slot';
-            v.sizeMb = 0;
-            if (ctx.fn.videoCanvasEl?.dataset.activeCam === String(v.slot)) {
-              const fallbackCam = c.videos.find((x) => x.present);
-              if (fallbackCam) bridge.setActiveCamera(String(fallbackCam.slot));
+            if (c.isClosed) return;
+            const rowId = b.dataset.uxMvRemove;
+            const row = mvRows.find((x) => x.rowId === rowId);
+            if (!row) return;
+            if (row.file && presentCount <= 1) return;
+            const removedSlot = row.slot;
+            if (row.isDefault) {
+              row.file = null;
+              row.error = '';
+            } else {
+              mvRows = mvRows.filter((x) => x.rowId !== rowId);
             }
-            logActivity(c.id, 'OTHER', `Removed video slot CAM 0${v.slot}`, 'Adjuster');
+            if (removedSlot) {
+              commitMvRows();
+              logActivity(c.id, 'OTHER', `Removed video slot CAM 0${removedSlot}`, 'Adjuster');
+            }
             renderManageVideosBody();
-            ctx.fn.renderVideoTimeline(c);
           });
         });
       };
@@ -391,6 +566,7 @@ export function registerCaseDialogs(ctx) {
     }
     const dlg = dialogs.pdfPreview;
     if (!dlg) return;
+    dlg.classList.remove('ux-dialog--pdf-viewer', 'ux-dialog--fit-content', 'ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680');
     dlg.querySelector('[data-ux-pdf-title]').textContent = `${heading} · ${c.id}`;
     dlg.querySelector('[data-ux-pdf-body]').innerHTML = `
       <div class="ux-empty-card">
@@ -409,4 +585,5 @@ export function registerCaseDialogs(ctx) {
   ctx.fn.openKniaLibraryModal = openKniaLibraryModal;
   ctx.fn.openAddModifierModal = openAddModifierModal;
   ctx.fn.openPdfPreviewModal = openPdfPreviewModal;
+  ctx.fn.openStatementChangedModal = openStatementChangedModal;
 }

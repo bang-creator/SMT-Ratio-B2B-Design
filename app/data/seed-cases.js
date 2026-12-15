@@ -18,6 +18,24 @@ export const SEED_CASE_META = {
       { id: 'f3', side: 'insured', group: 'Conduct', title: 'Late evasive steering claim', rationale: 'Counterparty alleges 0.2s lag.', delta: 10, status: 'negotiating', note: 'Disproved at 00:11.6 frame' },
       { id: 'f3b', side: 'insured', group: 'Situational', title: 'Obstructed right-corner sightline', rationale: 'Corner pillar limits cross-lane view at 00:11.2.', delta: 5, status: 'negotiating', note: '' },
     ],
+    partyStatements: [
+      {
+        id: 'stmt-148-1',
+        party: 'insured',
+        title: 'Entered junction on solid green',
+        statement: 'Driver states the insured vehicle crossed the stop line 1.8s after the green light turned solid and maintained 42 km/h without sudden acceleration.',
+        status: 'matched',
+        evidenceNote: 'Confirmed by Front dashcam signal frame at 0:12.4 and 0:14.2.',
+      },
+      {
+        id: 'stmt-148-2',
+        party: 'counterparty',
+        title: 'Alleged amber phase entry',
+        statement: 'Counterparty driver stated the cross-street signal was still yellow when crossing the stop line before contact.',
+        status: 'unmatched',
+        evidenceNote: 'Conflicts with Intersection CCTV & Counterparty cam showing cross-traffic entered +0.8s after solid red.',
+      },
+    ],
   },
   'CASE-2026-0147': {
     policyNo: 'POL-2026-7742',
@@ -37,6 +55,40 @@ export const SEED_CASE_META = {
       { id: 'f5', side: 'insured', group: 'Conduct', title: 'Blind-spot gap claim', rationale: 'Opponent alleges acceleration.', delta: 10, status: 'negotiating', note: 'Reviewing telemetry' },
       { id: 'f5b', side: 'insured', group: 'Situational', title: 'Narrow merge taper geometry', rationale: 'Short acceleration pocket near Banpo entry.', delta: 5, status: 'negotiating', note: '' },
     ],
+    partyStatements: [
+      {
+        id: 'stmt-147-1',
+        party: 'insured',
+        title: 'Sudden lateral cut-in without signal',
+        statement: 'Insured driver stated the adjacent vehicle swerved across the dashed divider 0.9s before impact with no turn indicator lit.',
+        status: 'matched',
+        evidenceNote: 'Front dashcam confirms inactive turn signal frames across 0:11.8–0:14.2 before lateral impact.',
+      },
+      {
+        id: 'stmt-147-2',
+        party: 'counterparty',
+        title: 'Signaled 3 seconds prior and insured sped up',
+        statement: 'Counterparty representative stated the turn blinker was activated 3s ahead and accused the insured vehicle of closing the gap.',
+        status: 'unmatched',
+        evidenceNote: 'Unmatched with Front dashcam lane-change sequence showing zero blinker flash and steady insured spacing.',
+      },
+      {
+        id: 'stmt-147-3',
+        party: 'other',
+        title: 'Passenger noted sun glare on right mirror',
+        statement: 'Rear-seat witness reported heavy reflection on the merge ramp side prior to swerve, possibly delaying mirror check.',
+        status: 'unknown',
+        evidenceNote: 'Single Front dashcam lacks exterior side-mirror reflection visibility; cannot verify from video alone.',
+      },
+      {
+        id: 'stmt-147-4',
+        party: 'adjuster',
+        title: 'Merge taper inspection note',
+        statement: 'Site photos confirm Banpo entry taper narrows abruptly 25m upstream of the impact zone, limiting lateral escape margin.',
+        status: 'matched',
+        evidenceNote: 'Consistent with Banpo Merge corridor geometry visible on Front dashcam approach.',
+      },
+    ],
   },
   'CASE-2026-0146': {
     policyNo: 'POL-2026-9105',
@@ -52,6 +104,16 @@ export const SEED_CASE_META = {
     interpretation: '',
     versions: [],
     factors: [],
+    partyStatements: [
+      {
+        id: 'stmt-143-1',
+        party: 'insured',
+        title: 'Maintained inner roundabout lane',
+        statement: 'Insured stated their vehicle held the inner rotary lane cleanly prior to the outer vehicle squeezing across the divider.',
+        status: 'matched',
+        evidenceNote: 'Verified by all 4 synced feeds showing lane divider overlap by counterparty at yield exit.',
+      },
+    ],
   },
   'CASE-2026-0145': {
     policyNo: 'POL-2026-6620',
@@ -69,6 +131,24 @@ export const SEED_CASE_META = {
     factors: [
       { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Adjustment agreed by both insurers.' },
     ],
+    partyStatements: [
+      {
+        id: 'stmt-145-1',
+        party: 'insured',
+        title: 'Proceeded straight under green signal',
+        statement: 'Insured driver stated they entered Teheran-ro Crosswalk 14 on solid green and braked upon seeing the oncoming left turn.',
+        status: 'matched',
+        evidenceNote: 'Corroborated by Front dashcam signal check and brake pitch frames prior to impact.',
+      },
+      {
+        id: 'stmt-145-2',
+        party: 'counterparty',
+        title: 'Permissive turn path partially blocked',
+        statement: 'Counterparty stated an adjacent SUV obscured view of oncoming straight-lane traffic until mid-turn.',
+        status: 'unknown',
+        evidenceNote: 'Oncoming cab sightline inside counterparty vehicle is not captured by exterior cameras.',
+      },
+    ],
   },
   'CASE-2026-0144': {
     policyNo: 'POL-2026-8801',
@@ -82,6 +162,16 @@ export const SEED_CASE_META = {
     interpretation: '',
     versions: [],
     factors: [],
+    partyStatements: [
+      {
+        id: 'stmt-143-1',
+        party: 'insured',
+        title: 'Maintained inner roundabout lane',
+        statement: 'Insured stated their vehicle held the inner rotary lane cleanly prior to the outer vehicle squeezing across the divider.',
+        status: 'matched',
+        evidenceNote: 'Verified by all 4 synced feeds showing lane divider overlap by counterparty at yield exit.',
+      },
+    ],
   },
   'CASE-2026-0143': {
     policyNo: 'POL-2026-7742',
@@ -95,6 +185,16 @@ export const SEED_CASE_META = {
     interpretation: 'Both vehicles overlapped lane divider at yield line.',
     versions: [],
     factors: [],
+    partyStatements: [
+      {
+        id: 'stmt-143-1',
+        party: 'insured',
+        title: 'Maintained inner roundabout lane',
+        statement: 'Insured stated their vehicle held the inner rotary lane cleanly prior to the outer vehicle squeezing across the divider.',
+        status: 'matched',
+        evidenceNote: 'Verified by all 4 synced feeds showing lane divider overlap by counterparty at yield exit.',
+      },
+    ],
   },
   'CASE-2026-0142': {
     policyNo: 'POL-2026-9105',
@@ -112,6 +212,16 @@ export const SEED_CASE_META = {
     ],
     factors: [
       { id: 'f7', side: 'counterparty', group: 'Scenario', title: '2-lane U-turn encroachment', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 10, status: 'negotiating', note: 'Counterparty reviewing v2' },
+    ],
+    partyStatements: [
+      {
+        id: 'stmt-142-1',
+        party: 'counterparty',
+        title: 'Completed U-turn within inner lane',
+        statement: 'Counterparty stated the U-turn stayed strictly inside lane 1 before rear quarter contact.',
+        status: 'unmatched',
+        evidenceNote: 'Single Front dashcam captures wide swing radius encroaching into lane 2 prior to contact.',
+      },
     ],
   },
   'CASE-2026-0141': {
@@ -133,6 +243,16 @@ export const SEED_CASE_META = {
     ],
     factors: [
       { id: 'f8', side: 'insured', group: 'Scenario', title: 'Aisle speed above 15 km/h', rationale: 'Agreed prior to settlement.', delta: 0, status: 'agreed', note: 'Closed (Mutual settlement)' },
+    ],
+    partyStatements: [
+      {
+        id: 'stmt-141-1',
+        party: 'adjuster',
+        title: 'Parking aisle egress sightline check',
+        statement: 'On-site inspection confirmed pillar B4 limits rear visibility for reversing bay vehicles; both parties agreed to 30:70 split.',
+        status: 'matched',
+        evidenceNote: 'Aligned with COEX B2 parking aisle camera geometry.',
+      },
     ],
   },
 };
@@ -166,6 +286,16 @@ export const buildInitialCases = () => {
       interpretation: '',
       versions: [],
       factors: [],
+    partyStatements: [
+      {
+        id: 'stmt-143-1',
+        party: 'insured',
+        title: 'Maintained inner roundabout lane',
+        statement: 'Insured stated their vehicle held the inner rotary lane cleanly prior to the outer vehicle squeezing across the divider.',
+        status: 'matched',
+        evidenceNote: 'Verified by all 4 synced feeds showing lane divider overlap by counterparty at yield exit.',
+      },
+    ],
     };
     const [ourPct, oppPct] = ratio.split(':').map((n) => parseInt(n.trim(), 10) || 0);
     return {
@@ -205,6 +335,10 @@ export const buildInitialCases = () => {
       evidenceAnalysedChart: meta.versions?.length ? meta.selectedChart : null,
       step3AnalysedKey: (meta.stage === 'agreed' || meta.stage === 'closed') ? getChartDefaultEvSig(meta.selectedChart) : null,
       ...meta,
+      partyStatements: (meta.partyStatements || []).map((s) => ({
+        ...s,
+        signature: `${s.party || 'insured'}|${String(s.title || '').trim()}|${String(s.statement || '').trim()}`,
+      })),
       factors: (meta.factors || []).map((f) => ({
         ...f,
         note: f.note || f.rationale || 'Verified from synchronized multi-cam telemetry.',
