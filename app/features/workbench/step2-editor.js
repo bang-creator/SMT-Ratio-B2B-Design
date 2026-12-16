@@ -2,25 +2,31 @@ import { scenarioLabel } from '../../data/knia-catalog.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
 import { ICON_CLOCK_SM, ICON_CLOSE_SM, ICON_PLUS } from '../../data/icons.js';
 import { getChartsForCase, getSelectedChart } from '../../shared/ratio-math.js';
+import { buildCaseFacts, caseHasVideo, isFactResolved } from '../../shared/case-facts.js';
+import { getPartyRoleLabel, syncCaseStatementContexts } from '../../shared/party-statements.js';
 
 export function registerStep2Editor(ctx) {
-  const { bridge, dialogs, getCase, logActivity, openDialogSmooth, store } = ctx;
+  const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
   const triggerStep2ToStep3 = (c, chart) => {
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
     const chartChanged = Boolean(latest && latest.chartCode !== chart.code);
     const needConfirm = !hasReport || chartChanged;
-    const evList = ctx.fn.getEvidenceList(c, chart);
-    const selectedCount = ctx.fn.getSelectedEvidenceList(c, chart).length;
-    if (evList.length > 0 && selectedCount === 0) return;
+    const facts = buildCaseFacts(c, chart);
+    const selectedFacts = ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : [];
+    if (facts.length > 0 && selectedFacts.length === 0) return;
+    if (selectedFacts.some((f) => f.hasConflict && !isFactResolved(c, chart.code, f))) return;
 
     if (!needConfirm) {
       ctx.fn.selectStep(3);
       return;
     }
     if (c.isClosed) return;
-    c.interpretation = c.interpretation || 'Corroborated 4-cam synchronized proof bundle.';
+    const hasVid = caseHasVideo(c);
+    c.interpretation = c.interpretation || (hasVid
+      ? 'Corroborated synchronized video and statement proof bundle.'
+      : 'Corroborated statement-based case facts bundle.');
     const hasNegoActivity = c.versions.length > 0 && (c.factors || []).length > 0;
     if (hasNegoActivity) {
       const dlg = dialogs.versionWarning;
@@ -127,7 +133,7 @@ export function registerStep2Editor(ctx) {
   };
 
   const syncStep2EvidenceDraftToTimeline = (draft, { jumpVideo = false } = {}) => {
-    if (!draft?.open) {
+    if (!draft?.open || draft.type === 'text' || !draft.hasVideo) {
       bridge.setTimelineDraftMode?.(false);
       bridge.setTimelineFocusRange?.(null);
       bridge.setTimelineContextMarkers?.([]);
@@ -268,7 +274,9 @@ export function registerStep2Editor(ctx) {
     const draft = store.evidenceDraft;
     if (!draft) return;
 
-    const isRange = draft.type === 'range';
+    const hasVid = Boolean(draft.hasVideo);
+    const isTextOnly = !hasVid || draft.type === 'text';
+    const segValue = draft.type === 'range' ? 'range' : (draft.type === 'keyframe' ? 'keyframe' : 'text');
     const hasTitle = Boolean(String(draft.title || '').trim());
     ctx.fn.reanalyseSheetEl.dataset.sheetMode = 'evidence';
 
@@ -283,27 +291,30 @@ export function registerStep2Editor(ctx) {
         <form id="ux-s2-evidence-form" class="ux-reanalyse-composer" data-ux-s2-ev-form>
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-title">Title</label>
-            <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window" required></ds-input>
+            <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window or Road wet glare" required></ds-input>
           </div>
 
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-desc">Description</label>
             <div class="ux-reanalyse-composer-card">
-              <ds-textarea id="ux-ev-sheet-desc" class="ux-reanalyse-input" data-ux-ev-sheet-desc rows="2" placeholder="Describe supporting observation..." value="${esc(draft.supportText || '')}"></ds-textarea>
-              <div class="ux-reanalyse-composer-card__foot">
-                <div class="ux-reanalyse-composer-card__bar">
-                  <span class="ds-label">Evidence</span>
-                  <ds-segmented size="sm" class="ux-reanalyse-mode" data-ux-s2-ev-mode value="${isRange ? 'range' : 'keyframe'}" aria-label="Evidence cue type">
-                    <button value="keyframe">Moment</button>
-                    <button value="range">Range</button>
-                  </ds-segmented>
-                </div>
-                <div class="ux-reanalyse-composer-card__bar ux-ev-sheet-cues-bar">
-                  <div class="ux-reanalyse-anchor-box__live" data-ux-s2-ev-live-wrap>
-                    ${renderStep2DraftCuesHtml(draft)}
+              <ds-textarea id="ux-ev-sheet-desc" class="ux-reanalyse-input" data-ux-ev-sheet-desc rows="2" placeholder="Describe supporting observation or field finding..." value="${esc(draft.supportText || '')}"></ds-textarea>
+              ${hasVid ? `
+                <div class="ux-reanalyse-composer-card__foot">
+                  <div class="ux-reanalyse-composer-card__bar">
+                    <span class="ds-label">Video cue</span>
+                    <ds-segmented size="sm" class="ux-reanalyse-mode" data-ux-s2-ev-mode value="${segValue}" aria-label="Evidence cue type">
+                      <button value="keyframe">Moment</button>
+                      <button value="range">Range</button>
+                      ${draft.isTemplateEdit ? '' : '<button value="text">None</button>'}
+                    </ds-segmented>
+                  </div>
+                  <div class="ux-reanalyse-composer-card__bar ux-ev-sheet-cues-bar" data-ux-s2-ev-cues-bar${isTextOnly ? ' hidden' : ''}>
+                    <div class="ux-reanalyse-anchor-box__live" data-ux-s2-ev-live-wrap>
+                      ${isTextOnly ? '' : renderStep2DraftCuesHtml(draft)}
+                    </div>
                   </div>
                 </div>
-              </div>
+              ` : ''}
             </div>
           </div>
         </form>
@@ -350,9 +361,17 @@ export function registerStep2Editor(ctx) {
     if (modeSeg) {
       requestAnimationFrame(() => modeSeg.syncThumb?.());
       modeSeg.addEventListener('ds-change', (e) => {
-        const nextType = e.detail?.value === 'range' ? 'range' : 'keyframe';
+        const rawVal = e.detail?.value;
+        const nextType = rawVal === 'range' ? 'range' : (rawVal === 'keyframe' ? 'keyframe' : 'text');
         if (draft.type === nextType) return;
         draft.type = nextType;
+        const cuesBar = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-s2-ev-cues-bar]');
+        if (nextType === 'text') {
+          if (cuesBar) cuesBar.hidden = true;
+          syncStep2EvidenceDraftToTimeline(draft, { jumpVideo: false });
+          return;
+        }
+        if (cuesBar) cuesBar.hidden = false;
         const ph = bridge.getVideoPlayheadState?.() || {};
         if (nextType === 'keyframe') {
           const active = getActiveDraftMomentItem(draft);
@@ -389,10 +408,20 @@ export function registerStep2Editor(ctx) {
       const desc = String(descInp?.value ?? draft.supportText ?? '').trim();
       const cam = Math.max(1, Math.min(4, Number(draft.cam) || 1));
       const evId = draft.editId || `ev-custom-${Date.now()}`;
-      const isRangeSave = draft.type === 'range';
+      const isRangeSave = draft.hasVideo && draft.type === 'range';
+      const isTextSave = !draft.hasVideo || draft.type === 'text';
 
       let payload;
-      if (isRangeSave) {
+      if (isTextSave) {
+        payload = {
+          id: evId,
+          title,
+          supportText: desc || 'Recorded manually by adjuster.',
+          type: 'text',
+          moments: null,
+          keyframes: null,
+        };
+      } else if (isRangeSave) {
         const sCam1 = Math.max(0, Math.min(23.5, (Number(draft.startMasterSec) || 13.5) - 2.6));
         const eCam1 = Math.max(sCam1 + 0.5, Math.min(24, (Number(draft.endMasterSec) || 16.5) - 2.6));
         const startTime = formatSecMMSS(sCam1);
@@ -455,7 +484,18 @@ export function registerStep2Editor(ctx) {
         };
       }
 
-      if (draft.isTemplateEdit) {
+      if (draft.isStatementEdit) {
+        const list = Array.isArray(c.partyStatements) ? c.partyStatements : [];
+        const stmt = list.find((s) => String(s.id) === String(draft.statementId));
+        if (stmt) {
+          stmt.title = title;
+          stmt.statement = desc || stmt.statement || title;
+          stmt.signature = '';
+          syncCaseStatementContexts(c, list);
+          logActivity(c.id, 'ANALYSIS', `Updated ${getPartyRoleLabel(stmt.party)} statement: ${title}`, 'Adjuster');
+          showUxToast?.(`Updated "${esc(title)}"`);
+        }
+      } else if (draft.isTemplateEdit) {
         if (!c.evidenceOverridesByChart) c.evidenceOverridesByChart = {};
         if (!c.evidenceOverridesByChart[chart.code]) c.evidenceOverridesByChart[chart.code] = {};
         const orig = (chart.evidenceTemplate || []).find((x) => x.id === evId) || {};
@@ -467,13 +507,31 @@ export function registerStep2Editor(ctx) {
         const list = c.customEvidenceByChart[chart.code];
         const existingIdx = draft.editId ? list.findIndex((x) => x.id === draft.editId) : -1;
         if (existingIdx >= 0) {
-          list[existingIdx] = { ...list[existingIdx], ...payload };
-          logActivity(c.id, 'ANALYSIS', `Updated evidence item: ${title}`, 'Adjuster');
+          list[existingIdx] = { ...list[existingIdx], ...payload, conf: null, manual: true };
+          if (c.factResolutionMap) delete c.factResolutionMap[`${chart.code}:${evId}`];
+          const nextFacts = buildCaseFacts(c, chart);
+          const updatedFact = nextFacts.find((f) => String(f.id) === String(evId));
+          if (updatedFact?.hasConflict) {
+            if (!c.selectedFactMap) c.selectedFactMap = {};
+            c.selectedFactMap[`${chart.code}:${evId}`] = false;
+            showUxToast?.(`"${esc(title)}" conflicts with existing facts — choose an account before selecting.`);
+          }
+          logActivity(c.id, 'ANALYSIS', `Updated manual fact: ${title}`, 'Adjuster');
         } else {
-          list.push({ conf: 100, manual: true, ...payload });
-          if (!c.selectedEvidenceMap) c.selectedEvidenceMap = {};
-          c.selectedEvidenceMap[`${chart.code}:${evId}`] = true;
-          logActivity(c.id, 'ANALYSIS', `Added supporting evidence: ${title} (${ctx.fn.getCamShortName(cam)})`, 'Adjuster');
+          list.push({ conf: null, manual: true, ...payload });
+          const nextFacts = buildCaseFacts(c, chart);
+          const createdFact = nextFacts.find((f) => String(f.id) === String(evId));
+          if (!c.selectedFactMap) c.selectedFactMap = {};
+          if (createdFact?.hasConflict) {
+            c.selectedFactMap[`${chart.code}:${evId}`] = false;
+            showUxToast?.(`"${esc(title)}" conflicts with existing facts — choose an account before selecting.`);
+          } else {
+            c.selectedFactMap[`${chart.code}:${evId}`] = true;
+            if (createdFact?.crossCheckNote) {
+              showUxToast?.(`Added "${esc(title)}" · ${esc(createdFact.crossCheckNote)}`);
+            }
+          }
+          logActivity(c.id, 'ANALYSIS', `Added manual fact: ${title}${isTextSave ? '' : ` (${ctx.fn.getCamShortName(cam)})`}`, 'Adjuster');
         }
       }
 
@@ -495,8 +553,14 @@ export function registerStep2Editor(ctx) {
     const liveMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : 15.0;
     const liveCam = Math.max(1, Math.min(4, Number(ph.activeCamId || ctx.fn.videoCanvasEl?.dataset.activeCam || 1)));
 
-    const isTemplateEdit = Boolean(existingEv && (chart.evidenceTemplate || []).some((t) => t.id === existingEv.id));
-    const draftType = existingEv?.type === 'range' ? 'range' : 'keyframe';
+    const isStatementEdit = Boolean(existingEv?.isStatementEdit);
+    const isTemplateEdit = Boolean(!isStatementEdit && existingEv && (chart.evidenceTemplate || []).some((t) => t.id === existingEv.id));
+    const hasVid = caseHasVideo(c);
+    const draftType = (!hasVid || isStatementEdit)
+      ? 'text'
+      : (existingEv?.type === 'range'
+          ? 'range'
+          : (existingEv?.type === 'text' ? 'text' : (!existingEv && !isTemplateEdit ? 'keyframe' : 'keyframe')));
 
     let masterSec = liveMaster;
     let startMasterSec = Math.max(0, Math.min(27.0, liveMaster - 1.5));
@@ -534,8 +598,11 @@ export function registerStep2Editor(ctx) {
       caseId: c.id,
       chartCode: chart.code,
       open: true,
+      hasVideo: hasVid,
       editId: existingEv?.id || null,
       isTemplateEdit,
+      isStatementEdit,
+      statementId: isStatementEdit ? String(existingEv.id) : null,
       title: existingEv?.title || '',
       supportText: existingEv?.supportText || '',
       type: draftType,

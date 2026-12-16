@@ -32,6 +32,7 @@ import {
   normalizePartyStatements,
   renderPartyStatementReadonlyHtml,
 } from '../../shared/party-statements.js';
+import { buildCaseFacts, caseHasVideo, getSelectedFacts } from '../../shared/case-facts.js';
 
 export function registerStep4Export(ctx) {
   const {
@@ -52,26 +53,39 @@ export function registerStep4Export(ctx) {
   const getSelectedEvidence = (c, chart) =>
     ctx.fn.getSelectedEvidenceList ? ctx.fn.getSelectedEvidenceList(c, chart) : [];
 
+  const getSelectedStatements = (c) =>
+    ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : normalizePartyStatements(c?.partyStatements);
+
+  const getSelectedFactsList = (c, chart) =>
+    ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : getSelectedFacts(c, chart);
+
   const getActiveModifiers = (c) =>
     (c?.factors || []).filter((f) => !f.archivedUnder && f.status !== 'excluded');
 
   const computeSourceSnapshot = (c) => {
     const chart = getChartForCase(c);
-    const allEvList = ctx.fn.getEvidenceList ? ctx.fn.getEvidenceList(c, chart) : [];
+    const hasVid = caseHasVideo(c);
+    const allFacts = buildCaseFacts(c, chart);
+    const selectedFacts = getSelectedFactsList(c, chart);
     const evList = getSelectedEvidence(c, chart);
+    const stmtList = getSelectedStatements(c);
     const calc = computeNegotiatedRatio(c);
     const mods = getActiveModifiers(c);
-    const evCams = [...new Set(evList.map((e) => {
-      const camId = e.cam || e.moments?.[0]?.cam;
-      if (!camId) return '';
-      return ctx.fn.getCamShortName ? ctx.fn.getCamShortName(camId) : `Cam ${camId}`;
-    }).filter(Boolean))].slice(0, 3);
+    const evCams = hasVid
+      ? [...new Set(evList.map((e) => {
+          const camId = e.cam || e.moments?.[0]?.cam;
+          if (!camId) return '';
+          return ctx.fn.getCamShortName ? ctx.fn.getCamShortName(camId) : `Cam ${camId}`;
+        }).filter(Boolean))].slice(0, 3)
+      : [];
     const videoSig = (c.videos || []).map((v) => `${v.slot}:${v.present ? 1 : 0}`).join(',');
-    const evSig = evList.map((e) => `${e.id}:${e.type === 'range' ? `${e.startTime}-${e.endTime}` : e.time}`).join(',');
+    const evSig = selectedFacts.map((f) => `${f.id}@${f.chosenOption?.id || 'opt'}`).join(',');
+    const stmtSig = stmtList.map((s) => s.id).join(',');
     const modSig = mods.map((m) => `${m.id}:${m.status}:${m.delta}:${m.side}`).join(',');
-    const fingerprint = `${chart.code}|${calc.text}|${evSig}|${modSig}|${videoSig}`;
+    const fingerprint = `${chart.code}|${calc.text}|${evSig}|s:${stmtSig}|${modSig}|${videoSig}`;
     return {
       fingerprint,
+      hasVideo: hasVid,
       chartCode: chart.code,
       chartLabel: scenarioLabel(chart),
       chartTitle: chart.title,
@@ -79,10 +93,10 @@ export function registerStep4Export(ctx) {
       finalRatio: calc.text,
       finalOur: calc.finalOur,
       finalOpp: calc.finalOpp,
-      evidenceCount: evList.length,
-      evidenceTotal: Math.max(evList.length, allEvList.length),
+      evidenceCount: selectedFacts.length,
+      evidenceTotal: Math.max(selectedFacts.length, allFacts.length),
       evidenceCams: evCams,
-      evidenceSummary: evList.map((e) => e.title).slice(0, 3),
+      evidenceSummary: selectedFacts.map((f) => f.title).slice(0, 3),
       modifiersCount: mods.length,
       agreedModCount: calc.agreedCount,
       pendingModCount: calc.pendingCount,
@@ -97,8 +111,8 @@ export function registerStep4Export(ctx) {
   const buildAiNoticeSummary = (c, chart, snap, fields) => {
     const rawInterp = String(fields?.explanation || c?.interpretation || '').trim();
     const evPhrase = snap.evidenceCount > 0
-      ? `${snap.evidenceCount} verified evidence cue${snap.evidenceCount === 1 ? '' : 's'}`
-      : 'synchronized camera feeds';
+      ? `${snap.evidenceCount} verified case fact${snap.evidenceCount === 1 ? '' : 's'}`
+      : (snap.hasVideo ? 'synchronized camera feeds' : 'recorded case statements');
     const baseText = `Case ${c.id} assessment completed under ${scenarioLabel(chart)} (${chart.title}) with a final fault split of Insured ${snap.finalOur}% : Counterparty ${snap.finalOpp}% based on ${evPhrase}.`;
     return rawInterp ? `${baseText} ${rawInterp}` : baseText;
   };
@@ -112,15 +126,25 @@ export function registerStep4Export(ctx) {
     const profile = CASE_SCENARIO_PROFILES[c.scenario] || CASE_SCENARIO_PROFILES['Intersection T-bone'];
     const initialConfirmed = Boolean(c.isClosed);
     const stamp = nowStamp();
+    const basisSourceText = snap.hasVideo
+      ? `verified camera feeds (${profile.signalState.toLowerCase()})`
+      : 'submitted party statements (statement-based assessment)';
     const defaultExplanation = c.interpretation
-      || `${scenarioLabel(chart)} (${chart.title}) matches verified camera feeds (${profile.signalState.toLowerCase()}). Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed modifiers.`;
+      || `${scenarioLabel(chart)} (${chart.title}) matches ${basisSourceText}. Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed modifiers.`;
     const defaultNextAction = buildDefaultNextAction(c, chart);
-    const defaultNotes = `Internal review completed for ${c.id}. Raw 4-camera clips retained in evidence vault; excluded from external notice.`;
-    const defaultUncertainty = c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.';
+    const defaultNotes = snap.hasVideo
+      ? `Internal review completed for ${c.id}. Raw camera clips and statement records retained in internal dossier; excluded from external notice.`
+      : `Internal review completed for ${c.id} without video footage. Statement records retained in internal dossier; excluded from external notice.`;
+    const defaultUncertainty = snap.hasVideo
+      ? (c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.')
+      : 'No dashcam or CCTV video attached; assessment relies on submitted party statements.';
+    const presentVideos = (Array.isArray(c.videos) ? c.videos : []).filter((v) => v.present);
     const missingVideos = (Array.isArray(c.videos) ? c.videos : []).filter((v) => !v.present).map((v) => v.label || v.slot);
-    const defaultCameraCoverage = missingVideos.length
-      ? `Missing camera channels: ${missingVideos.join(', ')}`
-      : 'All 4 synced camera channels present.';
+    const defaultCameraCoverage = presentVideos.length === 0
+      ? 'No video attached · Statement-based assessment.'
+      : (missingVideos.length
+          ? `Missing camera channels: ${missingVideos.join(', ')}`
+          : 'All 4 synced camera channels present.');
 
     const versions = [];
     if (c.versions && c.versions.length > 0) {
@@ -400,7 +424,7 @@ export function registerStep4Export(ctx) {
     const snap = snapObj?.snapshot || computeSourceSnapshot(c);
     const verLabel = snapObj?.ver || st.currentVer;
     const isConfirmedVer = snapObj?.status === 'confirmed';
-    const stmts = normalizePartyStatements(c.partyStatements);
+    const stmts = getSelectedStatements(c);
     const stmtPaperSummary = stmts.length
       ? stmts.map((s) => `[${getPartyRoleLabel(s.party)}] ${s.title}: ${s.statement}`).join(' · ')
       : 'No party statements recorded';
@@ -602,7 +626,7 @@ export function registerStep4Export(ctx) {
         ['Location', c.location || 'Intersection zone', true],
       ];
       const presentVideos = videos.filter((v) => v.present);
-      const stmts = normalizePartyStatements(c.partyStatements);
+      const stmts = getSelectedStatements(c);
       bodyEl.innerHTML = `
         <div class="ux-s4-info-modal">
           <div class="ux-s4-info-grid">

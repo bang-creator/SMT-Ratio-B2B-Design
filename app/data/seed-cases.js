@@ -1,4 +1,5 @@
-import { KNIA_CHART_CATALOG, scenarioLabel, getChartDefaultEvSig } from './knia-catalog.js';
+import { KNIA_CHART_CATALOG, scenarioLabel } from './knia-catalog.js';
+import { computeStep3FactsSignature } from '../shared/case-facts.js';
 
 export const SEED_CASE_META = {
   'CASE-2026-0148': {
@@ -21,6 +22,7 @@ export const SEED_CASE_META = {
     partyStatements: [
       {
         id: 'stmt-148-1',
+        factId: 'e205-1',
         party: 'insured',
         title: 'Entered junction on solid green',
         statement: 'Driver states the insured vehicle crossed the stop line 1.8s after the green light turned solid and maintained 42 km/h without sudden acceleration.',
@@ -28,7 +30,17 @@ export const SEED_CASE_META = {
         evidenceNote: 'Confirmed by Front dashcam signal frame at 0:12.4 and 0:14.2.',
       },
       {
+        id: 'stmt-148-3',
+        factId: 'e205-2',
+        party: 'adjuster',
+        title: 'CCTV confirms red-light breach',
+        statement: 'Field review verified cross-street signal locked solid red 0.8s before counterparty crossed the stop bar.',
+        status: 'matched',
+        evidenceNote: 'Consistent with Intersection CCTV +0.8s red clearance timestamp.',
+      },
+      {
         id: 'stmt-148-2',
+        factId: 'e205-2',
         party: 'counterparty',
         title: 'Alleged amber phase entry',
         statement: 'Counterparty driver stated the cross-street signal was still yellow when crossing the stop line before contact.',
@@ -58,6 +70,7 @@ export const SEED_CASE_META = {
     partyStatements: [
       {
         id: 'stmt-147-1',
+        factId: 'e252-1',
         party: 'insured',
         title: 'Sudden lateral cut-in without signal',
         statement: 'Insured driver stated the adjacent vehicle swerved across the dashed divider 0.9s before impact with no turn indicator lit.',
@@ -66,6 +79,7 @@ export const SEED_CASE_META = {
       },
       {
         id: 'stmt-147-2',
+        factId: 'e252-1',
         party: 'counterparty',
         title: 'Signaled 3 seconds prior and insured sped up',
         statement: 'Counterparty representative stated the turn blinker was activated 3s ahead and accused the insured vehicle of closing the gap.',
@@ -82,6 +96,7 @@ export const SEED_CASE_META = {
       },
       {
         id: 'stmt-147-4',
+        factId: 'e252-2',
         party: 'adjuster',
         title: 'Merge taper inspection note',
         statement: 'Site photos confirm Banpo entry taper narrows abruptly 25m upstream of the impact zone, limiting lateral escape margin.',
@@ -89,6 +104,17 @@ export const SEED_CASE_META = {
         evidenceNote: 'Consistent with Banpo Merge corridor geometry visible on Front dashcam approach.',
       },
     ],
+    selectedFactMap: {
+      'KNIA-252:e252-1': true,
+    },
+    factResolutionMap: {
+      'KNIA-252:e252-1': {
+        optionId: 'opt-video-agree',
+        reason: '',
+        overridesVideo: false,
+        resolvedAt: 'Today 08:50:10',
+      },
+    },
   },
   'CASE-2026-0146': {
     policyNo: 'POL-2026-9105',
@@ -298,7 +324,7 @@ export const buildInitialCases = () => {
     ],
     };
     const [ourPct, oppPct] = ratio.split(':').map((n) => parseInt(n.trim(), 10) || 0);
-    return {
+    const caseObj = {
       id,
       plate,
       scenario,
@@ -332,8 +358,11 @@ export const buildInitialCases = () => {
       publicNoticeLink: '',
       noticePrecedentState: {},
       selectedEvidenceMap: {},
+      selectedStatementMap: {},
+      selectedFactMap: {},
+      factResolutionMap: {},
       evidenceAnalysedChart: meta.versions?.length ? meta.selectedChart : null,
-      step3AnalysedKey: (meta.stage === 'agreed' || meta.stage === 'closed') ? getChartDefaultEvSig(meta.selectedChart) : null,
+      step3AnalysedKey: null,
       ...meta,
       partyStatements: (meta.partyStatements || []).map((s) => ({
         ...s,
@@ -344,6 +373,11 @@ export const buildInitialCases = () => {
         note: f.note || f.rationale || 'Verified from synchronized multi-cam telemetry.',
       })),
     };
+    if (meta.stage === 'agreed' || meta.stage === 'closed') {
+      const ch = KNIA_CHART_CATALOG.find((x) => x.code === (caseObj.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+      caseObj.step3AnalysedKey = computeStep3FactsSignature(caseObj, ch);
+    }
+    return caseObj;
   });
 };
 

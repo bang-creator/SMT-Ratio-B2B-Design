@@ -1684,6 +1684,11 @@ ds-tabs.ux-s4-tabs::part(panels) {
   gap: var(--space-2);
 }
 
+.ux-s4-row[data-ux-s4-field-row] .ux-s4-row__desc {
+  width: min(100%, 600px);
+  max-width: 600px;
+}
+
 .ux-s4-row {
   gap: var(--space-2);
   padding: var(--space-4) 0;

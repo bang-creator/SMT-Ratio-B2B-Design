@@ -7,7 +7,8 @@ import {
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
 import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS } from '../../data/icons.js';
-import { normalizePartyStatements, toStatementContextItems } from '../../shared/party-statements.js';
+import { normalizePartyStatements, toStatementContextItems, getPartyRoleLabel } from '../../shared/party-statements.js';
+import { caseHasVideo } from '../../shared/case-facts.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep1Scenarios(ctx) {
@@ -40,6 +41,132 @@ export function registerStep1Scenarios(ctx) {
     status === 'match' ? 'Match' : status === 'unknown' ? 'Unknown' : 'Unmatch'
   );
 
+  const COND_STOP_WORDS = new Set([
+    'with', 'that', 'from', 'into', 'this', 'when', 'line', 'inside', 'vehicle',
+    'after', 'before', 'without', 'through', 'while', 'other', 'under', 'across',
+  ]);
+
+  const COND_SYNONYM_GROUPS = [
+    ['green', 'signal', 'light'],
+    ['cut', 'dashed', 'swerve', 'merge', 'lane'],
+    ['left', 'turn', 'permissive'],
+    ['straight', 'corridor', 'taper'],
+    ['roundabout', 'rotary'],
+    ['rear', 'stopped', 'brake'],
+  ];
+
+  const tokenizeCondWords = (text) => (
+    String(text || '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !COND_STOP_WORDS.has(w))
+  );
+
+  const scoreCondStatementOverlap = (cond, stmt) => {
+    const condWords = new Set(tokenizeCondWords(`${cond?.highlight || ''} ${cond?.hud || ''}`));
+    const stmtText = `${stmt?.title || ''} ${stmt?.statement || ''}`.toLowerCase();
+    const stmtWords = new Set(tokenizeCondWords(stmtText));
+    let score = 0;
+    for (const w of condWords) {
+      if (stmtWords.has(w)) score += 2;
+    }
+    for (const grp of COND_SYNONYM_GROUPS) {
+      const inCond = grp.some((k) => condWords.has(k) || String(cond?.highlight || '').toLowerCase().includes(k));
+      const inStmt = grp.some((k) => stmtWords.has(k) || stmtText.includes(k));
+      if (inCond && inStmt) score += 1;
+    }
+    return score;
+  };
+
+  const findMatchingStatementForCond = (c, cond, { allowFallback = false } = {}) => {
+    const allStmts = normalizePartyStatements(c?.partyStatements);
+    if (!allStmts.length) return null;
+    const hasAnyVideo = (c?.videos || []).some((v) => v.present);
+    const matchedOnly = allStmts.filter((s) => s.status === 'matched');
+    const pool = matchedOnly.length ? matchedOnly : (!hasAnyVideo ? allStmts : []);
+    if (!pool.length) return null;
+    if (cond?.statementId) {
+      const exact = pool.find((s) => s.id === cond.statementId);
+      if (exact) return exact;
+    }
+    let best = null;
+    let bestScore = 0;
+    for (const stmt of pool) {
+      const score = scoreCondStatementOverlap(cond, stmt);
+      if (score > bestScore) {
+        bestScore = score;
+        best = stmt;
+      }
+    }
+    if (best && bestScore >= 1) return best;
+    return allowFallback ? pool[0] : null;
+  };
+
+  const buildCondTooltipPayload = (c, ch, cond, condIdx, total) => {
+    const status = resolveBasisCondStatus(c, ch, cond, condIdx, total);
+    const camObj = (c?.videos || []).find((v) => Number(v.slot ?? v.id) === Number(cond?.cam));
+    const hasCamVideo = !c?.videos?.length ? true : Boolean(camObj && camObj.present !== false && !camObj.missing);
+    const cleanTime = String(cond?.time || '').replace(/^00:/, '');
+    const camShort = ctx.fn.getCamShortName(cond?.cam);
+
+    if (status === 'unmatch' || status === 'unknown') {
+      let aiReason = String(cond?.aiReason || '').trim();
+      if (!aiReason && status === 'unknown') {
+        aiReason = !hasCamVideo
+          ? `${camShort} camera feed is not attached to this case, so AI could not visually verify "${cond.highlight}".`
+          : `AI could not conclusively confirm "${cond.highlight}"${cond.hud ? ` (${cond.hud})` : ''} from ${camShort} due to limited visual clarity or brief occlusion.`;
+      } else if (!aiReason) {
+        const unmatchedStmts = normalizePartyStatements(c?.partyStatements).filter((s) => s.status === 'unmatched');
+        let bestUnmatched = null;
+        let bestScore = 0;
+        for (const s of unmatchedStmts) {
+          const score = scoreCondStatementOverlap(cond, s);
+          if (score > bestScore) {
+            bestScore = score;
+            bestUnmatched = s;
+          }
+        }
+        aiReason = bestUnmatched?.evidenceNote
+          || `Observed vehicle trajectories and signal timing contradict "${cond.highlight}", so this scenario criterion does not match.`;
+      }
+      return {
+        status,
+        matchSource: 'none',
+        hasVideo: false,
+        cam: cond?.cam,
+        time: cleanTime,
+        aiReason,
+        statement: null,
+      };
+    }
+
+    const matchedStmt = findMatchingStatementForCond(c, cond, { allowFallback: !hasCamVideo });
+    let matchSource = 'video';
+    if (cond?.matchSource === 'video' || cond?.matchSource === 'statement' || cond?.matchSource === 'both') {
+      matchSource = (cond.matchSource !== 'video' && !matchedStmt) ? (hasCamVideo ? 'video' : 'statement') : cond.matchSource;
+    } else if (hasCamVideo && matchedStmt) {
+      matchSource = 'both';
+    } else if (!hasCamVideo && matchedStmt) {
+      matchSource = 'statement';
+    }
+
+    return {
+      status: 'match',
+      matchSource,
+      hasVideo: matchSource === 'video' || matchSource === 'both',
+      cam: cond?.cam,
+      time: cleanTime,
+      aiReason: '',
+      statement: (matchSource === 'statement' || matchSource === 'both') && matchedStmt ? {
+        party: matchedStmt.party || 'insured',
+        roleLabel: getPartyRoleLabel(matchedStmt.party),
+        title: matchedStmt.title,
+        quote: matchedStmt.statement,
+        status: matchedStmt.status || 'matched',
+      } : null,
+    };
+  };
+
   const renderBasisProseHtml = (ch, basis, activeCondKey, c = null) => {
     if (!basis.length) return esc(ch.criteria?.join(', ') || ch.title || '');
     const indexById = new Map(basis.map((cond, idx) => [cond.id, idx]));
@@ -59,13 +186,21 @@ export function registerStep1Scenarios(ctx) {
           html += esc(cond.highlight);
         } else {
           const condIdx = indexById.get(cond.id) ?? 0;
-          const status = resolveBasisCondStatus(c, ch, cond, condIdx, basis.length);
+          const payload = buildCondTooltipPayload(c, ch, cond, condIdx, basis.length);
+          const status = payload.status;
           const statusLabel = formatCondStatusLabel(status);
           const condKey = `${ch.code}:${cond.id}`;
-          const isActiveCond = activeCondKey === condKey;
-          const cleanTime = String(cond.time || '').replace(/^00:/, '');
+          const isActiveCond = payload.hasVideo && activeCondKey === condKey;
+          const cleanTime = payload.time;
           const camShort = ctx.fn.getCamShortName(cond.cam);
-          html += `<button type="button" class="ux-as-cond-hl" data-status="${esc(status)}" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" title="${esc(statusLabel)} · ${esc(camShort)} · 0:${esc(cleanTime)}" aria-label="${esc(statusLabel)} — jump to ${esc(camShort)} at 0:${esc(cleanTime)}">${esc(cond.highlight)}</button>`;
+          const ariaLabel = status !== 'match'
+            ? `${statusLabel} — ${payload.aiReason}`
+            : payload.matchSource === 'both'
+              ? `Match (video & party statement) — jump to ${camShort} at 0:${cleanTime}`
+              : payload.matchSource === 'statement'
+                ? `Match — corroborated by ${payload.statement?.roleLabel || 'party'} statement`
+                : `Match — jump to ${camShort} at 0:${cleanTime}`;
+          html += `<button type="button" class="ux-as-cond-hl" data-status="${esc(status)}" data-match-source="${esc(payload.matchSource)}" data-ux-cond-has-video="${payload.hasVideo}" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="${esc(ariaLabel)}">${esc(cond.highlight)}</button>`;
         }
       } else {
         html += esc(match[0]);
@@ -435,12 +570,20 @@ export function registerStep1Scenarios(ctx) {
     });
 
     ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-cond-id]').forEach((btn) => {
-      btn.addEventListener('pointerenter', () => ctx.fn.showCondThumbTip(btn));
+      const resolveBtnPayload = () => {
+        const ch = candidates.find((x) => x.code === btn.dataset.uxCondChart) || KNIA_CHART_CATALOG.find((x) => x.code === btn.dataset.uxCondChart);
+        const basis = ch?.kniaBasis || [];
+        const condIdx = basis.findIndex((x) => x.id === btn.dataset.uxCondId);
+        const cond = condIdx >= 0 ? basis[condIdx] : null;
+        return cond ? buildCondTooltipPayload(c, ch, cond, condIdx, basis.length) : null;
+      };
+      btn.addEventListener('pointerenter', () => ctx.fn.showCondThumbTip(btn, resolveBtnPayload()));
       btn.addEventListener('pointerleave', ctx.fn.hideCondThumbTip);
-      btn.addEventListener('focusin', () => ctx.fn.showCondThumbTip(btn));
+      btn.addEventListener('focusin', () => ctx.fn.showCondThumbTip(btn, resolveBtnPayload()));
       btn.addEventListener('focusout', ctx.fn.hideCondThumbTip);
       btn.addEventListener('click', () => {
         ctx.fn.hideCondThumbTip();
+        if (btn.dataset.uxCondHasVideo !== 'true') return;
         const ch = KNIA_CHART_CATALOG.find((x) => x.code === btn.dataset.uxCondChart);
         const cond = ch?.kniaBasis?.find((x) => x.id === btn.dataset.uxCondId);
         if (!ch || !cond) return;
@@ -496,11 +639,11 @@ export function registerStep1Scenarios(ctx) {
     const existingStmtIds = new Set(manualContexts.filter((x) => x.kind === 'statement').map((x) => x.id));
     const extraStatements = toStatementContextItems(statementList).filter((ctxItem) => !existingStmtIds.has(ctxItem.id));
     const ctxList = [...manualContexts, ...extraStatements];
-    const labelParts = ['4 keyframes'];
+    const labelParts = caseHasVideo(c) ? ['4 keyframes'] : [];
     if (statementList.length > 0) labelParts.push(`${statementList.length} statement${statementList.length === 1 ? '' : 's'}`);
     const otherCtxCount = manualContexts.filter((x) => x.kind !== 'statement').length;
     if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
-    const step1DoneLabel = labelParts.join(' · ');
+    const step1DoneLabel = labelParts.join(' · ') || 'Case intake';
 
     if (!c.analysisDone || forceRun) {
       const targetKey = `${c.id}:live:${forceRun ? Date.now() : 'init'}`;

@@ -76,6 +76,8 @@ export function registerAgentCardApply(ctx) {
         publicNoticeLink: '',
         noticePrecedentState: {},
         selectedEvidenceMap: {},
+        selectedFactMap: {},
+        factResolutionMap: {},
         evidenceAnalysedChart: null,
         step3AnalysedKey: null,
       };
@@ -189,6 +191,7 @@ export function registerAgentCardApply(ctx) {
         return { ok: false, text: 'Case chart changed or closed.' };
       }
       if (!targetCase.selectedEvidenceMap) targetCase.selectedEvidenceMap = {};
+      if (!targetCase.selectedFactMap) targetCase.selectedFactMap = {};
       if (!targetCase.customEvidenceByChart) targetCase.customEvidenceByChart = {};
       if (!Array.isArray(targetCase.customEvidenceByChart[chart.code])) targetCase.customEvidenceByChart[chart.code] = [];
       if (!targetCase.evidenceOverridesByChart) targetCase.evidenceOverridesByChart = {};
@@ -237,6 +240,7 @@ export function registerAgentCardApply(ctx) {
           };
           targetCase.customEvidenceByChart[chart.code].push(newEv);
           targetCase.selectedEvidenceMap[`${chart.code}:${evId}`] = true;
+          targetCase.selectedFactMap[`${chart.code}:${evId}`] = true;
         } else if (op.op === 'update') {
           const customList = targetCase.customEvidenceByChart[chart.code];
           const customIdx = customList.findIndex((x) => x.id === op.targetId);
@@ -263,8 +267,10 @@ export function registerAgentCardApply(ctx) {
           }
         } else if (op.op === 'exclude') {
           targetCase.selectedEvidenceMap[`${chart.code}:${op.targetId}`] = false;
+          targetCase.selectedFactMap[`${chart.code}:${op.targetId}`] = false;
         } else if (op.op === 'restore') {
           targetCase.selectedEvidenceMap[`${chart.code}:${op.targetId}`] = true;
+          targetCase.selectedFactMap[`${chart.code}:${op.targetId}`] = true;
         }
       });
 

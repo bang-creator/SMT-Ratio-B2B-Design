@@ -10,29 +10,46 @@ import {
 } from '../../shared/formatters.js';
 import { parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import {
-  ICON_ALERT_TRIANGLE,
   ICON_ARROW_RIGHT,
-  ICON_CHECK,
   ICON_CLOCK_SM,
   ICON_EDIT_SM,
   ICON_INFO_CIRCLE,
   ICON_PLUS,
   ICON_TRASH_SM,
 } from '../../data/icons.js';
-import { PARTY_STATEMENT_ROLES } from '../../data/constants.js';
 import {
-  getPartyRoleLabel,
-  getStatementStatusMeta,
-  normalizePartyStatements,
-  serializePartyStatements,
-  statementSignature,
-  syncCaseStatementContexts,
-} from '../../shared/party-statements.js';
+  buildCaseFacts,
+  caseHasVideo,
+  getFactActiveOption,
+  getFactResolution,
+  getManualFactsList,
+  getSelectedFacts,
+  getSelectedStatementsFromFacts,
+  getSelectedVideoEvidenceFromFacts,
+  getVideoEvidenceList,
+  isFactResolved,
+  isFactSelected,
+  setFactResolution,
+} from '../../shared/case-facts.js';
 import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep2Evidence(ctx) {
   const { bridge, getCaseSet, hideUxToast, logActivity, showUxToast, store } = ctx;
-  let stmtUiState = { caseId: null, editingId: null, bulkDraft: null };
+  let uiState = {
+    caseId: null,
+    pendingOverrideByFact: new Map(),
+    expandedOverrideByFact: new Map(),
+  };
+
+  const resetUiStateIfCaseChanged = (caseId) => {
+    if (uiState.caseId !== caseId) {
+      uiState = {
+        caseId,
+        pendingOverrideByFact: new Map(),
+        expandedOverrideByFact: new Map(),
+      };
+    }
+  };
 
   const formatEvidenceCue = (ev) => {
     if (!ev) return '0:12.4';
@@ -44,20 +61,68 @@ export function registerStep2Evidence(ctx) {
     return `0:${String(ev.time || '00:12.4').replace(/^00:/, '')}`;
   };
 
-  const toStepOutputItems = (ev) => (
-    ev.type === 'range' && Array.isArray(ev.keyframes) && ev.keyframes.length
-      ? ev.keyframes.map((kf) => ({
-          lead: `0:${String(kf.time || '').replace(/^00:/, '')}`,
-          title: `${kf.label} · ${kf.hud}`,
-          tag: `Cam ${kf.cam}`,
-        }))
-      : [{ lead: formatEvidenceCue(ev), title: ev.supportText, tag: `Cam ${ev.cam}` }]
-  );
-
   const buildStep2AnalysisRecord = (c, chart) => {
     const label = scenarioLabel(chart);
-    const evList = getEvidenceList(c, chart);
+    const hasVid = caseHasVideo(c);
+    const evList = getVideoEvidenceList(c, chart);
+    const facts = buildCaseFacts(c, chart);
     const guidance = String(c?.rerunGuidance?.[2] || '').trim();
+
+    if (!hasVid) {
+      const stmtCount = Array.isArray(c.partyStatements) ? c.partyStatements.length : 0;
+      const conflictCount = facts.filter((f) => f.hasConflict).length;
+      return {
+        caseId: c.id,
+        scenario: chart.title,
+        guidance,
+        doneGroupLabel: `Extracted ${facts.length} case fact${facts.length === 1 ? '' : 's'} from ${stmtCount} statement${stmtCount === 1 ? '' : 's'} · ${label}`,
+        runningPrefix: 'Cross-checking statements',
+        liveAnnouncement: `${label} statement facts extracted`,
+        steps: [
+          {
+            id: 's2-stmt-extract',
+            tool: 'frame-detection',
+            title: `Extracted ${facts.length} atomic fact${facts.length === 1 ? '' : 's'} from statements`,
+            runningTitle: 'Extracting case facts from submitted statements',
+            durationMs: 1800,
+            summary: `${facts.length} facts`,
+            proseOnly: true,
+            thinkingSteps: [
+              `Parsing ${stmtCount} submitted statement(s) into verifiable accident facts for ${label}...`,
+              `Grouped ${facts.length} case fact(s) without fabricated video cues.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Extracted ${facts.length} statement-based case fact(s) under ${label}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
+            },
+          },
+          {
+            id: 's2-stmt-crosscheck',
+            tool: 'knia-engine',
+            title: conflictCount > 0
+              ? `Flagged ${conflictCount} conflicting account${conflictCount === 1 ? '' : 's'} for selection`
+              : `Cross-checked party consistency for ${label}`,
+            runningTitle: 'Cross-checking party accounts',
+            durationMs: 1800,
+            summary: conflictCount > 0 ? `${conflictCount} conflict` : 'Consistent',
+            proseOnly: true,
+            thinkingSteps: [
+              'Comparing accounts across involved parties...',
+              conflictCount > 0
+                ? `Highlighted ${conflictCount} disputed topic(s) requiring adjuster selection before Step 3.`
+                : 'No inter-party contradiction flagged.',
+            ],
+            output: {
+              type: 'prose',
+              text: conflictCount > 0
+                ? `Flagged ${conflictCount} disputed topic(s) across party accounts so the adjuster can select the authoritative account prior to Step 3.`
+                : `Consolidated ${facts.length} statement-based case fact(s) and precedents for ${label}.`,
+            },
+          },
+        ],
+      };
+    }
+
     const ev0 = evList[0] || { title: 'Approach check', supportText: chart.title, conf: 92, cam: 1, type: 'keyframe', time: '00:10.4' };
     const ev1 = evList[1] || ev0;
     const ev2 = evList[2] || ev1;
@@ -69,9 +134,9 @@ export function registerStep2Evidence(ctx) {
       caseId: c.id,
       scenario: chart.title,
       guidance,
-      doneGroupLabel: `Corroborated ${evList.length} proof items · ${label}`,
-      runningPrefix: 'Corroborating proof step',
-      liveAnnouncement: `${label} supporting proof corroborated`,
+      doneGroupLabel: `Corroborated ${facts.length} case facts · ${label}`,
+      runningPrefix: 'Corroborating fact step',
+      liveAnnouncement: `${label} supporting facts corroborated`,
       steps: [
         {
           id: 's2-entry-check',
@@ -95,63 +160,67 @@ export function registerStep2Evidence(ctx) {
         {
           id: 's2-conflict-window',
           tool: 'kinematics-eval',
-          title: `Reinforced ${ev1.title} (${formatEvidenceCue(ev1)})`,
-          runningTitle: `Corroborating ${ev1.title.toLowerCase()}`,
+          title: `Cross-checked ${ev1.title} against party statements`,
+          runningTitle: `Cross-checking ${ev1.title.toLowerCase()}`,
           durationMs: 2400,
           summary: `${ev1.conf}% conf`,
           proseOnly: true,
           thinkingSteps: [
-            `Cross-checking trajectory continuity across Cam ${ev1.cam} (${formatEvidenceCue(ev1)}) for ${chart.partyARole} vs ${chart.partyBRole}...`,
-            `${ev1.supportText} Finding reinforced at ${ev1.conf}% confidence.`,
+            `Cross-checking trajectory continuity across Cam ${ev1.cam} (${formatEvidenceCue(ev1)}) and party statements...`,
+            `${ev1.supportText} Fact cross-verification completed.`,
           ],
           output: {
             type: 'prose',
-            text: `Corroborated ${ev1.title} on Cam ${ev1.cam} at ${formatEvidenceCue(ev1)} (${ev1.conf}% confidence). ${ev1.supportText}`,
+            text: `Cross-checked ${ev1.title} on Cam ${ev1.cam} at ${formatEvidenceCue(ev1)} (${ev1.conf}% confidence) against available party statements. ${ev1.supportText}`,
           },
         },
         {
           id: 's2-impact-corroboration',
           tool: 'knia-engine',
-          title: `Strengthened ${label} fault finding (${chart.baseRatio})`,
-          runningTitle: `Consolidating ${label} proof & legal precedents`,
+          title: `Grouped ${facts.length} case facts for ${label} (${chart.baseRatio})`,
+          runningTitle: `Consolidating ${label} facts & legal precedents`,
           durationMs: 2200,
           summary: `${avgConf}% avg`,
           proseOnly: true,
           thinkingSteps: [
-            `Aligning ${evList.length || 3} proof cues, matching cases, and rulings with ${label} (${chart.baseRatio})...`,
-            `${ev2.supportText} Corroboration package ready (${avgConf}% mean confidence).`,
+            `Aligning ${facts.length} case fact(s), matching cases, and rulings with ${label} (${chart.baseRatio})...`,
+            `${ev2.supportText} Case facts bundle ready (${avgConf}% mean confidence).`,
           ],
           output: {
             type: 'prose',
-            text: `Consolidated ${evList.length} verified proof items supporting ${label} (${chart.baseRatio}) at ${avgConf}% average confidence. ${ev2.supportText}`,
+            text: `Consolidated ${facts.length} case facts supporting ${label} (${chart.baseRatio}) at ${avgConf}% mean visual confidence. ${ev2.supportText}`,
           },
         },
       ],
     };
   };
 
-  const getEvidenceList = (c, chart) => {
-    const overrides = c?.evidenceOverridesByChart?.[chart?.code] || {};
-    const boost = Math.min(6, Math.max(0, Number(c?.guidanceBoostByStep?.[2]) || 0));
-    const applyBoost = (ev) => {
-      const merged = overrides[ev.id] ? { ...ev, ...overrides[ev.id] } : { ...ev };
-      if (!merged.manual && typeof merged.conf === 'number' && boost > 0) {
-        merged.conf = Math.min(99, merged.conf + boost);
-      }
-      return merged;
-    };
-    const templateItems = (chart?.evidenceTemplate || []).map(applyBoost);
-    const customItems = (c?.customEvidenceByChart?.[chart?.code] || []).map((ev) => ({ ...ev }));
-    return [...templateItems, ...customItems];
-  };
+  const getCaseFacts = (c, chart) => buildCaseFacts(c, chart);
+
+  const getSelectedFactsList = (c, chart) => getSelectedFacts(c, chart);
+
+  const getEvidenceList = (c, chart) => [
+    ...getVideoEvidenceList(c, chart),
+    ...getManualFactsList(c, chart),
+  ];
 
   const isEvidenceSelected = (c, chartCode, evId) => {
-    const key = `${chartCode}:${evId}`;
-    return c?.selectedEvidenceMap?.[key] !== false;
+    const ch = KNIA_CHART_CATALOG.find((x) => x.code === chartCode);
+    const fact = buildCaseFacts(c, ch).find((f) => f.id === String(evId) || f.videoIds.includes(String(evId)));
+    return fact ? isFactSelected(c, chartCode, fact) : true;
   };
 
-  const getSelectedEvidenceList = (c, chart) =>
-    getEvidenceList(c, chart).filter((ev, idx) => isEvidenceSelected(c, chart.code, ev.id || idx));
+  const getSelectedEvidenceList = (c, chart) => getSelectedVideoEvidenceFromFacts(c, chart);
+
+  const isStatementSelected = (c, stmtId) => {
+    const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c?.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+    return getSelectedStatementsFromFacts(c, ch).some((s) => String(s.id) === String(stmtId));
+  };
+
+  const getSelectedStatementsList = (c) => {
+    const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c?.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+    return getSelectedStatementsFromFacts(c, ch);
+  };
 
   const renderRefSectionHtml = (c, chart, sectionTitle, items, kindPrefix) => {
     if (!items.length) return '';
@@ -228,69 +297,289 @@ export function registerStep2Evidence(ctx) {
 
   const renderStep2Body = (c, chart, animateReveal = false) => {
     if (!ctx.fn.step2BodyEl) return;
+    const primaryScrollEl = document.querySelector('.ds-detail-workspace--primary');
+    const prevScrollTop = (!animateReveal && primaryScrollEl && ctx.fn.step2BodyEl.children.length > 0)
+      ? primaryScrollEl.scrollTop
+      : null;
     ctx.fn.step2BodyEl.hidden = false;
+    resetUiStateIfCaseChanged(c.id);
+
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
     const nextVer = `v${c.versions.length + 1}`;
     const chartChanged = Boolean(latest && latest.chartCode !== chart.code);
     if (store.step2SubTab === 'factors') store.step2SubTab = 'references';
-    if (stmtUiState.caseId !== c.id) {
-      stmtUiState = { caseId: c.id, editingId: null, bulkDraft: null };
-    }
-    const evList = getEvidenceList(c, chart);
-    const selectedList = getSelectedEvidenceList(c, chart);
-    const statements = normalizePartyStatements(c.partyStatements);
+
+    const facts = buildCaseFacts(c, chart);
+    const hasVid = caseHasVideo(c);
+    const selectedFacts = facts.filter((f) => isFactSelected(c, chart.code, f));
+    const unmatchedCount = facts.filter((f) => f.hasConflict || f.status === 'unmatched').length;
+    const videoEvList = getVideoEvidenceList(c, chart);
     const similarCases = getSimilarResolvedCases(chart);
     const expandedRefSet = getCaseSet(store.expandedRefByCase, c.id);
-    const expandedStmtSet = getCaseSet(store.expandedStatementByCase, c.id);
     const disputes = chart.disputes || [];
     const precedents = chart.precedents || [];
     const allRefsCount = disputes.length + precedents.length;
 
-    const renderSupportingEvidenceHtml = () => {
-      if (evList.length === 0) return '<p class="ux-subtitle">No evidence attached yet</p>';
+    const renderVideoMediaHtml = (ev, idx) => {
+      if (!ev || ev.type === 'text' || !hasVid) return '';
+      const evId = ev.id || idx;
+      const evKey = ctx.fn.getEvidenceTagKey(chart, ev, idx);
+      const hasMultiMoments = (ev.type === 'range' && Array.isArray(ev.keyframes) && ev.keyframes.length > 0)
+        || (ev.type !== 'range' && ev.time);
+      return `
+        ${ev.type === 'range' ? `
+          <div class="ux-ev-item__tags">
+            ${ctx.fn.renderCueTrackHtml(chart, ev, idx)}
+          </div>
+        ` : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
+          <div class="ux-ev-item__tags">
+            ${ev.moments.map((m, mIdx) => {
+              const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : (ctx.fn.parseTimeSec(m.time || ev.time) + 2.6);
+              const mCam = ctx.fn.getCamShortName(m.cam || ev.cam || 1);
+              const mLabel = `${mCam} · ${ctx.fn.formatMasterShort(mMaster)}`;
+              const pillKey = `${evKey}:m${mIdx}`;
+              const isPillActive = !store.activeTimelineRange && store.activeConditionTarget?.key === pillKey;
+              return `<button type="button" class="ux-ev-tag" data-ux-ev-moment-jump="${esc(evId)}" data-ux-ev-moment-idx="${mIdx}" data-ux-ev-tag-key="${esc(pillKey)}" data-active="${isPillActive}" aria-label="Jump to ${esc(mLabel)}">${ICON_CLOCK_SM}<span class="ux-num">${esc(mLabel)}</span></button>`;
+            }).join('')}
+          </div>
+        ` : '')}
+        ${hasMultiMoments ? ctx.fn.renderEvidenceKeyframeStackHtml(c, chart, ev, idx) : ''}
+      `;
+    };
+
+    const renderSourceRowHtml = (src, evIdx = 0, { hideVideoConf = false, fact = null } = {}) => {
+      if (src.kind === 'video') {
+        const showConf = !hideVideoConf && typeof src.conf === 'number';
+        const canEditVideo = Boolean(!c.isClosed && src.videoEv);
+        return `
+          <div class="ux-fact-source ux-fact-source--video">
+            <div class="ux-fact-source__head">
+              <span class="ux-fact-source__kicker">
+                <span class="ux-fact-source__dot" data-kind="video" aria-hidden="true"></span>
+                <span class="ux-fact-source__title">${esc(src.title || 'Video observation')}</span>
+                <ds-badge pill tone="default" class="ux-fact-source__party-badge">Video</ds-badge>
+              </span>
+              ${(showConf || canEditVideo) ? `
+                <span class="ux-fact-source__aside">
+                  ${showConf ? `<span class="ux-fact-source__conf ux-num">${esc(src.conf)}% AI conf</span>` : ''}
+                  ${canEditVideo ? `<ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-fact-edit="${esc(fact?.id || '')}" data-ux-ev-id="${esc(src.videoEv.id)}" aria-label="Edit video evidence" title="Edit">${ICON_EDIT_SM}</ds-button>` : ''}
+                </span>
+              ` : ''}
+            </div>
+            <p class="ux-fact-source__text">${esc(src.text)}</p>
+            ${src.videoEv ? renderVideoMediaHtml(src.videoEv, evIdx) : ''}
+          </div>
+        `;
+      }
+      if (src.kind === 'manual') {
+        const canModifyManual = Boolean(!c.isClosed && fact?.manual);
+        return `
+          <div class="ux-fact-source ux-fact-source--manual">
+            <div class="ux-fact-source__head">
+              <span class="ux-fact-source__kicker">
+                <span class="ux-fact-source__dot" data-party="adjuster" aria-hidden="true"></span>
+                <span class="ux-fact-source__title">${esc(src.title || 'Manual note')}</span>
+              </span>
+              ${canModifyManual ? `
+                <span class="ux-fact-source__aside">
+                  <ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-fact-edit="${esc(fact.id)}" aria-label="Edit ${esc(fact.title)}" title="Edit">${ICON_EDIT_SM}</ds-button>
+                  <ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-fact-delete="${esc(fact.id)}" aria-label="Remove ${esc(fact.title)}" title="Remove">${ICON_TRASH_SM}</ds-button>
+                </span>
+              ` : ''}
+            </div>
+            ${src.text ? `<p class="ux-fact-source__text">${esc(src.text)}</p>` : ''}
+            ${src.videoEv ? renderVideoMediaHtml(src.videoEv, evIdx) : ''}
+          </div>
+        `;
+      }
+      return `
+        <div class="ux-fact-source ux-fact-source--statement" data-party="${esc(src.party || 'insured')}">
+          <div class="ux-fact-source__head">
+            <span class="ux-fact-source__kicker">
+              <span class="ux-fact-source__dot" data-party="${esc(src.party || 'insured')}" aria-hidden="true"></span>
+              <span class="ux-fact-source__title">${esc(src.title || src.roleLabel)}</span>
+              <ds-badge pill tone="default" class="ux-fact-source__party-badge">${esc(src.roleLabel)}</ds-badge>
+            </span>
+            ${!c.isClosed ? `
+              <span class="ux-fact-source__aside">
+                <ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-stmt-edit="${esc(src.id)}" data-ux-fact-id="${esc(fact?.id || '')}" aria-label="Edit ${esc(src.roleLabel)} statement" title="Edit">${ICON_EDIT_SM}</ds-button>
+              </span>
+            ` : ''}
+          </div>
+          <p class="ux-fact-source__text">${esc(src.text)}</p>
+        </div>
+      `;
+    };
+
+    const renderOptionExtraHtml = (fact, opt, { isEditingOverride, isSavedOverride, draftReason, resolution }) => {
+      if (isEditingOverride) {
+        const hasReasonText = Boolean(String(draftReason || '').trim());
+        return `
+          <div class="ux-fact-override-box" data-ux-fact-override-box="${esc(fact.id)}">
+            <span class="ux-fact-override-box__kicker">${ICON_INFO_CIRCLE}<span>Basis required to override video</span></span>
+            <ds-textarea rows="2" autogrow placeholder="Record source and reason..." data-ux-fact-override-reason="${esc(fact.id)}" value="${esc(draftReason || '')}"></ds-textarea>
+            <div class="ux-fact-override-box__foot">
+              <div class="ux-fact-override-box__actions">
+                <ds-button variant="secondary" size="sm" data-ux-fact-override-cancel="${esc(fact.id)}">Cancel</ds-button>
+                <ds-button variant="primary" size="sm" data-ux-fact-override-confirm="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${hasReasonText ? '' : 'disabled'}>Confirm choice</ds-button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      if (isSavedOverride) {
+        return `
+          <div class="ux-fact-basis-strip">
+            <div class="ux-fact-basis-strip__head">
+              <span class="ux-fact-basis-strip__label">Adjuster basis</span>
+              ${c.isClosed ? '' : `<ds-button variant="ghost" size="xs" data-ux-fact-edit-basis="${esc(fact.id)}" data-opt-id="${esc(opt.id)}">Edit</ds-button>`}
+            </div>
+            <p class="ux-fact-basis-strip__text">${esc(resolution.reason)}</p>
+          </div>
+        `;
+      }
+      return '';
+    };
+
+    const getOptionExtraState = (fact, opt, pending, resolution) => {
+      const isEditingOverride = Boolean(opt.overridesVideo && pending && pending.optionId === opt.id);
+      const isSavedOverride = Boolean(opt.overridesVideo && !isEditingOverride && resolution?.optionId === opt.id && resolution?.reason);
+      const draftReason = pending && pending.optionId === opt.id
+        ? pending.reason
+        : (resolution?.optionId === opt.id ? resolution.reason : '');
+      const extraMode = isEditingOverride ? 'edit' : (isSavedOverride ? 'saved' : 'none');
+      const extraKey = isSavedOverride ? String(resolution.reason || '') : (isEditingOverride ? String(draftReason || '') : '');
+      return { isEditingOverride, isSavedOverride, draftReason, resolution, extraMode, extraKey };
+    };
+
+    const renderFactCardHtml = (fact, factIdx) => {
+      const factKey = `${chart.code}:${fact.id}`;
+      const isResolved = isFactResolved(c, chart.code, fact);
+      const pending = uiState.pendingOverrideByFact.get(factKey) || null;
+      const resolution = getFactResolution(c, chart.code, fact.id);
+      const activeOption = getFactActiveOption(c, chart.code, fact);
+      const isSelected = isFactSelected(c, chart.code, fact);
+      const needsResolve = fact.hasConflict;
+      const gated = fact.hasConflict && !isResolved;
+      const evIdx = fact.rawVideoEv
+        ? Math.max(0, videoEvList.findIndex((x) => x.id === fact.rawVideoEv.id))
+        : factIdx;
+
+      // Header status badge: Matched (green), Unmatched (yellow — stays Unmatched regardless of chosen option), Unknown (default)
+      let statusBadgeHtml = '';
+      if (fact.hasConflict || fact.status === 'unmatched') {
+        statusBadgeHtml = '<ds-badge pill tone="yellow">Unmatched</ds-badge>';
+      } else if (fact.status === 'matched') {
+        statusBadgeHtml = '<ds-badge pill tone="green">Matched</ds-badge>';
+      } else if (fact.status === 'unknown') {
+        statusBadgeHtml = '<ds-badge pill tone="default">Unknown</ds-badge>';
+      }
+
+      // Header AI confidence ring: shown on AI-extracted facts (matched, unmatched, or unknown), ordered before status badge
+      const headerConf = !fact.manual
+        ? (typeof fact.conf === 'number' ? fact.conf : (typeof activeOption?.conf === 'number' ? activeOption.conf : null))
+        : null;
+      const showHeaderConf = typeof headerConf === 'number';
+      const headerConfHtml = showHeaderConf
+        ? `<span class="ux-metric-meter">${renderRingMeterHtml(headerConf, { tone: headerConf >= 90 ? 'success' : headerConf >= 75 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(headerConf)}%</span></span>`
+        : '';
+
+      let bodyHtml = '';
+      if (fact.hasConflict) {
+        const currentPickId = pending?.optionId || resolution?.optionId || '';
+        bodyHtml = `
+          <div class="ux-fact-resolve">
+            <div class="ux-fact-resolve__bar" data-ux-fact-prompt-bar${gated ? '' : ' hidden'}>
+              <span class="ux-fact-card__prompt" data-ux-fact-prompt>Select an option to include this fact</span>
+            </div>
+            <div class="ux-fact-options" role="radiogroup" aria-label="Conflicting options for ${esc(fact.title)}">
+              ${fact.options.map((opt) => {
+                const isPicked = currentPickId === opt.id;
+                const extraState = getOptionExtraState(fact, opt, pending, resolution);
+                return `
+                  <div class="ux-fact-option" data-ux-fact-option="${esc(opt.id)}" data-ux-fact-id="${esc(fact.id)}" data-selected="${isPicked}">
+                    <div class="ux-fact-option__head">
+                      <span class="ux-fact-option__pick">
+                        <ds-radio value="${esc(opt.id)}" data-ux-fact-radio="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${isPicked ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="${esc(opt.label)}"></ds-radio>
+                        <span class="ux-fact-option__label">${esc(opt.label)}</span>
+                      </span>
+                    </div>
+                    <div class="ux-fact-option__sources">
+                      ${opt.sources.map((src) => renderSourceRowHtml(src, evIdx, { fact, hideVideoConf: showHeaderConf })).join('')}
+                    </div>
+                    <div class="ux-fact-option__extra" data-ux-fact-opt-extra="${esc(opt.id)}" data-mode="${extraState.extraMode}" data-key="${esc(extraState.extraKey)}">${renderOptionExtraHtml(fact, opt, extraState)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        const chosen = activeOption || fact.options[0];
+        const sources = chosen?.sources || [];
+        const hasPrimaryVideo = sources.some((s) => s.kind === 'video');
+        const primaryVideoSrc = hasPrimaryVideo ? sources.find((s) => s.kind === 'video') : null;
+        const secondarySources = hasPrimaryVideo ? sources.filter((s) => s.kind !== 'video') : sources;
+
+        const allSources = primaryVideoSrc ? [primaryVideoSrc, ...secondarySources] : sources;
+
+        bodyHtml = `
+          <div class="ux-fact-body">
+            ${allSources.length ? `
+              <div class="ux-fact-source-list">
+                ${allSources.map((src) => renderSourceRowHtml(src, evIdx, { fact, hideVideoConf: showHeaderConf })).join('')}
+              </div>
+            ` : ''}
+            ${fact.status === 'unknown' && fact.unknownNote ? `
+              <p class="ux-fact-unknown-note">${ICON_INFO_CIRCLE}<span>${esc(fact.unknownNote)}</span></p>
+            ` : ''}
+            ${fact.manual && fact.crossCheckNote ? `
+              <p class="ux-fact-crosscheck-note">${ICON_INFO_CIRCLE}<span>${esc(fact.crossCheckNote)}</span></p>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const defaultExpanded = Boolean(fact.hasConflict);
+      const isExpanded = uiState.expandedOverrideByFact.has(factKey)
+        ? Boolean(uiState.expandedOverrideByFact.get(factKey))
+        : defaultExpanded;
+
+      return `
+        <div class="ux-ev-item ux-fact-card" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
+          <div class="ux-ev-item__head">
+            <span class="ux-ev-item__main">
+              <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
+              <span class="ux-ev-item__title">${esc(fact.title)}</span>
+              ${fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : ''}
+            </span>
+            <span class="ux-ev-item__actions">
+              ${headerConfHtml}
+              ${statusBadgeHtml}
+              <button type="button" class="ux-fact-card__chevron-btn" data-ux-fact-expand="${esc(fact.id)}" aria-expanded="${isExpanded}" aria-label="Toggle details for ${esc(fact.title)}">
+                <svg class="ux-fact-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
+                </svg>
+              </button>
+            </span>
+          </div>
+          <div class="ux-collapse" data-open="${isExpanded}" ${isExpanded ? '' : 'inert'}>
+            <div class="ux-collapse__inner">
+              ${bodyHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    const renderCaseFactsListHtml = () => {
+      if (facts.length === 0) {
+        return '<p class="ux-subtitle">No case facts extracted yet. Add party statements or add an observation manually.</p>';
+      }
       return `
         <div class="ux-ev-list">
-          ${evList.map((ev, idx) => {
-            const evId = ev.id || idx;
-            const evKey = ctx.fn.getEvidenceTagKey(chart, ev, idx);
-            const isSelected = isEvidenceSelected(c, chart.code, evId);
-            const isEvActive = isSelected && ctx.fn.isEvidenceTagActive(evKey, ev.type === 'range');
-            const hasMultiMoments = (ev.type === 'range' && Array.isArray(ev.keyframes) && ev.keyframes.length > 0)
-              || (ev.type !== 'range');
-            return `
-              <div class="ux-ev-item" data-ux-ev-item-key="${esc(evKey)}" data-ux-ev-id="${esc(evId)}" data-selected="${isSelected}" data-active="${isEvActive}">
-                <div class="ux-ev-item__head">
-                  <span class="ux-ev-item__main">
-                    <ds-checkbox class="ux-ev-item__check" data-ux-ev-toggle="${esc(evId)}" ${isSelected ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Include ${esc(ev.title)}"></ds-checkbox>
-                    <span class="ux-ev-item__title">${esc(ev.title)}</span>
-                  </span>
-                  <span class="ux-ev-item__actions">
-                    ${ev.manual ? '<ds-badge pill tone="neutral">Manual</ds-badge>' : `<span class="ux-metric-meter">${renderRingMeterHtml(ev.conf || 0, { tone: (ev.conf || 0) >= 90 ? 'success' : (ev.conf || 0) >= 75 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(ev.conf)}%</span></span>`}
-                    ${c.isClosed ? '' : `<ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-ev-edit="${esc(evId)}" aria-label="Edit ${esc(ev.title)}" title="Edit evidence">${ICON_EDIT_SM}</ds-button>`}
-                  </span>
-                </div>
-                <p class="ux-ev-item__desc">${esc(ev.supportText)}</p>
-                ${ev.type === 'range' ? `
-                  <div class="ux-ev-item__tags">
-                    ${ctx.fn.renderCueTrackHtml(chart, ev, idx)}
-                  </div>
-                ` : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
-                  <div class="ux-ev-item__tags">
-                    ${ev.moments.map((m, mIdx) => {
-                      const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : (ctx.fn.parseTimeSec(m.time || ev.time) + 2.6);
-                      const mCam = ctx.fn.getCamShortName(m.cam || ev.cam || 1);
-                      const mLabel = `${mCam} · ${ctx.fn.formatMasterShort(mMaster)}`;
-                      const pillKey = `${evKey}:m${mIdx}`;
-                      const isPillActive = !store.activeTimelineRange && store.activeConditionTarget?.key === pillKey;
-                      return `<button type="button" class="ux-ev-tag" data-ux-ev-moment-jump="${esc(evId)}" data-ux-ev-moment-idx="${mIdx}" data-ux-ev-tag-key="${esc(pillKey)}" data-active="${isPillActive}" aria-label="Jump to ${esc(mLabel)}">${ICON_CLOCK_SM}<span class="ux-num">${esc(mLabel)}</span></button>`;
-                    }).join('')}
-                  </div>
-                ` : '')}
-                ${hasMultiMoments ? ctx.fn.renderEvidenceKeyframeStackHtml(c, chart, ev, idx) : ''}
-              </div>
-            `;
-          }).join('')}
+          ${facts.map((fact, idx) => renderFactCardHtml(fact, idx)).join('')}
         </div>
       `;
     };
@@ -347,18 +636,24 @@ export function registerStep2Evidence(ctx) {
           </div>
         </section>
 
-        <section class="ux-info-canvas" aria-label="Corroboration and proof">
+        <section class="ux-info-canvas" aria-label="Case facts and corroboration">
           <ds-tabs class="ux-s2-tabs" data-ux-s2-tabs value="${esc(store.step2SubTab)}" label="Corroboration sections">
-            <ds-tab slot="tab" value="supporting">Evidence &amp; Party statements <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedList.length + statements.length}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="supporting">Case facts <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge></ds-tab>
             <ds-tab slot="tab" value="references">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></ds-tab>
             <ds-tab slot="tab" value="precedents">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></ds-tab>
 
             <ds-tab-panel id="ux-s2-panel-supporting" class="ux-tabpanel" value="supporting">
-              <div class="ux-s2-ev-toolbar">
-                <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+              <div class="ux-s2-ev-section">
+                <div class="ux-s2-ev-toolbar">
+                  <div class="ux-s2-stmt-head__info">
+                    ${unmatchedCount > 0 ? `<div class="ux-s2-stmt-head__top"><ds-badge pill tone="yellow" class="ux-num" data-ux-s2-conflict-count>${unmatchedCount} unmatch</ds-badge></div>` : ''}
+                  </div>
+                  <div class="ux-s2-stmt-head__actions">
+                    <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+                  </div>
+                </div>
+                ${renderCaseFactsListHtml()}
               </div>
-              ${renderSupportingEvidenceHtml()}
-              <div class="ux-s2-stmt-section" data-ux-s2-stmt-section></div>
             </ds-tab-panel>
 
             <ds-tab-panel id="ux-s2-panel-references" class="ux-tabpanel" value="references">
@@ -471,78 +766,334 @@ export function registerStep2Evidence(ctx) {
       }
     });
 
-    const refreshEvidencePanel = () => {
-      const supportingPanel = ctx.fn.step2BodyEl.querySelector('#ux-s2-panel-supporting');
-      if (supportingPanel) {
-        supportingPanel.querySelectorAll('.ux-ev-item').forEach((itemEl) => {
-          const evId = itemEl.dataset.uxEvId;
-          const isSelected = isEvidenceSelected(c, chart.code, evId);
-          itemEl.dataset.selected = String(isSelected);
-          const toggleInput = itemEl.querySelector('[data-ux-ev-toggle]');
-          if (toggleInput) toggleInput.checked = isSelected;
-          if (!isSelected) itemEl.dataset.active = 'false';
+    const clearFactVideoHighlight = (fact) => {
+      if (!fact?.rawVideoEv) return;
+      const evKey = `ev:${chart.code}:${fact.rawVideoEv.id}`;
+      if (store.activeTimelineRange?.key === evKey) {
+        store.activeConditionTarget = null;
+        ctx.fn.renderStageOverlay(null);
+        ctx.fn.clearTimelineRangeFocus(c, false);
+      } else if (store.activeConditionTarget?.key === evKey || store.activeStep2EvidenceTag?.key === evKey) {
+        store.activeConditionTarget = null;
+        store.activeStep2EvidenceTag = null;
+        ctx.fn.renderStageOverlay(null);
+      }
+    };
+
+    const supportingPanel = ctx.fn.step2BodyEl.querySelector('#ux-s2-panel-supporting');
+
+    const bindOptionExtraEvents = (scopeEl, fact) => {
+      if (!scopeEl) return;
+      scopeEl.querySelectorAll('[data-ux-fact-override-reason]').forEach((taEl) => {
+        const factId = taEl.dataset.uxFactOverrideReason;
+        const factKey = `${chart.code}:${factId}`;
+        const syncReason = (val) => {
+          const entry = uiState.pendingOverrideByFact.get(factKey);
+          if (entry) entry.reason = String(val ?? '');
+          const confirmBtn = scopeEl.querySelector(`[data-ux-fact-override-confirm="${CSS.escape(factId)}"]`);
+          if (confirmBtn) confirmBtn.disabled = !String(val ?? '').trim();
+        };
+        taEl.addEventListener('input', () => syncReason(taEl.value));
+        taEl.addEventListener('ds-input', (e) => syncReason(e.detail?.value ?? taEl.value));
+      });
+
+      scopeEl.querySelectorAll('[data-ux-fact-override-cancel]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const factId = btn.dataset.uxFactOverrideCancel;
+          const factKey = `${chart.code}:${factId}`;
+          uiState.pendingOverrideByFact.delete(factKey);
+          const targetFact = fact || facts.find((f) => String(f.id) === String(factId));
+          if (targetFact) syncConflictCardInPlace(targetFact);
         });
+      });
+
+      scopeEl.querySelectorAll('[data-ux-fact-override-confirm]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (c.isClosed) return;
+          const factId = btn.dataset.uxFactOverrideConfirm;
+          const optId = btn.dataset.optId;
+          const targetFact = fact || facts.find((f) => String(f.id) === String(factId));
+          const opt = targetFact?.options?.find((o) => String(o.id) === String(optId));
+          if (!targetFact || !opt) return;
+          const taEl = scopeEl.querySelector(`[data-ux-fact-override-reason="${CSS.escape(factId)}"]`);
+          const reason = String(taEl?.value ?? uiState.pendingOverrideByFact.get(`${chart.code}:${factId}`)?.reason ?? '').trim();
+          if (!reason) {
+            taEl?.focus?.();
+            return;
+          }
+          resolveAndSelectFactOption(targetFact, opt, reason);
+        });
+      });
+
+      scopeEl.querySelectorAll('[data-ux-fact-edit-basis]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (c.isClosed) return;
+          const factId = btn.dataset.uxFactEditBasis;
+          const optId = btn.dataset.optId;
+          const factKey = `${chart.code}:${factId}`;
+          const prevRes = getFactResolution(c, chart.code, factId);
+          uiState.pendingOverrideByFact.set(factKey, {
+            optionId: optId,
+            reason: prevRes?.reason || '',
+          });
+          const targetFact = fact || facts.find((f) => String(f.id) === String(factId));
+          if (targetFact) syncConflictCardInPlace(targetFact, { focusOverride: true });
+        });
+      });
+    };
+
+    const syncConflictCardInPlace = (fact, { focusOverride = false } = {}) => {
+      const cardEl = supportingPanel?.querySelector(`.ux-fact-card[data-ux-fact-id="${CSS.escape(String(fact.id))}"]`);
+      if (!cardEl) {
+        renderStep2Body(c, chart, false);
+        return;
       }
-      const liveSelected = getSelectedEvidenceList(c, chart);
-      const liveStmtCount = normalizePartyStatements(c.partyStatements).length;
-      const evCountBadge = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ev-count]');
-      if (evCountBadge) {
-        evCountBadge.textContent = String(liveSelected.length + liveStmtCount);
+      const factKey = `${chart.code}:${fact.id}`;
+      const isResolved = isFactResolved(c, chart.code, fact);
+      const pending = uiState.pendingOverrideByFact.get(factKey) || null;
+      const resolution = getFactResolution(c, chart.code, fact.id);
+      const isSelected = isFactSelected(c, chart.code, fact);
+      const gated = fact.hasConflict && !isResolved;
+      const currentPickId = pending?.optionId || resolution?.optionId || '';
+
+      cardEl.dataset.selected = String(isSelected);
+      cardEl.dataset.gated = String(gated);
+      const chkEl = cardEl.querySelector(`[data-ux-fact-toggle="${CSS.escape(String(fact.id))}"]`);
+      if (chkEl) {
+        chkEl.checked = isSelected;
+        chkEl.dataset.gated = String(gated);
       }
+      const promptBar = cardEl.querySelector('[data-ux-fact-prompt-bar]');
+      if (promptBar) promptBar.hidden = !gated;
+
+      for (const opt of fact.options || []) {
+        const isPicked = currentPickId === opt.id;
+        const optEl = cardEl.querySelector(`.ux-fact-option[data-ux-fact-option="${CSS.escape(String(opt.id))}"]`);
+        if (optEl) {
+          optEl.dataset.selected = String(isPicked);
+          const radioEl = optEl.querySelector('[data-ux-fact-radio]');
+          if (radioEl && Boolean(radioEl.checked) !== isPicked) {
+            radioEl.checked = isPicked;
+          }
+          const extraEl = optEl.querySelector('[data-ux-fact-opt-extra]');
+          if (extraEl) {
+            const extraState = getOptionExtraState(fact, opt, pending, resolution);
+            if (extraEl.dataset.mode !== extraState.extraMode || extraEl.dataset.key !== extraState.extraKey) {
+              extraEl.dataset.mode = extraState.extraMode;
+              extraEl.dataset.key = extraState.extraKey;
+              extraEl.innerHTML = renderOptionExtraHtml(fact, opt, extraState);
+              bindOptionExtraEvents(extraEl, fact);
+            }
+          }
+        }
+      }
+
+      const nextSelectedCount = facts.filter((f) => isFactSelected(c, chart.code, f)).length;
+      const tabCountBadge = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ev-count]');
+      if (tabCountBadge) tabCountBadge.textContent = String(nextSelectedCount);
+
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
+
+      if (focusOverride) {
+        requestAnimationFrame(() => {
+          cardEl.querySelector(`[data-ux-fact-override-reason="${CSS.escape(String(fact.id))}"]`)?.focus?.({ preventScroll: true });
+        });
+      }
     };
 
-    const setEvidenceSelected = (evId, nextSelected) => {
-      if (c.isClosed) return;
-      const ev = evList.find((x, i) => String(x.id || i) === String(evId));
-      if (!ev) return;
-      if (!c.selectedEvidenceMap) c.selectedEvidenceMap = {};
-      c.selectedEvidenceMap[`${chart.code}:${evId}`] = nextSelected;
+    const resolveAndSelectFactOption = (fact, opt, reasonText = '') => {
+      const factKey = `${chart.code}:${fact.id}`;
+      setFactResolution(c, chart.code, fact.id, {
+        optionId: opt.id,
+        reason: reasonText,
+        overridesVideo: Boolean(opt.overridesVideo),
+        resolvedAt: nowStamp(),
+      });
+      uiState.pendingOverrideByFact.delete(factKey);
       c.step3AnalysedKey = null;
       if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
-      if (!nextSelected) {
-        const evKey = `ev:${chart.code}:${evId}`;
-        if (store.activeTimelineRange?.key === evKey) {
-          store.activeConditionTarget = null;
-          ctx.fn.renderStageOverlay(null);
-          ctx.fn.clearTimelineRangeFocus(c, false);
-        } else if (store.activeConditionTarget?.key === evKey || store.activeStep2EvidenceTag?.key === evKey) {
-          store.activeConditionTarget = null;
-          store.activeStep2EvidenceTag = null;
-          ctx.fn.renderStageOverlay(null);
-        }
-        logActivity(c.id, 'ANALYSIS', `Excluded proof item: ${ev.title}`, 'Adjuster');
-      } else {
-        logActivity(c.id, 'ANALYSIS', `Included proof item: ${ev.title}`, 'Adjuster');
-      }
-      refreshEvidencePanel();
-    };
 
-    const bindSupportingEvidenceEvents = (supportingPanel) => {
-      if (!supportingPanel) return;
+      const logMsg = opt.overridesVideo
+        ? `Resolved "${fact.title}" (${opt.label}, overriding video: ${reasonText})`
+        : `Resolved "${fact.title}" (${opt.label})`;
+      logActivity(c.id, 'ANALYSIS', logMsg, 'Adjuster');
+      syncConflictCardInPlace(fact);
+    };
+    if (supportingPanel) {
       supportingPanel.querySelectorAll('.ux-ev-item__check').forEach((lbl) => {
         lbl.addEventListener('click', (e) => e.stopPropagation());
       });
-      supportingPanel.querySelectorAll('[data-ux-ev-toggle]').forEach((inp) => {
+
+      supportingPanel.querySelectorAll('[data-ux-fact-toggle]').forEach((inp) => {
         inp.addEventListener('change', () => {
-          setEvidenceSelected(inp.dataset.uxEvToggle, inp.checked);
+          if (c.isClosed) return;
+          const factId = inp.dataset.uxFactToggle;
+          const fact = facts.find((f) => String(f.id) === String(factId));
+          if (!fact) return;
+          const cardEl = inp.closest('.ux-fact-card');
+
+          if (fact.hasConflict && !isFactResolved(c, chart.code, fact)) {
+            inp.checked = false;
+            if (cardEl) {
+              delete cardEl.dataset.gateWarn;
+              void cardEl.offsetWidth;
+              cardEl.dataset.gateWarn = 'true';
+              cardEl.querySelector('ds-radio')?.focus?.();
+            }
+            return;
+          }
+
+          const nextSelected = Boolean(inp.checked);
+          if (!c.selectedFactMap) c.selectedFactMap = {};
+          c.selectedFactMap[`${chart.code}:${fact.id}`] = nextSelected;
+          c.step3AnalysedKey = null;
+          if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
+
+          if (!nextSelected) {
+            clearFactVideoHighlight(fact);
+            logActivity(c.id, 'ANALYSIS', `Excluded case fact: ${fact.title}`, 'Adjuster');
+          } else {
+            logActivity(c.id, 'ANALYSIS', `Included case fact: ${fact.title}`, 'Adjuster');
+          }
+
+          if (cardEl) cardEl.dataset.selected = String(nextSelected);
+          const nextSelectedCount = facts.filter((f) => isFactSelected(c, chart.code, f)).length;
+          const tabCountBadge = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ev-count]');
+          if (tabCountBadge) tabCountBadge.textContent = String(nextSelectedCount);
+          ctx.fn.renderVideoTimeline(c);
+          ctx.fn.renderFloatBar(c);
         });
       });
 
-      supportingPanel.querySelectorAll('[data-ux-ev-edit]').forEach((btn) => {
+      const toggleFactCardInPlace = (cardEl) => {
+        if (!cardEl) return;
+        const factId = cardEl.dataset.uxFactId;
+        if (!factId) return;
+        const factKey = `${chart.code}:${factId}`;
+        const collapseEl = cardEl.querySelector(':scope > .ux-collapse');
+        const expandBtn = cardEl.querySelector('[data-ux-fact-expand]');
+        const nextExpanded = !(cardEl.dataset.expanded === 'true');
+        uiState.expandedOverrideByFact.set(factKey, nextExpanded);
+        cardEl.dataset.expanded = String(nextExpanded);
+        expandBtn?.setAttribute('aria-expanded', String(nextExpanded));
+        if (collapseEl) {
+          collapseEl.dataset.open = String(nextExpanded);
+          collapseEl.inert = !nextExpanded;
+        }
+      };
+
+      supportingPanel.querySelectorAll('.ux-fact-card > .ux-ev-item__head').forEach((headEl) => {
+        headEl.addEventListener('click', (e) => {
+          if (e.target.closest('.ux-ev-item__check, ds-checkbox, ds-button')) return;
+          toggleFactCardInPlace(headEl.closest('.ux-fact-card'));
+        });
+      });
+
+      const pickOption = (factId, optId) => {
+        if (c.isClosed) return;
+        const fact = facts.find((f) => String(f.id) === String(factId));
+        const opt = fact?.options?.find((o) => String(o.id) === String(optId));
+        if (!fact || !opt) return;
+        const factKey = `${chart.code}:${fact.id}`;
+        const prevPending = uiState.pendingOverrideByFact.get(factKey);
+        const prevRes = getFactResolution(c, chart.code, fact.id);
+
+        if (opt.overridesVideo) {
+          if (prevPending?.optionId === opt.id) return;
+          const seedReason = prevRes?.optionId === opt.id ? prevRes.reason : '';
+          uiState.pendingOverrideByFact.set(factKey, { optionId: opt.id, reason: seedReason });
+          syncConflictCardInPlace(fact, { focusOverride: true });
+          return;
+        }
+
+        if (prevRes?.optionId === opt.id && !prevPending) return;
+        resolveAndSelectFactOption(fact, opt, '');
+      };
+
+      supportingPanel.querySelectorAll('[data-ux-fact-radio]').forEach((radioEl) => {
+        radioEl.addEventListener('change', () => {
+          pickOption(radioEl.dataset.uxFactRadio, radioEl.dataset.optId);
+        });
+      });
+
+      supportingPanel.querySelectorAll('[data-ux-fact-option]').forEach((optEl) => {
+        optEl.addEventListener('click', (e) => {
+          if (e.target.closest('ds-radio, ds-button, button, ds-textarea, textarea, .ux-ev-tag, [data-ux-ev-kf-open], .ux-fact-override-box, .ux-fact-basis-strip')) return;
+          pickOption(optEl.dataset.uxFactId, optEl.dataset.uxFactOption);
+        });
+      });
+
+      supportingPanel.querySelectorAll('[data-ux-fact-opt-extra]').forEach((extraEl) => {
+        const factId = extraEl.closest('[data-ux-fact-id]')?.dataset.uxFactId;
+        const fact = facts.find((f) => String(f.id) === String(factId)) || null;
+        bindOptionExtraEvents(extraEl, fact);
+      });
+
+      supportingPanel.querySelectorAll('[data-ux-fact-edit]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const ev = evList.find((x, i) => String(x.id ?? i) === String(btn.dataset.uxEvEdit));
-          if (ev) ctx.fn.openEvidenceEditor(c, chart, ev);
+          const fact = facts.find((f) => String(f.id) === String(btn.dataset.uxFactEdit));
+          const evId = btn.dataset.uxEvId;
+          const targetEv = (evId && videoEvList.find((x) => String(x.id) === String(evId)))
+            || fact?.rawVideoEv
+            || fact?.rawManualEv;
+          if (targetEv) ctx.fn.openEvidenceEditor(c, chart, targetEv);
         });
       });
 
-      ctx.fn.bindEvidenceTagClicks(supportingPanel, c, chart, evList);
+      supportingPanel.querySelectorAll('[data-ux-stmt-edit]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (c.isClosed) return;
+          const stmtId = String(btn.dataset.uxStmtEdit || '');
+          const stmt = (c.partyStatements || []).find((s) => String(s.id) === stmtId);
+          if (!stmt) return;
+          ctx.fn.openEvidenceEditor(c, chart, {
+            id: stmt.id,
+            title: stmt.title,
+            supportText: stmt.statement,
+            type: 'text',
+            isStatementEdit: true,
+            party: stmt.party,
+          });
+        });
+      });
+
+      supportingPanel.querySelectorAll('[data-ux-fact-delete]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (c.isClosed) return;
+          const factId = String(btn.dataset.uxFactDelete || '');
+          const list = c.customEvidenceByChart?.[chart.code];
+          if (!Array.isArray(list)) return;
+          const idx = list.findIndex((x) => String(x.id) === factId);
+          if (idx < 0) return;
+          const [removed] = list.splice(idx, 1);
+          if (c.selectedFactMap) delete c.selectedFactMap[`${chart.code}:${factId}`];
+          if (c.factResolutionMap) delete c.factResolutionMap[`${chart.code}:${factId}`];
+          c.step3AnalysedKey = null;
+          if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
+          logActivity(c.id, 'ANALYSIS', `Removed manual fact: ${removed?.title || factId}`, 'Adjuster');
+          showUxToast?.(`Removed "${esc(removed?.title || 'manual fact')}"`);
+          renderStep2Body(c, chart, false);
+          ctx.fn.renderVideoTimeline(c);
+          ctx.fn.renderFloatBar(c);
+        });
+      });
+
+      const clickableEvList = [
+        ...videoEvList,
+        ...getManualFactsList(c, chart).filter((ev) => ev.type && ev.type !== 'text'),
+      ];
+      ctx.fn.bindEvidenceTagClicks(supportingPanel, c, chart, clickableEvList);
       supportingPanel.querySelectorAll('[data-ux-ev-kf-open]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const ev = evList.find((x, i) => String(x.id ?? i) === String(btn.dataset.uxEvKfOpen));
+          const ev = clickableEvList.find((x, i) => String(x.id ?? i) === String(btn.dataset.uxEvKfOpen));
           if (!ev) return;
           const mIdx = Number(btn.dataset.uxEvKfMoment);
           const cam = Number(btn.dataset.uxEvKfCam);
@@ -550,315 +1101,7 @@ export function registerStep2Evidence(ctx) {
           ctx.fn.openKeyframeEvidenceModal(c, chart, ev, { momentIdx: mIdx, cam, viewMode });
         });
       });
-    };
-
-    const commitStep2Statements = (nextRawList) => {
-      const prevSig = serializePartyStatements(c.partyStatements);
-      const prevById = new Map(normalizePartyStatements(c.partyStatements).map((item) => [item.id, item]));
-      const nextList = normalizePartyStatements(nextRawList).map((s) => {
-        const sig = statementSignature(s);
-        const prev = prevById.get(s.id);
-        if (prev && (prev.signature || statementSignature(prev)) === sig) {
-          return { ...s, status: prev.status || 'unknown', evidenceNote: prev.evidenceNote || '', signature: sig };
-        }
-        return {
-          ...s,
-          status: 'unknown',
-          evidenceNote: 'Updated by adjuster — re-analyze from Step 1 to cross-check against video evidence.',
-          signature: sig,
-        };
-      });
-      const nextSig = serializePartyStatements(nextList);
-      stmtUiState.editingId = null;
-      stmtUiState.bulkDraft = null;
-      if (prevSig === nextSig) {
-        renderStep2StatementsSection();
-        return;
-      }
-      c.partyStatements = nextList;
-      syncCaseStatementContexts(c, nextList);
-      logActivity(c.id, 'OTHER', 'Updated party statements in Validate evidence', 'Adjuster');
-      refreshEvidencePanel();
-      renderStep2StatementsSection();
-      ctx.fn.openStatementChangedModal?.(c);
-    };
-
-    const renderStep2StatementsSection = ({ focusIdx = -1, focusStmtId = null } = {}) => {
-      const sectionEl = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-stmt-section]');
-      if (!sectionEl) return;
-      const liveStmts = normalizePartyStatements(c.partyStatements);
-      const isBulk = Array.isArray(stmtUiState.bulkDraft) && !c.isClosed;
-
-      const defaultStatusNote = (status) => (
-        status === 'matched'
-          ? 'Confirmed by synced video frames.'
-          : status === 'unmatched'
-            ? 'Conflicts with observed camera frames.'
-            : 'Insufficient visual detail in video.'
-      );
-
-      const renderEditorCardHtml = (item, idx, { singleMode = false } = {}) => `
-        <div class="ux-stmt-s2-card ux-stmt-s2-card--editing" data-ux-s2-editor-idx="${idx}" data-ux-s2-editor-id="${esc(item.id)}">
-          <div class="ux-stmt-s2-editor">
-            <div class="ux-stmt-card__top">
-              <div class="ux-stmt-card__party-field">
-                <ds-select data-ux-s2-stmt-party="${idx}" value="${esc(item.party || 'insured')}" aria-label="Party"></ds-select>
-              </div>
-              <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-s2-stmt-del="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
-            </div>
-            <div class="ux-field">
-              <label class="ux-label" for="ux-s2-stmt-title-${esc(item.id)}">Title</label>
-              <ds-input id="ux-s2-stmt-title-${esc(item.id)}" type="text" data-ux-s2-stmt-title="${idx}" placeholder="Short summary" aria-label="Statement title"></ds-input>
-            </div>
-            <div class="ux-field">
-              <label class="ux-label" for="ux-s2-stmt-body-${esc(item.id)}">Statement</label>
-              <ds-textarea id="ux-s2-stmt-body-${esc(item.id)}" rows="3" autogrow data-ux-s2-stmt-body="${idx}" placeholder="Enter party statement details..." aria-label="Party statement details"></ds-textarea>
-            </div>
-            ${singleMode ? `
-              <p class="ux-error" data-ux-s2-stmt-err hidden></p>
-              <div class="ux-s2-stmt-editor-actions">
-                <ds-button variant="secondary" data-ux-s2-stmt-cancel>Cancel</ds-button>
-                <ds-button variant="primary" data-ux-s2-stmt-save="${esc(item.id)}">Save</ds-button>
-              </div>
-            ` : ''}
-          </div>
-        </div>
-      `;
-
-      const renderViewCardHtml = (stmt) => {
-        const isOpen = expandedStmtSet.has(stmt.id);
-        const meta = getStatementStatusMeta(stmt.status);
-        const roleLabel = getPartyRoleLabel(stmt.party);
-        const statusKey = stmt.status || 'unknown';
-        const statusHeading = statusKey === 'matched'
-          ? 'Video match'
-          : statusKey === 'unmatched'
-            ? 'Video conflict'
-            : 'Unverified on video';
-        const statusIcon = statusKey === 'matched'
-          ? ICON_CHECK
-          : statusKey === 'unmatched'
-            ? ICON_ALERT_TRIANGLE
-            : ICON_INFO_CIRCLE;
-        return `
-          <div class="ux-stmt-s2-card" data-ux-s2-stmt-id="${esc(stmt.id)}" data-expanded="${isOpen}">
-            <div class="ux-stmt-s2-card__head">
-              <button type="button" class="ux-stmt-s2-card__toggle" data-ux-s2-stmt-toggle="${esc(stmt.id)}" aria-expanded="${isOpen}">
-                <span class="ux-stmt-s2-card__main">
-                  <span class="ux-stmt-s2-card__title">${esc(stmt.title)}</span>
-                  <span class="ux-stmt-s2-card__party">${esc(roleLabel)}</span>
-                </span>
-                <span class="ux-stmt-s2-card__aside">
-                  <ds-badge pill tone="${esc(meta.tone)}">${esc(meta.label)}</ds-badge>
-                  <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
-                  </svg>
-                </span>
-              </button>
-            </div>
-            <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
-              <div class="ux-collapse__inner">
-                <div class="ux-stmt-s2-card__detail">
-                  <blockquote class="ux-stmt-s2-quote" data-party="${esc(stmt.party || 'insured')}">${esc(stmt.statement)}</blockquote>
-                  <div class="ux-stmt-s2-check" data-status="${esc(statusKey)}">
-                    <div class="ux-stmt-s2-check__head">
-                      <span class="ux-stmt-s2-check__flow">
-                        <span class="ux-stmt-s2-check__icon" aria-hidden="true">${statusIcon}</span>
-                        <span class="ux-stmt-s2-check__title">${statusHeading}</span>
-                      </span>
-                    </div>
-                    <p class="ux-stmt-s2-check__desc">${esc(stmt.evidenceNote || defaultStatusNote(statusKey))}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      };
-
-      const draftItems = isBulk
-        ? stmtUiState.bulkDraft
-        : (stmtUiState.editingId
-            ? liveStmts.filter((s) => s.id === stmtUiState.editingId).map((s) => ({ ...s }))
-            : []);
-
-      sectionEl.innerHTML = `
-        <div class="ux-s2-stmt-head">
-          <div class="ux-s2-stmt-head__info">
-            <div class="ux-s2-stmt-head__top">
-              <h3 class="ux-s2-stmt-title">Party statements</h3>
-              <ds-badge pill tone="default" class="ux-num">${isBulk ? stmtUiState.bulkDraft.length : liveStmts.length}</ds-badge>
-            </div>
-          </div>
-          <div class="ux-s2-stmt-head__actions">
-            ${isBulk ? `
-              <ds-button variant="secondary" data-ux-s2-stmt-bulk-add>${ICON_PLUS}<span>Add statement</span></ds-button>
-              <ds-button variant="secondary" data-ux-s2-stmt-bulk-cancel>Cancel</ds-button>
-              <ds-button variant="primary" data-ux-s2-stmt-bulk-save>Save changes</ds-button>
-            ` : `
-              <ds-button variant="secondary" data-ux-s2-edit-statements ${c.isClosed ? 'disabled' : ''}>Edit statements</ds-button>
-            `}
-          </div>
-        </div>
-        ${isBulk ? '<p class="ux-error" data-ux-s2-stmt-bulk-err hidden></p>' : ''}
-        <div class="ux-s2-stmt-list">
-          ${isBulk
-            ? (stmtUiState.bulkDraft.length
-                ? stmtUiState.bulkDraft.map((item, idx) => renderEditorCardHtml(item, idx, { singleMode: false })).join('')
-                : '<p class="ux-stmt-empty">No party statements. Click Add statement or Save changes.</p>')
-            : (liveStmts.length
-                ? liveStmts.map((stmt) => {
-                    if (stmtUiState.editingId === stmt.id && !c.isClosed) {
-                      return renderEditorCardHtml(draftItems[0] || stmt, 0, { singleMode: true });
-                    }
-                    return renderViewCardHtml(stmt);
-                  }).join('')
-                : '<p class="ux-stmt-empty">No party statements recorded yet.</p>')}
-        </div>
-      `;
-
-      const activeDraftList = isBulk ? stmtUiState.bulkDraft : draftItems;
-      activeDraftList.forEach((item, idx) => {
-        const cardEl = sectionEl.querySelector(`[data-ux-s2-editor-idx="${idx}"]`);
-        if (!cardEl) return;
-        const partySel = cardEl.querySelector(`[data-ux-s2-stmt-party="${idx}"]`);
-        const titleEl = cardEl.querySelector(`[data-ux-s2-stmt-title="${idx}"]`);
-        const bodyEl = cardEl.querySelector(`[data-ux-s2-stmt-body="${idx}"]`);
-
-        if (partySel) {
-          partySel.options = PARTY_STATEMENT_ROLES.map((r) => ({ value: r.value, label: r.label }));
-          partySel.value = item.party || 'insured';
-          partySel.addEventListener('ds-change', (e) => {
-            item.party = e.detail?.value || partySel.value || 'insured';
-          });
-        }
-        if (titleEl) {
-          titleEl.value = item.title || '';
-          titleEl.addEventListener('input', () => {
-            item.title = titleEl.value;
-          });
-        }
-        if (bodyEl) {
-          bodyEl.value = item.statement || '';
-          bodyEl.addEventListener('input', () => {
-            item.statement = bodyEl.value;
-          });
-        }
-        cardEl.querySelector(`[data-ux-s2-stmt-del="${idx}"]`)?.addEventListener('click', () => {
-          if (isBulk) {
-            stmtUiState.bulkDraft.splice(idx, 1);
-            renderStep2StatementsSection();
-          } else {
-            const nextList = liveStmts.filter((s) => s.id !== item.id);
-            commitStep2Statements(nextList);
-          }
-        });
-      });
-
-      if (isBulk) {
-        sectionEl.querySelector('[data-ux-s2-stmt-bulk-add]')?.addEventListener('click', () => {
-          stmtUiState.bulkDraft.push({
-            id: `stmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            party: 'insured',
-            title: '',
-            statement: '',
-            status: 'unknown',
-            evidenceNote: '',
-            signature: '',
-          });
-          renderStep2StatementsSection({ focusIdx: stmtUiState.bulkDraft.length - 1 });
-        });
-        sectionEl.querySelector('[data-ux-s2-stmt-bulk-cancel]')?.addEventListener('click', () => {
-          stmtUiState.bulkDraft = null;
-          renderStep2StatementsSection();
-        });
-        sectionEl.querySelector('[data-ux-s2-stmt-bulk-save]')?.addEventListener('click', () => {
-          const invalid = stmtUiState.bulkDraft.find((s) => {
-            const t = String(s.title || '').trim();
-            const b = String(s.statement || '').trim();
-            return (t && !b) || (!t && b) || (!t && !b);
-          });
-          const errEl = sectionEl.querySelector('[data-ux-s2-stmt-bulk-err]');
-          if (invalid) {
-            if (errEl) {
-              errEl.textContent = 'Enter both title and statement for each statement card, or remove blank cards.';
-              errEl.hidden = false;
-            }
-            return;
-          }
-          commitStep2Statements(stmtUiState.bulkDraft);
-        });
-      } else {
-        sectionEl.querySelector('[data-ux-s2-edit-statements]')?.addEventListener('click', () => {
-          if (c.isClosed) return;
-          stmtUiState.editingId = null;
-          stmtUiState.bulkDraft = liveStmts.map((s) => ({ ...s }));
-          renderStep2StatementsSection({ focusIdx: stmtUiState.bulkDraft.length ? 0 : -1 });
-        });
-
-        sectionEl.querySelectorAll('[data-ux-s2-stmt-toggle]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.uxS2StmtToggle;
-            const cardEl = btn.closest('.ux-stmt-s2-card');
-            const collapseEl = cardEl?.querySelector(':scope > .ux-collapse');
-            const expanded = !(cardEl?.dataset.expanded === 'true');
-            if (id) {
-              if (expanded) expandedStmtSet.add(id);
-              else expandedStmtSet.delete(id);
-            }
-            if (cardEl) cardEl.dataset.expanded = String(expanded);
-            btn.setAttribute('aria-expanded', String(expanded));
-            if (collapseEl) {
-              collapseEl.dataset.open = String(expanded);
-              collapseEl.inert = !expanded;
-            }
-          });
-        });
-
-        sectionEl.querySelectorAll('[data-ux-s2-stmt-edit]').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (c.isClosed) return;
-            stmtUiState.bulkDraft = null;
-            stmtUiState.editingId = btn.dataset.uxS2StmtEdit || null;
-            renderStep2StatementsSection({ focusStmtId: stmtUiState.editingId });
-          });
-        });
-
-        sectionEl.querySelector('[data-ux-s2-stmt-cancel]')?.addEventListener('click', () => {
-          stmtUiState.editingId = null;
-          renderStep2StatementsSection();
-        });
-
-        sectionEl.querySelector('[data-ux-s2-stmt-save]')?.addEventListener('click', (e) => {
-          const id = e.currentTarget.dataset.uxS2StmtSave;
-          const edited = draftItems[0];
-          const errEl = sectionEl.querySelector('[data-ux-s2-stmt-err]');
-          if (!edited || !String(edited.title || '').trim() || !String(edited.statement || '').trim()) {
-            if (errEl) {
-              errEl.textContent = 'Both title and statement are required.';
-              errEl.hidden = false;
-            }
-            return;
-          }
-          const nextList = liveStmts.map((s) => (s.id === id ? edited : s));
-          commitStep2Statements(nextList);
-        });
-      }
-
-      if (focusIdx >= 0) {
-        requestAnimationFrame(() => {
-          sectionEl.querySelector(`[data-ux-s2-stmt-title="${focusIdx}"]`)?.focus?.();
-        });
-      } else if (focusStmtId) {
-        requestAnimationFrame(() => {
-          sectionEl.querySelector(`[data-ux-s2-editor-id="${focusStmtId}"] ds-input`)?.focus?.();
-        });
-      }
-    };
-
-    renderStep2StatementsSection();
-    bindSupportingEvidenceEvents(ctx.fn.step2BodyEl.querySelector('#ux-s2-panel-supporting'));
+    }
 
     const toggleRefCardInPlace = (btn, setObj, key) => {
       const cardEl = btn.closest('.ux-ref-card');
@@ -881,6 +1124,16 @@ export function registerStep2Evidence(ctx) {
         toggleRefCardInPlace(btn, expandedRefSet, btn.dataset.uxRefToggle);
       });
     });
+
+    if (prevScrollTop !== null && prevScrollTop > 0 && primaryScrollEl) {
+      primaryScrollEl.scrollTop = prevScrollTop;
+      requestAnimationFrame(() => {
+        primaryScrollEl.scrollTop = prevScrollTop;
+        requestAnimationFrame(() => {
+          primaryScrollEl.scrollTop = prevScrollTop;
+        });
+      });
+    }
   };
 
   const renderStep2 = (c, forceRun = false) => {
@@ -900,7 +1153,9 @@ export function registerStep2Evidence(ctx) {
       ctx.fn.renderVideoTimeline(c);
       bridge.startStep2Analysis?.(buildStep2AnalysisRecord(c, chart), {
         instantCollapsed: false,
-        overlayPlan: buildStep2OverlayPlan(c, chart, getEvidenceList(c, chart), getSimilarResolvedCases(chart)),
+        overlayPlan: caseHasVideo(c)
+          ? buildStep2OverlayPlan(c, chart, getVideoEvidenceList(c, chart), getSimilarResolvedCases(chart))
+          : null,
         onRerun: (guidance) => ctx.fn.rerunStep2(c, chart, guidance),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
@@ -931,7 +1186,9 @@ export function registerStep2Evidence(ctx) {
 
   const commitNewReportVersion = (c, resetNegotiation = false) => {
     const chart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
-    const selectedCount = getSelectedEvidenceList(c, chart).length;
+    const selectedFacts = getSelectedFactsList(c, chart);
+    const selectedEvCount = getSelectedEvidenceList(c, chart).length;
+    const selectedStmtCount = getSelectedStatementsList(c).length;
     const ver = `v${c.versions.length + 1}`;
     c.versions.push({
       ver,
@@ -939,7 +1196,8 @@ export function registerStep2Evidence(ctx) {
       baseRatio: chart.baseRatio,
       interpretation: c.interpretation,
       createdAt: nowStamp(),
-      eventsCount: selectedCount,
+      eventsCount: selectedFacts.length,
+      statementsCount: selectedStmtCount,
     });
     if (resetNegotiation) {
       c.factors.forEach((f) => {
@@ -949,15 +1207,24 @@ export function registerStep2Evidence(ctx) {
     if (c.stage === 'pending_chart' || c.stage === 'pending_report' || c.stage === 'analyzing') {
       c.stage = 'negotiating';
     }
-    logActivity(c.id, 'REPORT', `Confirmed ${ver} (${scenarioLabel(chart)} · ${chart.baseRatio} · ${selectedCount} evidence cues)`, 'Adjuster');
+    logActivity(
+      c.id,
+      'REPORT',
+      `Confirmed ${ver} (${scenarioLabel(chart)} · ${chart.baseRatio} · ${selectedFacts.length} case facts, ${selectedEvCount} video cues)`,
+      'Adjuster'
+    );
     ctx.fn.renderCaseQueueRows();
     ctx.fn.selectStep(3);
   };
 
   ctx.fn.formatEvidenceCue = formatEvidenceCue;
+  ctx.fn.getCaseFacts = getCaseFacts;
+  ctx.fn.getSelectedFacts = getSelectedFactsList;
   ctx.fn.getEvidenceList = getEvidenceList;
   ctx.fn.isEvidenceSelected = isEvidenceSelected;
   ctx.fn.getSelectedEvidenceList = getSelectedEvidenceList;
+  ctx.fn.isStatementSelected = isStatementSelected;
+  ctx.fn.getSelectedStatementsList = getSelectedStatementsList;
   ctx.fn.renderStep2Body = renderStep2Body;
   ctx.fn.renderStep2 = renderStep2;
   ctx.fn.commitNewReportVersion = commitNewReportVersion;

@@ -550,37 +550,103 @@ export function registerScenarioSim(ctx) {
     tip.className = 'ux-cond-thumb-tip';
     tip.setAttribute('role', 'tooltip');
     tip.hidden = true;
-    tip.innerHTML = (
-      '<div class="ux-cond-thumb-tip__media"><img class="ux-cond-thumb-tip__img" src="" alt="" decoding="async" /></div>' +
-      '<div class="ux-cond-thumb-tip__meta"><span class="ux-cond-thumb-tip__cam" data-ux-tip-cam></span><span class="ux-num" data-ux-tip-time></span></div>'
-    );
     document.body.appendChild(tip);
     condThumbTipEl = tip;
     return tip;
   };
 
-  const showCondThumbTip = (btn) => {
+  const renderCondStatementBlockHtml = (stmt) => `
+    <div class="ux-cond-thumb-tip__stmt" data-party="${esc(stmt.party || 'insured')}">
+      <span class="ux-cond-thumb-tip__stmt-title">${esc(stmt.title || 'Party statement')}</span>
+      <p class="ux-cond-thumb-tip__stmt-quote">${esc(stmt.quote || '')}</p>
+    </div>
+  `;
+
+  const showCondThumbTip = (btn, payload = null) => {
     if (!btn) return;
-    const cam = Math.max(1, Math.min(4, Number(btn.dataset.uxCondCam) || 1));
-    const time = btn.dataset.uxCondTime || '12.4';
     const tip = getCondThumbTipEl();
-    const img = tip.querySelector('.ux-cond-thumb-tip__img');
-    const camEl = tip.querySelector('[data-ux-tip-cam]');
-    const timeEl = tip.querySelector('[data-ux-tip-time]');
-    const src = `./assets/video-thumbs/cam-0${cam}.jpg`;
-    if (img && img.getAttribute('src') !== src) img.setAttribute('src', src);
-    if (camEl) camEl.textContent = ctx.fn.getCamShortName(cam);
-    if (timeEl) timeEl.textContent = `0:${time}`;
+    const status = payload?.status || btn.dataset.status || 'match';
+    const matchSource = payload?.matchSource || btn.dataset.matchSource || (status === 'match' ? 'video' : 'none');
+    const cam = Math.max(1, Math.min(4, Number(payload?.cam ?? btn.dataset.uxCondCam) || 1));
+    const time = payload?.time || btn.dataset.uxCondTime || '12.4';
+    const stmt = payload?.statement || null;
+    const camShort = ctx.fn.getCamShortName(cam);
+
+    let mode = 'video';
+    if (status === 'unmatch' || status === 'unknown') {
+      mode = 'reason';
+    } else if (matchSource === 'statement' && stmt) {
+      mode = 'statement';
+    } else if (matchSource === 'both' && stmt) {
+      mode = 'both';
+    }
+    tip.dataset.mode = mode;
+
+    if (mode === 'reason') {
+      const statusTitle = status === 'unknown' ? 'Unknown' : 'Unmatch';
+      tip.innerHTML = `
+        <div class="ux-cond-thumb-tip__head">
+          <span class="ux-cond-thumb-tip__status" data-status="${esc(status)}">
+            <span class="ux-cond-thumb-tip__dot" aria-hidden="true"></span>
+            <span>${statusTitle}</span>
+          </span>
+          <span class="ux-cond-thumb-tip__sub">AI reasoning</span>
+        </div>
+        <p class="ux-cond-thumb-tip__reason">${esc(payload?.aiReason || 'Visual verification inconclusive for this criterion.')}</p>
+      `;
+    } else if (mode === 'statement') {
+      tip.innerHTML = `
+        <div class="ux-cond-thumb-tip__head">
+          <span class="ux-cond-thumb-tip__status" data-status="match">
+            <span class="ux-cond-thumb-tip__dot" aria-hidden="true"></span>
+            <span>Party statement</span>
+          </span>
+          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Party')}</span>
+        </div>
+        ${renderCondStatementBlockHtml(stmt)}
+      `;
+    } else if (mode === 'both') {
+      tip.innerHTML = `
+        <div class="ux-cond-thumb-tip__media">
+          <img class="ux-cond-thumb-tip__img" src="./assets/video-thumbs/cam-0${cam}.jpg" alt="" decoding="async" />
+        </div>
+        <div class="ux-cond-thumb-tip__meta">
+          <span class="ux-cond-thumb-tip__cam" data-ux-tip-cam>${esc(camShort)}</span>
+          <span class="ux-num" data-ux-tip-time>${esc(`0:${time}`)}</span>
+        </div>
+        <div class="ux-cond-thumb-tip__divider" aria-hidden="true"></div>
+        <div class="ux-cond-thumb-tip__head">
+          <span class="ux-cond-thumb-tip__status" data-status="match">
+            <span class="ux-cond-thumb-tip__dot" aria-hidden="true"></span>
+            <span>Party statement</span>
+          </span>
+          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Party')}</span>
+        </div>
+        ${renderCondStatementBlockHtml(stmt)}
+      `;
+    } else {
+      tip.innerHTML = `
+        <div class="ux-cond-thumb-tip__media">
+          <img class="ux-cond-thumb-tip__img" src="./assets/video-thumbs/cam-0${cam}.jpg" alt="" decoding="async" />
+        </div>
+        <div class="ux-cond-thumb-tip__meta">
+          <span class="ux-cond-thumb-tip__cam" data-ux-tip-cam>${esc(camShort)}</span>
+          <span class="ux-num" data-ux-tip-time>${esc(`0:${time}`)}</span>
+        </div>
+      `;
+    }
 
     tip.hidden = false;
     tip.dataset.open = 'false';
     const r = btn.getBoundingClientRect();
-    const tipW = 184;
-    const tipH = 132;
+    const tipRect = tip.getBoundingClientRect();
+    const tipW = tipRect.width || (mode === 'video' ? 184 : 264);
+    const tipH = tipRect.height || (mode === 'video' ? 132 : 120);
     const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
     const left = Math.max(8, Math.min(vw - tipW - 8, r.left + (r.width - tipW) / 2));
     const aboveTop = r.top - tipH - 8;
-    const top = aboveTop >= 8 ? aboveTop : Math.min((window.innerHeight || 800) - tipH - 8, r.bottom + 8);
+    const top = aboveTop >= 8 ? aboveTop : Math.min(vh - tipH - 8, r.bottom + 8);
     tip.style.left = `${Math.round(left)}px`;
     tip.style.top = `${Math.round(top)}px`;
     requestAnimationFrame(() => {

@@ -207,7 +207,12 @@ export function registerStepper(ctx) {
     }
     if (prevStep === 3 && stepNum !== 3) {
       const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
-      const sig = ctx.fn.getStep3Signature(ch, ctx.fn.getSelectedEvidenceList(c, ch));
+      const sig = ctx.fn.getStep3Signature(
+        ch,
+        ctx.fn.getSelectedEvidenceList(c, ch),
+        ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : [],
+        c
+      );
       if (c.step3AnalysedKey !== sig || runningStepState[3]) {
         runningStepState[3] = false;
         bridge.stopStep3Analysis?.();

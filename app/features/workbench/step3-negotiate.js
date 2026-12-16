@@ -8,29 +8,119 @@ import {
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
+import { ICON_DETAILS, ICON_KB_AGREED, ICON_KB_EXCLUDED, ICON_KB_PENDING, ICON_PLUS } from '../../data/icons.js';
+import { getPartyRoleLabel, getStatementStatusMeta } from '../../shared/party-statements.js';
 import {
-  ICON_DETAILS,
-  ICON_KB_AGREED,
-  ICON_KB_EXCLUDED,
-  ICON_KB_PENDING,
-  ICON_PLUS,
-} from '../../data/icons.js';
+  caseHasVideo,
+  computeStep3FactsSignature,
+  getSelectedFacts,
+} from '../../shared/case-facts.js';
 import { buildStep3OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep3Negotiate(ctx) {
   const { bridge, closeDialogSmooth, dialogs, logActivity, openDialogSmooth, store } = ctx;
 
-  const getStep3Signature = (chart, selectedEvidence) =>
-    `${chart.code}:${selectedEvidence.map((e, i) => e.id || i).join(',')}`;
+  const getStep3Signature = (chart, selectedEvidence = [], selectedStatements = [], c = null) => {
+    if (c && chart) return computeStep3FactsSignature(c, chart);
+    return `${chart.code}:${selectedEvidence.map((e, i) => e.id || i).join(',')}|s:${selectedStatements.map((s) => s.id).join(',')}`;
+  };
 
-  const synthesizeStep3Modifiers = (chart, selectedEvidence) => {
+  const describeFactSources = (fact) => {
+    const sources = fact?.chosenOption?.sources || [];
+    if (!sources.length) return 'Case fact';
+    const labels = sources.map((s) => (s.kind === 'video' && s.videoEv
+      ? `${s.roleLabel} (${ctx.fn.formatEvidenceCue(s.videoEv)}, Cam ${s.videoEv.cam || 1})`
+      : s.roleLabel));
+    const unique = [...new Set(labels)];
+    if (fact.resolution?.overridesVideo) {
+      return `${unique.join(' + ')} (Adjuster override: ${fact.resolution.reason})`;
+    }
+    return unique.join(' + ');
+  };
+
+  const buildStatementModifier = (chart, selectedStatements = [], selectedFacts = []) => {
+    const overrideFact = selectedFacts.find((f) => f.resolution?.overridesVideo);
+    if (overrideFact) {
+      const chosenSrc = overrideFact.chosenOption?.sources?.[0];
+      const roleLabel = chosenSrc?.roleLabel || 'Party statement';
+      const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
+      const party = chosenSrc?.party || 'insured';
+      return {
+        id: `f-ai-stmt-${Date.now()}`,
+        side: party === 'insured' ? (atZeroOur ? 'insured' : 'counterparty') : 'insured',
+        group: 'Conduct',
+        title: `Adjusted account: ${overrideFact.title}`,
+        rationale: `${roleLabel}: ${overrideFact.resolution.reason}`,
+        delta: 5,
+        status: 'negotiating',
+        note: `${roleLabel} account confirmed over video (${overrideFact.resolution.reason})`,
+      };
+    }
+    if (!selectedStatements.length) return null;
+    const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
+    const stmt0 = selectedStatements.find((s) => s.status === 'matched') || selectedStatements[0];
+    const roleLabel = getPartyRoleLabel(stmt0.party);
+    const statusMeta = getStatementStatusMeta(stmt0.status);
+    const extraTitles = selectedStatements.slice(1).map((s) => s.title).filter(Boolean);
+    const extraNote = extraTitles.length ? ` (+${extraTitles.length} more: ${extraTitles.join('; ')})` : '';
+    if (stmt0.party === 'insured' && stmt0.status === 'matched') {
+      return {
+        id: `f-ai-stmt-${Date.now()}`,
+        side: atZeroOur ? 'insured' : 'counterparty',
+        group: 'Conduct',
+        title: `Corroborated statement: ${stmt0.title}`,
+        rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
+        delta: 5,
+        status: 'negotiating',
+        note: `${roleLabel} statement aligned with evidence${extraNote}`,
+      };
+    }
+    if (stmt0.party === 'counterparty' && stmt0.status === 'unmatched') {
+      return {
+        id: `f-ai-stmt-${Date.now()}`,
+        side: atZeroOur ? 'insured' : 'counterparty',
+        group: 'Conduct',
+        title: `Conflicting statement: ${stmt0.title}`,
+        rationale: `${roleLabel} (${statusMeta.label}): ${stmt0.evidenceNote || stmt0.statement}${extraNote}`,
+        delta: 5,
+        status: 'negotiating',
+        note: `${roleLabel} statement contradicted by camera evidence${extraNote}`,
+      };
+    }
+    return {
+      id: `f-ai-stmt-${Date.now()}`,
+      side: stmt0.party === 'insured' ? (atZeroOur ? 'insured' : 'counterparty') : 'insured',
+      group: 'Situational',
+      title: `Party statement: ${stmt0.title}`,
+      rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
+      delta: 5,
+      status: 'negotiating',
+      note: `${roleLabel} statement considered in fault analysis${extraNote}`,
+    };
+  };
+
+  const synthesizeStep3Modifiers = (chart, selectedEvidence, selectedStatements = [], selectedFacts = []) => {
     const label = scenarioLabel(chart);
     const items = [];
-    const ev0 = selectedEvidence[0];
-    const ev1 = selectedEvidence[1];
     const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
     const atFullOur = (chart?.insuredFault ?? 0) >= 100;
-    if (ev0) {
+    const f0 = selectedFacts[0];
+    const f1 = selectedFacts[1];
+
+    if (f0) {
+      const srcDesc = describeFactSources(f0);
+      items.push({
+        id: `f-ai-${Date.now()}-1`,
+        side: atZeroOur ? 'insured' : 'counterparty',
+        group: 'Situational',
+        title: `Verified ${f0.title.toLowerCase()}`,
+        rationale: `${srcDesc} (${label})`,
+        delta: 10,
+        status: 'negotiating',
+        note: `${srcDesc} (${label})`,
+      });
+    } else if (selectedEvidence[0]) {
+      const ev0 = selectedEvidence[0];
       const ev0Rationale = `${ctx.fn.formatEvidenceCue(ev0)} on Cam ${ev0.cam} (${label})`;
       items.push({
         id: `f-ai-${Date.now()}-1`,
@@ -43,7 +133,22 @@ export function registerStep3Negotiate(ctx) {
         note: ev0Rationale,
       });
     }
-    if (ev1) {
+
+    if (f1) {
+      const oppHeavy = chart.insuredFault >= 50;
+      const srcDesc1 = describeFactSources(f1);
+      items.push({
+        id: `f-ai-${Date.now()}-2`,
+        side: atZeroOur ? 'insured' : (atFullOur ? 'counterparty' : (oppHeavy ? 'insured' : 'counterparty')),
+        group: 'Conduct',
+        title: `Corroborated ${f1.title.toLowerCase()}`,
+        rationale: srcDesc1,
+        delta: oppHeavy ? 10 : 5,
+        status: 'negotiating',
+        note: srcDesc1,
+      });
+    } else if (selectedEvidence[1]) {
+      const ev1 = selectedEvidence[1];
       const oppHeavy = chart.insuredFault >= 50;
       const ev1Rationale = `${ctx.fn.formatEvidenceCue(ev1)} on Cam ${ev1.cam}`;
       items.push({
@@ -57,6 +162,7 @@ export function registerStep3Negotiate(ctx) {
         note: ev1Rationale,
       });
     }
+
     const sightlineRationale = `Road geometry & occlusion check for ${label}`;
     items.push({
       id: `f-ai-${Date.now()}-3s`,
@@ -79,46 +185,53 @@ export function registerStep3Negotiate(ctx) {
       status: 'negotiating',
       note: lookoutRationale,
     });
+    const stmtMod = buildStatementModifier(chart, selectedStatements, selectedFacts);
+    if (stmtMod) items.push(stmtMod);
     return items;
   };
 
-  const buildStep3AnalysisRecord = (c, chart, selectedEvidence) => {
+  const buildStep3AnalysisRecord = (c, chart, selectedEvidence, selectedStatements = [], selectedFacts = []) => {
     const label = scenarioLabel(chart);
+    const hasVid = caseHasVideo(c);
     const guidance = String(c?.rerunGuidance?.[3] || '').trim();
     const activeFactors = (c.factors || []).filter((f) => !f.archivedUnder);
-    const mods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence);
+    const mods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence, selectedStatements, selectedFacts);
     const oppMods = mods.filter(isCounterpartyMod);
     const ourMods = mods.filter((m) => !isCounterpartyMod(m));
-    const cueSummary = selectedEvidence.length
-      ? selectedEvidence.slice(0, 3).map((ev) => `${ev.title} (${ctx.fn.formatEvidenceCue(ev)}, Cam ${ev.cam})`).join('; ')
-      : `baseline scenario ${chart.title}`;
+    const factCount = selectedFacts.length || (selectedEvidence.length + selectedStatements.length);
+    const cueSummary = selectedFacts.length
+      ? selectedFacts.slice(0, 3).map((f) => `${f.title} (${describeFactSources(f)})`).join('; ')
+      : (`baseline scenario ${chart.title}`);
+    const combinedTitles = selectedFacts.length
+      ? selectedFacts.map((f) => f.title).join(', ')
+      : (chart.title);
     const modSummary = mods.map((m) => `${modifierPartyLabel(m)} ${m.title} (${formatAddPct(m.delta)})`).join('; ');
 
     return {
       caseId: c.id,
       scenario: chart.title,
       guidance,
-      doneGroupLabel: `Reasoned from ${selectedEvidence.length} proof input${selectedEvidence.length === 1 ? '' : 's'} · ${mods.length} modifiers`,
+      doneGroupLabel: `Reasoned from ${factCount} case fact${factCount === 1 ? '' : 's'} · ${mods.length} modifiers`,
       runningPrefix: 'Evaluating modifiers step',
       liveAnnouncement: `Proposed ${mods.length} fault modifiers for ${label}`,
       steps: [
         {
           id: 's3-map-evidence',
           tool: 'frame-detection',
-          title: `Mapped ${selectedEvidence.length} Step 2 cues to modifier rules`,
-          runningTitle: 'Scanning selected proof for adjustment triggers',
+          title: `Mapped ${factCount} selected case fact${factCount === 1 ? '' : 's'}`,
+          runningTitle: hasVid ? 'Scanning selected case facts & statements for triggers' : 'Scanning statement-based case facts for triggers',
           durationMs: 2100,
-          summary: `${selectedEvidence.length} cues`,
+          summary: `${factCount} facts`,
           proseOnly: true,
           thinkingSteps: [
             guidance
-              ? `Applying adjuster context ("${guidance}") to ${selectedEvidence.length} proof cue(s) under ${label} (${chart.baseRatio})...`
-              : `Scanning the ${selectedEvidence.length} selected proof cue(s) under ${label} (${chart.baseRatio}) for additive party fault triggers...`,
-            `Matched ${selectedEvidence.map((e) => e.title).join(', ') || chart.title} against KNIA comparative fault rules.`,
+              ? `Applying adjuster context ("${guidance}") to ${factCount} case fact(s) under ${label} (${chart.baseRatio})...`
+              : `Scanning ${factCount} selected case fact(s) under ${label} (${chart.baseRatio}) for additive party fault triggers...`,
+            `Matched ${combinedTitles} against KNIA comparative fault rules.`,
           ],
           output: {
             type: 'prose',
-            text: `Mapped ${selectedEvidence.length} Step 2 proof cue${selectedEvidence.length === 1 ? '' : 's'} under ${label} (${chart.baseRatio}): ${cueSummary}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
+            text: `Mapped ${factCount} Step 2 case fact${factCount === 1 ? '' : 's'} under ${label} (${chart.baseRatio}): ${cueSummary}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
           },
         },
         {
@@ -477,8 +590,25 @@ export function registerStep3Negotiate(ctx) {
 
     const chart = getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const selectedEvidence = ctx.fn.getSelectedEvidenceList(c, chart);
-    const sig = getStep3Signature(chart, selectedEvidence);
+    const selectedStatements = ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : [];
+    const selectedFacts = getSelectedFacts(c, chart);
+    const sig = getStep3Signature(chart, selectedEvidence, selectedStatements, c);
     if (ctx.fn.step3WrapEl) ctx.fn.step3WrapEl.hidden = false;
+
+    const computeUpdatedFactors = () => {
+      const baseFactors = (c.factors || []).filter(
+        (f) => f.archivedUnder || f.status !== 'negotiating' || !String(f.id || '').startsWith('f-ai-')
+      );
+      const activeBase = baseFactors.filter((f) => !f.archivedUnder);
+      if (activeBase.length === 0) {
+        const fresh = synthesizeStep3Modifiers(chart, selectedEvidence, selectedStatements, selectedFacts);
+        return { all: [...baseFactors, ...fresh], preview: fresh };
+      }
+      const hasStmtMod = activeBase.some((f) => String(f.id || '').startsWith('f-ai-stmt-'));
+      const stmtMod = !hasStmtMod ? buildStatementModifier(chart, selectedStatements, selectedFacts) : null;
+      const nextAll = stmtMod ? [...baseFactors, stmtMod] : baseFactors;
+      return { all: nextAll, preview: nextAll.filter((f) => !f.archivedUnder) };
+    };
 
     if (c.step3AnalysedKey !== sig || forceRun) {
       const targetKey = `${c.id}:${sig}:live:${forceRun ? Date.now() : 'init'}`;
@@ -491,18 +621,15 @@ export function registerStep3Negotiate(ctx) {
       ctx.fn.runningStepState[3] = true;
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
-      const activeFactors = (c.factors || []).filter((f) => !f.archivedUnder);
-      const previewMods = activeFactors.length ? activeFactors : synthesizeStep3Modifiers(chart, selectedEvidence);
-      bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence), {
+      const factorPlan = computeUpdatedFactors();
+      bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
         instantCollapsed: false,
-        overlayPlan: buildStep3OverlayPlan(c, chart, selectedEvidence, previewMods),
+        overlayPlan: caseHasVideo(c) ? buildStep3OverlayPlan(c, chart, selectedEvidence, factorPlan.preview) : null,
         onRerun: (guidance) => rerunStep3(c, guidance),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[3] = false;
-          if ((c.factors || []).filter((f) => !f.archivedUnder).length === 0) {
-            c.factors.push(...synthesizeStep3Modifiers(chart, selectedEvidence));
-          }
+          c.factors = computeUpdatedFactors().all;
           c.step3AnalysedKey = sig;
           if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = `${c.id}:${sig}:done`;
           renderStep3Body(c, true);
@@ -516,7 +643,7 @@ export function registerStep3Negotiate(ctx) {
     const doneKey = `${c.id}:${sig}:done`;
     if (ctx.fn.step3AnalysingEl && ctx.fn.step3AnalysingEl.dataset.renderedKey !== doneKey) {
       ctx.fn.step3AnalysingEl.dataset.renderedKey = doneKey;
-      bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence), {
+      bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
         instantCollapsed: true,
         onRerun: (guidance) => rerunStep3(c, guidance),
         rerunDisabled: Boolean(c.isClosed),

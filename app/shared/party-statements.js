@@ -22,6 +22,7 @@ export const normalizePartyStatements = (list = []) => (
       status: ['matched', 'unmatched', 'unknown'].includes(item?.status) ? item.status : 'unknown',
       evidenceNote: String(item?.evidenceNote || '').trim(),
       signature: String(item?.signature || ''),
+      factId: item?.factId ? String(item.factId) : '',
     }))
     .filter((item) => item.title || item.statement)
 );
@@ -60,6 +61,15 @@ export const evaluateStatementAgainstCase = (stmt, c) => {
     return { ...stmt, signature: sig };
   }
   const text = `${stmt?.title || ''} ${stmt?.statement || ''}`.toLowerCase();
+  const hasAnyVideo = Array.isArray(c?.videos) && c.videos.some((v) => v.present);
+  if (!hasAnyVideo) {
+    return {
+      ...stmt,
+      signature: sig,
+      status: stmt?.status === 'unmatched' || stmt?.status === 'matched' ? stmt.status : 'unknown',
+      evidenceNote: 'No video attached — cross-checked against other party statements.',
+    };
+  }
   const hasCctv = (c?.videos || []).some((v) => Number(v.slot) === 4 && v.present);
   const hasOpponentCam = (c?.videos || []).some((v) => Number(v.slot) === 3 && v.present);
   const conflictKeywords = /(slow|stopped|stationar|blinker|signal was green|yielded|inside lane|braked early|never crossed)/i;

@@ -77,8 +77,15 @@ export function registerCreateCaseModal(ctx) {
       if (slotSet.has(4)) clauses.push('Intersection CCTV corroborates broadside lane trajectories and signal timing');
       if (slotSet.has(2)) clauses.push('Rear camera confirms normal trailing clearance prior to collision');
       const filledStmts = (statements || []).filter((s) => String(s.title || '').trim() || String(s.statement || '').trim());
-      if (filledStmts.length > 0) {
+      if (filledStmts.length > 0 && slotSet.size > 0) {
         clauses.push(`Incorporates ${filledStmts.length} party statement${filledStmts.length === 1 ? '' : 's'} for cross-verification`);
+      } else if (filledStmts.length > 0 && slotSet.size === 0) {
+        const leadTitles = filledStmts.map((s) => String(s.title || '').trim()).filter(Boolean).slice(0, 2);
+        clauses.push(
+          leadTitles.length
+            ? `Statement-based intake (${filledStmts.length} statement${filledStmts.length === 1 ? '' : 's'}): ${leadTitles.join('; ')}`
+            : `Statement-based intake incorporating ${filledStmts.length} party statement${filledStmts.length === 1 ? '' : 's'}`
+        );
       }
       return clauses.length ? `${clauses.join('. ')}.` : '';
     };
@@ -89,7 +96,8 @@ export function registerCreateCaseModal(ctx) {
         newCaseState.summaryTimer = null;
       }
       const validRows = newCaseState.videoRows.filter((r) => r.file && r.valid && Number(r.slot) > 0);
-      if (validRows.length === 0) {
+      const readyStmts = newCaseState.statements.filter(isStatementReady);
+      if (validRows.length === 0 && readyStmts.length === 0) {
         if (summaryInputEl) summaryInputEl.value = '';
         renderSummaryState('idle');
         return;
@@ -97,24 +105,27 @@ export function registerCreateCaseModal(ctx) {
       const targetPreset = SLOT_PRESETS.find((p) => p.slot === Number(changedSlotNo));
       const analyzingLabel = targetPreset
         ? `AI analyzing ${targetPreset.label}...`
-        : `AI analyzing ${validRows.length} clip${validRows.length === 1 ? '' : 's'}...`;
+        : (validRows.length > 0
+            ? `AI analyzing ${validRows.length} clip${validRows.length === 1 ? '' : 's'}...`
+            : `AI summarizing ${readyStmts.length} statement${readyStmts.length === 1 ? '' : 's'}...`);
       renderSummaryState('analyzing', { analyzingText: analyzingLabel });
       newCaseState.summaryTimer = window.setTimeout(() => {
         newCaseState.summaryTimer = null;
         const latestValid = newCaseState.videoRows.filter((r) => r.file && r.valid && Number(r.slot) > 0);
-        if (latestValid.length === 0) {
+        const latestStmts = newCaseState.statements.filter(isStatementReady);
+        if (latestValid.length === 0 && latestStmts.length === 0) {
           renderSummaryState('idle');
           return;
         }
         if (summaryInputEl) {
-          summaryInputEl.value = buildAiSummaryFromSlots(latestValid, newCaseState.statements);
+          summaryInputEl.value = buildAiSummaryFromSlots(latestValid, latestStmts);
           summaryInputEl.dataset.justGenerated = 'true';
           window.setTimeout(() => {
             if (summaryInputEl) delete summaryInputEl.dataset.justGenerated;
           }, 220);
         }
         renderSummaryState('ready');
-      }, 750);
+      }, 550);
     };
 
     summaryInputEl?.addEventListener('input', () => {
@@ -626,12 +637,27 @@ export function registerCreateCaseModal(ctx) {
       addFileInput.click();
     });
 
+    const isStatementReady = (s) => Boolean(
+      String(s?.party || '').trim()
+      && String(s?.title || '').trim()
+      && String(s?.statement || '').trim()
+    );
+
+    const syncStatementCardStatus = (idx) => {
+      const s = newCaseState.statements[idx];
+      const badgeEl = stmtContainerEl?.querySelector(`[data-ux-stmt-status="${idx}"]`);
+      if (!s || !badgeEl) return;
+      const ready = isStatementReady(s);
+      badgeEl.setAttribute('tone', ready ? 'green' : 'red');
+      badgeEl.textContent = ready ? 'Ready' : 'Incomplete';
+    };
+
     const renderCreateStatements = ({ focusIdx = -1 } = {}) => {
       if (!stmtContainerEl) return;
       if (newCaseState.statements.length === 0) {
         stmtContainerEl.innerHTML = `
           <div class="ux-stmt-empty ux-stmt-empty--icon" role="status" aria-label="No party statements added yet">
-            <svg class="ux-stmt-empty__icon" width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg class="ux-stmt-empty__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 6.5C4 5.11929 5.11929 4 6.5 4H17.5C18.8807 4 20 5.11929 20 6.5V14.5C20 15.8807 18.8807 17 17.5 17H9.5L5.5 20V17H6.5C5.11929 17 4 15.8807 4 14.5V6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
               <path d="M8.5 9.25H15.5M8.5 12.25H12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
@@ -640,13 +666,18 @@ export function registerCreateCaseModal(ctx) {
         return;
       }
 
-      stmtContainerEl.innerHTML = newCaseState.statements.map((s, idx) => `
+      stmtContainerEl.innerHTML = newCaseState.statements.map((s, idx) => {
+        const ready = isStatementReady(s);
+        return `
         <div class="ux-stmt-card" data-ux-stmt-idx="${idx}">
           <div class="ux-stmt-card__top">
             <div class="ux-stmt-card__party-field">
               <ds-select data-ux-stmt-party="${idx}" value="${esc(s.party || 'insured')}" aria-label="Party"></ds-select>
             </div>
-            <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-stmt-remove="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
+            <div class="ux-stmt-card__top-actions">
+              <ds-badge pill tone="${ready ? 'green' : 'red'}" class="ux-stmt-card__status" data-ux-stmt-status="${idx}">${ready ? 'Ready' : 'Incomplete'}</ds-badge>
+              <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-stmt-remove="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
+            </div>
           </div>
           <div class="ux-field">
             <label class="ux-label" for="ux-cc-stmt-title-${idx}">Title</label>
@@ -657,7 +688,8 @@ export function registerCreateCaseModal(ctx) {
             <ds-textarea id="ux-cc-stmt-body-${idx}" rows="2" autogrow data-ux-stmt-body="${idx}" placeholder="Enter party statement details..." aria-label="Party statement details"></ds-textarea>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       newCaseState.statements.forEach((s, idx) => {
         const partySel = stmtContainerEl.querySelector(`[data-ux-stmt-party="${idx}"]`);
@@ -669,12 +701,14 @@ export function registerCreateCaseModal(ctx) {
           partySel.value = s.party || 'insured';
           partySel.addEventListener('ds-change', (e) => {
             s.party = e.detail?.value || partySel.value || 'insured';
+            syncStatementCardStatus(idx);
           });
         }
         if (titleEl) {
           titleEl.value = s.title || '';
           titleEl.addEventListener('input', () => {
             s.title = titleEl.value;
+            syncStatementCardStatus(idx);
             const errBox = createDlg?.querySelector('[data-ux-create-error]');
             if (errBox) errBox.textContent = '';
           });
@@ -683,8 +717,15 @@ export function registerCreateCaseModal(ctx) {
           bodyEl.value = s.statement || '';
           bodyEl.addEventListener('input', () => {
             s.statement = bodyEl.value;
+            syncStatementCardStatus(idx);
             const errBox = createDlg?.querySelector('[data-ux-create-error]');
             if (errBox) errBox.textContent = '';
+          });
+          bodyEl.addEventListener('blur', () => {
+            const hasNoClips = !newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
+            if (hasNoClips && isStatementReady(s) && (!summaryInputEl?.value.trim() || newCaseState.summaryState === 'idle')) {
+              triggerCreateSummaryAnalysis(null);
+            }
           });
         }
       });
@@ -695,6 +736,9 @@ export function registerCreateCaseModal(ctx) {
           if (!Number.isFinite(idx)) return;
           newCaseState.statements.splice(idx, 1);
           renderCreateStatements();
+          if (!newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0) && newCaseState.summaryState !== 'done') {
+            triggerCreateSummaryAnalysis(null);
+          }
         });
       });
 
@@ -803,13 +847,12 @@ export function registerCreateCaseModal(ctx) {
       resetNewCaseSlots();
       newCaseState.editingCaseId = null;
       setCreateModalMode('create');
-      const nextNum = 149 + store.cases.length - 8;
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
       const customerEl = createDlg.querySelector('#ux-cc-customer');
       const plateEl = createDlg.querySelector('#ux-cc-plate');
       const locationEl = createDlg.querySelector('#ux-cc-location');
-      if (idEl) idEl.value = `CASE-2026-0${nextNum}`;
+      if (idEl) idEl.value = '';
       if (policyEl) policyEl.value = '';
       if (customerEl) customerEl.value = '';
       if (plateEl) plateEl.value = '';
@@ -870,24 +913,22 @@ export function registerCreateCaseModal(ctx) {
         if (errBox) errBox.textContent = 'Fix or remove invalid clips.';
         return;
       }
-      if (validFiles.length === 0) {
-        if (errBox) errBox.textContent = 'Attach at least 1 valid clip (.mp4/.mov/.avi/.mkv).';
+
+      const incompleteStmt = newCaseState.statements.find((s) => !isStatementReady(s));
+      if (incompleteStmt) {
+        if (errBox) errBox.textContent = 'Complete all fields in each party statement card, or remove incomplete cards.';
         return;
       }
-
-      const partialStmt = newCaseState.statements.find((s) => {
-        const hasTitle = Boolean(String(s.title || '').trim());
-        const hasBody = Boolean(String(s.statement || '').trim());
-        return hasTitle !== hasBody;
-      });
-      if (partialStmt) {
-        if (errBox) errBox.textContent = 'Enter both title and statement for each party statement card.';
+      const readyStatements = newCaseState.statements.filter(isStatementReady);
+      if (validFiles.length === 0 && readyStatements.length === 0) {
+        if (errBox) errBox.textContent = 'Attach at least 1 valid clip or add at least 1 ready party statement.';
         return;
       }
 
       if (errBox) errBox.textContent = '';
 
-      const id = createDlg.querySelector('#ux-cc-id').value.trim();
+      const nextNum = 149 + store.cases.length - 8;
+      const id = createDlg.querySelector('#ux-cc-id').value.trim() || `CASE-2026-0${nextNum}`;
       const policyNo = createDlg.querySelector('#ux-cc-policy').value.trim();
       const customerName = createDlg.querySelector('#ux-cc-customer').value.trim();
       const plate = createDlg.querySelector('#ux-cc-plate').value.trim();
@@ -920,6 +961,9 @@ export function registerCreateCaseModal(ctx) {
       if (newCaseState.mode === 'edit' && newCaseState.editingCaseId) {
         const targetCase = getCase(newCaseState.editingCaseId);
         const statementsChanged = serializePartyStatements(nextStatements) !== newCaseState.initialStatementsSig;
+        const prevHasVideo = Boolean(targetCase?.videos?.some((v) => v.present));
+        const nextVideos = normalizeCaseVideosFromRows(validFiles, targetCase?.videos);
+        const nextHasVideo = nextVideos.some((v) => v.present);
         if (targetCase) {
           targetCase.policyNo = policyNo;
           targetCase.customerName = customerName;
@@ -927,8 +971,13 @@ export function registerCreateCaseModal(ctx) {
           targetCase.accidentTime = accidentTime;
           targetCase.location = location;
           targetCase.summary = summary;
-          targetCase.videos = normalizeCaseVideosFromRows(validFiles, targetCase.videos);
+          targetCase.videos = nextVideos;
           targetCase.partyStatements = nextStatements;
+          if (prevHasVideo !== nextHasVideo || statementsChanged) {
+            targetCase.factResolutionMap = {};
+            targetCase.selectedFactMap = {};
+            targetCase.step3AnalysedKey = null;
+          }
           if (Array.isArray(targetCase.pdfSections) && targetCase.pdfSections[0]) {
             targetCase.pdfSections[0].body = `${targetCase.id} | Plate ${plate} | ${location}`;
           }
@@ -997,14 +1046,19 @@ export function registerCreateCaseModal(ctx) {
         ],
         pdfSections: [
           { id: 'sec1', title: '1. Case & policy metadata', enabled: true, body: `${id} | Policy ${policyNo} | Plate ${plate}` },
-          { id: 'sec2', title: '2. Video keyframes', enabled: true, body: `Synced ${validFiles.length} clip(s). Impact at 00:12.4.` },
+          { id: 'sec2', title: '2. Video keyframes', enabled: true, body: validFiles.length ? `Synced ${validFiles.length} clip(s). Impact at 00:12.4.` : `Statement-led dossier (${nextStatements.length} party statement${nextStatements.length === 1 ? '' : 's'}).` },
           { id: 'sec3', title: '3. KNIA chart rationale', enabled: true, body: 'KNIA-205 pending confirmation.' },
         ],
         noticeChannel: 'kakao',
-        noticeMessage: `Hello ${customerName},\nVideo clips for ${id} (${plate}) were received for KNIA analysis.`,
+        noticeMessage: validFiles.length
+          ? `Hello ${customerName},\nVideo clips for ${id} (${plate}) were received for KNIA analysis.`
+          : `Hello ${customerName},\nParty statements for ${id} (${plate}) were received for KNIA analysis.`,
         publicNoticeLink: '',
         noticePrecedentState: {},
         selectedEvidenceMap: {},
+        selectedStatementMap: {},
+        selectedFactMap: {},
+        factResolutionMap: {},
         evidenceAnalysedChart: null,
         step3AnalysedKey: null,
       });

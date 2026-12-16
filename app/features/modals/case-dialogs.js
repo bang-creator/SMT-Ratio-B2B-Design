@@ -135,7 +135,15 @@ export function registerCaseDialogs(ctx) {
       }
 
       const commitMvRows = () => {
+        const prevHasVideo = (c.videos || []).some((v) => v.present);
         c.videos = normalizeCaseVideosFromRows(mvRows, c.videos);
+        const nextHasVideo = (c.videos || []).some((v) => v.present);
+        if (prevHasVideo !== nextHasVideo) {
+          c.evidenceAnalysedChart = null;
+          c.step3AnalysedKey = null;
+          c.factResolutionMap = {};
+          c.selectedFactMap = {};
+        }
         if (ctx.fn.videoCanvasEl?.dataset.activeCam) {
           const curSlot = Number(ctx.fn.videoCanvasEl.dataset.activeCam);
           const curMatch = c.videos.find((v) => Number(v.slot) === curSlot && v.present);
@@ -146,7 +154,8 @@ export function registerCaseDialogs(ctx) {
         }
         ctx.fn.renderVideoTimeline(c);
         ctx.fn.renderCaseQueueRows();
-        if (store.activeStep === 4) ctx.fn.renderStep4?.(c);
+        if (store.activeStep === 2) ctx.fn.renderStep2?.(c, false);
+        else if (store.activeStep === 4) ctx.fn.renderStep4?.(c);
       };
 
       const renderManageVideosBody = () => {

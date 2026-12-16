@@ -98,6 +98,8 @@
   --ux-reanalyse-shadow: 0 24px 52px -12px color-mix(in srgb, var(--color-primitive-gray-900) 16%, transparent), 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent);
   --ux-as-detail-bg: var(--color-primitive-gray-50);
   --ux-as-detail-divider: 0;
+  --ux-fact-drawer-bg: var(--color-semantic-background-canvas);
+  --ux-fact-field-bg: var(--color-semantic-background-surface-secondary);
   --ux-party-a-color: var(--color-primitive-purple-400);
   --ux-party-b-color: var(--color-primitive-yellow-400);
   --ux-insured-fill: var(--color-semantic-accent-control);
@@ -385,6 +387,8 @@
   --ux-reanalyse-shadow: 0 28px 60px -12px color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
   --ux-as-detail-bg: color-mix(in srgb, var(--color-primitive-gray-250) 65%, var(--color-primitive-gray-200));
   --ux-as-detail-divider: 0;
+  --ux-fact-drawer-bg: var(--color-semantic-background-surface);
+  --ux-fact-field-bg: var(--color-semantic-background-surface-elevated);
   --ux-party-a-color: var(--color-primitive-purple-300);
   --ux-party-b-color: var(--color-primitive-yellow-300);
   --ux-insured-fill: var(--color-semantic-accent-control);
@@ -564,6 +568,8 @@
     --ux-reanalyse-shadow: 0 28px 60px -12px color-mix(in srgb, var(--color-primitive-gray-0) 92%, transparent);
     --ux-as-detail-bg: color-mix(in srgb, var(--color-primitive-gray-250) 65%, var(--color-primitive-gray-200));
     --ux-as-detail-divider: 0;
+    --ux-fact-drawer-bg: var(--color-semantic-background-surface);
+    --ux-fact-field-bg: var(--color-semantic-background-surface-elevated);
     --ux-party-a-color: var(--color-primitive-purple-300);
     --ux-party-b-color: var(--color-primitive-yellow-300);
     --ux-insured-fill: var(--color-semantic-accent-control);

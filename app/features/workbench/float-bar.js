@@ -1,6 +1,7 @@
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { ICON_ARROW_RIGHT, ICON_EXPORT_DOC } from '../../data/icons.js';
+import { buildCaseFacts, getSelectedFacts, isFactResolved } from '../../shared/case-facts.js';
 import { isReducedMotionPreferred, renderMiniSplitSvg } from '../../shared/formatters.js';
 
 export function registerFloatBar(ctx) {
@@ -235,12 +236,15 @@ export function registerFloatBar(ctx) {
     }
 
     if (step === 2) {
-      const evList = ctx.fn.getEvidenceList(c, activeChart);
-      const selectedList = ctx.fn.getSelectedEvidenceList(c, activeChart);
+      const facts = buildCaseFacts(c, activeChart);
+      const selectedFacts = getSelectedFacts(c, activeChart);
+      const totalInputs = facts.length;
+      const selectedInputs = selectedFacts.length;
+      const unresolvedCount = facts.filter((f) => f.hasConflict && !isFactResolved(c, activeChart.code, f)).length;
       const hasReport = c.versions.length > 0;
       const latest = hasReport ? c.versions[c.versions.length - 1] : null;
       const needConfirm = !hasReport || Boolean(latest && latest.chartCode !== activeChart.code);
-      const noEvidenceSelected = evList.length > 0 && selectedList.length === 0;
+      const noEvidenceSelected = totalInputs > 0 && selectedInputs === 0;
       const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected;
       return {
         phase: 'idle',
@@ -248,10 +252,10 @@ export function registerFloatBar(ctx) {
         leadTone: noEvidenceSelected ? 'warning' : '',
         leadOur: 0,
         leadHtml: noEvidenceSelected ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : '',
-        ctxText: noEvidenceSelected ? 'Select ≥1 evidence' : 'Validate evidence',
+        ctxText: noEvidenceSelected ? (unresolvedCount > 0 ? 'Resolve & select ≥1' : 'Select ≥1 fact') : 'Case facts',
         contextTitle: '',
-        pips: evList.length ? { total: evList.length, active: selectedList.length } : null,
-        ctxSuffix: `${selectedList.length}/${evList.length}`,
+        pips: totalInputs ? { total: totalInputs, active: selectedInputs } : null,
+        ctxSuffix: `${selectedInputs}/${totalInputs}`,
         ctaVisible: true,
         ctaAction: 'next3',
         ctaDisabled: actionDisabled,

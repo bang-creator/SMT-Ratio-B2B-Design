@@ -570,6 +570,7 @@
                     <div class="ux-nle-timeline ux-nle-timeline--recon" data-recon-timeline hidden aria-label="3D reconstruction timeline"></div>
                   </div>
                 </div>
+                <div class="ux-novideo-panel" data-ux-novideo-panel hidden></div>
               </div>
             </div>
           </div>
@@ -705,7 +706,7 @@
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-policy">Policy number</label>
               <div class="ux-input-row">
-                <ds-input id="ux-cc-policy" type="text" placeholder="POL-2026-8801" autofocus></ds-input>
+                <ds-input id="ux-cc-policy" type="text" placeholder="Enter policy number" autofocus></ds-input>
                 <ds-button variant="secondary" class="ux-verify-btn" data-ux-lookup-policy data-state="idle" aria-busy="false">
                   <span class="ux-verify-btn__track" aria-hidden="true">
                     <span class="ux-verify-btn__icon-slot" data-has-icon="false"></span>
@@ -719,7 +720,7 @@
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-id">Case ID</label>
-              <ds-input id="ux-cc-id" class="ux-input--locked" type="text" disabled></ds-input>
+              <ds-input id="ux-cc-id" class="ux-input--locked" type="text" placeholder="Auto-generated" disabled></ds-input>
             </div>
             <div class="ux-field">
               <label class="ux-label" for="ux-cc-customer">Customer</label>
@@ -750,7 +751,7 @@
             <div class="ux-section-row-head">
               <div class="ux-clips-head">
                 <span class="ux-label">Camera clips</span>
-                <span class="ux-hint">Upload at least one clip (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources)</span>
+                <span class="ux-hint">Attach at least 1 clip or add 1 ready party statement (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources)</span>
               </div>
               <ds-button variant="secondary" size="sm" data-ux-cc-add-video>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>

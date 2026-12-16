@@ -1,5 +1,7 @@
 import { clearCameraPreviews, syncCameraPreviews } from '../analysing/step1-media.js';
 import { esc, formatSecMMSS, formatSecShort } from '../../shared/formatters.js';
+import { caseHasVideo } from '../../shared/case-facts.js';
+import { getPartyRoleLabel, normalizePartyStatements } from '../../shared/party-statements.js';
 
 export function registerEvidenceTimeline(ctx) {
   const { bridge, getCase, store } = ctx;
@@ -9,6 +11,10 @@ export function registerEvidenceTimeline(ctx) {
   const gridTimelineEl = document.querySelector('[data-ux-grid-timeline]');
 
   const videoCanvasEl = document.querySelector('[data-video-canvas]');
+  const videoPlayerEl = document.querySelector('.ds-video-player');
+  const videoPanelTitleEl = document.querySelector('.ds-video-panel__title');
+  const manageVideoBtnLabelEl = document.querySelector('[data-action="manage-videos"] span');
+  const noVideoPanelEl = document.querySelector('[data-ux-novideo-panel]');
 
   let stageJumpTimer = 0;
 
@@ -523,7 +529,46 @@ export function registerEvidenceTimeline(ctx) {
     });
   };
 
+  const renderNoVideoStatementsPanel = (c) => {
+    if (!noVideoPanelEl) return;
+    const stmts = normalizePartyStatements(c?.partyStatements);
+    noVideoPanelEl.innerHTML = `
+      <div class="ux-novideo-panel__intro">
+        <p class="ux-subtitle">No video footage attached. Scenario matching and Step 2 case facts use these submitted statements.</p>
+      </div>
+      ${stmts.length === 0 ? '<p class="ux-stmt-empty">No party statements recorded yet.</p>' : `
+        <div class="ux-novideo-panel__list">
+          ${stmts.map((stmt) => `
+            <div class="ux-novideo-stmt" data-party="${esc(stmt.party || 'insured')}">
+              <div class="ux-novideo-stmt__head">
+                <span class="ux-fact-source__kicker">
+                  <span class="ux-fact-source__dot" data-party="${esc(stmt.party || 'insured')}" aria-hidden="true"></span>
+                  <span>${esc(getPartyRoleLabel(stmt.party))}</span>
+                </span>
+              </div>
+              <strong class="ux-novideo-stmt__title">${esc(stmt.title || 'Party statement')}</strong>
+              <p class="ux-novideo-stmt__body">${esc(stmt.statement || '')}</p>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    `;
+  };
+
   const renderVideoTimeline = (c) => {
+    const hasVid = caseHasVideo(c);
+    if (videoPlayerEl) videoPlayerEl.hidden = !hasVid;
+    if (noVideoPanelEl) noVideoPanelEl.hidden = hasVid;
+    if (videoPanelTitleEl) videoPanelTitleEl.textContent = hasVid ? 'Videos' : 'Party statements';
+    if (manageVideoBtnLabelEl) manageVideoBtnLabelEl.textContent = hasVid ? 'Manage' : 'Add video';
+
+    if (!hasVid) {
+      clearCameraPreviews(videoCanvasEl);
+      if (videoJumpImpactBtn) videoJumpImpactBtn.hidden = true;
+      renderNoVideoStatementsPanel(c);
+      return;
+    }
+
     const isRaw = isRawVideoState(c);
     const hasImpact = Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 

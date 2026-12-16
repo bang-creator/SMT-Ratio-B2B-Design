@@ -22,6 +22,9 @@
   .ux-lb-cam-card,
   .ux-lb-grid-cell,
   .ux-ev-item,
+  .ux-fact-card__chevron,
+  .ux-fact-card__prompt,
+  .ux-fact-option,
   .ux-ev-tag,
   .ux-ref-card,
   .ux-ref-card__head,
@@ -157,7 +160,8 @@
   .ux-agent-tool[data-status="running"] .ux-agent-tool__label,
   .ux-agent-chunk,
   .ux-agent-qpop,
-  .ux-agent-qpop__capture-btn[data-captured="true"] {
+  .ux-agent-qpop__capture-btn[data-captured="true"],
+  .ux-fact-card[data-gate-warn="true"] {
     animation: none;
   }
 
@@ -206,6 +210,10 @@
 [data-reduced-motion="true"] .ux-lb-cam-card,
 [data-reduced-motion="true"] .ux-lb-grid-cell,
 [data-reduced-motion="true"] .ux-ev-item,
+[data-reduced-motion="true"] .ux-fact-card,
+[data-reduced-motion="true"] .ux-fact-card__chevron,
+[data-reduced-motion="true"] .ux-fact-card__prompt,
+[data-reduced-motion="true"] .ux-fact-option,
 [data-reduced-motion="true"] .ux-ev-tag,
 [data-reduced-motion="true"] .ux-ref-card,
 [data-reduced-motion="true"] .ux-ref-card__head,
