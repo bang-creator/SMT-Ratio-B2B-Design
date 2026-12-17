@@ -7,7 +7,7 @@ import {
   modifierPartyLabel,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
-import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
+import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
 import { ICON_DETAILS, ICON_KB_AGREED, ICON_KB_EXCLUDED, ICON_KB_PENDING, ICON_PLUS } from '../../data/icons.js';
 import { getPartyRoleLabel, getStatementStatusMeta } from '../../shared/party-statements.js';
 import {
@@ -15,10 +15,16 @@ import {
   computeStep3FactsSignature,
   getSelectedFacts,
 } from '../../shared/case-facts.js';
+import {
+  MODIFIER_CATALOG,
+  getCatalogModifierById,
+  matchCatalogModifierForText,
+  renderModifierBadgesHtml,
+} from '../../data/modifier-catalog.js';
 import { buildStep3OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep3Negotiate(ctx) {
-  const { bridge, closeDialogSmooth, dialogs, logActivity, openDialogSmooth, store } = ctx;
+  const { bridge, closeDialogSmooth, dialogs, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
   const getStep3Signature = (chart, selectedEvidence = [], selectedStatements = [], c = null) => {
     if (c && chart) return computeStep3FactsSignature(c, chart);
@@ -38,20 +44,49 @@ export function registerStep3Negotiate(ctx) {
     return unique.join(' + ');
   };
 
-  const buildStatementModifier = (chart, selectedStatements = [], selectedFacts = []) => {
+  const pickCatalogModifier = (text, fallbackIds = [], used = new Set()) => {
+    const matched = matchCatalogModifierForText(text, used);
+    if (matched) {
+      used.add(matched.id);
+      return matched;
+    }
+    for (const fid of fallbackIds) {
+      if (!used.has(fid)) {
+        const found = getCatalogModifierById(fid);
+        if (found) {
+          used.add(found.id);
+          return found;
+        }
+      }
+    }
+    const anyUnused = MODIFIER_CATALOG.find((m) => !used.has(m.id)) || MODIFIER_CATALOG[0];
+    used.add(anyUnused.id);
+    return anyUnused;
+  };
+
+  const buildStatementModifier = (chart, selectedStatements = [], selectedFacts = [], used = new Set()) => {
     const overrideFact = selectedFacts.find((f) => f.resolution?.overridesVideo);
     if (overrideFact) {
       const chosenSrc = overrideFact.chosenOption?.sources?.[0];
       const roleLabel = chosenSrc?.roleLabel || 'Party statement';
       const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
       const party = chosenSrc?.party || 'insured';
+      const mod = pickCatalogModifier(
+        `${overrideFact.title} ${overrideFact.resolution.reason}`,
+        ['mod-improper-lane-pos', 'mod-distracted-driving', 'mod-yield-line-breach'],
+        used
+      );
       return {
         id: `f-ai-stmt-${Date.now()}`,
+        catalogId: mod.id,
         side: party === 'insured' ? (atZeroOur ? 'insured' : 'counterparty') : 'insured',
         group: 'Conduct',
-        title: `Adjusted account: ${overrideFact.title}`,
-        rationale: `${roleLabel}: ${overrideFact.resolution.reason}`,
-        delta: 5,
+        title: mod.reason,
+        category: mod.category,
+        exclusive: Boolean(mod.exclusive),
+        orGroup: mod.orGroup ?? null,
+        rationale: `${roleLabel} (${overrideFact.title}): ${overrideFact.resolution.reason}`,
+        delta: mod.points,
         status: 'negotiating',
         note: `${roleLabel} account confirmed over video (${overrideFact.resolution.reason})`,
       };
@@ -63,14 +98,23 @@ export function registerStep3Negotiate(ctx) {
     const statusMeta = getStatementStatusMeta(stmt0.status);
     const extraTitles = selectedStatements.slice(1).map((s) => s.title).filter(Boolean);
     const extraNote = extraTitles.length ? ` (+${extraTitles.length} more: ${extraTitles.join('; ')})` : '';
+    const mod = pickCatalogModifier(
+      `${stmt0.title} ${stmt0.statement}`,
+      ['mod-improper-lane-pos', 'mod-distracted-driving', 'mod-yield-line-breach'],
+      used
+    );
     if (stmt0.party === 'insured' && stmt0.status === 'matched') {
       return {
         id: `f-ai-stmt-${Date.now()}`,
+        catalogId: mod.id,
         side: atZeroOur ? 'insured' : 'counterparty',
         group: 'Conduct',
-        title: `Corroborated statement: ${stmt0.title}`,
+        title: mod.reason,
+        category: mod.category,
+        exclusive: Boolean(mod.exclusive),
+        orGroup: mod.orGroup ?? null,
         rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
-        delta: 5,
+        delta: mod.points,
         status: 'negotiating',
         note: `${roleLabel} statement aligned with evidence${extraNote}`,
       };
@@ -78,22 +122,30 @@ export function registerStep3Negotiate(ctx) {
     if (stmt0.party === 'counterparty' && stmt0.status === 'unmatched') {
       return {
         id: `f-ai-stmt-${Date.now()}`,
+        catalogId: mod.id,
         side: atZeroOur ? 'insured' : 'counterparty',
         group: 'Conduct',
-        title: `Conflicting statement: ${stmt0.title}`,
+        title: mod.reason,
+        category: mod.category,
+        exclusive: Boolean(mod.exclusive),
+        orGroup: mod.orGroup ?? null,
         rationale: `${roleLabel} (${statusMeta.label}): ${stmt0.evidenceNote || stmt0.statement}${extraNote}`,
-        delta: 5,
+        delta: mod.points,
         status: 'negotiating',
         note: `${roleLabel} statement contradicted by camera evidence${extraNote}`,
       };
     }
     return {
       id: `f-ai-stmt-${Date.now()}`,
+      catalogId: mod.id,
       side: stmt0.party === 'insured' ? (atZeroOur ? 'insured' : 'counterparty') : 'insured',
       group: 'Situational',
-      title: `Party statement: ${stmt0.title}`,
+      title: mod.reason,
+      category: mod.category,
+      exclusive: Boolean(mod.exclusive),
+      orGroup: mod.orGroup ?? null,
       rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
-      delta: 5,
+      delta: mod.points,
       status: 'negotiating',
       note: `${roleLabel} statement considered in fault analysis${extraNote}`,
     };
@@ -102,6 +154,7 @@ export function registerStep3Negotiate(ctx) {
   const synthesizeStep3Modifiers = (chart, selectedEvidence, selectedStatements = [], selectedFacts = []) => {
     const label = scenarioLabel(chart);
     const items = [];
+    const used = new Set();
     const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
     const atFullOur = (chart?.insuredFault ?? 0) >= 100;
     const f0 = selectedFacts[0];
@@ -109,26 +162,36 @@ export function registerStep3Negotiate(ctx) {
 
     if (f0) {
       const srcDesc = describeFactSources(f0);
+      const mod0 = pickCatalogModifier(`${f0.title} ${chart.title}`, ['mod-no-turn-signal', 'mod-red-signal-breach'], used);
       items.push({
         id: `f-ai-${Date.now()}-1`,
+        catalogId: mod0.id,
         side: atZeroOur ? 'insured' : 'counterparty',
         group: 'Situational',
-        title: `Verified ${f0.title.toLowerCase()}`,
-        rationale: `${srcDesc} (${label})`,
-        delta: 10,
+        title: mod0.reason,
+        category: mod0.category,
+        exclusive: Boolean(mod0.exclusive),
+        orGroup: mod0.orGroup ?? null,
+        rationale: `${f0.title} — ${srcDesc} (${label})`,
+        delta: mod0.points,
         status: 'negotiating',
-        note: `${srcDesc} (${label})`,
+        note: `${f0.title} — ${srcDesc} (${label})`,
       });
     } else if (selectedEvidence[0]) {
       const ev0 = selectedEvidence[0];
-      const ev0Rationale = `${ctx.fn.formatEvidenceCue(ev0)} on Cam ${ev0.cam} (${label})`;
+      const ev0Rationale = `${ev0.title} (${ctx.fn.formatEvidenceCue(ev0)} on Cam ${ev0.cam}, ${label})`;
+      const mod0 = pickCatalogModifier(`${ev0.title} ${chart.title}`, ['mod-no-turn-signal', 'mod-red-signal-breach'], used);
       items.push({
         id: `f-ai-${Date.now()}-1`,
+        catalogId: mod0.id,
         side: atZeroOur ? 'insured' : 'counterparty',
         group: 'Situational',
-        title: `Verified ${ev0.title.toLowerCase()}`,
+        title: mod0.reason,
+        category: mod0.category,
+        exclusive: Boolean(mod0.exclusive),
+        orGroup: mod0.orGroup ?? null,
         rationale: ev0Rationale,
-        delta: 10,
+        delta: mod0.points,
         status: 'negotiating',
         note: ev0Rationale,
       });
@@ -137,55 +200,75 @@ export function registerStep3Negotiate(ctx) {
     if (f1) {
       const oppHeavy = chart.insuredFault >= 50;
       const srcDesc1 = describeFactSources(f1);
+      const mod1 = pickCatalogModifier(`${f1.title} ${chart.title}`, ['mod-speed-10', 'mod-blind-spot-accel'], used);
       items.push({
         id: `f-ai-${Date.now()}-2`,
+        catalogId: mod1.id,
         side: atZeroOur ? 'insured' : (atFullOur ? 'counterparty' : (oppHeavy ? 'insured' : 'counterparty')),
         group: 'Conduct',
-        title: `Corroborated ${f1.title.toLowerCase()}`,
-        rationale: srcDesc1,
-        delta: oppHeavy ? 10 : 5,
+        title: mod1.reason,
+        category: mod1.category,
+        exclusive: Boolean(mod1.exclusive),
+        orGroup: mod1.orGroup ?? null,
+        rationale: `${f1.title} — ${srcDesc1}`,
+        delta: mod1.points,
         status: 'negotiating',
-        note: srcDesc1,
+        note: `${f1.title} — ${srcDesc1}`,
       });
     } else if (selectedEvidence[1]) {
       const ev1 = selectedEvidence[1];
       const oppHeavy = chart.insuredFault >= 50;
-      const ev1Rationale = `${ctx.fn.formatEvidenceCue(ev1)} on Cam ${ev1.cam}`;
+      const ev1Rationale = `${ev1.title} (${ctx.fn.formatEvidenceCue(ev1)} on Cam ${ev1.cam})`;
+      const mod1 = pickCatalogModifier(`${ev1.title} ${chart.title}`, ['mod-speed-10', 'mod-blind-spot-accel'], used);
       items.push({
         id: `f-ai-${Date.now()}-2`,
+        catalogId: mod1.id,
         side: atZeroOur ? 'insured' : (atFullOur ? 'counterparty' : (oppHeavy ? 'insured' : 'counterparty')),
         group: 'Conduct',
-        title: `Corroborated ${ev1.title.toLowerCase()}`,
+        title: mod1.reason,
+        category: mod1.category,
+        exclusive: Boolean(mod1.exclusive),
+        orGroup: mod1.orGroup ?? null,
         rationale: ev1Rationale,
-        delta: oppHeavy ? 10 : 5,
+        delta: mod1.points,
         status: 'negotiating',
         note: ev1Rationale,
       });
     }
 
+    const modSight = pickCatalogModifier('sightline occlusion corner visibility', ['mod-obstructed-sightline', 'mod-narrow-merge-taper'], used);
     const sightlineRationale = `Road geometry & occlusion check for ${label}`;
     items.push({
       id: `f-ai-${Date.now()}-3s`,
+      catalogId: modSight.id,
       side: 'insured',
       group: 'Situational',
-      title: 'Reduced junction sightline window',
+      title: modSight.reason,
+      category: modSight.category,
+      exclusive: Boolean(modSight.exclusive),
+      orGroup: modSight.orGroup ?? null,
       rationale: sightlineRationale,
-      delta: 5,
+      delta: modSight.points,
       status: 'negotiating',
       note: sightlineRationale,
     });
+    const modLookout = pickCatalogModifier('reaction lookout braking', ['mod-late-braking', 'mod-distracted-driving'], used);
     const lookoutRationale = `Standard comparative check for ${label}`;
     items.push({
       id: `f-ai-${Date.now()}-3`,
+      catalogId: modLookout.id,
       side: 'insured',
       group: 'Conduct',
-      title: 'Reaction timing & corridor lookout check',
+      title: modLookout.reason,
+      category: modLookout.category,
+      exclusive: Boolean(modLookout.exclusive),
+      orGroup: modLookout.orGroup ?? null,
       rationale: lookoutRationale,
-      delta: 10,
+      delta: modLookout.points,
       status: 'negotiating',
       note: lookoutRationale,
     });
-    const stmtMod = buildStatementModifier(chart, selectedStatements, selectedFacts);
+    const stmtMod = buildStatementModifier(chart, selectedStatements, selectedFacts, used);
     if (stmtMod) items.push(stmtMod);
     return items;
   };
@@ -349,6 +432,7 @@ export function registerStep3Negotiate(ctx) {
             <span class="ux-mcard__weight ux-num" data-ux-fdelta="${esc(f.id)}">${esc(signedLabel)}</span>
           </div>
           <div class="ux-mcard__title">${esc(f.title)}</div>
+          <div class="ux-mcard__badges">${renderModifierBadgesHtml(f)}</div>
           <div class="ux-mcard__foot">
             <ds-button variant="ghost" size="sm" class="ux-mcard__note-btn" data-ux-toggle-note="${esc(f.id)}" aria-expanded="${noteOpen}">${ICON_DETAILS}<span class="ux-mcard__note-label">Details</span></ds-button>
           </div>
@@ -381,20 +465,21 @@ export function registerStep3Negotiate(ctx) {
       `;
     };
 
+    const initialNetShift = calc.finalOur - calc.baseOur;
+    const initialDeltaDir = initialNetShift < 0 ? 'decrease' : (initialNetShift > 0 ? 'increase' : 'none');
+
     ctx.fn.step3BodyEl.innerHTML = `
       <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
         <section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
           <div class="ux-heading-block__head">
-            <span class="ux-heading-block__kicker ux-num">${esc(scenarioLabel(chart))} · ${esc(chart.title)}</span>
+            <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
             <ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>Scenario reference</span></ds-button>
           </div>
           <div class="ux-split-header">
             <div class="ux-split-side">
               <span class="ux-split-side__num" data-ux-tug-our>${calc.finalOur}%</span>
             </div>
-            <div class="ux-split-center">
-              <span class="ux-shift-pill ux-num" data-ux-tug-shift data-tone="neutral">At base</span>
-            </div>
+            <div class="ux-split-center" data-ux-tug-shift></div>
             <div class="ux-split-side ux-split-side--right">
               <span class="ux-split-side__num" data-ux-tug-opp>${calc.finalOpp}%</span>
             </div>
@@ -404,6 +489,8 @@ export function registerStep3Negotiate(ctx) {
             attrs: 'data-ux-tug-bar',
             baseTick: true,
             baseShifted: calc.finalOpp !== calc.baseOpp,
+            deltaHighlight: true,
+            deltaDir: initialDeltaDir,
           })}
           <div class="ux-split-legend">
             <span class="ux-split-side__label"><span class="ux-as-dot ux-as-dot--insured" aria-hidden="true"></span><span>Insured</span></span>
@@ -441,31 +528,37 @@ export function registerStep3Negotiate(ctx) {
       const next = computeNegotiatedRatio(c);
       const barEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-bar]');
       const baseTickEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-base]');
+      const deltaEl = ctx.fn.step3BodyEl.querySelector('[data-ux-s4-delta]');
       const oppEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-opp]');
       const ourEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-our]');
       const shiftEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-shift]');
 
+      const netOurShift = next.finalOur - next.baseOur;
+      const deltaDir = netOurShift < 0 ? 'decrease' : (netOurShift > 0 ? 'increase' : 'none');
+      const deltaStart = Math.min(next.finalOur, next.baseOur);
+      const deltaSpan = Math.abs(netOurShift);
+
       barEl?.style.setProperty('--ratio-a', String(clampRatioUnit(next.finalOur)));
       baseTickEl?.style.setProperty('--base-a-scale', String(clampRatioUnit(next.baseOur)));
       if (baseTickEl) baseTickEl.dataset.shifted = String(next.finalOpp !== next.baseOpp);
+      if (deltaEl) {
+        deltaEl.dataset.dir = deltaDir;
+        deltaEl.style.setProperty('--delta-start', String(clampRatioUnit(deltaStart)));
+        deltaEl.style.setProperty('--delta-span', String(clampRatioUnit(deltaSpan)));
+      }
 
       if (oppEl) oppEl.textContent = `${next.finalOpp}%`;
       if (ourEl) ourEl.textContent = `${next.finalOur}%`;
 
       if (shiftEl) {
-        const netOurShift = next.finalOur - next.baseOur;
         if (next.isOverride) {
-          shiftEl.textContent = `Override · ${next.text}`;
-          shiftEl.dataset.tone = 'blue';
-        } else if (netOurShift === 0) {
-          shiftEl.textContent = 'At base';
-          shiftEl.dataset.tone = 'neutral';
-        } else if (netOurShift > 0) {
-          shiftEl.textContent = `Insured +${netOurShift}%`;
-          shiftEl.dataset.tone = 'blue';
+          shiftEl.innerHTML = netOurShift !== 0
+            ? `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Override · Base ${next.baseOur}% → Final ${next.finalOur}%</span></span>`
+            : `<span class="ux-split-side__label ux-num">Override · Base ${next.baseOur}%</span>`;
+        } else if (netOurShift !== 0) {
+          shiftEl.innerHTML = `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Base ${next.baseOur}% → Final ${next.finalOur}%</span></span>`;
         } else {
-          shiftEl.textContent = `Insured ${netOurShift}%`;
-          shiftEl.dataset.tone = 'blue';
+          shiftEl.innerHTML = `<span class="ux-split-side__label ux-num">Base ${next.baseOur}%</span>`;
         }
       }
 
@@ -513,6 +606,17 @@ export function registerStep3Negotiate(ctx) {
     ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
       disabled: Boolean(c.isClosed),
       getLabel: (cardEl) => c.factors.find((x) => x.id === cardEl.dataset.uxFactor)?.title || 'Modifier',
+      canMove: ({ factorId, targetStatus }) => {
+        if (targetStatus !== 'agreed') return true;
+        const f = c.factors.find((x) => x.id === factorId);
+        if (!f) return true;
+        const conflict = findAgreedOrGroupConflict(c.factors, f);
+        if (conflict) {
+          showUxToast?.(`Cannot agree "${esc(f.title)}" — same exclusive group and points as "${esc(conflict.title)}".`, 3200);
+          return false;
+        }
+        return true;
+      },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {
         if (c.isClosed) return;
         const f = c.factors.find((x) => x.id === factorId);
@@ -605,7 +709,8 @@ export function registerStep3Negotiate(ctx) {
         return { all: [...baseFactors, ...fresh], preview: fresh };
       }
       const hasStmtMod = activeBase.some((f) => String(f.id || '').startsWith('f-ai-stmt-'));
-      const stmtMod = !hasStmtMod ? buildStatementModifier(chart, selectedStatements, selectedFacts) : null;
+      const usedSet = new Set(activeBase.map((f) => f.catalogId).filter(Boolean));
+      const stmtMod = !hasStmtMod ? buildStatementModifier(chart, selectedStatements, selectedFacts, usedSet) : null;
       const nextAll = stmtMod ? [...baseFactors, stmtMod] : baseFactors;
       return { all: nextAll, preview: nextAll.filter((f) => !f.archivedUnder) };
     };
@@ -625,7 +730,11 @@ export function registerStep3Negotiate(ctx) {
       bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
         instantCollapsed: false,
         overlayPlan: caseHasVideo(c) ? buildStep3OverlayPlan(c, chart, selectedEvidence, factorPlan.preview) : null,
-        onRerun: (guidance) => rerunStep3(c, guidance),
+        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+          title: 'Re-analyse fault modifiers?',
+          description: 'Re-analysing will discard data from the previous analysis.',
+          onConfirm: () => rerunStep3(c, guidance),
+        }),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[3] = false;
@@ -645,7 +754,11 @@ export function registerStep3Negotiate(ctx) {
       ctx.fn.step3AnalysingEl.dataset.renderedKey = doneKey;
       bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
         instantCollapsed: true,
-        onRerun: (guidance) => rerunStep3(c, guidance),
+        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+          title: 'Re-analyse fault modifiers?',
+          description: 'Re-analysing will discard data from the previous analysis.',
+          onConfirm: () => rerunStep3(c, guidance),
+        }),
         rerunDisabled: Boolean(c.isClosed),
       });
     }

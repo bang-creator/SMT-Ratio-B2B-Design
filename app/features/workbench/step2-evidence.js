@@ -1,14 +1,11 @@
 import { KNIA_CHART_CATALOG, getSimilarResolvedCases, scenarioLabel } from '../../data/knia-catalog.js';
 import {
-  bindZeroJumpTabStage,
   clampRatioUnit,
   esc,
   nowStamp,
-  renderMiniSplitSvg,
   renderRingMeterHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
-import { parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import {
   ICON_ARROW_RIGHT,
   ICON_CLOCK_SM,
@@ -34,7 +31,7 @@ import {
 import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep2Evidence(ctx) {
-  const { bridge, getCaseSet, hideUxToast, logActivity, showUxToast, store } = ctx;
+  const { bridge, hideUxToast, logActivity, showUxToast, store } = ctx;
   let uiState = {
     caseId: null,
     pendingOverrideByFact: new Map(),
@@ -222,79 +219,6 @@ export function registerStep2Evidence(ctx) {
     return getSelectedStatementsFromFacts(c, ch);
   };
 
-  const renderRefSectionHtml = (c, chart, sectionTitle, items, kindPrefix) => {
-    if (!items.length) return '';
-    const expandedSet = getCaseSet(store.expandedRefByCase, c.id);
-    return `
-      <div class="ux-ref-group">
-        <div class="ux-section-head">
-          <h3 class="ux-title">${esc(sectionTitle)}</h3>
-        </div>
-        <div class="ux-ref-list">
-          ${items.map((ref, idx) => {
-            const refKey = `${chart.code}:${kindPrefix}:${ref.id || idx}`;
-            const isOpen = expandedSet.has(refKey);
-            const simPct = Math.round((ref.similarity || 0) * 100);
-            return `
-              <div class="ux-ref-card" data-expanded="${isOpen}">
-                <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
-                  <span class="ux-ref-card__main">
-                    <span class="ux-ref-card__title">${esc(ref.title)}</span>
-                    <span class="ux-ref-card__sub">
-                      <span class="ux-ref-card__id ux-num">${esc(ref.id)}</span>
-                      <span class="ux-ref-card__dot" aria-hidden="true">·</span>
-                      <span class="ux-ref-card__meta">${esc(ref.authority || 'Committee')} · ${esc(ref.date || '2024')}</span>
-                    </span>
-                  </span>
-                  <span class="ux-ref-card__aside">
-                    <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 75 ? 'success' : simPct >= 45 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>
-                    <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
-                    </svg>
-                  </span>
-                </button>
-                <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
-                  <div class="ux-collapse__inner">
-                    <div class="ux-ref-card__detail">
-                      <div class="ux-meta-strip ux-meta-strip--3">
-                        <div class="ux-meta-item">
-                          <span class="ux-meta-item__label">Base ratio</span>
-                          <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ref.baseRatio || chart.baseRatio, chart.insuredFault))}<span class="ux-num">${esc(ref.baseRatio || chart.baseRatio)}</span></span>
-                        </div>
-                        <div class="ux-meta-item">
-                          <span class="ux-meta-item__label">Authority</span>
-                          <span class="ux-meta-item__val">${esc(ref.authority || 'Committee')} · ${esc(ref.date || '2024')}</span>
-                        </div>
-                        <div class="ux-meta-item">
-                          <span class="ux-meta-item__label">Awarded ratio</span>
-                          <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ref.rulingRatio || chart.baseRatio, chart.insuredFault))}<span class="ux-num">${esc(ref.rulingRatio || chart.baseRatio)}</span></span>
-                        </div>
-                      </div>
-                      <div class="ux-ref-card__rows">
-                        <div class="ux-ref-card__row">
-                          <span class="ux-ref-card__kicker">Modifiers applied</span>
-                          <p class="ux-ref-card__prose">${esc(ref.modifier || 'None (0%)')}</p>
-                        </div>
-                        <div class="ux-ref-card__row">
-                          <span class="ux-ref-card__kicker">Ruling</span>
-                          <p class="ux-ref-card__prose">${esc(ref.summary)}</p>
-                        </div>
-                        <div class="ux-ref-card__row">
-                          <span class="ux-ref-card__kicker">Facts</span>
-                          <p class="ux-ref-card__prose">${esc(ref.facts || ref.title)}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  };
-
   const renderStep2Body = (c, chart, animateReveal = false) => {
     if (!ctx.fn.step2BodyEl) return;
     const primaryScrollEl = document.querySelector('.ds-detail-workspace--primary');
@@ -308,18 +232,12 @@ export function registerStep2Evidence(ctx) {
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
     const nextVer = `v${c.versions.length + 1}`;
     const chartChanged = Boolean(latest && latest.chartCode !== chart.code);
-    if (store.step2SubTab === 'factors') store.step2SubTab = 'references';
 
     const facts = buildCaseFacts(c, chart);
     const hasVid = caseHasVideo(c);
     const selectedFacts = facts.filter((f) => isFactSelected(c, chart.code, f));
     const unmatchedCount = facts.filter((f) => f.hasConflict || f.status === 'unmatched').length;
     const videoEvList = getVideoEvidenceList(c, chart);
-    const similarCases = getSimilarResolvedCases(chart);
-    const expandedRefSet = getCaseSet(store.expandedRefByCase, c.id);
-    const disputes = chart.disputes || [];
-    const precedents = chart.precedents || [];
-    const allRefsCount = disputes.length + precedents.length;
 
     const renderVideoMediaHtml = (ev, idx) => {
       if (!ev || ev.type === 'text' || !hasVid) return '';
@@ -421,8 +339,8 @@ export function registerStep2Evidence(ctx) {
             <ds-textarea rows="2" autogrow placeholder="Record source and reason..." data-ux-fact-override-reason="${esc(fact.id)}" value="${esc(draftReason || '')}"></ds-textarea>
             <div class="ux-fact-override-box__foot">
               <div class="ux-fact-override-box__actions">
-                <ds-button variant="secondary" size="sm" data-ux-fact-override-cancel="${esc(fact.id)}">Cancel</ds-button>
-                <ds-button variant="primary" size="sm" data-ux-fact-override-confirm="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${hasReasonText ? '' : 'disabled'}>Confirm choice</ds-button>
+                <ds-button variant="secondary" data-ux-fact-override-cancel="${esc(fact.id)}">Cancel</ds-button>
+                <ds-button variant="primary" data-ux-fact-override-confirm="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${hasReasonText ? '' : 'disabled'}>Confirm choice</ds-button>
               </div>
             </div>
           </div>
@@ -490,7 +408,7 @@ export function registerStep2Evidence(ctx) {
         const currentPickId = pending?.optionId || resolution?.optionId || '';
         bodyHtml = `
           <div class="ux-fact-resolve">
-            <div class="ux-fact-resolve__bar" data-ux-fact-prompt-bar${gated ? '' : ' hidden'}>
+            <div class="ux-fact-resolve__bar" data-ux-fact-prompt-bar hidden>
               <span class="ux-fact-card__prompt" data-ux-fact-prompt>Select an option to include this fact</span>
             </div>
             <div class="ux-fact-options" role="radiogroup" aria-label="Conflicting options for ${esc(fact.title)}">
@@ -599,7 +517,7 @@ export function registerStep2Evidence(ctx) {
       <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
         <section class="ux-heading-block ux-heading-block--s2" aria-label="Scenario conclusion to corroborate">
           <div class="ux-heading-block__head">
-            <span class="ux-heading-block__kicker ux-num">${esc(scenarioLabel(chart))} · ${esc(chart.title)}</span>
+            <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
           </div>
           <div class="ux-heading-block__hero">
             <div class="ux-heading-block__thumb" data-ux-s2-sim-stage>
@@ -636,115 +554,26 @@ export function registerStep2Evidence(ctx) {
           </div>
         </section>
 
-        <section class="ux-info-canvas" aria-label="Case facts and corroboration">
-          <ds-tabs class="ux-s2-tabs" data-ux-s2-tabs value="${esc(store.step2SubTab)}" label="Corroboration sections">
-            <ds-tab slot="tab" value="supporting">Case facts <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge></ds-tab>
-            <ds-tab slot="tab" value="references">Matching cases <ds-badge pill tone="default" class="ux-num">${similarCases.length}</ds-badge></ds-tab>
-            <ds-tab slot="tab" value="precedents">Legal rulings <ds-badge pill tone="default" class="ux-num">${allRefsCount}</ds-badge></ds-tab>
-
-            <ds-tab-panel id="ux-s2-panel-supporting" class="ux-tabpanel" value="supporting">
-              <div class="ux-s2-ev-section">
-                <div class="ux-s2-ev-toolbar">
-                  <div class="ux-s2-stmt-head__info">
-                    ${unmatchedCount > 0 ? `<div class="ux-s2-stmt-head__top"><ds-badge pill tone="yellow" class="ux-num" data-ux-s2-conflict-count>${unmatchedCount} unmatch</ds-badge></div>` : ''}
-                  </div>
-                  <div class="ux-s2-stmt-head__actions">
-                    <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
-                  </div>
-                </div>
-                ${renderCaseFactsListHtml()}
+        <section class="ux-info-canvas" aria-label="Case facts">
+          <div id="ux-s2-panel-supporting" class="ux-s2-ev-section">
+            <div class="ux-s2-ev-toolbar">
+              <div class="ux-s2-facts-head">
+                <h3 class="ux-title">Case facts</h3>
+                <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge>
+                ${unmatchedCount > 0 ? `<ds-badge pill tone="yellow" class="ux-num" data-ux-s2-conflict-count>${unmatchedCount} unmatch</ds-badge>` : ''}
               </div>
-            </ds-tab-panel>
-
-            <ds-tab-panel id="ux-s2-panel-references" class="ux-tabpanel" value="references">
-              ${similarCases.length === 0 ? '<p class="ux-subtitle">No matching settled cases yet</p>' : `
-                <div class="ux-ref-group">
-                  <div class="ux-section-head">
-                    <h3 class="ux-title">Corroborating settled cases</h3>
-                  </div>
-                  <div class="ux-ref-list">
-                    ${similarCases.map((rc, idx) => {
-                      const refKey = `${chart.code}:resolved:${rc.caseId || idx}`;
-                      const isOpen = expandedRefSet.has(refKey);
-                      const simPct = Math.round((rc.similarity || 0) * 100);
-                      return `
-                        <div class="ux-ref-card" data-expanded="${isOpen}">
-                          <button type="button" class="ux-ref-card__head" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="${isOpen}">
-                            <span class="ux-ref-card__main">
-                              <span class="ux-ref-card__title">${esc(rc.title)}</span>
-                              <span class="ux-ref-card__sub">
-                                <span class="ux-ref-card__id ux-num">${esc(rc.caseId)}</span>
-                                <span class="ux-ref-card__dot" aria-hidden="true">·</span>
-                                <span class="ux-ref-card__meta">${esc(rc.disposition)} · ${esc(rc.resolvedDate)}</span>
-                              </span>
-                            </span>
-                            <span class="ux-ref-card__aside">
-                              <span class="ux-metric-meter">${renderRingMeterHtml(simPct, { tone: simPct >= 85 ? 'success' : simPct >= 65 ? 'warning' : 'neutral', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${simPct}%</span></span>
-                              <svg class="ux-ref-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
-                              </svg>
-                            </span>
-                          </button>
-                          <div class="ux-collapse" data-open="${isOpen}" ${isOpen ? '' : 'inert'}>
-                            <div class="ux-collapse__inner">
-                              <div class="ux-ref-card__detail">
-                                <div class="ux-meta-strip ux-meta-strip--3">
-                                  <div class="ux-meta-item">
-                                    <span class="ux-meta-item__label">Base ratio</span>
-                                    <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.baseRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.baseRatio)}</span></span>
-                                  </div>
-                                  <div class="ux-meta-item">
-                                    <span class="ux-meta-item__label">Disposition</span>
-                                    <span class="ux-meta-item__val">${esc(rc.disposition)} · ${esc(rc.resolvedDate)}</span>
-                                  </div>
-                                  <div class="ux-meta-item">
-                                    <span class="ux-meta-item__label">Final ratio</span>
-                                    <span class="ux-meta-item__val ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(rc.settledRatio, chart.insuredFault))}<span class="ux-num">${esc(rc.settledRatio)}</span></span>
-                                  </div>
-                                </div>
-                                <div class="ux-ref-card__rows">
-                                  <div class="ux-ref-card__row">
-                                    <span class="ux-ref-card__kicker">Modifiers applied</span>
-                                    <p class="ux-ref-card__prose">${esc(rc.appliedModifiers)}</p>
-                                  </div>
-                                  <div class="ux-ref-card__row">
-                                    <span class="ux-ref-card__kicker">Resolution</span>
-                                    <p class="ux-ref-card__prose">${esc(rc.summary)}</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              `}
-            </ds-tab-panel>
-
-            <ds-tab-panel id="ux-s2-panel-precedents" class="ux-tabpanel" value="precedents">
-              ${allRefsCount === 0 ? '<p class="ux-subtitle">No dispute decisions or court precedents linked</p>' : `
-                <div class="ux-ref-stack">
-                  ${renderRefSectionHtml(c, chart, 'Supporting dispute decisions', disputes, 'dispute')}
-                  ${renderRefSectionHtml(c, chart, 'Supporting court precedents', precedents, 'court')}
-                </div>
-              `}
-            </ds-tab-panel>
-          </ds-tabs>
+              <div class="ux-s2-stmt-head__actions">
+                <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+              </div>
+            </div>
+            ${renderCaseFactsListHtml()}
+          </div>
         </section>
       </div>
     `;
 
     ctx.fn.step2BodyEl.querySelector('.ux-heading-block--s2 .ux-as-split-track')?.style.setProperty('--ratio-a', String(clampRatioUnit(chart.insuredFault)));
     ctx.fn.mountScenarioSimulations(ctx.fn.step2BodyEl);
-
-    const s2TabsEl = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-tabs]');
-    bindZeroJumpTabStage({
-      tabsEl: s2TabsEl,
-      stageEl: s2TabsEl,
-      scrollEl: document.querySelector('.ds-detail-workspace--primary'),
-    });
 
     ctx.fn.step2BodyEl.querySelector('[data-ux-s2-replay-sim]')?.addEventListener('click', () => {
       const svg = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-sim-stage] svg');
@@ -758,13 +587,6 @@ export function registerStep2Evidence(ctx) {
     });
 
     ctx.fn.step2BodyEl.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => ctx.fn.openEvidenceEditor(c, chart, null));
-
-    s2TabsEl?.addEventListener('ds-change', (e) => {
-      if (e.target !== s2TabsEl) return;
-      if (e.detail?.value) {
-        store.step2SubTab = e.detail.value;
-      }
-    });
 
     const clearFactVideoHighlight = (fact) => {
       if (!fact?.rawVideoEv) return;
@@ -866,8 +688,9 @@ export function registerStep2Evidence(ctx) {
         chkEl.checked = isSelected;
         chkEl.dataset.gated = String(gated);
       }
+      delete cardEl.dataset.gateWarn;
       const promptBar = cardEl.querySelector('[data-ux-fact-prompt-bar]');
-      if (promptBar) promptBar.hidden = !gated;
+      if (promptBar) promptBar.hidden = true;
 
       for (const opt of fact.options || []) {
         const isPicked = currentPickId === opt.id;
@@ -939,6 +762,20 @@ export function registerStep2Evidence(ctx) {
           if (fact.hasConflict && !isFactResolved(c, chart.code, fact)) {
             inp.checked = false;
             if (cardEl) {
+              const promptBar = cardEl.querySelector('[data-ux-fact-prompt-bar]');
+              if (promptBar) promptBar.hidden = false;
+              if (cardEl.dataset.expanded !== 'true') {
+                const factKey = `${chart.code}:${fact.id}`;
+                const collapseEl = cardEl.querySelector(':scope > .ux-collapse');
+                const expandBtn = cardEl.querySelector('[data-ux-fact-expand]');
+                uiState.expandedOverrideByFact.set(factKey, true);
+                cardEl.dataset.expanded = 'true';
+                expandBtn?.setAttribute('aria-expanded', 'true');
+                if (collapseEl) {
+                  collapseEl.dataset.open = 'true';
+                  collapseEl.inert = false;
+                }
+              }
               delete cardEl.dataset.gateWarn;
               void cardEl.offsetWidth;
               cardEl.dataset.gateWarn = 'true';
@@ -1103,28 +940,6 @@ export function registerStep2Evidence(ctx) {
       });
     }
 
-    const toggleRefCardInPlace = (btn, setObj, key) => {
-      const cardEl = btn.closest('.ux-ref-card');
-      const collapseEl = cardEl?.querySelector(':scope > .ux-collapse');
-      const expanded = !(cardEl?.dataset.expanded === 'true');
-      if (key) {
-        if (expanded) setObj.add(key);
-        else setObj.delete(key);
-      }
-      if (cardEl) cardEl.dataset.expanded = String(expanded);
-      btn.setAttribute('aria-expanded', String(expanded));
-      if (collapseEl) {
-        collapseEl.dataset.open = String(expanded);
-        collapseEl.inert = !expanded;
-      }
-    };
-
-    ctx.fn.step2BodyEl.querySelectorAll('[data-ux-ref-toggle]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        toggleRefCardInPlace(btn, expandedRefSet, btn.dataset.uxRefToggle);
-      });
-    });
-
     if (prevScrollTop !== null && prevScrollTop > 0 && primaryScrollEl) {
       primaryScrollEl.scrollTop = prevScrollTop;
       requestAnimationFrame(() => {
@@ -1156,7 +971,11 @@ export function registerStep2Evidence(ctx) {
         overlayPlan: caseHasVideo(c)
           ? buildStep2OverlayPlan(c, chart, getVideoEvidenceList(c, chart), getSimilarResolvedCases(chart))
           : null,
-        onRerun: (guidance) => ctx.fn.rerunStep2(c, chart, guidance),
+        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+          title: 'Re-analyse corroboration?',
+          description: 'Re-analysing will discard data from the previous analysis.',
+          onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
+        }),
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[2] = false;
@@ -1176,7 +995,11 @@ export function registerStep2Evidence(ctx) {
       ctx.fn.step2AnalysingEl.dataset.renderedKey = doneKey;
       bridge.startStep2Analysis?.(buildStep2AnalysisRecord(c, chart), {
         instantCollapsed: true,
-        onRerun: (guidance) => ctx.fn.rerunStep2(c, chart, guidance),
+        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+          title: 'Re-analyse corroboration?',
+          description: 'Re-analysing will discard data from the previous analysis.',
+          onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
+        }),
         rerunDisabled: Boolean(c.isClosed),
       });
     }

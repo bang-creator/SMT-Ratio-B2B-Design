@@ -108,7 +108,9 @@ export function registerNavigation(ctx) {
 
   const VIDEO_SPLIT_KEY = 'smt_ratio_video_panel_pct';
 
-  const DEFAULT_VIDEO_SPLIT_PCT = 40;
+  const DEFAULT_VIDEO_PANEL_PX = 600;
+
+  const secondaryPanelEl = detailWorkspacesEl?.querySelector('.ds-detail-workspace--secondary');
 
   const getSplitBoundsPx = () => {
     const totalW = detailWorkspacesEl?.getBoundingClientRect().width || 0;
@@ -126,7 +128,8 @@ export function registerNavigation(ctx) {
     const { totalW, minPx, maxPx } = getSplitBoundsPx();
     const minPct = totalW > 0 ? Math.max(25, (minPx / totalW) * 100) : 25;
     const maxPct = totalW > 0 ? Math.min(65, Math.max(minPct, (maxPx / totalW) * 100)) : 65;
-    const pct = Math.max(minPct, Math.min(maxPct, Number(rawPct) || DEFAULT_VIDEO_SPLIT_PCT));
+    const fallbackPct = totalW > 0 ? (DEFAULT_VIDEO_PANEL_PX / totalW) * 100 : 40;
+    const pct = Math.max(minPct, Math.min(maxPct, Number(rawPct) || fallbackPct));
     detailWorkspacesEl.style.setProperty('--video-panel-w', `${pct.toFixed(2)}%`);
     if (splitResizerEl) {
       splitResizerEl.setAttribute('aria-valuenow', String(Math.round(pct)));
@@ -136,6 +139,20 @@ export function registerNavigation(ctx) {
     }
     if (persist) {
       try { window.localStorage?.setItem(VIDEO_SPLIT_KEY, pct.toFixed(2)); } catch {}
+    }
+  };
+
+  const resetVideoPanelWidth = () => {
+    if (!detailWorkspacesEl) return;
+    detailWorkspacesEl.style.removeProperty('--video-panel-w');
+    try { window.localStorage?.removeItem(VIDEO_SPLIT_KEY); } catch {}
+    const totalW = detailWorkspacesEl.getBoundingClientRect().width || 0;
+    if (splitResizerEl && totalW > 0) {
+      const resetPct = Math.round((DEFAULT_VIDEO_PANEL_PX / totalW) * 100);
+      splitResizerEl.setAttribute('aria-valuenow', String(resetPct));
+    }
+    if (typeof ctx.fn.syncReanalyseSheetPosition === 'function') {
+      requestAnimationFrame(ctx.fn.syncReanalyseSheetPosition);
     }
   };
 
@@ -199,11 +216,16 @@ export function registerNavigation(ctx) {
     splitResizerEl.addEventListener('pointercancel', (e) => stopSplitDrag(e, false));
 
     splitResizerEl.addEventListener('dblclick', () => {
-      applyVideoPanelPct(DEFAULT_VIDEO_SPLIT_PCT, true);
+      resetVideoPanelWidth();
     });
 
     splitResizerEl.addEventListener('keydown', (e) => {
-      const curPct = parseFloat(detailWorkspacesEl.style.getPropertyValue('--video-panel-w')) || DEFAULT_VIDEO_SPLIT_PCT;
+      const inlineW = detailWorkspacesEl.style.getPropertyValue('--video-panel-w').trim();
+      const totalW = detailWorkspacesEl.getBoundingClientRect().width || 0;
+      const measuredPct = (secondaryPanelEl && totalW > 0)
+        ? (secondaryPanelEl.getBoundingClientRect().width / totalW) * 100
+        : (totalW > 0 ? (DEFAULT_VIDEO_PANEL_PX / totalW) * 100 : 40);
+      const curPct = inlineW.endsWith('%') ? (parseFloat(inlineW) || measuredPct) : measuredPct;
       const step = e.shiftKey ? 5 : 2;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -213,7 +235,7 @@ export function registerNavigation(ctx) {
         applyVideoPanelPct(curPct + step, true);
       } else if (e.key === 'Home') {
         e.preventDefault();
-        applyVideoPanelPct(DEFAULT_VIDEO_SPLIT_PCT, true);
+        resetVideoPanelWidth();
       }
     });
   }

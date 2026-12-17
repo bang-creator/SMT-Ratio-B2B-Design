@@ -3,6 +3,7 @@ import { DsElement, defineElement } from '../core/index.js';
 import { dsSharedStyles } from '../styles/shared.js';
 
 export type DsIconName =
+  | 'chevron-up'
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'
@@ -23,6 +24,7 @@ export type DsIconName =
   | 'lock';
 
 const STROKE_PATHS: Record<DsIconName, string> = {
+  'chevron-up': 'M4 10l4-4 4 4',
   'chevron-down': 'M4 6l4 4 4-4',
   'chevron-left': 'M10 4L6 8l4 4',
   'chevron-right': 'M6 4l4 4-4 4',

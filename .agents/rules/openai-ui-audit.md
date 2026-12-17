@@ -33,7 +33,7 @@ This rule is ALWAYS ACTIVE for all component design, implementation, refinement,
 3. **Spacing & Layout**: 4px/8px modular scale. Flexbox alignment, zero arbitrary margins.
 4. **Borders & Shapes**: Compact 8px (`var(--radius-md)`), 12px table/container (`var(--radius-xl)`), full pill (`var(--radius-full)`). 1px subtle borders.
 5. **Shadows & Elevation**: Tokenized elevation (`--shadow-menu`, `--shadow-popover`, `--shadow-modal`).
-6. **Geometry & Dimensions**: Compact 32px height for default controls, 28px for small controls. 30px table header, 45px table row.
+6. **Geometry & Dimensions**: Standard 32px height for buttons/controls and standard 22px height for badges (NEVER use 28px small buttons `size="sm"` or small badges `size="sm"`). 30px table header, 45px table row.
 7. **Interactive States**: Resting, hover, active (scale 0.98), focus-visible (2px offset ring), disabled (opacity 0.5, cursor not-allowed).
 8. **Motion & Animation**: CSS transitions with `cubic-bezier(0.16, 1, 0.3, 1)`, 150ms-200ms, GPU accelerated (`transform`, `opacity`), full reduced-motion support.
 9. **Accessibility & Semantics**: Semantic HTML tags, ARIA roles, states (`aria-expanded`, `aria-selected`, `aria-disabled`), keyboard navigation.

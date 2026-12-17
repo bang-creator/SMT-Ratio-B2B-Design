@@ -72,29 +72,87 @@ export const parseRatioInsuredPct = (ratioStr, fallback = 20) => {
     return Number.isNaN(n) ? fallback : Math.max(0, Math.min(100, n));
   };
 
+const roundHalfUp = (n) => Math.floor((Number(n) || 0) + 0.5);
+
+const factorPoints = (f) => Math.max(0, Number(f?.delta) || 0);
+
+export const findAgreedOrGroupConflict = (factors = [], candidate) => {
+    const group = candidate?.orGroup || null;
+    if (!group) return null;
+    const candOpp = isCounterpartyMod(candidate);
+    const candPts = factorPoints(candidate);
+    return (factors || []).find((f) => (
+      !f?.archivedUnder
+      && f?.id !== candidate?.id
+      && f?.status === 'agreed'
+      && (f?.orGroup || null) === group
+      && isCounterpartyMod(f) === candOpp
+      && factorPoints(f) === candPts
+    )) || null;
+  };
+
+export const computePartyModifierTotal = (items = []) => {
+    // Step 2: Within each non-null orGroup on this side, keep only 1 factor with max points
+    const kept = [];
+    const byOrGroup = new Map();
+    for (const f of items || []) {
+      const group = f?.orGroup || null;
+      if (!group) {
+        kept.push(f);
+        continue;
+      }
+      const prev = byOrGroup.get(group);
+      if (!prev || factorPoints(f) > factorPoints(prev)) {
+        byOrGroup.set(group, f);
+      }
+    }
+    for (const f of byOrGroup.values()) kept.push(f);
+
+    // Step 3: Aggregate per side
+    let majorSum = 0;
+    let severeMax = 0;
+    let otherSum = 0;
+    for (const f of kept) {
+      const pts = factorPoints(f);
+      const cat = f?.category;
+      if (cat === 'substantial') majorSum += pts;
+      else if (cat === 'severe') severeMax = Math.max(severeMax, pts);
+      else otherSum += pts;
+    }
+    const major = Math.min(20, majorSum);
+    return Math.max(major, severeMax) + otherSum;
+  };
+
 export const computeNegotiatedRatio = (c) => {
     const baseOpp = c.baseOpponentPct;
     const baseOur = c.baseInsuredPct;
     const active = (c.factors || []).filter((f) => !f.archivedUnder);
-    const sumAbsDelta = (items) => items.reduce((acc, f) => acc + Math.abs(Number(f.delta) || 0), 0);
 
+    // Step 1: Filter Agreed factors
     const agreedItems = active.filter((f) => f.status === 'agreed');
     const pendingItems = active.filter((f) => f.status === 'negotiating');
     const excludedItems = active.filter((f) => f.status === 'excluded');
 
-    const agreedOppAdd = sumAbsDelta(agreedItems.filter(isCounterpartyMod));
-    const agreedOurAdd = sumAbsDelta(agreedItems.filter((f) => !isCounterpartyMod(f)));
-    const pendingOppAdd = sumAbsDelta(pendingItems.filter(isCounterpartyMod));
-    const pendingOurAdd = sumAbsDelta(pendingItems.filter((f) => !isCounterpartyMod(f)));
+    const agreedOppList = agreedItems.filter(isCounterpartyMod);
+    const agreedOurList = agreedItems.filter((f) => !isCounterpartyMod(f));
+    const pendingOppList = pendingItems.filter(isCounterpartyMod);
+    const pendingOurList = pendingItems.filter((f) => !isCounterpartyMod(f));
 
+    const agreedOppAdd = agreedItems.length ? computePartyModifierTotal(agreedOppList) : 0;
+    const agreedOurAdd = agreedItems.length ? computePartyModifierTotal(agreedOurList) : 0;
+    const pendingOppAdd = Math.max(0, computePartyModifierTotal([...agreedOppList, ...pendingOppList]) - agreedOppAdd);
+    const pendingOurAdd = Math.max(0, computePartyModifierTotal([...agreedOurList, ...pendingOurList]) - agreedOurAdd);
+
+    // Step 4 & 5: Convert & round_half_up customer, then counterparty = 100 - customer
     const netOppShift = agreedOppAdd - agreedOurAdd;
-    const calcOpp = Math.max(0, Math.min(100, baseOpp + netOppShift));
-    const calcOur = 100 - calcOpp;
+    const rawOur = agreedItems.length ? (baseOur + agreedOurAdd - agreedOppAdd) : baseOur;
+    const calcOur = roundHalfUp(Math.max(0, Math.min(100, rawOur)));
+    const calcOpp = 100 - calcOur;
     const hasOverride = Number.isFinite(c?.finalOverrideInsuredPct);
-    const finalOur = hasOverride ? Math.max(0, Math.min(100, Math.round(Number(c.finalOverrideInsuredPct)))) : calcOur;
+    const finalOur = hasOverride ? roundHalfUp(Math.max(0, Math.min(100, Number(c.finalOverrideInsuredPct)))) : calcOur;
     const finalOpp = 100 - finalOur;
-    const maxOpp = Math.max(0, Math.min(100, calcOpp + pendingOppAdd));
-    const minOpp = Math.max(0, Math.min(100, calcOpp - pendingOurAdd));
+    const maxOpp = roundHalfUp(Math.max(0, Math.min(100, calcOpp + pendingOppAdd)));
+    const minOpp = roundHalfUp(Math.max(0, Math.min(100, calcOpp - pendingOurAdd)));
     const minOur = 100 - maxOpp;
     const maxOur = 100 - minOpp;
 

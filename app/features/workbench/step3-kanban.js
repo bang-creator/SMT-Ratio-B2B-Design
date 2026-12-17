@@ -42,7 +42,7 @@ export function registerStep3Kanban(ctx) {
     fn();
   };
 
-  const wireKanbanBoard = (boardEl, { disabled = false, onMove, getLabel } = {}) => {
+  const wireKanbanBoard = (boardEl, { disabled = false, canMove, onMove, getLabel } = {}) => {
     if (!boardEl || disabled) return;
 
     const liveEl = boardEl.querySelector('[data-ux-kb-live]');
@@ -240,6 +240,7 @@ export function registerStep3Kanban(ctx) {
     const resetKbdUi = (state) => {
       if (!state) return;
       delete state.cardEl.dataset.kbdGrabbed;
+      delete boardEl.dataset.dragSide;
     };
 
     const commitKbdGrab = () => {
@@ -300,6 +301,7 @@ export function registerStep3Kanban(ctx) {
 
       document.documentElement.classList.remove('ux-kb-dragging');
       delete boardEl.dataset.dragging;
+      delete boardEl.dataset.dragSide;
       clearDropCols();
       delete cardEl.dataset.dragging;
       cardEl.style.position = '';
@@ -313,16 +315,32 @@ export function registerStep3Kanban(ctx) {
       if (laneEl) delete laneEl.dataset.activeLane;
 
       if (commit && phCol && placeholderEl?.isConnected) {
+        const statusChanged = targetCol !== originCol;
+        if (statusChanged && canMove?.({
+          factorId: cardEl.dataset.uxFactor,
+          targetStatus: targetCol.dataset.status,
+          fromStatus: originCol.dataset.status,
+          targetCol,
+          cardEl,
+        }) === false) {
+          placeholderEl.remove();
+          insertIntoCol(originCol, cardEl, originNextSibling);
+          if (scrollEl && scrollEl.scrollTop !== startScrollTop) {
+            cardEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+          animateFlip(snapshots, cardEl, releasedRect, false);
+          return;
+        }
         targetCol.insertBefore(cardEl, placeholderEl);
         placeholderEl.remove();
-        const moved = targetCol !== originCol || getNextMcard(cardEl) !== originNextSibling;
+        const moved = statusChanged || getNextMcard(cardEl) !== originNextSibling;
         if (moved) {
           onMove?.({
             factorId: cardEl.dataset.uxFactor,
             targetStatus: targetCol.dataset.status,
             targetCol,
             cardEl,
-            statusChanged: targetCol !== originCol,
+            statusChanged,
           });
           cardEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           const colCards = Array.from(targetCol.querySelectorAll('.ux-mcard'));
@@ -453,6 +471,7 @@ export function registerStep3Kanban(ctx) {
 
       document.documentElement.classList.add('ux-kb-dragging');
       boardEl.dataset.dragging = 'true';
+      boardEl.dataset.dragSide = cardEl.dataset.side || 'counterparty';
       laneEl.dataset.activeLane = 'true';
       originCol.dataset.dropTarget = 'true';
 
@@ -566,6 +585,7 @@ export function registerStep3Kanban(ctx) {
           initialStatus: originCol.dataset.status,
         };
         cardEl.dataset.kbdGrabbed = 'true';
+        boardEl.dataset.dragSide = cardEl.dataset.side || 'counterparty';
         announce(`Grabbed ${title} in ${KB_STATUS_LABELS[originCol.dataset.status]}. Use Left and Right arrows to change column, Up and Down to reorder, Space to drop, Escape to cancel.`);
         return;
       }
@@ -632,6 +652,17 @@ export function registerStep3Kanban(ctx) {
           if (idx === -1 || idx >= cards.length - 1) return;
           refNode = cards[idx + 2] || null;
         }
+      }
+
+      const statusChanged = targetCol !== curCol;
+      if (statusChanged && canMove?.({
+        factorId: cardEl.dataset.uxFactor,
+        targetStatus: targetCol.dataset.status,
+        fromStatus: curCol.dataset.status,
+        targetCol,
+        cardEl,
+      }) === false) {
+        return;
       }
 
       const snapshots = new Map();

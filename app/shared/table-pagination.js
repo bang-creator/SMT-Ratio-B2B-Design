@@ -3,7 +3,7 @@ import { esc } from './formatters.js';
 export const renderTableCountBadgeHtml = ({
   attr = '',
   label = 'Matching items',
-} = {}) => `<ds-badge pill tone="default" size="sm" class="ux-table-count-badge ux-num" ${attr} aria-label="${esc(label)}">0</ds-badge>`;
+} = {}) => `<ds-badge pill tone="default" class="ux-table-count-badge ux-num" ${attr} aria-label="${esc(label)}">0</ds-badge>`;
 
 export const syncTableCountBadge = (
   badgeEl,

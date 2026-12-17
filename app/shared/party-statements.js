@@ -136,19 +136,16 @@ export const normalizeCaseVideosFromRows = (rows = [], prevVideos = []) => {
 };
 
 export const renderPartyStatementReadonlyHtml = (stmt) => {
-  const meta = getStatementStatusMeta(stmt?.status);
   const roleLabel = getPartyRoleLabel(stmt?.party);
   return `
     <div class="ux-s4-info-stmt-card" data-status="${esc(stmt?.status || 'unknown')}">
       <div class="ux-s4-info-stmt-card__head">
         <div class="ux-s4-info-stmt-card__title-wrap">
           <strong class="ux-s4-info-stmt-card__title">${esc(stmt?.title || 'Party statement')}</strong>
-          <span class="ux-s4-info-stmt-card__party">${esc(roleLabel)}</span>
         </div>
-        <ds-badge pill tone="${esc(meta.tone)}">${esc(meta.label)}</ds-badge>
+        <ds-badge pill tone="default">${esc(roleLabel)}</ds-badge>
       </div>
       <p class="ux-s4-info-stmt-card__body">${esc(stmt?.statement || 'No statement details provided.')}</p>
-      ${stmt?.evidenceNote ? `<p class="ux-s4-info-stmt-card__note">${esc(stmt.evidenceNote)}</p>` : ''}
     </div>
   `;
 };

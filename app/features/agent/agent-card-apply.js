@@ -1,8 +1,9 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
-import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
+import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
 import { normalizePartyStatements, statementSignature, toStatementContextItems } from '../../shared/party-statements.js';
+import { findCatalogModifierByTitle } from '../../data/modifier-catalog.js';
 
 export function registerAgentCardApply(ctx) {
   const { getCase, logActivity, showUxToast, store } = ctx;
@@ -299,21 +300,44 @@ export function registerAgentCardApply(ctx) {
       }
       targetCase.finalOverrideInsuredPct = null;
       targetCase.finalOverrideReason = '';
+      let blockedMsg = '';
       (p.ops || []).forEach((op, idx) => {
         if (op.op === 'add') {
-          targetCase.factors.push({
+          const matched = findCatalogModifierByTitle(op.title);
+          const candidate = {
             id: op.newId || `f-chat-${Date.now()}-${idx}`,
+            catalogId: matched?.id ?? null,
             side: op.side,
             group: 'Modifier',
             title: op.title,
+            category: op.category || matched?.category || 'substantial',
+            exclusive: op.exclusive ?? Boolean(matched?.exclusive),
+            orGroup: op.orGroup ?? matched?.orGroup ?? null,
             rationale: op.rationale || 'Added via AI Chat.',
             delta: op.delta,
             status: op.nextStatus,
             note: op.rationale || 'Added via AI Chat.',
-          });
+          };
+          if (candidate.status === 'agreed') {
+            const conflict = findAgreedOrGroupConflict(targetCase.factors, candidate);
+            if (conflict) {
+              candidate.status = 'negotiating';
+              blockedMsg = `Cannot agree "${candidate.title}" — same exclusive group and points as "${conflict.title}".`;
+            }
+          }
+          targetCase.factors.push(candidate);
         } else {
           const factor = (targetCase.factors || []).find((f) => f.id === op.factorId);
-          if (factor) factor.status = op.nextStatus;
+          if (factor) {
+            if (op.nextStatus === 'agreed') {
+              const conflict = findAgreedOrGroupConflict(targetCase.factors, factor);
+              if (conflict) {
+                blockedMsg = `Cannot agree "${factor.title}" — same exclusive group and points as "${conflict.title}".`;
+                return;
+              }
+            }
+            factor.status = op.nextStatus;
+          }
         }
       });
       if (!targetCase.versions.length) ctx.fn.commitNewReportVersion(targetCase);
@@ -329,8 +353,8 @@ export function registerAgentCardApply(ctx) {
         }
       }
       ctx.fn.syncAgentWelcomePrompts();
-      showUxToast(`Modifiers updated (${nextCalc.text})`);
-      return { ok: true, text: `Updated ${p.ops.length} modifier${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
+      showUxToast(blockedMsg ? esc(blockedMsg) : `Modifiers updated (${nextCalc.text})`);
+      return { ok: true, text: blockedMsg || `Updated ${p.ops.length} modifier${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
     }
 
     return { ok: false, text: 'Unsupported confirmation card.' };

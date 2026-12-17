@@ -57,7 +57,7 @@
   top: 0;
   bottom: 0;
   right: 0;
-  left: clamp(280px, var(--video-panel-w, 40%), min(760px, calc(100% - 360px)));
+  left: clamp(280px, var(--video-panel-w, 600px), min(760px, calc(100% - 360px)));
   z-index: 26;
   pointer-events: none;
 }
@@ -255,6 +255,14 @@
   border-radius: 0 0 0 3px;
   transform: translateY(-50%) rotate(45deg);
   pointer-events: none;
+}
+
+.ux-reanalyse-sheet__warn {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+  color: var(--color-semantic-text-warning);
 }
 
 .ux-reanalyse-sheet .ux-reanalyse-sheet__body {

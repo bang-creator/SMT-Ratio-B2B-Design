@@ -3,6 +3,7 @@ import { esc } from '../../shared/formatters.js';
 
 export function registerScenarioSim(ctx) {
   const KNIA_SIM_PLAY_MS = 3500;
+  const KNIA_SIM_LOOP_HOLD_MS = 900;
 
   const KNIA_SIM_IMPACT_T = 0.78;
 
@@ -443,10 +444,11 @@ export function registerScenarioSim(ctx) {
       stopScenarioSimulation(svgEl);
       return;
     }
-    const state = { progress: 0.0, lastTs: performance.now(), rafId: 0 };
+    const state = { progress: 0.0, holdMs: 0, lastTs: performance.now(), rafId: 0 };
     svgEl.dataset.uxSimPlaying = 'true';
     kniaSimStates.set(svgEl, state);
     applyScenarioSimFrame(svgEl, 0.0, state.lastTs);
+    const shouldLoop = () => svgEl.dataset.uxSimLoop === 'true' && !isSimReducedMotion();
     const tick = (now) => {
       if (!svgEl.isConnected) {
         state.rafId = 0;
@@ -454,14 +456,31 @@ export function registerScenarioSim(ctx) {
       }
       const dt = Math.min(48, now - state.lastTs);
       state.lastTs = now;
-      state.progress = Math.min(1.0, state.progress + dt / KNIA_SIM_PLAY_MS);
-      applyScenarioSimFrame(svgEl, state.progress, now);
       if (state.progress < 1.0) {
-        state.rafId = requestAnimationFrame(tick);
-      } else {
+        state.progress = Math.min(1.0, state.progress + dt / KNIA_SIM_PLAY_MS);
+        applyScenarioSimFrame(svgEl, state.progress, now);
+        if (state.progress < 1.0 || shouldLoop()) {
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          svgEl.dataset.uxSimPlaying = 'false';
+          state.rafId = 0;
+        }
+        return;
+      }
+      if (!shouldLoop()) {
         svgEl.dataset.uxSimPlaying = 'false';
         state.rafId = 0;
+        return;
       }
+      state.holdMs += dt;
+      if (state.holdMs < KNIA_SIM_LOOP_HOLD_MS) {
+        applyScenarioSimFrame(svgEl, 1.0, now);
+      } else {
+        state.progress = 0.0;
+        state.holdMs = 0;
+        applyScenarioSimFrame(svgEl, 0.0, now);
+      }
+      state.rafId = requestAnimationFrame(tick);
     };
     state.rafId = requestAnimationFrame(tick);
   };
@@ -477,7 +496,7 @@ export function registerScenarioSim(ctx) {
     });
   };
 
-  const buildScenarioSimulationSvg = (ch, { animated = true } = {}) => {
+  const buildScenarioSimulationSvg = (ch, { animated = true, loop = false } = {}) => {
     ensureKniaSimDefs();
     const sim = KNIA_SIM_SPECS[ch.simType] ? ch.simType : 'tbone_green';
     const spec = KNIA_SIM_SPECS[sim];
@@ -497,7 +516,7 @@ export function registerScenarioSim(ctx) {
     const blinkRCyA = spec.blinkA === 'right' ? 7.2 : -7.2;
 
     return `
-      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" data-ux-sim-loop="${loop ? 'true' : 'false'}" fill="none" aria-hidden="true">
         ${spec.envHtml}
         <g data-sim-dyn>
           <path data-sim-rb-a d="${rbPathA}" fill="${spec.gradA}" />

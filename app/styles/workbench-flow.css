@@ -26,6 +26,11 @@
   color: var(--color-semantic-text-tertiary);
 }
 
+.ux-heading-block__scenario {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-semantic-text-primary);
+}
+
 .ux-heading-block--s2 {
   min-height: 200px;
   gap: var(--space-3);
@@ -818,7 +823,7 @@ ds-button.ux-heading-block__replay:active::part(base) {
   left: 0;
   top: 50%;
   width: 3px;
-  height: 14px;
+  height: 18px;
   border-radius: var(--radius-full);
   background: var(--color-semantic-text-primary);
   box-shadow: 0 0 0 2px var(--color-semantic-background-surface);
@@ -837,11 +842,27 @@ ds-button.ux-heading-block__replay:active::part(base) {
 }
 
 .ux-split-bar__delta[data-dir="decrease"] {
-  background: var(--ux-fill-success);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ux-fill-success) 58%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.ux-split-bar:has(.ux-split-bar__delta[data-dir="increase"]) {
+  --ratio-gap: 4px;
 }
 
 .ux-split-bar__delta[data-dir="increase"] {
-  background: var(--ux-fill-warning);
+  top: -3px;
+  bottom: -3px;
+  left: calc(var(--delta-start, 0) * 100%);
+  width: max(0px, calc(var(--delta-span, 0) * 100% - var(--ratio-gap) + 3px));
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--ux-fill-warning) 30%, transparent);
+  border-left: 0;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  background: transparent;
 }
 
 .ux-split-bar__delta[data-dir="none"] {

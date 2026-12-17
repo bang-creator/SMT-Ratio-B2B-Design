@@ -751,7 +751,7 @@
             <div class="ux-section-row-head">
               <div class="ux-clips-head">
                 <span class="ux-label">Camera clips</span>
-                <span class="ux-hint">Attach at least 1 clip or add 1 ready party statement (.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources)</span>
+                <span class="ux-hint">.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources</span>
               </div>
               <ds-button variant="secondary" size="sm" data-ux-cc-add-video>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
@@ -868,7 +868,46 @@
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-mod-title" class="ux-dialog__title">Add modifier</h2>
     </div>
-    <form id="ux-add-modifier-form" class="ux-form" data-ux-add-modifier-form>
+    <form id="ux-add-modifier-form" class="ux-form" data-ux-add-modifier-form novalidate>
+      <div class="ux-field">
+        <label class="ds-label" for="ux-nf-reason-trigger">Reason</label>
+        <ds-popover id="ux-nf-reason-popover" class="ux-mod-picker" match-width>
+          <button slot="trigger" type="button" id="ux-nf-reason-trigger" class="ux-mod-picker__trigger" data-ux-mod-trigger aria-haspopup="listbox" aria-expanded="false">
+            <span class="ux-mod-picker__value" data-ux-mod-value data-placeholder="true">Select or search modifier...</span>
+            <ds-icon class="ux-mod-picker__chevron" name="chevron-down" size="14"></ds-icon>
+          </button>
+          <div class="ux-mod-picker__panel" data-ux-mod-panel>
+            <div class="ux-mod-picker__search">
+              <ds-icon name="search" size="14"></ds-icon>
+              <input type="search" id="ux-nf-reason-search" class="ux-mod-picker__search-input" data-ux-mod-search placeholder="Search modifiers..." autocomplete="off" aria-label="Search modifiers">
+            </div>
+            <div class="ux-mod-picker__list" role="listbox" aria-label="Modifier catalog" data-ux-mod-list></div>
+            <div class="ux-mod-picker__foot">
+              <button type="button" class="ux-mod-picker__opt ux-mod-picker__opt--custom" data-ux-mod-custom>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
+                <span data-ux-mod-custom-label>Custom reason...</span>
+              </button>
+            </div>
+          </div>
+        </ds-popover>
+        <div class="ux-mod-picker__selected-badges" data-ux-mod-selected-badges hidden></div>
+        <div class="ux-mod-custom-wrap" data-ux-mod-custom-wrap hidden>
+          <div class="ux-mod-custom-row">
+            <ds-input id="ux-nf-title" type="text" placeholder="Enter custom modifier reason..." aria-label="Custom modifier reason"></ds-input>
+            <ds-button type="button" variant="secondary" class="ux-mod-custom-back" data-ux-mod-back-catalog>Catalog</ds-button>
+          </div>
+        </div>
+        <p class="ux-error" data-ux-mod-reason-error hidden></p>
+      </div>
+      <div class="ux-field" data-ux-mod-cat-field hidden>
+        <span class="ds-label">Category</span>
+        <div class="ux-mod-cat-group" role="radiogroup" aria-label="Modifier category" data-ux-mod-cat-group>
+          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="substantial"><span class="ux-mod-cat-dot ux-mod-cat-dot--substantial" aria-hidden="true"></span><span>Substantial</span></button>
+          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="severe"><span class="ux-mod-cat-dot ux-mod-cat-dot--severe" aria-hidden="true"></span><span>Severe</span></button>
+          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="independent"><span class="ux-mod-cat-dot ux-mod-cat-dot--independent" aria-hidden="true"></span><span>Independent</span></button>
+        </div>
+        <p class="ux-error" data-ux-mod-cat-error hidden></p>
+      </div>
       <div class="ux-grid-2">
         <div class="ux-field">
           <span class="ds-label">Add fault to</span>
@@ -879,12 +918,10 @@
         </div>
         <div class="ux-field">
           <label class="ds-label" for="ux-nf-delta">Points (%)</label>
-          <ds-input id="ux-nf-delta" type="number" stepper min="5" max="40" step="5" value="10" required></ds-input>
+          <ds-input id="ux-nf-delta" type="number" stepper arrows min="0" max="40" step="5" value="10" disabled>
+            <span slot="prefix" class="ux-nf-delta-sign" data-ux-nf-delta-sign data-side="counterparty" aria-hidden="true">&minus;</span>
+          </ds-input>
         </div>
-      </div>
-      <div class="ux-field">
-        <label class="ds-label" for="ux-nf-title">Reason</label>
-        <ds-input id="ux-nf-title" type="text" placeholder="e.g. Heavy braking" required></ds-input>
       </div>
       <div class="ux-field">
         <label class="ds-label" for="ux-nf-details">Details</label>
@@ -905,6 +942,17 @@
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
       <ds-button variant="primary" data-ux-confirm-v2>Create new version</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-rerun-confirm" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Re-analyse">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-rerun-title" class="ux-dialog__title" data-ux-rerun-title>Re-analyse?</h2>
+      <p class="ux-dialog__desc" data-ux-rerun-desc>Re-analysing will discard data from the previous analysis.</p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
+      <ds-button variant="primary" data-ux-rerun-confirm>Re-analyse</ds-button>
     </div>
   </ds-dialog>
 

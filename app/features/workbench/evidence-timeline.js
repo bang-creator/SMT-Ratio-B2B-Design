@@ -1,4 +1,5 @@
 import { clearCameraPreviews, syncCameraPreviews } from '../analysing/step1-media.js';
+import { ICON_FILE_VIDEO } from '../../data/icons.js';
 import { esc, formatSecMMSS, formatSecShort } from '../../shared/formatters.js';
 import { caseHasVideo } from '../../shared/case-facts.js';
 import { getPartyRoleLabel, normalizePartyStatements } from '../../shared/party-statements.js';
@@ -533,8 +534,12 @@ export function registerEvidenceTimeline(ctx) {
     if (!noVideoPanelEl) return;
     const stmts = normalizePartyStatements(c?.partyStatements);
     noVideoPanelEl.innerHTML = `
-      <div class="ux-novideo-panel__intro">
-        <p class="ux-subtitle">No video footage attached. Scenario matching and Step 2 case facts use these submitted statements.</p>
+      <div class="ux-novideo-panel__intro ux-novideo-empty" role="status">
+        <div class="ds-platform-empty">
+          <div class="ds-platform-empty__icon" aria-hidden="true">${ICON_FILE_VIDEO}</div>
+          <strong>No video footage attached</strong>
+          <p>Scenario matching and Step 2 case facts use the submitted statements below.</p>
+        </div>
       </div>
       ${stmts.length === 0 ? '<p class="ux-stmt-empty">No party statements recorded yet.</p>' : `
         <div class="ux-novideo-panel__list">

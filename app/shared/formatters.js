@@ -159,8 +159,8 @@ export const renderSplitBarHtml = ({
         <span class="ux-ratio-bar__clip" aria-hidden="true">
           <span class="ux-ratio-bar__seg ux-ratio-bar__seg--a"></span>
           <span class="ux-ratio-bar__seg ux-ratio-bar__seg--b"></span>
-          ${deltaHighlight ? `<span class="ux-split-bar__delta" data-ux-s4-delta data-dir="${esc(deltaDir)}" aria-hidden="true"></span>` : ''}
         </span>
+        ${deltaHighlight ? `<span class="ux-split-bar__delta" data-ux-s4-delta data-dir="${esc(deltaDir)}" aria-hidden="true"></span>` : ''}
         ${baseTick ? `<span class="ux-split-bar__base" data-ux-tug-base data-shifted="${baseShifted}" aria-hidden="true"></span>` : ''}
       </div>
     `;

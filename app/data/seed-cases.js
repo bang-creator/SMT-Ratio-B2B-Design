@@ -14,10 +14,10 @@ export const SEED_CASE_META = {
     interpretation: '',
     versions: [],
     factors: [
-      { id: 'f1', side: 'counterparty', group: 'Scenario', title: 'Entered on solid green (+1.8s)', rationale: 'Cam 1 overhead signal verified.', delta: 10, status: 'negotiating', note: '' },
-      { id: 'f2', side: 'counterparty', group: 'Conduct', title: 'Counterparty speed +14 km/h', rationale: 'Optical flow 54 km/h in 40 zone.', delta: 10, status: 'negotiating', note: 'Counterparty acknowledged speed' },
-      { id: 'f3', side: 'insured', group: 'Conduct', title: 'Late evasive steering claim', rationale: 'Counterparty alleges 0.2s lag.', delta: 10, status: 'negotiating', note: 'Disproved at 00:11.6 frame' },
-      { id: 'f3b', side: 'insured', group: 'Situational', title: 'Obstructed right-corner sightline', rationale: 'Corner pillar limits cross-lane view at 00:11.2.', delta: 5, status: 'negotiating', note: '' },
+      { id: 'f1', catalogId: 'mod-red-signal-breach', side: 'counterparty', group: 'Scenario', title: 'Clear red-light violation', category: 'severe', exclusive: true, orGroup: 'signal', rationale: 'Cam 1 overhead signal verified.', delta: 20, status: 'negotiating', note: '' },
+      { id: 'f2', catalogId: 'mod-speed-10', side: 'counterparty', group: 'Conduct', title: 'Speeding (+10 to +20 km/h over limit)', category: 'substantial', exclusive: true, orGroup: 'speed', rationale: 'Optical flow 54 km/h in 40 zone.', delta: 10, status: 'negotiating', note: 'Counterparty acknowledged speed' },
+      { id: 'f3', catalogId: 'mod-late-braking', side: 'insured', group: 'Conduct', title: 'Delayed braking or lookout failure', category: 'substantial', exclusive: false, orGroup: null, rationale: 'Counterparty alleges 0.2s lag.', delta: 10, status: 'negotiating', note: 'Disproved at 00:11.6 frame' },
+      { id: 'f3b', catalogId: 'mod-obstructed-sightline', side: 'insured', group: 'Situational', title: 'Obstructed intersection sightline', category: 'independent', exclusive: false, orGroup: null, rationale: 'Corner pillar limits cross-lane view at 00:11.2.', delta: 5, status: 'negotiating', note: '' },
     ],
     partyStatements: [
       {
@@ -63,9 +63,9 @@ export const SEED_CASE_META = {
       { ver: 'v1', chartCode: 'KNIA-252', baseRatio: '30 : 70', interpretation: 'Counterparty merged without signal 0.9s before impact; 70:30 baseline confirmed.', createdAt: 'Today 08:50:12', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f4', side: 'counterparty', group: 'Scenario', title: 'No turn blinker prior to merge', rationale: 'Cam 1 inactive blinker frames.', delta: 10, status: 'negotiating', note: 'Agreed by counterparty rep' },
-      { id: 'f5', side: 'insured', group: 'Conduct', title: 'Blind-spot gap claim', rationale: 'Opponent alleges acceleration.', delta: 10, status: 'negotiating', note: 'Reviewing telemetry' },
-      { id: 'f5b', side: 'insured', group: 'Situational', title: 'Narrow merge taper geometry', rationale: 'Short acceleration pocket near Banpo entry.', delta: 5, status: 'negotiating', note: '' },
+      { id: 'f4', catalogId: 'mod-no-turn-signal', side: 'counterparty', group: 'Scenario', title: 'No turn signal prior to maneuver', category: 'substantial', exclusive: false, orGroup: null, rationale: 'Cam 1 inactive blinker frames.', delta: 10, status: 'negotiating', note: 'Agreed by counterparty rep' },
+      { id: 'f5', catalogId: 'mod-blind-spot-accel', side: 'insured', group: 'Conduct', title: 'Acceleration into blind-spot gap', category: 'substantial', exclusive: false, orGroup: null, rationale: 'Opponent alleges acceleration.', delta: 10, status: 'negotiating', note: 'Reviewing telemetry' },
+      { id: 'f5b', catalogId: 'mod-narrow-merge-taper', side: 'insured', group: 'Situational', title: 'Constrained merge taper geometry', category: 'independent', exclusive: false, orGroup: null, rationale: 'Short acceleration pocket near Banpo entry.', delta: 5, status: 'negotiating', note: '' },
     ],
     partyStatements: [
       {
@@ -155,7 +155,7 @@ export const SEED_CASE_META = {
       { ver: 'v1', chartCode: 'KNIA-221', baseRatio: '40 : 60', interpretation: 'Scenario 221 applies a baseline of Insured 40% and Counterparty 60%.', createdAt: 'Yesterday 16:30:05', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f6', side: 'counterparty', group: 'Scenario', title: 'Delayed oncoming turn entry', rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Adjustment agreed by both insurers.' },
+      { id: 'f6', catalogId: 'mod-late-amber-entry', side: 'counterparty', group: 'Scenario', title: 'Late entry during amber signal transition', category: 'independent', exclusive: false, orGroup: null, rationale: 'Entered near amber phase.', delta: 10, status: 'agreed', note: 'Adjustment agreed by both insurers.' },
     ],
     partyStatements: [
       {
@@ -237,7 +237,7 @@ export const SEED_CASE_META = {
       { ver: 'v2', chartCode: 'KNIA-246', baseRatio: '20 : 80', interpretation: 'Upgraded to Scenario 246 in v2 via CCTV proof.', createdAt: '2 days ago 14:40:19', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f7', side: 'counterparty', group: 'Scenario', title: '2-lane U-turn encroachment', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 10, status: 'negotiating', note: 'Counterparty reviewing v2' },
+      { id: 'f7', catalogId: 'mod-illegal-uturn', side: 'counterparty', group: 'Scenario', title: 'Illegal U-turn across multi-lane corridor', category: 'severe', exclusive: true, orGroup: 'maneuver', rationale: 'CAM 04 CCTV tracks rear swing radius.', delta: 20, status: 'negotiating', note: 'Counterparty reviewing v2' },
     ],
     partyStatements: [
       {
@@ -268,7 +268,7 @@ export const SEED_CASE_META = {
       { ver: 'v1', chartCode: 'KNIA-504', baseRatio: '70 : 30', interpretation: 'Settled under Chart 504 off-street bay rule.', createdAt: '2026-11-12 18:05:00', eventsCount: 4 },
     ],
     factors: [
-      { id: 'f8', side: 'insured', group: 'Scenario', title: 'Aisle speed above 15 km/h', rationale: 'Agreed prior to settlement.', delta: 0, status: 'agreed', note: 'Closed (Mutual settlement)' },
+      { id: 'f8', catalogId: 'mod-yield-line-breach', side: 'insured', group: 'Scenario', title: 'Failure to yield at rotary or bay entrance', category: 'independent', exclusive: false, orGroup: null, rationale: 'Agreed prior to settlement.', delta: 0, status: 'agreed', note: 'Closed (Mutual settlement)' },
     ],
     partyStatements: [
       {
@@ -370,6 +370,10 @@ export const buildInitialCases = () => {
       })),
       factors: (meta.factors || []).map((f) => ({
         ...f,
+        catalogId: f.catalogId ?? null,
+        category: f.category || 'substantial',
+        exclusive: Boolean(f.exclusive),
+        orGroup: f.orGroup ?? null,
         note: f.note || f.rationale || 'Verified from synchronized multi-cam telemetry.',
       })),
     };

@@ -15,6 +15,7 @@ export class DsInput extends DsFormControl {
     pill: { type: Boolean, reflect: true },
     clearable: { type: Boolean, reflect: true },
     stepper: { type: Boolean, reflect: true },
+    arrows: { type: Boolean, reflect: true },
     min: { type: Number },
     max: { type: Number },
     step: { type: Number },
@@ -131,6 +132,21 @@ export class DsInput extends DsFormControl {
         text-align: center;
       }
 
+      :host([stepper][arrows]) .control {
+        display: flex;
+        width: 100%;
+        padding: 2px 2px 2px var(--space-3);
+        gap: var(--space-1);
+      }
+
+      :host([stepper][arrows]) input {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+      }
+
       input::placeholder {
         color: var(--color-semantic-text-tertiary);
       }
@@ -162,6 +178,14 @@ export class DsInput extends DsFormControl {
         color: var(--color-semantic-text-tertiary);
       }
 
+      .step-arrows {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        gap: 1px;
+        margin-left: auto;
+      }
+
       .step-btn {
         display: inline-flex;
         align-items: center;
@@ -177,6 +201,18 @@ export class DsInput extends DsFormControl {
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         cursor: pointer;
+      }
+
+      .step-arrows .step-btn {
+        width: 22px;
+        height: 13px;
+        border-radius: var(--radius-xs);
+        font-size: var(--font-size-xs);
+        line-height: 1;
+      }
+
+      .step-arrows .step-btn ds-icon {
+        --ds-icon-size: 10px;
       }
 
       .step-btn:hover:not(:disabled) {
@@ -211,6 +247,7 @@ export class DsInput extends DsFormControl {
   declare pill: boolean;
   declare clearable: boolean;
   declare stepper: boolean;
+  declare arrows: boolean;
   declare min: number | undefined;
   declare max: number | undefined;
   declare step: number;
@@ -229,6 +266,7 @@ export class DsInput extends DsFormControl {
     this.pill = false;
     this.clearable = false;
     this.stepper = false;
+    this.arrows = false;
     this.min = undefined;
     this.max = undefined;
     this.step = 1;
@@ -274,13 +312,28 @@ export class DsInput extends DsFormControl {
 
   private onNativeInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    this.value = target.value;
+    let nextVal = target.value;
+    if (this.type === 'number' && typeof this.min === 'number' && this.min >= 0 && nextVal.startsWith('-')) {
+      nextVal = String(this.min);
+      target.value = nextVal;
+    }
+    this.value = nextVal;
     this.syncFormState();
     this.emit('ds-input', { value: this.value });
   }
 
   private onNativeChange(): void {
+    if (this.type === 'number' && this.value.trim() !== '') {
+      const n = Number(this.value);
+      if (Number.isFinite(n)) {
+        let clamped = n;
+        if (typeof this.min === 'number') clamped = Math.max(this.min, clamped);
+        if (typeof this.max === 'number') clamped = Math.min(this.max, clamped);
+        if (clamped !== n) this.value = String(clamped);
+      }
+    }
     this.invalid = !this.checkValidity();
+    this.syncFormState();
     this.emit('ds-change', { value: this.value });
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
@@ -329,7 +382,7 @@ export class DsInput extends DsFormControl {
         <div part="control" class="control">
           ${this.type === 'search' ? html`<ds-icon class="search-icon" name="search" size="14"></ds-icon>` : null}
           <slot name="prefix"></slot>
-          ${this.stepper
+          ${this.stepper && !this.arrows
             ? html`
                 <button
                   part="step-down"
@@ -348,6 +401,9 @@ export class DsInput extends DsFormControl {
             id="control"
             type=${inputType}
             .value=${this.value}
+            min=${this.min ?? ''}
+            max=${this.max ?? ''}
+            step=${this.stepper ? String(this.step) : ''}
             placeholder=${this.placeholder}
             autocomplete=${this.autocomplete}
             ?disabled=${this.disabled}
@@ -357,7 +413,7 @@ export class DsInput extends DsFormControl {
             @input=${this.onNativeInput}
             @change=${this.onNativeChange}
           />
-          ${this.stepper
+          ${this.stepper && !this.arrows
             ? html`
                 <button
                   part="step-up"
@@ -369,6 +425,32 @@ export class DsInput extends DsFormControl {
                 >
                   +
                 </button>
+              `
+            : null}
+          ${this.stepper && this.arrows
+            ? html`
+                <div part="stepper" class="step-arrows">
+                  <button
+                    part="step-up"
+                    type="button"
+                    class="step-btn"
+                    aria-label="Increase"
+                    ?disabled=${this.disabled || this.readonly || (typeof this.max === 'number' && Number(this.value || 0) >= this.max)}
+                    @click=${() => this.adjustStep(1)}
+                  >
+                    <ds-icon name="chevron-up" size="12"></ds-icon>
+                  </button>
+                  <button
+                    part="step-down"
+                    type="button"
+                    class="step-btn"
+                    aria-label="Decrease"
+                    ?disabled=${this.disabled || this.readonly || (typeof this.min === 'number' && Number(this.value || 0) <= this.min)}
+                    @click=${() => this.adjustStep(-1)}
+                  >
+                    <ds-icon name="chevron-down" size="12"></ds-icon>
+                  </button>
+                </div>
               `
             : null}
           ${isPassword && !this.disabled

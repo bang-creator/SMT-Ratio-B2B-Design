@@ -8,6 +8,7 @@ import {
 } from '../../shared/formatters.js';
 import { parseRatioInsuredPct } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { MODIFIER_CATALOG, getCatalogModifierById, renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
 import { ICON_PLUS } from '../../data/icons.js';
 import { SLOT_PRESETS } from '../../data/constants.js';
 import {
@@ -21,6 +22,7 @@ export function registerCaseDialogs(ctx) {
   const { bridge, closeDialogSmooth, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
   let pendingStatementChange = null;
+  let pendingRerunConfirm = null;
 
   const openStatementChangedModal = (c, callbacks = {}) => {
     const dlg = dialogs.statementChanged;
@@ -29,9 +31,40 @@ export function registerCaseDialogs(ctx) {
     openDialogSmooth(dlg);
   };
 
+  const openRerunConfirmModal = ({
+    title = 'Re-analyse?',
+    description = 'Re-analysing will discard data from the previous analysis.',
+    onConfirm,
+  } = {}) => {
+    const dlg = dialogs.rerunConfirm;
+    if (!dlg) {
+      onConfirm?.();
+      return;
+    }
+    const titleEl = dlg.querySelector('[data-ux-rerun-title]');
+    const descEl = dlg.querySelector('[data-ux-rerun-desc]');
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.textContent = description;
+    pendingRerunConfirm = typeof onConfirm === 'function' ? onConfirm : null;
+    openDialogSmooth(dlg);
+  };
+
   ctx.fn.wireCaseDialogs = () => {
     const closedDlg = dialogs.closedEntry;
     const stmtChangedDlg = dialogs.statementChanged;
+    const rerunDlg = dialogs.rerunConfirm;
+
+    rerunDlg?.addEventListener('ds-close', (e) => {
+      if (e.target !== rerunDlg) return;
+      pendingRerunConfirm = null;
+    });
+
+    rerunDlg?.querySelector('[data-ux-rerun-confirm]')?.addEventListener('click', () => {
+      const cb = pendingRerunConfirm;
+      pendingRerunConfirm = null;
+      closeDialogSmooth(rerunDlg);
+      cb?.();
+    });
 
     stmtChangedDlg?.querySelector('[data-ux-stmt-keep]')?.addEventListener('click', () => {
       const ctxInfo = pendingStatementChange;
@@ -517,54 +550,443 @@ export function registerCaseDialogs(ctx) {
     });
   };
 
+  const modState = {
+    caseRef: null,
+    mode: 'empty',
+    catalogId: null,
+    customCategory: '',
+    query: '',
+    activeIndex: -1,
+  };
+
   const openAddModifierModal = (c) => {
     const dlg = dialogs.addModifier;
     if (!dlg || !c || c.isClosed) return;
+    modState.caseRef = c;
+
     const form = dlg.querySelector('[data-ux-add-modifier-form]');
     const sideInput = dlg.querySelector('#ux-nf-side');
     const deltaInput = dlg.querySelector('#ux-nf-delta');
+    const deltaSignEl = dlg.querySelector('[data-ux-nf-delta-sign]');
     const titleInput = dlg.querySelector('#ux-nf-title');
     const detailsInput = dlg.querySelector('#ux-nf-details');
 
+    const popover = dlg.querySelector('#ux-nf-reason-popover');
+    const triggerBtn = dlg.querySelector('[data-ux-mod-trigger]');
+    const triggerValEl = dlg.querySelector('[data-ux-mod-value]');
+    const searchInput = dlg.querySelector('[data-ux-mod-search]');
+    const listEl = dlg.querySelector('[data-ux-mod-list]');
+    const customBtn = dlg.querySelector('[data-ux-mod-custom]');
+    const customLabelEl = dlg.querySelector('[data-ux-mod-custom-label]');
+    const selectedBadgesEl = dlg.querySelector('[data-ux-mod-selected-badges]');
+    const customWrapEl = dlg.querySelector('[data-ux-mod-custom-wrap]');
+    const backCatalogBtn = dlg.querySelector('[data-ux-mod-back-catalog]');
+    const reasonErrorEl = dlg.querySelector('[data-ux-mod-reason-error]');
+    const catFieldEl = dlg.querySelector('[data-ux-mod-cat-field]');
+    const catBtns = Array.from(dlg.querySelectorAll('[data-ux-mod-cat]'));
+    const catErrorEl = dlg.querySelector('[data-ux-mod-cat-error]');
+
+    const clearErrors = () => {
+      if (reasonErrorEl) {
+        reasonErrorEl.textContent = '';
+        reasonErrorEl.hidden = true;
+      }
+      if (catErrorEl) {
+        catErrorEl.textContent = '';
+        catErrorEl.hidden = true;
+      }
+    };
+
+    const syncDeltaSign = () => {
+      const side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
+      if (deltaSignEl) {
+        deltaSignEl.textContent = side === 'insured' ? '+' : '\u2212';
+        deltaSignEl.dataset.side = side;
+      }
+    };
+
+    const syncFocusHighlight = () => {
+      if (!listEl) return;
+      const optBtns = Array.from(listEl.querySelectorAll('[data-ux-mod-opt]'));
+      const navItems = customBtn ? [...optBtns, customBtn] : optBtns;
+      navItems.forEach((btn, idx) => {
+        btn.dataset.focused = idx === modState.activeIndex ? 'true' : 'false';
+      });
+      const activeBtn = navItems[modState.activeIndex];
+      activeBtn?.scrollIntoView({ block: 'nearest' });
+    };
+
+    const renderCatalogList = () => {
+      if (!listEl) return;
+      const q = modState.query.trim().toLowerCase();
+      const matches = MODIFIER_CATALOG.filter((item) => {
+        if (!q) return true;
+        if (item.reason.toLowerCase().includes(q)) return true;
+        if (item.category.toLowerCase().includes(q)) return true;
+        return (item.keywords || []).some((kw) => kw.toLowerCase().includes(q));
+      });
+      modState.activeIndex = matches.length > 0 ? 0 : (customBtn ? 0 : -1);
+
+      if (matches.length === 0) {
+        listEl.innerHTML = '<div class="ux-mod-picker__empty">No matching catalog modifiers</div>';
+      } else {
+        listEl.innerHTML = matches.map((item) => {
+          const isSelected = modState.mode === 'catalog' && modState.catalogId === item.id;
+          return `
+            <button type="button" class="ux-mod-picker__opt" role="option" aria-selected="${isSelected}" data-ux-mod-opt="${esc(item.id)}">
+              <span class="ux-mod-picker__opt-main">
+                <span class="ux-mod-picker__opt-title">${esc(item.reason)}</span>
+                <span class="ux-mod-picker__opt-badges">${renderModifierBadgesHtml(item)}</span>
+              </span>
+              <span class="ux-mod-picker__opt-pts ux-num">${item.points}%</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (customLabelEl) {
+        const trimmed = modState.query.trim();
+        const exactMatch = trimmed
+          ? MODIFIER_CATALOG.some((item) => item.reason.toLowerCase() === trimmed.toLowerCase())
+          : false;
+        customLabelEl.textContent = trimmed && !exactMatch
+          ? `Use "${trimmed}" as custom reason`
+          : 'Custom reason...';
+      }
+      syncFocusHighlight();
+    };
+
+    const selectCatalogItem = (id) => {
+      const item = getCatalogModifierById(id);
+      if (!item) return;
+      modState.mode = 'catalog';
+      modState.catalogId = item.id;
+      modState.customCategory = '';
+      clearErrors();
+
+      if (popover) popover.hidden = false;
+      if (triggerValEl) {
+        triggerValEl.textContent = item.reason;
+        triggerValEl.dataset.placeholder = 'false';
+      }
+      if (selectedBadgesEl) {
+        selectedBadgesEl.innerHTML = renderModifierBadgesHtml(item);
+        selectedBadgesEl.hidden = false;
+      }
+      if (customWrapEl) customWrapEl.hidden = true;
+      if (catFieldEl) catFieldEl.hidden = true;
+      if (deltaInput) {
+        deltaInput.value = String(item.points);
+        deltaInput.disabled = true;
+      }
+      popover?.hide?.(true);
+    };
+
+    const enterCustomMode = (prefillText = '') => {
+      modState.mode = 'custom';
+      modState.catalogId = null;
+      modState.customCategory = '';
+      clearErrors();
+
+      popover?.hide?.(false);
+      if (popover) popover.hidden = true;
+      if (selectedBadgesEl) {
+        selectedBadgesEl.innerHTML = '';
+        selectedBadgesEl.hidden = true;
+      }
+      if (customWrapEl) customWrapEl.hidden = false;
+      if (catFieldEl) catFieldEl.hidden = false;
+      catBtns.forEach((btn) => btn.setAttribute('aria-checked', 'false'));
+      if (titleInput) titleInput.value = prefillText;
+      if (deltaInput) {
+        deltaInput.disabled = false;
+        if (!String(deltaInput.value ?? '').trim()) deltaInput.value = '10';
+      }
+      requestAnimationFrame(() => {
+        titleInput?.focus({ preventScroll: true });
+      });
+    };
+
+    const returnToCatalog = (openDropdown = true) => {
+      modState.mode = 'empty';
+      modState.catalogId = null;
+      modState.customCategory = '';
+      modState.query = '';
+      clearErrors();
+
+      if (customWrapEl) customWrapEl.hidden = true;
+      if (catFieldEl) catFieldEl.hidden = true;
+      if (selectedBadgesEl) {
+        selectedBadgesEl.innerHTML = '';
+        selectedBadgesEl.hidden = true;
+      }
+      if (popover) popover.hidden = false;
+      if (triggerValEl) {
+        triggerValEl.textContent = 'Select or search modifier...';
+        triggerValEl.dataset.placeholder = 'true';
+      }
+      if (searchInput) searchInput.value = '';
+      if (deltaInput) {
+        deltaInput.value = '10';
+        deltaInput.disabled = true;
+      }
+      renderCatalogList();
+      if (openDropdown && popover) {
+        popover.show?.();
+        requestAnimationFrame(() => {
+          searchInput?.focus({ preventScroll: true });
+        });
+      }
+    };
+
+    // Reset modal state on every open
+    modState.mode = 'empty';
+    modState.catalogId = null;
+    modState.customCategory = '';
+    modState.query = '';
+    modState.activeIndex = -1;
+    clearErrors();
+
     if (sideInput) sideInput.value = 'counterparty';
-    if (deltaInput) deltaInput.value = '10';
+    if (deltaInput) {
+      deltaInput.value = '10';
+      deltaInput.disabled = true;
+    }
     if (titleInput) titleInput.value = '';
     if (detailsInput) detailsInput.value = '';
+    if (searchInput) searchInput.value = '';
+    if (popover) {
+      popover.hidden = false;
+      popover.open = false;
+    }
+    if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+    if (triggerValEl) {
+      triggerValEl.textContent = 'Select or search modifier...';
+      triggerValEl.dataset.placeholder = 'true';
+    }
+    if (selectedBadgesEl) {
+      selectedBadgesEl.innerHTML = '';
+      selectedBadgesEl.hidden = true;
+    }
+    if (customWrapEl) customWrapEl.hidden = true;
+    if (catFieldEl) catFieldEl.hidden = true;
+    catBtns.forEach((btn) => btn.setAttribute('aria-checked', 'false'));
+    syncDeltaSign();
+    renderCatalogList();
 
-    if (form) {
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        if (c.isClosed) return;
-        const side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
-        const rawWeight = Math.abs(parseInt(deltaInput?.value || '10', 10) || 10);
-        const title = (titleInput?.value || '').trim();
-        if (!title) return;
-        const details = (detailsInput?.value || '').trim() || 'Added manually during negotiation.';
-        c.factors.push({
-          id: `f-${Date.now()}`,
-          side,
-          group: 'Modifier',
-          title,
-          rationale: details,
-          delta: rawWeight,
-          status: 'negotiating',
-          note: details,
+    if (!dlg.dataset.modPickerBound) {
+      dlg.dataset.modPickerBound = 'true';
+
+      triggerBtn?.addEventListener('click', () => {
+        if (popover?.open) {
+          popover.hide?.(false);
+        } else {
+          modState.query = '';
+          if (searchInput) searchInput.value = '';
+          renderCatalogList();
+          popover?.show?.();
+          requestAnimationFrame(() => {
+            searchInput?.focus({ preventScroll: true });
+          });
+        }
+      });
+
+      popover?.addEventListener('ds-open', () => {
+        triggerBtn?.setAttribute('aria-expanded', 'true');
+      });
+
+      popover?.addEventListener('ds-close', () => {
+        triggerBtn?.setAttribute('aria-expanded', 'false');
+      });
+
+      dlg.addEventListener('ds-close', () => {
+        popover?.hide?.(false);
+      });
+
+      searchInput?.addEventListener('input', () => {
+        modState.query = searchInput.value || '';
+        renderCatalogList();
+      });
+
+      searchInput?.addEventListener('keydown', (e) => {
+        const optBtns = Array.from(listEl?.querySelectorAll('[data-ux-mod-opt]') || []);
+        const navItems = customBtn ? [...optBtns, customBtn] : optBtns;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (navItems.length > 0) {
+            modState.activeIndex = (modState.activeIndex + 1) % navItems.length;
+            syncFocusHighlight();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (navItems.length > 0) {
+            modState.activeIndex = modState.activeIndex <= 0 ? navItems.length - 1 : modState.activeIndex - 1;
+            syncFocusHighlight();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const target = navItems[modState.activeIndex] || navItems[0];
+          target?.click();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          popover?.hide?.(true);
+        }
+      });
+
+      listEl?.addEventListener('click', (e) => {
+        const optBtn = e.target.closest('[data-ux-mod-opt]');
+        if (!optBtn) return;
+        selectCatalogItem(optBtn.dataset.uxModOpt);
+      });
+
+      customBtn?.addEventListener('click', () => {
+        const prefill = modState.query.trim();
+        enterCustomMode(prefill);
+      });
+
+      backCatalogBtn?.addEventListener('click', () => {
+        returnToCatalog(true);
+      });
+
+      titleInput?.addEventListener('ds-input', () => {
+        if (reasonErrorEl && !reasonErrorEl.hidden) {
+          reasonErrorEl.textContent = '';
+          reasonErrorEl.hidden = true;
+        }
+      });
+
+      catBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.uxModCat || '';
+          modState.customCategory = cat;
+          catBtns.forEach((b) => b.setAttribute('aria-checked', b === btn ? 'true' : 'false'));
+          if (catErrorEl) {
+            catErrorEl.textContent = '';
+            catErrorEl.hidden = true;
+          }
         });
-        logActivity(c.id, 'NEGO', `Added ${modifierPartyLabel({ side })} modifier: ${title} (${side === 'counterparty' ? '-' : '+'}${rawWeight}%)`, 'Adjuster');
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const nextBtn = catBtns[(idx + 1) % catBtns.length];
+            nextBtn?.click();
+            nextBtn?.focus();
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prevBtn = catBtns[(idx - 1 + catBtns.length) % catBtns.length];
+            prevBtn?.click();
+            prevBtn?.focus();
+          }
+        });
+      });
+
+      sideInput?.addEventListener('ds-change', syncDeltaSign);
+      sideInput?.addEventListener('change', syncDeltaSign);
+
+      if (deltaInput) {
+        const clampNonNeg = () => {
+          const raw = String(deltaInput.value ?? '').trim();
+          if (!raw) return;
+          const n = Number(raw);
+          if (Number.isFinite(n) && n < 0) deltaInput.value = '0';
+        };
+        deltaInput.addEventListener('input', clampNonNeg);
+        deltaInput.addEventListener('ds-input', clampNonNeg);
+      }
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const targetCase = modState.caseRef;
+        if (!targetCase || targetCase.isClosed) return;
+
+        clearErrors();
+        const side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
+        const details = (detailsInput?.value || '').trim() || 'Added manually during negotiation.';
+
+        let newFactor = null;
+        if (modState.mode === 'empty') {
+          if (reasonErrorEl) {
+            reasonErrorEl.textContent = 'Select a modifier from the catalog or choose Custom reason.';
+            reasonErrorEl.hidden = false;
+          }
+          popover?.show?.();
+          requestAnimationFrame(() => searchInput?.focus({ preventScroll: true }));
+          return;
+        }
+
+        if (modState.mode === 'catalog') {
+          const item = getCatalogModifierById(modState.catalogId);
+          if (!item) return;
+          newFactor = {
+            id: `f-${Date.now()}`,
+            catalogId: item.id,
+            side,
+            group: 'Modifier',
+            title: item.reason,
+            category: item.category,
+            exclusive: Boolean(item.exclusive),
+            orGroup: item.orGroup ?? null,
+            rationale: details,
+            delta: item.points,
+            status: 'negotiating',
+            note: details,
+          };
+        } else {
+          const title = (titleInput?.value || '').trim();
+          if (!title) {
+            if (reasonErrorEl) {
+              reasonErrorEl.textContent = 'Enter a modifier reason.';
+              reasonErrorEl.hidden = false;
+            }
+            titleInput?.focus();
+            return;
+          }
+          if (!modState.customCategory) {
+            if (catErrorEl) {
+              catErrorEl.textContent = 'Select a category tag.';
+              catErrorEl.hidden = false;
+            }
+            catBtns[0]?.focus();
+            return;
+          }
+          const parsedWeight = parseInt(String(deltaInput?.value ?? ''), 10);
+          const rawWeight = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 10;
+          newFactor = {
+            id: `f-${Date.now()}`,
+            catalogId: null,
+            side,
+            group: 'Modifier',
+            title,
+            category: modState.customCategory,
+            exclusive: false,
+            orGroup: null,
+            rationale: details,
+            delta: rawWeight,
+            status: 'negotiating',
+            note: details,
+          };
+        }
+
+        targetCase.factors.push(newFactor);
+        const w = newFactor.delta;
+        const deltaLog = w === 0 ? '0%' : `${side === 'counterparty' ? '-' : '+'}${w}%`;
+        logActivity(targetCase.id, 'NEGO', `Added ${modifierPartyLabel({ side })} modifier: ${newFactor.title} (${deltaLog})`, 'Adjuster');
+        popover?.hide?.(false);
         closeDialogSmooth(dlg);
         const primaryScrollEl = document.querySelector('.ds-detail-workspace--primary');
         const prevTop = primaryScrollEl ? primaryScrollEl.scrollTop : 0;
         ctx.fn.runWithViewTransition(() => {
-          ctx.fn.renderStep3Body(c, false);
-          ctx.fn.renderFloatBar(c);
+          ctx.fn.renderStep3Body(targetCase, false);
+          ctx.fn.renderFloatBar(targetCase);
           if (primaryScrollEl) primaryScrollEl.scrollTop = prevTop;
         });
-      };
+      });
     }
 
     openDialogSmooth(dlg);
     requestAnimationFrame(() => {
-      titleInput?.focus({ preventScroll: true });
+      triggerBtn?.focus({ preventScroll: true });
     });
   };
 
@@ -595,4 +1017,5 @@ export function registerCaseDialogs(ctx) {
   ctx.fn.openAddModifierModal = openAddModifierModal;
   ctx.fn.openPdfPreviewModal = openPdfPreviewModal;
   ctx.fn.openStatementChangedModal = openStatementChangedModal;
+  ctx.fn.openRerunConfirmModal = openRerunConfirmModal;
 }

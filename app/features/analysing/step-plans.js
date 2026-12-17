@@ -478,7 +478,7 @@ export const renderOutputNode = (output) => {
       `<li class="ds-tool-run__list-row">` +
       `<span class="ds-tool-run__list-lead">${escHtml(item.lead || '')}</span>` +
       `<span class="ds-tool-run__list-title">${escHtml(item.title)}</span>` +
-      `<ds-badge size="sm" tone="default" class="ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escHtml(item.tag || '')}</ds-badge>` +
+      `<ds-badge pill tone="default" class="ds-tool-run__list-tag"${item.tag ? '' : ' hidden'}>${escHtml(item.tag || '')}</ds-badge>` +
       `</li>`
     )).join('');
     foldBody.appendChild(ul);

@@ -96,12 +96,25 @@
   --kb-col-accent: var(--color-semantic-text-warning);
 }
 
-.ux-kb-column[data-status="agreed"] {
+.ux-kb-column[data-status="agreed"],
+.ux-kb-column[data-status="excluded"] {
+  --kb-col-accent: var(--color-semantic-text-secondary);
+}
+
+.ux-kanban[data-drag-side="counterparty"] .ux-kb-column[data-status="agreed"] {
   --kb-col-accent: var(--color-semantic-text-success);
 }
 
-.ux-kb-column[data-status="excluded"] {
+.ux-kanban[data-drag-side="counterparty"] .ux-kb-column[data-status="excluded"] {
   --kb-col-accent: var(--color-semantic-text-danger);
+}
+
+.ux-kanban[data-drag-side="insured"] .ux-kb-column[data-status="agreed"] {
+  --kb-col-accent: var(--color-semantic-text-danger);
+}
+
+.ux-kanban[data-drag-side="insured"] .ux-kb-column[data-status="excluded"] {
+  --kb-col-accent: var(--color-semantic-text-success);
 }
 
 .ux-kb-colhead {
@@ -124,6 +137,7 @@
   flex-shrink: 0;
   color: var(--kb-col-accent, var(--color-semantic-text-secondary));
   display: block;
+  transition: color 150ms ease;
 }
 
 .ux-kb-colhead__count {
@@ -391,6 +405,18 @@
   text-decoration: line-through;
 }
 
+.ux-mcard__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ux-mcard[data-status="excluded"] .ux-mcard__badges {
+  opacity: 0.55;
+}
+
 .ux-mcard__foot {
   display: flex;
   align-items: center;
@@ -535,22 +561,6 @@
   gap: var(--space-4);
 }
 
-/* ── Tabs (Step 2 Workspace) ── */
-ds-tabs.ux-s2-tabs {
-  display: block;
-  width: 100%;
-  min-width: 0;
-}
-
-ds-tabs.ux-s2-tabs::part(tablist) {
-  border-bottom: 1px solid var(--color-semantic-border-subtle);
-}
-
-ds-tabs.ux-s2-tabs::part(panels) {
-  min-height: var(--ux-stage-min-h, 0px);
-  padding-top: 0;
-}
-
 .ux-recovery-card {
   padding: var(--space-4);
   gap: var(--space-3);
@@ -617,10 +627,4 @@ ds-tab-panel.ux-tabpanel[active] {
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-}
-
-#ux-s2-panel-supporting,
-#ux-s2-panel-references,
-#ux-s2-panel-precedents {
-  margin-top: var(--space-3);
 }

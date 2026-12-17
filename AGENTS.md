@@ -9,6 +9,7 @@
    - **Zero Literals & Inline Styles**: Zero `#hex` / `rgb(...)` / `oklch(...)` outside `tokens/tokens*.css`; zero `style="..."` in templates; use `var(--z-*)` for `z-index >= 20`.
    - **CSS & Lifecycle Hygiene**: Zero `!important` in `src/` (outside `[hidden]` & `prefers-reduced-motion`); zero uncleaned `document`/`window.addEventListener` or `ResizeObserver`/`MutationObserver`.
    - **Typography & Elevation**: `400` weight (`--font-weight-normal`) on body, labels, calendar headers/dates, table headers/cells, filter chips, menu items; `500` on primary buttons; `600` on designated headings only.
+   - **Control & Badge Sizing (Strict)**: NEVER use small 28px buttons (`<ds-button size="sm">`) or small badges (`<ds-badge size="sm">`). Always use default 32px buttons (`<ds-button>` without `size="sm"`) and default 22px badges (`<ds-badge>` without `size="sm"`).
    - **Icons**: Inline `<svg>` with `currentColor` (`Hugeicons Pro Sharp` for SMT Ratio icons, `fill="none"` on stroke icons inside `.ds-button`). Zero Unicode icon placeholders.
 
 3. **Scoped Verification**:

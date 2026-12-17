@@ -71,6 +71,7 @@ export function createWorkflowContext(bridge) {
     kniaLibrary: document.getElementById('modal-knia-library'),
     addModifier: document.getElementById('modal-add-modifier'),
     versionWarning: document.getElementById('modal-version-warning'),
+    rerunConfirm: document.getElementById('modal-rerun-confirm'),
     statementChanged: document.getElementById('modal-statement-changed'),
     closeCase: document.getElementById('modal-close-case'),
     caseHistory: document.getElementById('modal-case-history'),

@@ -34,12 +34,12 @@ ds-tabs.ux-s4-tabs ds-tab[slot="tab"]::part(button) {
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-lg);
-  color: var(--color-semantic-text-tertiary);
+  color: var(--color-semantic-text-secondary);
 }
 
 ds-tabs.ux-s4-tabs ds-tab[slot="tab"]:not([active]):not([disabled]):hover::part(button) {
-  color: var(--color-semantic-text-secondary);
-  background: var(--color-semantic-background-surface-secondary);
+  color: var(--color-semantic-text-primary);
+  background: var(--ux-s4-tab-hover-bg);
 }
 
 ds-tabs.ux-s4-tabs ds-tab[slot="tab"][disabled]::part(button) {
@@ -50,7 +50,8 @@ ds-tabs.ux-s4-tabs ds-tab[slot="tab"][disabled]::part(button) {
 
 ds-tabs.ux-s4-tabs ds-tab[slot="tab"][active]::part(button) {
   color: var(--color-semantic-text-primary);
-  background: var(--color-semantic-background-surface-secondary);
+  background: var(--ux-s4-tab-active-bg);
+  box-shadow: var(--ux-surface-ring);
 }
 
 .ux-s4-tab-sep {
@@ -68,7 +69,7 @@ ds-tabs.ux-s4-tabs ds-tab[slot="tab"][active]::part(button) {
   width: 18px;
   height: 18px;
   border-radius: var(--radius-full);
-  background: var(--color-semantic-background-surface-elevated);
+  background: var(--ux-s4-tab-step-bg);
   font-size: var(--font-size-xs);
   color: inherit;
   flex-shrink: 0;
@@ -114,11 +115,29 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 /* ── Ratio Hero Summary Card ── */
 .ux-s4-ratio-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.72fr);
+  gap: var(--space-6);
+  align-items: center;
   padding: var(--space-5);
   border-radius: var(--radius-2xl);
   border: 0;
   background: var(--color-semantic-background-surface-elevated);
   box-shadow: var(--ux-surface-ring);
+  min-width: 0;
+}
+
+.ux-s4-ratio-hero__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ux-s4-ratio-hero__aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
 }
 
@@ -131,8 +150,8 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-ratio-legend__swatch {
-  width: 10px;
-  height: 4px;
+  width: 14px;
+  height: 6px;
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
@@ -142,7 +161,13 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-ratio-legend__delta[data-dir="decrease"] .ux-s4-ratio-legend__swatch {
-  background: var(--ux-fill-success);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--ux-fill-success) 58%, transparent) 0 2px,
+      transparent 2px 4px
+    ),
+    var(--ux-counterparty-fill);
 }
 
 .ux-s4-ratio-legend__delta[data-dir="increase"] {
@@ -150,7 +175,23 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-ratio-legend__delta[data-dir="increase"] .ux-s4-ratio-legend__swatch {
-  background: var(--ux-fill-warning);
+  position: relative;
+  margin-right: 3px;
+  background: var(--ux-insured-fill);
+}
+
+.ux-s4-ratio-legend__delta[data-dir="increase"] .ux-s4-ratio-legend__swatch::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  bottom: -3px;
+  left: 0;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--ux-fill-warning) 30%, transparent);
+  border-left: 0;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  pointer-events: none;
 }
 
 .ux-s4-ratio-stats {
@@ -163,7 +204,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-ratio-stat {
-  appearance: none;
   border: 0;
   outline: 0;
   box-shadow: none;
@@ -176,44 +216,22 @@ ds-tabs.ux-s4-tabs::part(panels) {
   border-radius: var(--radius-xl);
   font-family: inherit;
   font-weight: var(--font-weight-normal);
-  cursor: pointer;
-  text-align: left;
-}
-
-.ux-s4-ratio-stat:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-semantic-accent-control);
 }
 
 .ux-s4-ratio-stat--evidence {
   background: color-mix(in srgb, var(--ux-fill-info) 13%, var(--color-semantic-background-surface-secondary));
 }
 
-.ux-s4-ratio-stat--evidence:hover {
-  background: color-mix(in srgb, var(--ux-fill-info) 19%, var(--color-semantic-background-surface-secondary));
-}
-
 .ux-s4-ratio-stat--modifiers[data-dir="decrease"] {
   background: color-mix(in srgb, var(--ux-fill-success) 13%, var(--color-semantic-background-surface-secondary));
-}
-
-.ux-s4-ratio-stat--modifiers[data-dir="decrease"]:hover {
-  background: color-mix(in srgb, var(--ux-fill-success) 19%, var(--color-semantic-background-surface-secondary));
 }
 
 .ux-s4-ratio-stat--modifiers[data-dir="increase"] {
   background: color-mix(in srgb, var(--ux-fill-warning) 14%, var(--color-semantic-background-surface-secondary));
 }
 
-.ux-s4-ratio-stat--modifiers[data-dir="increase"]:hover {
-  background: color-mix(in srgb, var(--ux-fill-warning) 20%, var(--color-semantic-background-surface-secondary));
-}
-
 .ux-s4-ratio-stat--modifiers[data-dir="none"] {
   background: var(--color-semantic-background-surface-secondary);
-}
-
-.ux-s4-ratio-stat--modifiers[data-dir="none"]:hover {
-  background: color-mix(in srgb, var(--color-semantic-text-primary) 7%, var(--color-semantic-background-surface-secondary));
 }
 
 .ux-s4-ratio-stat__label {
@@ -257,7 +275,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-ratio-stat__val {
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -1547,6 +1565,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 /* ── Responsive Adaptation inside Split Workbench ── */
 @container workbench (max-width: 780px) {
+  .ux-s4-ratio-hero,
   .ux-s4-grid,
   .ux-s4-grid--notice {
     grid-template-columns: 1fr;
@@ -1564,6 +1583,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .ux-s4-ratio-hero,
   .ux-s4-grid,
   .ux-s4-grid--notice {
     grid-template-columns: 1fr;
@@ -1986,7 +2006,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 .ux-s4-info-stmt-card__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }

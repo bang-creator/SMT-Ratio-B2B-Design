@@ -736,7 +736,6 @@ export function registerStep1Scenarios(ctx) {
       c.finalOverrideInsuredPct = null;
       c.finalOverrideReason = '';
       c.confirmedRatioSnapshot = null;
-      delete store.expandedRefByCase[c.id];
       delete store.expandedModByCase[c.id];
       if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
       if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;

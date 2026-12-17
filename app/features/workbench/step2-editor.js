@@ -51,7 +51,6 @@ export function registerStep2Editor(ctx) {
     else bridge.setTimelineDraftMode?.(false);
     c.evidenceAnalysedChart = null;
     c.step3AnalysedKey = null;
-    delete store.expandedRefByCase[c.id];
     delete store.expandedModByCase[c.id];
     if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
     if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
@@ -617,11 +616,6 @@ export function registerStep2Editor(ctx) {
       moments: Array.isArray(existingEv?.moments) ? existingEv.moments : null,
       keyframes: Array.isArray(existingEv?.keyframes) ? existingEv.keyframes : null,
     };
-
-    if (store.step2SubTab !== 'supporting') {
-      store.step2SubTab = 'supporting';
-      ctx.fn.renderStep2Body(c, chart, false);
-    }
 
     if (ctx.fn.detailWorkspacesEl) ctx.fn.detailWorkspacesEl.dataset.reanalyseOpen = 'true';
     renderStep2EvidenceSheet(c, chart);

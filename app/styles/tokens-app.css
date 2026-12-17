@@ -63,6 +63,12 @@
   --ux-surface-modal-control-hover: var(--color-primitive-gray-150);
   --ux-surface-modal-thumb: var(--color-primitive-gray-0);
   --ux-surface-modal-menu: var(--color-primitive-gray-0);
+  --ux-toolbar-field-bg: var(--color-primitive-gray-0);
+  --ux-modal-nested-field-bg: var(--color-primitive-gray-0);
+  --ux-modal-nested-field-hover: var(--color-primitive-gray-50);
+  --ux-s4-tab-active-bg: var(--color-primitive-gray-0);
+  --ux-s4-tab-hover-bg: color-mix(in srgb, var(--color-primitive-gray-0) 65%, transparent);
+  --ux-s4-tab-step-bg: var(--color-semantic-badge-default-background);
   --ux-backdrop-bg: color-mix(in srgb, var(--color-primitive-gray-900) 22%, transparent);
   --ux-dialog-shadow: 0 24px 52px -12px color-mix(in srgb, var(--color-primitive-gray-900) 16%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent);
   --ux-lb-pill-bg: color-mix(in srgb, var(--color-primitive-gray-950) 58%, transparent);
@@ -79,6 +85,7 @@
   --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-primitive-gray-0) 65%, transparent);
   --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-primitive-gray-0) 85%, transparent);
   --ux-nle-lane-active-hover-bg: var(--color-primitive-gray-0);
+  --ux-nle-track-empty-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, transparent);
   --ux-nle-clip-bg: var(--color-primitive-gray-200);
   --ux-nle-clip-hover: var(--color-primitive-gray-350);
   --ux-nle-clip-active: var(--color-primitive-gray-700);
@@ -98,7 +105,7 @@
   --ux-reanalyse-shadow: 0 24px 52px -12px color-mix(in srgb, var(--color-primitive-gray-900) 16%, transparent), 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 6%, transparent);
   --ux-as-detail-bg: var(--color-primitive-gray-50);
   --ux-as-detail-divider: 0;
-  --ux-fact-drawer-bg: var(--color-semantic-background-canvas);
+  --ux-fact-drawer-bg: var(--color-primitive-gray-50);
   --ux-fact-field-bg: var(--color-semantic-background-surface-secondary);
   --ux-party-a-color: var(--color-primitive-purple-400);
   --ux-party-b-color: var(--color-primitive-yellow-400);
@@ -220,7 +227,7 @@
 }
 
 :root[data-theme="light"] {
-  --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-75) 65%, var(--color-primitive-gray-50));
+  --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-150) 50%, var(--color-primitive-gray-100));
   --color-semantic-badge-default-text: var(--color-primitive-gray-600);
   --color-semantic-badge-default-dot: var(--color-primitive-gray-500);
   --color-semantic-badge-blue-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
@@ -273,7 +280,7 @@
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-75) 65%, var(--color-primitive-gray-50));
+    --color-semantic-badge-default-background: color-mix(in srgb, var(--color-primitive-gray-150) 50%, var(--color-primitive-gray-100));
     --color-semantic-badge-default-text: var(--color-primitive-gray-600);
     --color-semantic-badge-default-dot: var(--color-primitive-gray-500);
     --color-semantic-badge-blue-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
@@ -352,6 +359,12 @@
   --ux-surface-modal-control-hover: var(--color-primitive-gray-400);
   --ux-surface-modal-thumb: var(--color-primitive-gray-300);
   --ux-surface-modal-menu: var(--color-primitive-gray-300);
+  --ux-toolbar-field-bg: var(--color-semantic-background-surface-secondary);
+  --ux-modal-nested-field-bg: var(--ux-surface-modal-control);
+  --ux-modal-nested-field-hover: var(--ux-surface-modal-control-hover);
+  --ux-s4-tab-active-bg: var(--color-semantic-background-surface-secondary);
+  --ux-s4-tab-hover-bg: var(--color-semantic-background-surface-secondary);
+  --ux-s4-tab-step-bg: var(--color-semantic-background-surface-elevated);
   --ux-backdrop-bg: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
   --ux-dialog-shadow: 0 24px 48px -12px color-mix(in srgb, var(--color-primitive-gray-0) 72%, transparent);
   --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
@@ -368,6 +381,7 @@
   --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
   --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
   --ux-nle-lane-active-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+  --ux-nle-track-empty-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, transparent);
   --ux-nle-clip-bg: var(--color-semantic-background-surface-secondary);
   --ux-nle-clip-hover: color-mix(in srgb, var(--color-semantic-text-primary) 26%, var(--color-semantic-background-surface-secondary));
   --ux-nle-clip-active: color-mix(in srgb, var(--color-semantic-text-primary) 48%, var(--color-semantic-background-surface-secondary));
@@ -533,6 +547,12 @@
     --ux-surface-modal-control-hover: var(--color-primitive-gray-400);
     --ux-surface-modal-thumb: var(--color-primitive-gray-300);
     --ux-surface-modal-menu: var(--color-primitive-gray-300);
+    --ux-toolbar-field-bg: var(--color-semantic-background-surface-secondary);
+    --ux-modal-nested-field-bg: var(--ux-surface-modal-control);
+    --ux-modal-nested-field-hover: var(--ux-surface-modal-control-hover);
+    --ux-s4-tab-active-bg: var(--color-semantic-background-surface-secondary);
+    --ux-s4-tab-hover-bg: var(--color-semantic-background-surface-secondary);
+    --ux-s4-tab-step-bg: var(--color-semantic-background-surface-elevated);
     --ux-backdrop-bg: color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent);
     --ux-dialog-shadow: 0 24px 48px -12px color-mix(in srgb, var(--color-primitive-gray-0) 72%, transparent);
     --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
@@ -549,6 +569,7 @@
     --ux-nle-lane-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 5%, transparent);
     --ux-nle-lane-active-bg: color-mix(in srgb, var(--color-semantic-text-primary) 4%, transparent);
     --ux-nle-lane-active-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+    --ux-nle-track-empty-bg: color-mix(in srgb, var(--color-primitive-gray-1000) 5%, transparent);
     --ux-nle-clip-bg: var(--color-semantic-background-surface-secondary);
     --ux-nle-clip-hover: color-mix(in srgb, var(--color-semantic-text-primary) 26%, var(--color-semantic-background-surface-secondary));
     --ux-nle-clip-active: color-mix(in srgb, var(--color-semantic-text-primary) 48%, var(--color-semantic-background-surface-secondary));

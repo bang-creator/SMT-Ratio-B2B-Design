@@ -564,9 +564,9 @@
   width: 100%;
   height: 6px;
   border-radius: var(--radius-full);
-  background: transparent;
+  background: var(--ux-nle-track-empty-bg);
   border: 0;
-  outline: 1px solid var(--color-semantic-border-subtle);
+  outline: 0;
   overflow: hidden;
   touch-action: none;
   cursor: inherit;
@@ -574,8 +574,8 @@
 
 /* Lane without an uploaded clip */
 .ux-nle-lane-row[data-missing="true"] .ux-nle-track__lane {
-  outline-style: dashed;
-  outline-color: var(--color-semantic-border-default);
+  background: var(--ux-nle-track-empty-bg);
+  outline: 0;
 }
 
 .ux-nle-clip {

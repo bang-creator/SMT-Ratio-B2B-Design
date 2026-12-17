@@ -61,7 +61,7 @@
 
 .ds-detail-workspaces {
   --agent-panel-w: min(500px, 46vw);
-  --video-panel-w: 40%;
+  --video-panel-w: 600px;
   position: relative;
   display: flex;
   flex-direction: row;
@@ -79,8 +79,8 @@
 }
 
 .ds-detail-workspace--secondary {
-  flex: 0 0 clamp(280px, var(--video-panel-w, 40%), min(760px, calc(100% - 360px)));
-  width: clamp(280px, var(--video-panel-w, 40%), min(760px, calc(100% - 360px)));
+  flex: 0 0 clamp(280px, var(--video-panel-w, 600px), min(760px, calc(100% - 360px)));
+  width: clamp(280px, var(--video-panel-w, 600px), min(760px, calc(100% - 360px)));
   max-width: 760px;
   min-width: 0;
   min-height: 0;
@@ -741,8 +741,41 @@
   min-width: 0;
 }
 
-.ux-novideo-panel__intro .ux-subtitle {
-  margin: 0;
+.ux-novideo-empty {
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-2xl);
+  border: 0;
+  background: var(--color-semantic-background-surface);
+  box-shadow: var(--ux-surface-ring);
+}
+
+.ux-novideo-empty .ds-platform-empty {
+  min-height: 0;
+  align-content: center;
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.ux-novideo-empty .ds-platform-empty__icon {
+  margin-bottom: var(--space-1);
+}
+
+.ux-novideo-empty .ds-platform-empty__icon svg {
+  stroke: none;
+}
+
+.ux-novideo-empty .ds-platform-empty strong {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-novideo-empty .ds-platform-empty p {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.5;
+  color: var(--color-semantic-text-secondary);
+  max-width: 280px;
 }
 
 .ux-novideo-panel__list {

@@ -112,6 +112,10 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   width: min(820px, calc(100vw - var(--space-8)));
 }
 
+#modal-pdf-preview.ux-dialog--refs::part(dialog) {
+  width: min(720px, calc(100vw - var(--space-8)));
+}
+
 #modal-export-confirm.ux-dialog--notice-confirm::part(dialog) {
   width: min(720px, calc(100vw - var(--space-8)));
   max-height: min(760px, 90vh);
@@ -173,6 +177,10 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+#modal-add-modifier::part(dialog) {
+  width: min(500px, calc(100vw - var(--space-8)));
 }
 
 #modal-add-modifier::part(body) {

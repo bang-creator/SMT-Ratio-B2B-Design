@@ -267,6 +267,7 @@ export function registerStep1Reanalyse(ctx) {
       <div class="ux-dialog__header">
         <div class="ux-dialog__title-wrap">
           <h3 class="ux-dialog__title">Re-analyse</h3>
+          <p class="ux-reanalyse-sheet__warn">Re-analysing will discard data from the previous analysis.</p>
         </div>
       </div>
 

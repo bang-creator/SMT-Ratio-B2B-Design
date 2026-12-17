@@ -1,4 +1,4 @@
-import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { KNIA_CHART_CATALOG, getSimilarResolvedCases, scenarioLabel } from '../../data/knia-catalog.js';
 import { CASE_SCENARIO_PROFILES } from '../../data/analysing-profiles.js';
 import {
   ICON_ALERT_CIRCLE,
@@ -24,9 +24,11 @@ import {
   formatAddPct,
   isCounterpartyMod,
   nowStamp,
+  renderRingMeterHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
+import { renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
 import {
   getPartyRoleLabel,
   normalizePartyStatements,
@@ -603,6 +605,99 @@ export function registerStep4Export(ctx) {
     openDialogSmooth(dlg);
   };
 
+  const getLegalRulingsForChart = (chart) => ([
+    ...(chart?.disputes || []).map((item) => ({ item, kind: 'dispute' })),
+    ...(chart?.precedents || []).map((item) => ({ item, kind: 'precedent' })),
+  ].sort((a, b) => (Number(b.item?.similarity) || 0) - (Number(a.item?.similarity) || 0)));
+
+  const getRefBasisFactsList = (item) => {
+    if (Array.isArray(item?.basisFacts) && item.basisFacts.length > 0) {
+      return item.basisFacts.map((s) => String(s || '').trim()).filter(Boolean);
+    }
+    return String(item?.facts || '')
+      .split(/[.;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  };
+
+  const renderReferenceCardHtml = (chart, item, kind, idx) => {
+    const rawId = item?.caseId || item?.id || idx;
+    const refKey = `${chart.code}:${kind}:${rawId}`;
+
+    const typeLabel = kind === 'precedent'
+      ? 'Court precedent'
+      : kind === 'dispute'
+        ? 'Dispute decision'
+        : 'Matching case';
+
+    const favMap = {
+      favorable: { label: 'Favorable', tone: 'success' },
+      neutral: { label: 'Neutral', tone: 'default' },
+      unfavorable: { label: 'Unfavorable', tone: 'danger' },
+    };
+    const favMeta = favMap[item?.favorability] || null;
+    const hasSim = item?.similarity !== null && item?.similarity !== undefined && item?.similarity !== '' && Number.isFinite(Number(item.similarity));
+    const simNum = hasSim ? Math.max(0, Math.min(1, Number(item.similarity))) : 0;
+    const simPct = Math.round(simNum * 100);
+    const simTone = simPct >= 75 ? 'success' : simPct >= 45 ? 'warning' : 'neutral';
+    const simScore = hasSim ? Number(item.similarity).toFixed(2) : '';
+
+    const assessment = String(item?.assessment || item?.relevance || '').trim();
+    const fallbackCitation = String(item?.id || item?.caseId || '').replace(/^분심위\s+/, 'KNIA Dispute ');
+    const sourceLabel = String(item?.source || (fallbackCitation ? `${fallbackCitation} · ${scenarioLabel(chart)}` : scenarioLabel(chart))).trim();
+    const basisFacts = getRefBasisFactsList(item);
+
+    return `
+      <article class="ux-ref-card" data-expanded="false">
+        <div class="ux-ref-card__body">
+          <div class="ux-ref-card__top">
+            <div class="ux-ref-card__badges">
+              <ds-badge pill tone="default">${esc(typeLabel)}</ds-badge>
+              ${hasSim ? `<span class="ux-metric-meter ux-ref-card__sim" title="Similarity ${esc(simScore)}" aria-label="Similarity ${esc(simScore)}">${renderRingMeterHtml(simPct, { tone: simTone, size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(simScore)}</span></span>` : ''}
+            </div>
+            ${favMeta ? `<ds-badge pill tone="${favMeta.tone}" class="ux-ref-card__impact">${favMeta.label}</ds-badge>` : ''}
+          </div>
+          <h4 class="ux-ref-card__title">${esc(item?.title || '')}</h4>
+          <p class="ux-ref-card__summary">${esc(item?.summary || '')}</p>
+          ${assessment || sourceLabel ? `
+            <div class="ux-ref-card__rows">
+              ${assessment ? `
+                <div class="ux-ref-card__row">
+                  <span class="ux-ref-card__kicker">Assessment</span>
+                  <p class="ux-ref-card__prose">${esc(assessment)}</p>
+                </div>
+              ` : ''}
+              ${sourceLabel ? `
+                <div class="ux-ref-card__row">
+                  <span class="ux-ref-card__kicker">Source</span>
+                  <code class="ux-ref-card__source">${esc(sourceLabel)}</code>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+          ${basisFacts.length > 0 ? `
+            <div class="ux-ref-card__basis">
+              <button type="button" class="ux-ref-card__basis-toggle" data-ux-ref-toggle="${esc(refKey)}" aria-expanded="false">
+                <span class="ux-ref-card__basis-label">Supporting facts</span>
+                <ds-badge pill tone="default" class="ux-num">${basisFacts.length}</ds-badge>
+                <svg class="ux-ref-card__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
+                </svg>
+              </button>
+              <div class="ux-collapse" data-open="false" inert>
+                <div class="ux-collapse__inner">
+                  <ul class="ux-ref-card__basis-list">
+                    ${basisFacts.map((factText) => `<li class="ux-ref-card__basis-item">${esc(factText)}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </article>
+    `;
+  };
+
   const openReadOnlySectionModal = (c, sectionKey) => {
     const dlg = dialogs.pdfPreview;
     if (!dlg || !c) return;
@@ -612,7 +707,7 @@ export function registerStep4Export(ctx) {
 
     const videos = Array.isArray(c.videos) ? c.videos : [];
     const missingVideos = videos.filter((v) => !v.present).map((v) => v.label || v.slot);
-    dlg.classList.remove('ux-dialog--fit-content', 'ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680', 'ux-dialog--pdf-viewer');
+    dlg.classList.remove('ux-dialog--fit-content', 'ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680', 'ux-dialog--pdf-viewer', 'ux-dialog--refs');
 
     if (sectionKey === 'accidentInfo') {
       titleEl.textContent = 'Accident information';
@@ -860,12 +955,43 @@ export function registerStep4Export(ctx) {
                     <span class="ux-mcard__weight ux-num">${esc(signedLabel)}</span>
                   </div>
                   <div class="ux-mcard__title">${esc(f.title)}</div>
+                  <div class="ux-mcard__badges">${renderModifierBadgesHtml(f)}</div>
                   ${detailText ? `<p class="ux-s4-mcard-note">${esc(detailText)}</p>` : ''}
                 </div>
               `;
             }).join('')}
           </div>
         `;
+    } else if (sectionKey === 'matchingCases' || sectionKey === 'legalRulings') {
+      dlg.classList.add('ux-dialog--refs');
+      const chart = getChartForCase(c);
+      const isCases = sectionKey === 'matchingCases';
+      titleEl.textContent = isCases ? 'Matching cases' : 'Legal rulings';
+      const items = isCases
+        ? getSimilarResolvedCases(chart).map((item) => ({ item, kind: 'case' }))
+        : getLegalRulingsForChart(chart);
+      bodyEl.innerHTML = items.length === 0
+        ? `<p class="ux-subtitle">${isCases ? 'No matching settled cases linked.' : 'No dispute decisions or court precedents linked.'}</p>`
+        : `
+          <div class="ux-ref-list">
+            ${items.map((entry, idx) => renderReferenceCardHtml(chart, entry.item, entry.kind, idx)).join('')}
+          </div>
+        `;
+      bodyEl.querySelectorAll('[data-ux-ref-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cardEl = btn.closest('.ux-ref-card');
+          const collapseEl = btn.nextElementSibling?.classList.contains('ux-collapse')
+            ? btn.nextElementSibling
+            : cardEl?.querySelector('.ux-collapse');
+          const expanded = !(cardEl?.dataset.expanded === 'true');
+          if (cardEl) cardEl.dataset.expanded = String(expanded);
+          btn.setAttribute('aria-expanded', String(expanded));
+          if (collapseEl) {
+            collapseEl.dataset.open = String(expanded);
+            collapseEl.inert = !expanded;
+          }
+        });
+      });
     } else {
       const st = ensureExportState(c);
       titleEl.textContent = 'Uncertainty / missing data';
@@ -1452,12 +1578,13 @@ export function registerStep4Export(ctx) {
     const canEdit = isDraft && !c.isClosed;
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
+    const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';
     const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
     const baseOur = Math.max(0, Math.min(100, snap.finalOur - snap.netModDelta));
     const netOurShift = snap.netModDelta;
     const deltaDir = netOurShift < 0 ? 'decrease' : (netOurShift > 0 ? 'increase' : 'none');
-    const shiftTone = netOurShift < 0 ? 'success' : (netOurShift > 0 ? 'warning' : 'neutral');
-    const shiftLabel = netOurShift === 0 ? 'At base' : `Insured ${netOurShift > 0 ? '+' : ''}${netOurShift}%`;
+    const similarCases = getSimilarResolvedCases(liveChart);
+    const legalRulings = getLegalRulingsForChart(liveChart);
 
     const bannerHtml = isStale
       ? `
@@ -1477,60 +1604,67 @@ export function registerStep4Export(ctx) {
         ${bannerHtml}
 
         <section class="ux-heading-block ux-tug-card ux-s4-ratio-hero" aria-label="Final fault ratio summary">
-          <div class="ux-heading-block__head">
-            <span class="ux-heading-block__kicker ux-num">${esc(snap.chartLabel)} · ${esc(snap.chartTitle)}</span>
-            <ds-button variant="secondary" size="sm" data-ux-s4-view-section="scenario">
-              <span>Scenario reference</span>
-            </ds-button>
-          </div>
-          <div class="ux-split-header">
-            <div class="ux-split-side">
-              <span class="ux-split-side__num" data-ux-tug-our>${snap.finalOur}%</span>
+          <div class="ux-s4-ratio-hero__main">
+            <div class="ux-split-header">
+              <div class="ux-split-side">
+                <span class="ux-split-side__num" data-ux-tug-our>${snap.finalOur}%</span>
+              </div>
+              <div class="ux-split-center">
+                ${netOurShift !== 0
+                  ? `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Base ${baseOur}% → Final ${snap.finalOur}%</span></span>`
+                  : `<span class="ux-split-side__label ux-num">Base ${baseOur}%</span>`}
+              </div>
+              <div class="ux-split-side ux-split-side--right">
+                <span class="ux-split-side__num" data-ux-tug-opp>${snap.finalOpp}%</span>
+              </div>
             </div>
-            <div class="ux-split-center">
-              <span class="ux-shift-pill ux-num" data-tone="${shiftTone}">${esc(shiftLabel)}</span>
+            ${renderSplitBarHtml({
+              cls: 'ds-progress-bar ux-split-bar ux-s4-ratio-bar',
+              attrs: 'data-ux-s4-ratio-bar',
+              baseTick: true,
+              baseShifted: netOurShift !== 0,
+              deltaHighlight: true,
+              deltaDir,
+              role: 'img',
+              ariaLabel: `Final ratio Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%, base ${baseOur}% (${netDeltaText})`,
+              valuenow: snap.finalOur,
+            })}
+            <div class="ux-split-legend">
+              <span class="ux-split-side__label"><span class="ux-as-dot ux-as-dot--insured" aria-hidden="true"></span><span>Insured</span></span>
+              <span class="ux-split-side__label"><span>Counterparty</span><span class="ux-as-dot ux-as-dot--counterparty" aria-hidden="true"></span></span>
             </div>
-            <div class="ux-split-side ux-split-side--right">
-              <span class="ux-split-side__num" data-ux-tug-opp>${snap.finalOpp}%</span>
+            <div class="ux-s4-ratio-stats" role="group" aria-label="Selected evidence and adjustments">
+              <div class="ux-s4-ratio-stat ux-s4-ratio-stat--evidence">
+                <span class="ux-s4-ratio-stat__label">
+                  <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
+                  <span>Evidence selected</span>
+                </span>
+                <span class="ux-s4-ratio-stat__val">${snap.evidenceCount} selected</span>
+              </div>
+              <div class="ux-s4-ratio-stat ux-s4-ratio-stat--modifiers" data-dir="${deltaDir}">
+                <span class="ux-s4-ratio-stat__label">
+                  <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
+                  <span>Adjustments selected</span>
+                </span>
+                <span class="ux-s4-ratio-stat__vals">
+                  <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} selected</span>
+                  <span class="ux-s4-ratio-stat__delta">${esc(netDeltaText)}</span>
+                </span>
+              </div>
             </div>
           </div>
-          ${renderSplitBarHtml({
-            cls: 'ds-progress-bar ux-split-bar ux-s4-ratio-bar',
-            attrs: 'data-ux-s4-ratio-bar',
-            baseTick: true,
-            baseShifted: netOurShift !== 0,
-            deltaHighlight: true,
-            deltaDir,
-            role: 'img',
-            ariaLabel: `Final ratio Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%, base ${baseOur}% (${netDeltaText})`,
-            valuenow: snap.finalOur,
-          })}
-          <div class="ux-split-legend">
-            <span class="ux-split-side__label"><span class="ux-as-dot ux-as-dot--insured" aria-hidden="true"></span><span>Insured</span></span>
-            ${netOurShift !== 0
-              ? `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Base ${baseOur}% → Final ${snap.finalOur}%</span></span>`
-              : `<span class="ux-split-side__label ux-num">Base ${baseOur}%</span>`}
-            <span class="ux-split-side__label"><span>Counterparty</span><span class="ux-as-dot ux-as-dot--counterparty" aria-hidden="true"></span></span>
-          </div>
-          <div class="ux-s4-ratio-stats" role="group" aria-label="Selected evidence and adjustments">
-            <button type="button" class="ux-s4-ratio-stat ux-s4-ratio-stat--evidence" data-ux-s4-view-section="evidence">
-              <span class="ux-s4-ratio-stat__label">
-                <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
-                <span>Evidence selected</span>
-              </span>
-              <span class="ux-s4-ratio-stat__val">${snap.evidenceCount} selected</span>
-            </button>
-            <button type="button" class="ux-s4-ratio-stat ux-s4-ratio-stat--modifiers" data-dir="${deltaDir}" data-ux-s4-view-section="modifiers">
-              <span class="ux-s4-ratio-stat__label">
-                <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
-                <span>Adjustments selected</span>
-              </span>
-              <span class="ux-s4-ratio-stat__vals">
-                <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} selected</span>
-                <span class="ux-s4-ratio-stat__delta">${esc(netDeltaText)}</span>
-              </span>
-            </button>
-          </div>
+          ${heroSimSvg ? `
+            <div class="ux-s4-ratio-hero__aside">
+              <div class="ux-heading-block__thumb ux-s4-ratio-hero__thumb" data-ux-s4-sim-stage>
+                ${heroSimSvg}
+                <ds-button variant="ghost" size="xs" icon-only class="ux-heading-block__replay" data-ux-s4-replay-sim aria-label="Replay simulation" title="Replay">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                </ds-button>
+              </div>
+            </div>
+          ` : ''}
         </section>
 
         <div class="ux-s4-grid ux-s4-report-grid">
@@ -1570,6 +1704,20 @@ export function registerStep4Export(ctx) {
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Uncertainty / missing data</span><ds-button variant="secondary" data-ux-s4-view-section="uncertainty" aria-label="View uncertainty and missing data">View details</ds-button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ux-s4-card ux-s4-card--primary" aria-label="Matching cases and legal rulings">
+              <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Matching cases &amp; legal rulings</h4></div>
+              <div class="ux-s4-rows">
+                <div class="ux-s4-row">
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Matching cases</span><ds-button variant="secondary" data-ux-s4-view-section="matchingCases">View details</ds-button></div>
+                  <p class="ux-s4-row__desc">${similarCases.length} ${similarCases.length === 1 ? 'matching case' : 'matching cases'}</p>
+                </div>
+                <div class="ux-s4-row">
+                  <div class="ux-s4-row__head"><span class="ux-s4-row__title">Legal rulings</span><ds-button variant="secondary" data-ux-s4-view-section="legalRulings">View details</ds-button></div>
+                  <p class="ux-s4-row__desc">${legalRulings.length} ${legalRulings.length === 1 ? 'ruling &amp; precedent' : 'rulings &amp; precedents'}</p>
                 </div>
               </div>
             </section>
@@ -1861,6 +2009,21 @@ export function registerStep4Export(ctx) {
     }
     bindPhoneCustomScrollbars(panel);
     scheduleAiRuns(c, st, panel);
+
+    ctx.fn.mountScenarioSimulations?.(panel);
+
+    const s4SimStageEl = panel.querySelector('[data-ux-s4-sim-stage]');
+    if (s4SimStageEl) {
+      const replayS4HeroSim = () => {
+        const curSvg = s4SimStageEl.querySelector('.ux-as-sim__svg');
+        if (curSvg) ctx.fn.playScenarioSimulation?.(curSvg, { force: true });
+      };
+      s4SimStageEl.addEventListener('click', replayS4HeroSim);
+      s4SimStageEl.querySelector('[data-ux-s4-replay-sim]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        replayS4HeroSim();
+      });
+    }
 
     if (st.inlineEditField) {
       const inlineInputEl = panel.querySelector(`[data-ux-s4-inline-input="${st.inlineEditField}"]`);

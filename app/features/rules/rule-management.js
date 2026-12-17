@@ -461,7 +461,7 @@ export function registerRuleManagement(ctx) {
           <div class="ux-rule-detail__group">
             <div class="ux-rule-detail__section-head ux-rule-detail__section-head--inline">
               <h3 class="ux-rule-detail__kicker">Related cases</h3>
-              <ds-badge pill tone="default" size="sm" class="ux-num">${caseIds.length}</ds-badge>
+              <ds-badge pill tone="default" class="ux-num">${caseIds.length}</ds-badge>
             </div>
             <div class="ux-rule-detail__cases">
               ${caseIds.map((id) => (liveCaseSet.has(id)
