@@ -1,6 +1,6 @@
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
-import { ICON_ARROW_RIGHT, ICON_EXPORT_DOC } from '../../data/icons.js';
+import { ICON_ARROW_RIGHT, ICON_STOP_SM } from '../../data/icons.js';
 import { buildCaseFacts, getSelectedFacts, isFactResolved } from '../../shared/case-facts.js';
 import { isReducedMotionPreferred, renderMiniSplitSvg } from '../../shared/formatters.js';
 
@@ -89,14 +89,25 @@ export function registerFloatBar(ctx) {
 
     floatBarCtrl.ctaBtnEl?.addEventListener('click', (e) => {
       const btn = e.currentTarget;
-      if (!btn || btn.disabled || floatBarCtrl.barEl?.dataset.phase === 'working') return;
+      if (!btn || btn.disabled) return;
+      const action = btn.dataset.fabAction;
+      if (action === 'stop-analysis') {
+        ctx.fn.stopCurrentAnalysis?.(getCase());
+        return;
+      }
+      if (floatBarCtrl.barEl?.dataset.phase === 'working') return;
       const curCase = getCase();
       if (!curCase) return;
-      const action = btn.dataset.fabAction;
       const selObj = KNIA_CHART_CATALOG.find((ch) => ch.code === curCase.selectedChart) || null;
       const actChart = selObj || KNIA_CHART_CATALOG[0];
 
-      if (action === 'ask-fix') {
+      if (action === 'rerun-stopped') {
+        const s = store.activeStep || 1;
+        if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[s] = null;
+        if (s === 1) ctx.fn.renderStep1?.(curCase, true);
+        else if (s === 2) ctx.fn.renderStep2?.(curCase, true);
+        else if (s === 3) ctx.fn.renderStep3?.(curCase, true);
+      } else if (action === 'ask-fix') {
         bridge.setAgentPanelOpen?.(true);
         ctx.fn.appendCustomAgentMsg('Resolve paused analysis using impact timestamp 00:12.4', curCase);
       } else if (action === 'next2' && selObj) {
@@ -143,24 +154,49 @@ export function registerFloatBar(ctx) {
     const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
     const activeChart = selectedObj || KNIA_CHART_CATALOG[0];
 
-    if (ctx.fn.runningStepState[step]) {
-      const workingLabel = step === 1 ? 'Analyzing scenario' : step === 2 ? 'Checking evidence' : 'Preparing ratio';
+    if (ctx.fn.runningStepState[step] || (ctx.fn.isAutoRunningForCase?.(c) && step < 4)) {
       return {
         phase: 'working',
-        leadKey: 'spinner',
+        contextVisible: false,
+        leadKey: '',
         leadTone: '',
         leadOur: 0,
-        leadHtml: '<span class="ux-float-bar__spinner"></span>',
-        ctxText: workingLabel,
+        leadHtml: '',
+        ctxText: '',
         contextTitle: '',
         pips: null,
         ctxSuffix: '',
-        ctaVisible: false,
-        ctaAction: '',
-        ctaDisabled: true,
+        ctaVisible: true,
+        ctaVariant: 'danger',
+        ctaAction: 'stop-analysis',
+        ctaDisabled: false,
+        ctaLeadIconKey: 'stop',
+        ctaLeadIconHtml: ICON_STOP_SM,
+        ctaLabel: 'Stop',
+        ctaTrailIconKey: '',
+        ctaTrailIconHtml: '',
+      };
+    }
+
+    if (step < 4 && ctx.fn.stoppedStepState?.[step] === c.id) {
+      return {
+        phase: 'idle',
+        contextVisible: true,
+        leadKey: 'dot',
+        leadTone: 'warning',
+        leadOur: 0,
+        leadHtml: '<span class="ux-float-bar__dot" data-tone="warning"></span>',
+        ctxText: 'Analysis stopped',
+        contextTitle: '',
+        pips: null,
+        ctxSuffix: '',
+        ctaVisible: true,
+        ctaVariant: 'accent',
+        ctaAction: 'rerun-stopped',
+        ctaDisabled: Boolean(c.isClosed),
         ctaLeadIconKey: '',
         ctaLeadIconHtml: '',
-        ctaLabel: '',
+        ctaLabel: 'Re-analyse',
         ctaTrailIconKey: '',
         ctaTrailIconHtml: '',
       };
@@ -353,6 +389,9 @@ export function registerFloatBar(ctx) {
 
   function renderFloatBar(c) {
     if (!ctx.fn.floatBarDockEl || !c) return;
+    const isAutoRunning = Boolean(ctx.fn.isAutoRunningForCase?.(c));
+    ctx.fn.floatBarDockEl.hidden = false;
+
     const ctrl = ensureFloatBarMounted();
     if (!ctrl || !ctrl.barEl) return;
 
@@ -361,6 +400,7 @@ export function registerFloatBar(ctx) {
     const contextVisible = model.contextVisible !== false;
     const sig = JSON.stringify([
       c.id,
+      isAutoRunning,
       dangerVisible,
       contextVisible,
       model.phase,
@@ -372,6 +412,7 @@ export function registerFloatBar(ctx) {
       model.pips ? `${model.pips.active}/${model.pips.total}` : '',
       model.ctxSuffix,
       model.ctaVisible,
+      model.ctaVariant || 'accent',
       model.ctaAction,
       model.ctaDisabled,
       model.ctaLeadIconKey,
@@ -416,11 +457,7 @@ export function registerFloatBar(ctx) {
     barEl.dataset.phase = model.phase;
     barEl.dataset.hasDanger = String(dangerVisible);
     barEl.dataset.hasContext = String(contextVisible);
-    if (model.phase === 'working') {
-      barEl.setAttribute('aria-busy', 'true');
-    } else {
-      barEl.removeAttribute('aria-busy');
-    }
+    barEl.removeAttribute('aria-busy');
 
     if (dangerSlotEl && dangerBtnEl) {
       dangerSlotEl.dataset.folded = String(!dangerVisible);
@@ -457,6 +494,12 @@ export function registerFloatBar(ctx) {
     const pipsInfo = ctx.fn.updatePipsSlotDom(pipsEl, model.pips);
     ctx.fn.updateMorphText(slots.ctxSuffix, model.ctxSuffix, animate);
 
+    const nextCtaVariant = model.ctaVariant || 'accent';
+    ctaBtnEl.variant = nextCtaVariant;
+    if (ctaBtnEl.getAttribute('variant') !== nextCtaVariant) {
+      ctaBtnEl.setAttribute('variant', nextCtaVariant);
+    }
+
     ctaSlotEl.dataset.folded = String(!model.ctaVisible);
     ctaSlotEl.setAttribute('aria-hidden', String(!model.ctaVisible));
     ctaBtnEl.disabled = Boolean(model.ctaDisabled || !model.ctaVisible);
@@ -476,7 +519,9 @@ export function registerFloatBar(ctx) {
     ctx.fn.updateIconSlotDom(ctaIconTrailEl, model.ctaTrailIconKey, model.ctaTrailIconHtml, { animate });
 
     if (liveEl) {
-      liveEl.textContent = model.ctaVisible ? `${model.ctxText} ${model.ctaLabel}`.trim() : model.ctxText;
+      liveEl.textContent = model.phase === 'working'
+        ? 'Analysis running. Stop'
+        : (model.ctaVisible ? `${model.ctxText} ${model.ctaLabel}`.trim() : model.ctxText);
     }
 
     if (animate && pre) {

@@ -40,11 +40,11 @@ export function createWorkflowContext(bridge) {
     }
   };
 
-  const showUxToast = (htmlContent, durationMs = 4200) => {
+  const showUxToast = (htmlContent, durationMs = 4200, tone = 'info') => {
     hideUxToast();
     const wcToast = document.getElementById('smt-toast-region');
     if (typeof wcToast?.show === 'function') {
-      wcToast.show({ html: htmlContent, tone: 'info', duration: durationMs });
+      wcToast.show({ html: htmlContent, tone, duration: durationMs });
     }
   };
 

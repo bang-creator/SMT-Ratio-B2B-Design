@@ -2,6 +2,10 @@ import { buildInitialCases } from './seed-cases.js';
 import { buildInitialRules } from './seed-rules.js';
 import { buildInitialQualityCases } from './seed-quality.js';
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
 export const INITIAL_ACTIVITY_LOG = [
   { id: 'log-1', caseId: 'CASE-2026-0148', type: 'ANALYSIS', actor: 'AI VLM', action: 'Queued 4-camera video review', time: 'Today 09:12:04' },
   { id: 'log-2', caseId: 'CASE-2026-0147', type: 'REPORT', actor: 'Adjuster', action: 'Confirmed Report v1 (Scenario 252 · 70:30)', time: 'Today 08:50:12' },
@@ -15,6 +19,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 12 * MINUTE_MS,
     title: 'CASE-2026-0148 · Green entry check',
     messages: [
       { role: 'user', text: 'Explain why this accident scenario fits' },
@@ -25,6 +30,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-2',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 45 * MINUTE_MS,
     title: 'CASE-2026-0148 · Red breach timing (+0.8s)',
     messages: [
       { role: 'user', text: 'Confirm exact red-light clearance offset on Cam 4' },
@@ -35,6 +41,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-3',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 3 * HOUR_MS,
     title: 'CASE-2026-0148 · Scenario 205 vs 203',
     messages: [
       { role: 'user', text: 'Compare Scenario 205 and 203 applicability here' },
@@ -45,6 +52,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-4',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 1 * DAY_MS,
     title: 'CASE-2026-0148 · Cam 1 approach speed',
     messages: [
       { role: 'user', text: 'Check whether insured speed stayed within limit' },
@@ -55,6 +63,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-5',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 2 * DAY_MS,
     title: 'CASE-2026-0148 · Pillar sightline note',
     messages: [
       { role: 'user', text: 'How should we address the pillar occlusion claim?' },
@@ -65,6 +74,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c148-6',
     navId: 'case-detail',
     caseId: 'CASE-2026-0148',
+    lastActiveOffsetMs: 4 * DAY_MS,
     title: 'CASE-2026-0148 · Report export readiness',
     messages: [
       { role: 'user', text: 'Are all keyframes attached for PDF report v1?' },
@@ -75,6 +85,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c147-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0147',
+    lastActiveOffsetMs: 25 * MINUTE_MS,
     title: 'CASE-2026-0147 · Lane cut-in modifier',
     messages: [
       { role: 'user', text: 'Summarize the key negotiation evidence for CASE-2026-0147' },
@@ -85,6 +96,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c147-2',
     navId: 'case-detail',
     caseId: 'CASE-2026-0147',
+    lastActiveOffsetMs: 5 * HOUR_MS,
     title: 'CASE-2026-0147 · Merge taper clearance',
     messages: [
       { role: 'user', text: 'Check insured blind-spot gap allegations' },
@@ -95,6 +107,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c146-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0146',
+    lastActiveOffsetMs: 18 * MINUTE_MS,
     title: 'CASE-2026-0146 · Tunnel glare halt',
     messages: [
       { role: 'user', text: 'Resolve paused analysis using impact timestamp 00:12.4' },
@@ -105,6 +118,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c146-2',
     navId: 'case-detail',
     caseId: 'CASE-2026-0146',
+    lastActiveOffsetMs: 2 * DAY_MS,
     title: 'CASE-2026-0146 · Cam 4 visibility backup',
     messages: [
       { role: 'user', text: 'Compare Cam 1 and Cam 4 clarity around tunnel exit' },
@@ -115,6 +129,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c145-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0145',
+    lastActiveOffsetMs: 1 * DAY_MS,
     title: 'CASE-2026-0145 · Left-turn yield basis',
     messages: [
       { role: 'user', text: 'Does through-traffic speed affect the 40:60 baseline?' },
@@ -125,6 +140,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c142-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0142',
+    lastActiveOffsetMs: 2 * DAY_MS,
     title: 'CASE-2026-0142 · Scenario 246 upgrade',
     messages: [
       { role: 'user', text: 'Compare v1 and v2 basis changes for CASE-2026-0142' },
@@ -135,6 +151,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-c141-1',
     navId: 'case-detail',
     caseId: 'CASE-2026-0141',
+    lastActiveOffsetMs: 5 * DAY_MS,
     title: 'CASE-2026-0141 · Parking bay settlement',
     messages: [
       { role: 'user', text: 'Confirm final signed ratio for closure' },
@@ -145,6 +162,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-1',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 8 * MINUTE_MS,
     title: 'Home · Open cases triage',
     messages: [
       { role: 'user', text: 'Summarize open cases needing attention' },
@@ -155,6 +173,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-2',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 35 * MINUTE_MS,
     title: 'Home · Paused analysis blockers',
     messages: [
       { role: 'user', text: 'List cases paused in undetermined analysis' },
@@ -165,6 +184,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-3',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 2 * HOUR_MS,
     title: 'Home · Scenario 205 vs 203 splits',
     messages: [
       { role: 'user', text: 'Compare Scenario 205 and 203 baseline splits' },
@@ -175,6 +195,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-4',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 6 * HOUR_MS,
     title: 'Home · Active negotiation queue',
     messages: [
       { role: 'user', text: 'Which cases are awaiting counterparty sign-off?' },
@@ -185,6 +206,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-5',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 1 * DAY_MS,
     title: 'Home · Validate evidence backlog',
     messages: [
       { role: 'user', text: 'Check cases ready in Validate evidence step' },
@@ -195,6 +217,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-home-6',
     navId: 'home',
     caseId: null,
+    lastActiveOffsetMs: 2 * DAY_MS,
     title: 'Home · Daily intake throughput',
     messages: [
       { role: 'user', text: 'Review active case distribution across stages' },
@@ -205,6 +228,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-hist-1',
     navId: 'history',
     caseId: null,
+    lastActiveOffsetMs: 15 * MINUTE_MS,
     title: 'History · Recent AI VLM events',
     messages: [
       { role: 'user', text: 'Summarize AI VLM analysis logs today' },
@@ -215,6 +239,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-hist-2',
     navId: 'history',
     caseId: null,
+    lastActiveOffsetMs: 1 * DAY_MS,
     title: 'History · Report & settlement log',
     messages: [
       { role: 'user', text: 'Show recent Adjuster report confirmations' },
@@ -225,6 +250,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-arch-1',
     navId: 'archived',
     caseId: null,
+    lastActiveOffsetMs: 3 * DAY_MS,
     title: 'Archived · Settled closure audit',
     messages: [
       { role: 'user', text: 'Review archived cases eligible for reopen' },
@@ -235,6 +261,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-rule-1',
     navId: 'rule-management',
     caseId: null,
+    lastActiveOffsetMs: 4 * HOUR_MS,
     title: 'Rules · KNIA 205 & 203 divergence',
     messages: [
       { role: 'user', text: 'Compare KNIA rule boundaries for red clearance' },
@@ -245,6 +272,7 @@ export const INITIAL_AGENT_SESSIONS = [
     id: 'chat-rule-2',
     navId: 'rule-management',
     caseId: null,
+    lastActiveOffsetMs: 2 * DAY_MS,
     title: 'Rules · Modifier governance guide',
     messages: [
       { role: 'user', text: 'When does speed excess shift baseline fault?' },
@@ -253,36 +281,40 @@ export const INITIAL_AGENT_SESSIONS = [
   },
 ];
 
-export const createInitialStore = () => ({
-  cases: buildInitialCases(),
-  rules: buildInitialRules(),
-  qualityCases: buildInitialQualityCases(),
-  ruleModuleTab: 'rules',
-  selectedRuleId: null,
-  selectedQualityCaseId: null,
-  ruleLoadState: 'ready',
-  activeCaseId: 'CASE-2026-0148',
-  activeStep: 1,
-  activeNav: 'home',
-  step2RemovedOpen: false,
-  expandedScenarioByCase: {},
-  compareOpenByCase: {},
-  expandedStatementByCase: {},
-  expandedModByCase: {},
-  activeConditionTarget: null,
-  activeTimelineRange: null,
-  activeStep2EvidenceTag: null,
-  step1ReanalyseDraft: null,
-  furthestStepByCase: {},
-  openNoteFactorIds: new Set(),
-  openPdfSectionId: null,
-  activityLog: INITIAL_ACTIVITY_LOG.map((entry) => ({ ...entry })),
-  activeAgentSessionId: null,
-  agentHistoryExpanded: false,
-  agentScopeDetached: false,
-  agentDraftBySession: {},
-  agentSessions: INITIAL_AGENT_SESSIONS.map((s) => ({
-    ...s,
-    messages: s.messages.map((m) => ({ ...m })),
-  })),
-});
+export const createInitialStore = () => {
+  const now = Date.now();
+  return {
+    cases: buildInitialCases(),
+    rules: buildInitialRules(),
+    qualityCases: buildInitialQualityCases(),
+    ruleModuleTab: 'rules',
+    selectedRuleId: null,
+    selectedQualityCaseId: null,
+    ruleLoadState: 'ready',
+    activeCaseId: 'CASE-2026-0148',
+    activeStep: 1,
+    activeNav: 'home',
+    step2RemovedOpen: false,
+    expandedScenarioByCase: {},
+    compareOpenByCase: {},
+    expandedStatementByCase: {},
+    expandedModByCase: {},
+    activeConditionTarget: null,
+    activeTimelineRange: null,
+    activeStep2EvidenceTag: null,
+    step1ReanalyseDraft: null,
+    furthestStepByCase: {},
+    openNoteFactorIds: new Set(),
+    openPdfSectionId: null,
+    activityLog: INITIAL_ACTIVITY_LOG.map((entry) => ({ ...entry })),
+    activeAgentSessionId: null,
+    agentHistoryExpanded: false,
+    agentScopeDetached: false,
+    agentDraftBySession: {},
+    agentSessions: INITIAL_AGENT_SESSIONS.map((s) => ({
+      ...s,
+      updatedAt: now - (s.lastActiveOffsetMs || 0),
+      messages: s.messages.map((m) => ({ ...m })),
+    })),
+  };
+};

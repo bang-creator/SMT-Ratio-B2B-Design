@@ -453,6 +453,7 @@ export function registerAgentQpop(ctx) {
       questions: qaItems,
     };
     sess.messages.push(qaMsg);
+    sess.updatedAt = Date.now();
     if (bridge.agentMessages && !bridge.agentMessages.hidden) {
       bridge.agentMessages.appendChild(ctx.fn.renderQaSummaryTurnEl(qaMsg, { enter: !ctx.fn.isAgentReducedMotion() }));
       ctx.fn.scrollAgentToBottom();
@@ -469,6 +470,7 @@ export function registerAgentQpop(ctx) {
         ctx.fn.renderStep1(target, true);
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         sess.messages.push(echoMsg);
+        sess.updatedAt = Date.now();
         ctx.fn.startAgentStreamTurn({
           sess,
           msg: echoMsg,
@@ -483,6 +485,7 @@ export function registerAgentQpop(ctx) {
     if (firstAction?.action === 'dismiss-rerun') {
       const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
       sess.messages.push(echoMsg);
+      sess.updatedAt = Date.now();
       ctx.fn.startAgentStreamTurn({
         sess,
         msg: echoMsg,

@@ -14,6 +14,12 @@ import {
   ICON_PLUS,
   ICON_PRINT,
   ICON_ROTATE_CW,
+  ICON_S4_ASSESSMENT,
+  ICON_S4_EVIDENCE,
+  ICON_S4_HISTORY,
+  ICON_S4_LEGAL,
+  ICON_S4_SCENARIO,
+  ICON_S4_STATUS,
   ICON_ZOOM_IN,
   ICON_ZOOM_OUT,
 } from '../../data/icons.js';
@@ -1670,7 +1676,7 @@ export function registerStep4Export(ctx) {
         <div class="ux-s4-grid ux-s4-report-grid">
           <div class="ux-s4-col">
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Accident and scenario">
-              <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Accident and scenario</h4></div>
+              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_SCENARIO}</span><h4 class="ux-s4-card__title">Accident and scenario</h4></span></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident information</span><ds-button variant="secondary" data-ux-s4-view-section="accidentInfo" aria-label="View accident information">View details</ds-button></div>
@@ -1692,7 +1698,7 @@ export function registerStep4Export(ctx) {
             </section>
 
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Evidence and adjustments">
-              <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Evidence and adjustments</h4></div>
+              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_EVIDENCE}</span><h4 class="ux-s4-card__title">Evidence and adjustments</h4></span></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" data-ux-s4-view-section="evidence">View details</ds-button></div>
@@ -1709,7 +1715,7 @@ export function registerStep4Export(ctx) {
             </section>
 
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Matching cases and legal rulings">
-              <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Matching cases &amp; legal rulings</h4></div>
+              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_LEGAL}</span><h4 class="ux-s4-card__title">Matching cases &amp; legal rulings</h4></span></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Matching cases</span><ds-button variant="secondary" data-ux-s4-view-section="matchingCases">View details</ds-button></div>
@@ -1723,7 +1729,7 @@ export function registerStep4Export(ctx) {
             </section>
 
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Employee assessment">
-              <div class="ux-s4-card__head"><h4 class="ux-s4-card__title">Employee assessment</h4><span class="ux-s4-tag-muted">${canEdit ? 'Draft' : 'Read-only'}</span></div>
+              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_ASSESSMENT}</span><h4 class="ux-s4-card__title">Employee assessment</h4></span><span class="ux-s4-tag-muted">${canEdit ? 'Draft' : 'Read-only'}</span></div>
               <div class="ux-s4-rows">
                 ${[
                   ['explanation', 'Employee explanation'],
@@ -1741,7 +1747,7 @@ export function registerStep4Export(ctx) {
             <section class="ux-s4-card ux-s4-card--aside" aria-label="Report status and version history">
               <div class="ux-s4-aside-sec" aria-label="Report status">
                 <div class="ux-s4-card__head">
-                  <h4 class="ux-s4-card__title">Report status</h4>
+                  <span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_STATUS}</span><h4 class="ux-s4-card__title">Report status</h4></span>
                   <ds-badge pill tone="${isStale ? 'yellow' : isConfirmed ? 'green' : 'default'}">${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</ds-badge>
                 </div>
                 ${isStale ? `
@@ -1764,7 +1770,7 @@ export function registerStep4Export(ctx) {
 
               <div class="ux-s4-aside-sec" aria-label="Version history">
                 <div class="ux-s4-card__head">
-                  <h4 class="ux-s4-card__title">Version history</h4>
+                  <span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_HISTORY}</span><h4 class="ux-s4-card__title">Version history</h4></span>
                   <ds-button variant="secondary" data-ux-s4-act="new-version" aria-label="Create new version" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>New</span></ds-button>
                 </div>
                 <div class="ux-s4-history-list">

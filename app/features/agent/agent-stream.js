@@ -406,6 +406,18 @@ export function registerAgentStream(ctx) {
     }
   };
 
+  const formatAgentRelativeTime = (timestampMs) => {
+    if (!timestampMs || !Number.isFinite(Number(timestampMs))) return '';
+    const diffMs = Math.max(0, Date.now() - Number(timestampMs));
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
+  };
+
   const renderAgentHistoryMenu = () => {
     if (!ctx.fn.agentHistoryMenuEl) return;
     const expanded = Boolean(store.agentHistoryExpanded);
@@ -424,12 +436,16 @@ export function registerAgentStream(ctx) {
 
     ctx.fn.agentHistoryMenuEl.innerHTML = `
       <div class="ux-agent-history-list ds-scrollbar" role="none">
-        ${visibleSessions.length ? visibleSessions.map((s) => `
+        ${visibleSessions.length ? visibleSessions.map((s) => {
+          const relTime = formatAgentRelativeTime(s.updatedAt);
+          return `
           <button type="button" class="ux-agent-history-item" role="menuitemradio" aria-checked="${s.id === store.activeAgentSessionId}" data-active="${s.id === store.activeAgentSessionId}" data-agent-session-id="${esc(s.id)}">
             <span class="ux-agent-history-item__icon" aria-hidden="true">${ICON_CHAT_ALIGN}</span>
             <span class="ux-agent-history-item__title">${esc(s.title)}</span>
+            ${relTime ? `<span class="ux-agent-history-item__time">${esc(relTime)}</span>` : ''}
           </button>
-        `).join('') : `<div class="ux-agent-history-empty">No chat history for ${esc(emptyScopeLabel)} yet</div>`}
+        `;
+        }).join('') : `<div class="ux-agent-history-empty">No chat history for ${esc(emptyScopeLabel)} yet</div>`}
       </div>
       ${hasMore ? `
         <div class="ux-agent-history-sep" role="separator"></div>
@@ -613,12 +629,14 @@ export function registerAgentStream(ctx) {
         navId: activeView,
         caseId: isDetailView ? c?.id || null : null,
         title: `${prefix}${cleanSnippet}`,
+        updatedAt: Date.now(),
         messages: [],
       };
       store.agentSessions.unshift(activeSess);
       store.activeAgentSessionId = activeSess.id;
       ctx.fn.syncAgentHeaderTitle(activeSess.title);
     } else {
+      activeSess.updatedAt = Date.now();
       const curIdx = store.agentSessions.indexOf(activeSess);
       if (curIdx > 0) {
         store.agentSessions.splice(curIdx, 1);

@@ -253,6 +253,7 @@ export function registerNavigation(ctx) {
     }
     bridge.setVideoPlaying(false);
     if (navId !== 'case-detail') {
+      ctx.fn.stopAutoRun?.(null, { silent: true });
       ctx.fn.hideCondThumbTip();
       ctx.fn.closeStep1ReanalyseSheet({ discardDraft: true });
       store.evidenceDraft = null;

@@ -117,6 +117,17 @@
   white-space: nowrap;
 }
 
+.ux-agent-history-item__time {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 16px;
+  color: var(--color-semantic-text-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .ux-agent-history-sep {
   height: 1px;
   margin: var(--space-1) 0;

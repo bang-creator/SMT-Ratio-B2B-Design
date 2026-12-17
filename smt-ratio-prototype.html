@@ -458,7 +458,22 @@
           </div>
 
           <div class="ds-detail-header__actions">
-            <ds-button variant="ghost" icon-only data-action="detail-history" aria-label="Activity history">
+            <button type="button" role="switch" aria-checked="false" class="ux-auto-toggle" data-action="toggle-auto-mode" data-checked="false" aria-label="Auto mode">
+              <span class="ux-auto-toggle__label">Auto mode</span>
+              <span class="ux-auto-toggle__track" aria-hidden="true">
+                <span class="ux-auto-toggle__clip">
+                  <span class="ux-auto-toggle__fill">
+                    <span class="ux-auto-toggle__sparkles">
+                      <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--1"></span>
+                      <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--2"></span>
+                      <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--3"></span>
+                    </span>
+                  </span>
+                </span>
+                <span class="ux-auto-toggle__thumb"></span>
+              </span>
+            </button>
+            <ds-button variant="secondary" icon-only data-action="detail-history" aria-label="Activity history">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 8.45376L2.53784 8.45376C4.33712 3.70477 9.503 0.999914 14.5396 2.34474C19.904 3.77711 23.0904 9.26107 21.6565 14.5935C20.2227 19.926 14.7116 23.0876 9.3472 21.6553C5.36419 20.5917 2.58192 17.2946 2 13.4844" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 7V12L14.5 14.5" stroke="currentColor" stroke-width="1.5"/></svg>
             </ds-button>
             <ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel">
@@ -701,6 +716,21 @@
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-create-title" class="ux-dialog__title">Create new case</h2>
     </div>
+    <button type="button" role="switch" aria-checked="false" slot="header-actions" class="ux-auto-toggle" data-ux-cc-auto-mode data-checked="false" aria-label="Auto mode">
+      <span class="ux-auto-toggle__label">Auto mode</span>
+      <span class="ux-auto-toggle__track" aria-hidden="true">
+        <span class="ux-auto-toggle__clip">
+          <span class="ux-auto-toggle__fill">
+            <span class="ux-auto-toggle__sparkles">
+              <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--1"></span>
+              <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--2"></span>
+              <span class="ux-auto-toggle__sparkle ux-auto-toggle__sparkle--3"></span>
+            </span>
+          </span>
+        </span>
+        <span class="ux-auto-toggle__thumb"></span>
+      </span>
+    </button>
     <form id="ux-create-case-form" class="ux-form" data-ux-create-form>
           <div class="ux-grid-2">
             <div class="ux-field">
@@ -753,7 +783,7 @@
                 <span class="ux-label">Camera clips</span>
                 <span class="ux-hint">.mp4, .mov, .avi, .mkv &middot; &le;180s, &le;200MB &middot; max 4 sources</span>
               </div>
-              <ds-button variant="secondary" size="sm" data-ux-cc-add-video>
+              <ds-button variant="secondary" data-ux-cc-add-video>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
                 <span>Add video</span>
               </ds-button>
@@ -765,7 +795,7 @@
               <div class="ux-clips-head">
                 <span class="ux-label">Party statements</span>
               </div>
-              <ds-button variant="secondary" size="sm" data-ux-cc-add-stmt>
+              <ds-button variant="secondary" data-ux-cc-add-stmt>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
                 <span>Add statement</span>
               </ds-button>

@@ -37,6 +37,7 @@ export function registerCreateCaseModal(ctx) {
       draftAccidentMinute: '30',
       summaryState: 'idle',
       summaryTimer: null,
+      autoMode: false,
     };
 
     const createTitleEl = createDlg?.querySelector('#dlg-create-title');
@@ -44,11 +45,25 @@ export function registerCreateCaseModal(ctx) {
     const addVideoBtn = createDlg?.querySelector('[data-ux-cc-add-video]');
     const addStmtBtn = createDlg?.querySelector('[data-ux-cc-add-stmt]');
     const stmtContainerEl = createDlg?.querySelector('[data-ux-create-statements]');
+    const autoModeBtn = createDlg?.querySelector('[data-ux-cc-auto-mode]');
+
+    const syncCreateAutoModeUI = () => {
+      if (!autoModeBtn) return;
+      const checked = Boolean(newCaseState.autoMode);
+      autoModeBtn.dataset.checked = String(checked);
+      autoModeBtn.setAttribute('aria-checked', String(checked));
+    };
+
+    autoModeBtn?.addEventListener('click', () => {
+      newCaseState.autoMode = !newCaseState.autoMode;
+      syncCreateAutoModeUI();
+    });
 
     const setCreateModalMode = (mode) => {
       newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
       if (createTitleEl) createTitleEl.textContent = newCaseState.mode === 'edit' ? 'Edit case' : 'Create new case';
       if (createSubmitBtn) createSubmitBtn.textContent = newCaseState.mode === 'edit' ? 'Save changes' : 'Create case';
+      if (autoModeBtn) autoModeBtn.hidden = newCaseState.mode === 'edit';
     };
 
     const summaryBoxEl = createDlg?.querySelector('[data-ux-cc-summary-box]');
@@ -153,6 +168,8 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.videoRows = makeDefaultVideoRows();
       newCaseState.statements = [];
       newCaseState.initialStatementsSig = '[]';
+      newCaseState.autoMode = false;
+      syncCreateAutoModeUI();
       if (summaryInputEl) {
         summaryInputEl.value = '';
         delete summaryInputEl.dataset.justGenerated;
@@ -1063,11 +1080,15 @@ export function registerCreateCaseModal(ctx) {
         step3AnalysedKey: null,
       });
       logActivity(id, 'OTHER', `Created new case (${validFiles.length} clips attached${nextStatements.length ? `, ${nextStatements.length} statement(s)` : ''})`, 'Adjuster');
+      const shouldAutoRun = Boolean(newCaseState.autoMode);
       closeCcDateTimePicker();
       resetNewCaseSlots();
       closeDialogSmooth(createDlg);
       ctx.fn.renderCaseQueueRows();
       ctx.fn.openCaseWorkbench(id, false);
+      if (shouldAutoRun) {
+        ctx.fn.startAutoRun?.(getCase(id));
+      }
     });
   };
 }

@@ -22,6 +22,40 @@ export function registerStepper(ctx) {
   };
 
   const runningStepState = { 1: false, 2: false, 3: false };
+  const stoppedStepState = { 1: null, 2: null, 3: null };
+
+  const stopCurrentAnalysis = (c = getCase()) => {
+    const step = store.activeStep || 1;
+    const wasAutoRunning = Boolean(ctx.fn.isAutoRunningForCase?.(c));
+    const wasStepRunning = Boolean(runningStepState[step]);
+    if (!c || (!wasAutoRunning && !wasStepRunning)) return;
+
+    if (wasAutoRunning) {
+      ctx.fn.stopAutoRun?.(c, { silent: true });
+    }
+
+    if (wasStepRunning) {
+      runningStepState[step] = false;
+      stoppedStepState[step] = c.id;
+      if (step === 1) {
+        bridge.stopCaseAnalysis({ markStopped: true });
+        if (analysingEl) analysingEl.dataset.renderedKey = `${c.id}:stopped`;
+      } else if (step === 2) {
+        bridge.stopStep2Analysis?.({ markStopped: true });
+        if (step2AnalysingEl) step2AnalysingEl.dataset.renderedKey = `${c.id}:${c.selectedChart || 'KNIA-205'}:stopped`;
+      } else if (step === 3) {
+        bridge.stopStep3Analysis?.({ markStopped: true });
+        if (step3AnalysingEl) step3AnalysingEl.dataset.renderedKey = `${c.id}:stopped`;
+      }
+      ctx.fn.renderVideoTimeline?.(c);
+      syncStepperUI(c);
+      ctx.fn.renderFloatBar?.(c);
+      showUxToast?.('Analysis stopped.', 2400, 'info');
+    } else if (wasAutoRunning) {
+      ctx.fn.renderFloatBar?.(c);
+      showUxToast?.('Auto mode stopped.', 2400, 'info');
+    }
+  };
 
   const getStepLockInfo = (c) => {
     if (!c) {
@@ -220,6 +254,7 @@ export function registerStepper(ctx) {
       }
     }
     if (prevStep !== stepNum) {
+      if (prevStep in stoppedStepState) stoppedStepState[prevStep] = null;
       ctx.fn.hideCondThumbTip();
       if (store.evidenceDraft) {
         store.evidenceDraft = null;
@@ -239,6 +274,7 @@ export function registerStepper(ctx) {
 
     store.activeStep = stepNum;
     syncStepperUI(c);
+    ctx.fn.syncAutoModeToggle?.(c);
     Object.entries(stepPanels).forEach(([k, panel]) => {
       if (panel) panel.hidden = Number(k) !== stepNum;
     });
@@ -255,6 +291,9 @@ export function registerStepper(ctx) {
     const nextStep = Number(e.detail?.id);
     if (!nextStep) return;
     if (nextStep !== store.activeStep) {
+      if (ctx.fn.isAutoRunningForCase?.(getCase())) {
+        ctx.fn.stopAutoRun?.(getCase(), { silent: true });
+      }
       selectStep(nextStep);
     } else {
       syncStepperUI(getCase());
@@ -300,6 +339,9 @@ export function registerStepper(ctx) {
     ctx.fn.closeStep1ReanalyseSheet({ discardDraft: true });
     bridge.setTimelineDraftMode?.(false);
     ctx.fn.clearTimelineRangeFocus(null, false);
+    ctx.fn.stopAutoRun?.(null, { silent: true });
+    runningStepState[1] = runningStepState[2] = runningStepState[3] = false;
+    stoppedStepState[1] = stoppedStepState[2] = stoppedStepState[3] = null;
     bridge.stopCaseAnalysis();
     bridge.stopStep2Analysis?.();
     bridge.stopStep3Analysis?.();
@@ -326,6 +368,7 @@ export function registerStepper(ctx) {
     if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
     if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;
     selectStep(initialStep);
+    ctx.fn.syncAutoModeToggle?.(c);
     requestAnimationFrame(bridge.syncVideoTabsThumb);
   };
 
@@ -334,6 +377,8 @@ export function registerStepper(ctx) {
   ctx.fn.renderBanners = renderBanners;
   ctx.fn.floatBarDockEl = floatBarDockEl;
   ctx.fn.runningStepState = runningStepState;
+  ctx.fn.stoppedStepState = stoppedStepState;
+  ctx.fn.stopCurrentAnalysis = stopCurrentAnalysis;
   ctx.fn.step1WrapEl = step1WrapEl;
   ctx.fn.step1ChartsEl = step1ChartsEl;
   ctx.fn.analysingEl = analysingEl;

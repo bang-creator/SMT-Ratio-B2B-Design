@@ -622,6 +622,13 @@ export function registerStep1Scenarios(ctx) {
   };
 
   const renderStep1 = (c, forceRun = false) => {
+    if (!forceRun && ctx.fn.stoppedStepState?.[1] === c.id) {
+      ctx.fn.renderVideoTimeline(c);
+      ctx.fn.renderFloatBar(c);
+      return;
+    }
+    if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[1] = null;
+
     if (c.stage === 'undetermined' && !c.lowMatchSimulation) {
       ctx.fn.runningStepState[1] = false;
       ctx.fn.renderVideoTimeline(c);
@@ -684,6 +691,7 @@ export function registerStep1Scenarios(ctx) {
           ctx.fn.renderCaseQueueRows();
           renderStep1Charts(c, true);
           ctx.fn.renderFloatBar(c);
+          ctx.fn.onAutoStepReady?.(c, 1);
         },
       });
     } else {

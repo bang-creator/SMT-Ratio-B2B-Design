@@ -149,7 +149,6 @@
   .ux-section.ux-reveal-cards .ux-canvas-head,
   .ux-chart-list--animate .ux-chart-card,
   .ux-chart-list--animate .ux-chart-card:nth-child(n),
-  .ux-float-bar__spinner,
   .ux-float-bar__glyph,
   .ux-kb-placeholder__inner,
   .ds-detail-workspace--primary .ds-tool-run__live .ds-streaming-token,
@@ -170,8 +169,14 @@
   .ux-ai-type__bar-fill::after,
   .ux-ai-sim__bar-fill::after,
   .ux-ai-stream-word,
-  .ux-ai-stream-caret {
+  .ux-ai-stream-caret,
+  .ux-auto-toggle__sparkle {
     animation: none;
+  }
+
+  .ux-auto-toggle__fill,
+  .ux-auto-toggle__thumb {
+    transition: none;
   }
 
   .ux-agent-thought[data-phase="thinking"] .ux-agent-thought__label,
@@ -242,7 +247,6 @@
 [data-reduced-motion="true"] .ux-reanalyse-card,
 [data-reduced-motion="true"] .ux-float-bar,
 [data-reduced-motion="true"] .ux-float-bar__lead,
-[data-reduced-motion="true"] .ux-float-bar__spinner,
 [data-reduced-motion="true"] .ux-float-bar__pips-slot,
 [data-reduced-motion="true"] .ux-float-bar__cta-slot,
 [data-reduced-motion="true"] .ux-float-bar__cta,
@@ -365,4 +369,13 @@
 
 [data-reduced-motion="true"] ds-button[variant="ai"] {
   --ds-ai-animation-play-state: paused;
+}
+
+[data-reduced-motion="true"] .ux-auto-toggle__sparkle {
+  animation: none;
+}
+
+[data-reduced-motion="true"] .ux-auto-toggle__fill,
+[data-reduced-motion="true"] .ux-auto-toggle__thumb {
+  transition: none;
 }

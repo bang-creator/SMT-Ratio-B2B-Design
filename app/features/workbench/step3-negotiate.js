@@ -669,6 +669,12 @@ export function registerStep3Negotiate(ctx) {
   };
 
   const renderStep3 = (c, forceRun = false) => {
+    if (!forceRun && ctx.fn.stoppedStepState?.[3] === c.id) {
+      ctx.fn.renderFloatBar(c);
+      return;
+    }
+    if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[3] = null;
+
     if (c.versions.length === 0 && !c.isClosed) {
       ctx.fn.runningStepState[3] = false;
       if (ctx.fn.step3WrapEl) ctx.fn.step3WrapEl.hidden = true;
@@ -743,6 +749,7 @@ export function registerStep3Negotiate(ctx) {
           if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = `${c.id}:${sig}:done`;
           renderStep3Body(c, true);
           ctx.fn.renderFloatBar(c);
+          ctx.fn.onAutoStepReady?.(c, 3);
         },
       });
       return;
@@ -764,6 +771,7 @@ export function registerStep3Negotiate(ctx) {
     }
     renderStep3Body(c, false);
     ctx.fn.renderFloatBar(c);
+    if (ctx.fn.isAutoRunningForCase?.(c)) ctx.fn.onAutoStepReady?.(c, 3);
   };
 
   const openCloseCaseModal = (c) => {

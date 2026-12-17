@@ -92,7 +92,7 @@
   --ux-nle-clip-active-hover: var(--color-primitive-gray-850);
   --ux-fill-danger: var(--color-primitive-red-500);
   --ux-fill-success: var(--color-primitive-green-500);
-  --ux-fill-warning: var(--color-primitive-orange-400);
+  --ux-fill-warning: var(--color-primitive-yellow-600);
   --ux-fill-info: var(--color-primitive-blue-400);
   --ux-ctx-marker-color: var(--color-primitive-yellow-400);
   --ux-ctx-marker-ink: var(--color-semantic-text-primary);
@@ -154,7 +154,7 @@
   --color-semantic-text-info: var(--color-primitive-blue-500);
   --color-semantic-text-danger: var(--color-primitive-red-600);
   --color-semantic-text-success: var(--color-primitive-green-600);
-  --color-semantic-text-warning: var(--color-primitive-orange-600);
+  --color-semantic-text-warning: var(--color-primitive-yellow-700);
   --color-semantic-text-sidebar: var(--color-primitive-gray-800);
   --color-semantic-text-sidebar-secondary: var(--color-primitive-gray-550);
   --color-semantic-border-subtle: color-mix(in srgb, var(--color-primitive-gray-800) 6%, transparent);

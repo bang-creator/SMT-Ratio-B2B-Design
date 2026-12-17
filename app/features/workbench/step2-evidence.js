@@ -952,6 +952,12 @@ export function registerStep2Evidence(ctx) {
   };
 
   const renderStep2 = (c, forceRun = false) => {
+    if (!forceRun && ctx.fn.stoppedStepState?.[2] === c.id) {
+      ctx.fn.renderFloatBar(c);
+      return;
+    }
+    if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[2] = null;
+
     const chart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
     if (ctx.fn.step2WrapEl) ctx.fn.step2WrapEl.hidden = false;
 
@@ -984,6 +990,7 @@ export function registerStep2Evidence(ctx) {
           renderStep2Body(c, chart, true);
           ctx.fn.renderVideoTimeline(c);
           ctx.fn.renderFloatBar(c);
+          ctx.fn.onAutoStepReady?.(c, 2);
         },
       });
       return;
@@ -1005,6 +1012,7 @@ export function registerStep2Evidence(ctx) {
     }
     renderStep2Body(c, chart, false);
     ctx.fn.renderFloatBar(c);
+    if (ctx.fn.isAutoRunningForCase?.(c)) ctx.fn.onAutoStepReady?.(c, 2);
   };
 
   const commitNewReportVersion = (c, resetNegotiation = false) => {

@@ -146,6 +146,7 @@ export function registerAgentController(ctx) {
       if (!skipUserBubble) {
         const userMsg = { id: ctx.fn.makeAgentMsgId(), role: 'user', text: trimmed };
         activeSess.messages.push(userMsg);
+        activeSess.updatedAt = Date.now();
         bridge.agentWelcome.hidden = true;
         bridge.agentMessages.hidden = false;
         bridge.agentMessages.appendChild(ctx.fn.renderUserTurnEl(userMsg, { enter: !ctx.fn.isAgentReducedMotion() }));
@@ -163,6 +164,7 @@ export function registerAgentController(ctx) {
         activeVersionIdx: 0,
       };
       activeSess.messages.push(assistantMsg);
+      activeSess.updatedAt = Date.now();
     } else {
       existingTurnEl = bridge.agentMessages.querySelector(`.ux-agent-turn[data-msg-id="${regenerateMsg.id}"]`);
       if (!Array.isArray(assistantMsg.versions) || !assistantMsg.versions.length) {
@@ -277,6 +279,7 @@ export function registerAgentController(ctx) {
         ctx.fn.markAgentCardStatusInDom(cardId, 'canceled', { badgeText: 'Canceled', badgeTone: 'default', card });
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
+        activeSess.updatedAt = Date.now();
         ctx.fn.startAgentStreamTurn({
           sess: activeSess,
           msg: echoMsg,
@@ -303,6 +306,7 @@ export function registerAgentController(ctx) {
         );
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
+        activeSess.updatedAt = Date.now();
         ctx.fn.startAgentStreamTurn({
           sess: activeSess,
           msg: echoMsg,
@@ -496,6 +500,7 @@ export function registerAgentController(ctx) {
           ctx.fn.renderStep1(target, true);
           const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
           activeSess.messages.push(echoMsg);
+          activeSess.updatedAt = Date.now();
           ctx.fn.startAgentStreamTurn({
             sess: activeSess,
             msg: echoMsg,
@@ -509,6 +514,7 @@ export function registerAgentController(ctx) {
       if (action === 'dismiss-rerun') {
         const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
         activeSess.messages.push(echoMsg);
+        activeSess.updatedAt = Date.now();
         ctx.fn.startAgentStreamTurn({
           sess: activeSess,
           msg: echoMsg,

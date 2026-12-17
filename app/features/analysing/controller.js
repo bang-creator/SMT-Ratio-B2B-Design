@@ -42,6 +42,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   let activeRecord = null;
   let activeOverlayToken = null;
   let activeSkipHandler = null;
+  let activeAbortHandler = null;
   let activeOrb = null;
   let timeouts = [];
   let rafIds = [];
@@ -70,9 +71,14 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     timeouts.push(id);
   });
 
-  const stop = () => {
+  const stop = (stopOpts = {}) => {
+    if (stopOpts?.markStopped && activeAbortHandler) {
+      activeAbortHandler();
+      return;
+    }
     runId++;
     activeSkipHandler = null;
+    activeAbortHandler = null;
     if (activeOverlayToken != null) {
       videoOverlay?.stopRun(activeOverlayToken);
       activeOverlayToken = null;
@@ -97,6 +103,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     activeRecord = rec;
     const myRun = ++runId;
     activeSkipHandler = null;
+    activeAbortHandler = null;
     if (activeOverlayToken != null) {
       videoOverlay?.stopRun(activeOverlayToken);
       activeOverlayToken = null;
@@ -585,6 +592,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const finalizeRun = ({ instant = false, skipped = false } = {}) => {
       if (myRun !== runId) return;
       activeSkipHandler = null;
+      activeAbortHandler = null;
       const revealWithResults = !instant && !skipped && !isReducedMotion();
       if (!revealWithResults && activeOverlayToken != null) {
         videoOverlay?.completeRun({ runToken: activeOverlayToken, skipped: Boolean(instant || skipped) });
@@ -636,6 +644,44 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       finalizeRun({ instant: true });
       return;
     }
+
+    activeAbortHandler = () => {
+      if (myRun !== runId) return;
+      runId++;
+      activeSkipHandler = null;
+      activeAbortHandler = null;
+      if (activeOverlayToken != null) {
+        videoOverlay?.stopRun(activeOverlayToken);
+        activeOverlayToken = null;
+      }
+      timeouts.forEach((id) => clearTimeout(id));
+      timeouts = [];
+      rafIds.forEach((id) => cancelAnimationFrame(id));
+      rafIds = [];
+      rowMap.forEach((entry) => {
+        entry.thinkToken++;
+        clearInterval(entry.counterTimer);
+        entry.counterTimer = 0;
+        if (entry.call.status === 'running') {
+          entry.call.status = 'stopped';
+          entry.itemEl.dataset.status = 'stopped';
+          entry.callEl.dataset.status = 'stopped';
+          entry.toggleBtn.disabled = true;
+          entry.asideEl.innerHTML = '';
+          entry.liveClip.hidden = true;
+          entry.titleShimmer._shimmer?.setText(entry.call.title || entry.call.runningTitle || '', false);
+        }
+      });
+      activeOrb?.setRunning(false);
+      slotEl.hidden = false;
+      if (groupActionsEl) groupActionsEl.hidden = false;
+      if (rerunBtn) rerunBtn.hidden = false;
+      groupMetaEl.innerHTML = '';
+      groupMetaEl.hidden = true;
+      groupShimmer._shimmer.setText('Analysis stopped', false);
+      liveRegion.textContent = 'Analysis stopped';
+      onStateChange?.({ running: false, stopped: true, rec });
+    };
 
     activeSkipHandler = () => {
       if (myRun !== runId) return;
@@ -750,8 +796,8 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
     };
     return caseAnalysingController.start(rec, opts);
   };
-  const stopCaseAnalysis = () => {
-    caseAnalysingController.stop();
+  const stopCaseAnalysis = (opts) => {
+    caseAnalysingController.stop(opts);
     clearCameraPreviews(videoStage);
   };
   const skipCaseAnalysis = () => caseAnalysingController.completeNow();
@@ -766,7 +812,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
       })
     : null;
   const startStep2Analysis = (record, opts) => step2AnalysingController?.start(record, opts);
-  const stopStep2Analysis = () => step2AnalysingController?.stop();
+  const stopStep2Analysis = (opts) => step2AnalysingController?.stop(opts);
   const skipStep2Analysis = () => step2AnalysingController?.completeNow();
 
   const step3AnalysingController = step3AnalysingRoot
@@ -779,7 +825,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
       })
     : null;
   const startStep3Analysis = (record, opts) => step3AnalysingController?.start(record, opts);
-  const stopStep3Analysis = () => step3AnalysingController?.stop();
+  const stopStep3Analysis = (opts) => step3AnalysingController?.stop(opts);
   const skipStep3Analysis = () => step3AnalysingController?.completeNow();
 
   return {

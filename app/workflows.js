@@ -16,6 +16,7 @@ import { registerStep3Negotiate } from './features/workbench/step3-negotiate.js'
 import { registerStep4Export } from './features/workbench/step4-export.js';
 import { registerFloatBarMorph } from './features/workbench/float-bar-morph.js';
 import { registerFloatBar } from './features/workbench/float-bar.js';
+import { registerAutoMode } from './features/workbench/auto-mode.js';
 import { registerCreateCaseModal } from './features/modals/create-case-modal.js';
 import { registerCaseDialogs } from './features/modals/case-dialogs.js';
 import { registerAgentUi } from './features/agent/agent-ui.js';
@@ -48,6 +49,7 @@ export function initSmtWorkflows(bridge) {
   registerStep4Export(ctx);
   registerFloatBarMorph(ctx);
   registerFloatBar(ctx);
+  registerAutoMode(ctx);
   registerCreateCaseModal(ctx);
   registerCaseDialogs(ctx);
   registerAgentUi(ctx);
