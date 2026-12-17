@@ -148,6 +148,16 @@ ds-button.ux-heading-block__replay:active::part(base) {
   color: var(--color-semantic-text-info);
 }
 
+.ux-shift-pill[data-tone="success"] {
+  background: transparent;
+  color: var(--color-semantic-text-success);
+}
+
+.ux-shift-pill[data-tone="warning"] {
+  background: transparent;
+  color: var(--color-semantic-text-warning);
+}
+
 .ux-info-canvas {
   display: flex;
   flex-direction: column;
@@ -813,4 +823,27 @@ ds-button.ux-heading-block__replay:active::part(base) {
   background: var(--color-semantic-text-primary);
   box-shadow: 0 0 0 2px var(--color-semantic-background-surface);
   transform: translateY(-50%);
+}
+
+.ux-split-bar__delta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--delta-start, 0) * 100% + var(--ratio-gap));
+  width: max(0px, calc(var(--delta-span, 0) * 100% - var(--ratio-gap) * 2));
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ux-split-bar__delta[data-dir="decrease"] {
+  background: var(--ux-fill-success);
+}
+
+.ux-split-bar__delta[data-dir="increase"] {
+  background: var(--ux-fill-warning);
+}
+
+.ux-split-bar__delta[data-dir="none"] {
+  display: none;
 }

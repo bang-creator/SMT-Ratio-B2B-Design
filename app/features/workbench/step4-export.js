@@ -1453,6 +1453,11 @@ export function registerStep4Export(ctx) {
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
+    const baseOur = Math.max(0, Math.min(100, snap.finalOur - snap.netModDelta));
+    const netOurShift = snap.netModDelta;
+    const deltaDir = netOurShift < 0 ? 'decrease' : (netOurShift > 0 ? 'increase' : 'none');
+    const shiftTone = netOurShift < 0 ? 'success' : (netOurShift > 0 ? 'warning' : 'neutral');
+    const shiftLabel = netOurShift === 0 ? 'At base' : `Insured ${netOurShift > 0 ? '+' : ''}${netOurShift}%`;
 
     const bannerHtml = isStale
       ? `
@@ -1471,58 +1476,62 @@ export function registerStep4Export(ctx) {
       <div class="ux-s4-stack">
         ${bannerHtml}
 
-        <div class="ux-s4-metrics">
-          <div class="ux-s4-metric ux-s4-metric--scenario">
-            <div class="ux-s4-metric__scenario-head">
-              <div class="ux-s4-metric__top">
-                <strong class="ux-s4-metric__val ux-num">${esc(snap.chartLabel)}</strong>
-              </div>
+        <section class="ux-heading-block ux-tug-card ux-s4-ratio-hero" aria-label="Final fault ratio summary">
+          <div class="ux-heading-block__head">
+            <span class="ux-heading-block__kicker ux-num">${esc(snap.chartLabel)} · ${esc(snap.chartTitle)}</span>
+            <ds-button variant="secondary" size="sm" data-ux-s4-view-section="scenario">
+              <span>Scenario reference</span>
+            </ds-button>
+          </div>
+          <div class="ux-split-header">
+            <div class="ux-split-side">
+              <span class="ux-split-side__num" data-ux-tug-our>${snap.finalOur}%</span>
             </div>
-            <div class="ux-s4-metric__foot">
-              <div class="ux-s4-metric-ratio-nums ux-num" aria-label="Base ratio Party A ${liveChart.insuredFault}% vs Party B ${liveChart.counterpartyFault}%">
-                <strong class="ux-s4-metric-ratio__num">${liveChart.insuredFault}%</strong>
-                <strong class="ux-s4-metric-ratio__num">${liveChart.counterpartyFault}%</strong>
-              </div>
-              ${renderSplitBarHtml({ cls: 'ux-s4-metric-split ux-s4-metric-split--base', role: 'img', ariaLabel: `Base ratio ${liveChart.insuredFault}% vs ${liveChart.counterpartyFault}%`, valuenow: liveChart.insuredFault })}
-              <div class="ux-s4-metric-legend" aria-hidden="true">
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--party-a"></span><span>A · Base</span></span>
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--party-b"></span><span>B · Base</span></span>
-              </div>
+            <div class="ux-split-center">
+              <span class="ux-shift-pill ux-num" data-tone="${shiftTone}">${esc(shiftLabel)}</span>
+            </div>
+            <div class="ux-split-side ux-split-side--right">
+              <span class="ux-split-side__num" data-ux-tug-opp>${snap.finalOpp}%</span>
             </div>
           </div>
-          <div class="ux-s4-metric ux-s4-metric--primary">
-            <div class="ux-s4-metric__top">
-              <strong class="ux-s4-metric__val">Final ratio</strong>
-            </div>
-            <div class="ux-s4-metric__foot">
-              <div class="ux-s4-metric-ratio-nums ux-num" aria-label="Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%">
-                <strong class="ux-s4-metric-ratio__num ux-s4-metric-ratio__num--insured">${snap.finalOur}%</strong>
-                <strong class="ux-s4-metric-ratio__num ux-s4-metric-ratio__num--counterparty">${snap.finalOpp}%</strong>
-              </div>
-              ${renderSplitBarHtml({ cls: 'ux-s4-metric-split', role: 'img', ariaLabel: `Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%`, valuenow: snap.finalOur })}
-              <div class="ux-s4-metric-legend" aria-hidden="true">
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--a"></span><span>Insured</span></span>
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>Counterparty</span></span>
-              </div>
-            </div>
+          ${renderSplitBarHtml({
+            cls: 'ds-progress-bar ux-split-bar ux-s4-ratio-bar',
+            attrs: 'data-ux-s4-ratio-bar',
+            baseTick: true,
+            baseShifted: netOurShift !== 0,
+            deltaHighlight: true,
+            deltaDir,
+            role: 'img',
+            ariaLabel: `Final ratio Insured ${snap.finalOur}% vs Counterparty ${snap.finalOpp}%, base ${baseOur}% (${netDeltaText})`,
+            valuenow: snap.finalOur,
+          })}
+          <div class="ux-split-legend">
+            <span class="ux-split-side__label"><span class="ux-as-dot ux-as-dot--insured" aria-hidden="true"></span><span>Insured</span></span>
+            ${netOurShift !== 0
+              ? `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Base ${baseOur}% → Final ${snap.finalOur}%</span></span>`
+              : `<span class="ux-split-side__label ux-num">Base ${baseOur}%</span>`}
+            <span class="ux-split-side__label"><span>Counterparty</span><span class="ux-as-dot ux-as-dot--counterparty" aria-hidden="true"></span></span>
           </div>
-          <div class="ux-s4-metric ux-s4-metric--factors">
-            <div class="ux-s4-metric__top">
-              <strong class="ux-s4-metric__val ux-num">${snap.evidenceCount} evidence</strong>
-            </div>
-            <div class="ux-s4-metric__foot">
-              <div class="ux-s4-metric-ratio-nums ux-num" aria-label="${snap.modifiersCount} ${snap.modifiersCount === 1 ? 'modifier' : 'modifiers'}, net impact ${esc(netDeltaText)}">
-                <strong class="ux-s4-metric-ratio__num">${snap.modifiersCount}</strong>
-                <strong class="ux-s4-metric-ratio__num ${snap.netModDelta !== 0 ? 'ux-s4-metric-ratio__num--insured' : 'ux-s4-metric-ratio__num--counterparty'}">${esc(netDeltaText)}</strong>
-              </div>
-              <div class="ux-s4-metric-mod-bar" data-active="${snap.netModDelta !== 0}" aria-hidden="true"><span class="ux-s4-metric-mod-bar__fill"></span></div>
-              <div class="ux-s4-metric-legend" aria-hidden="true">
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ux-s4-metric-legend__dot--b"></span><span>${snap.modifiersCount === 1 ? 'Modifier' : 'Modifiers'}</span></span>
-                <span class="ux-s4-metric-legend__item"><span class="ux-s4-metric-legend__dot ${snap.netModDelta !== 0 ? 'ux-s4-metric-legend__dot--a' : 'ux-s4-metric-legend__dot--b'}"></span><span>Net delta</span></span>
-              </div>
-            </div>
+          <div class="ux-s4-ratio-stats" role="group" aria-label="Selected evidence and adjustments">
+            <button type="button" class="ux-s4-ratio-stat ux-s4-ratio-stat--evidence" data-ux-s4-view-section="evidence">
+              <span class="ux-s4-ratio-stat__label">
+                <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
+                <span>Evidence selected</span>
+              </span>
+              <span class="ux-s4-ratio-stat__val">${snap.evidenceCount} selected</span>
+            </button>
+            <button type="button" class="ux-s4-ratio-stat ux-s4-ratio-stat--modifiers" data-dir="${deltaDir}" data-ux-s4-view-section="modifiers">
+              <span class="ux-s4-ratio-stat__label">
+                <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
+                <span>Adjustments selected</span>
+              </span>
+              <span class="ux-s4-ratio-stat__vals">
+                <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} selected</span>
+                <span class="ux-s4-ratio-stat__delta">${esc(netDeltaText)}</span>
+              </span>
+            </button>
           </div>
-        </div>
+        </section>
 
         <div class="ux-s4-grid ux-s4-report-grid">
           <div class="ux-s4-col">
@@ -1836,9 +1845,20 @@ export function registerStep4Export(ctx) {
     const stepperH = Math.round(document.querySelector('.ux-stepper')?.getBoundingClientRect().height || 118);
     panel.style.setProperty('--ux-s4-sticky-top', `${stepperH}px`);
 
-    const liveChartForBar = getChartForCase(c);
-    bindSplitBarTrack(panel, '.ux-s4-metric-split--base', liveChartForBar.insuredFault);
-    bindSplitBarTrack(panel, '.ux-s4-metric-split:not(.ux-s4-metric-split--base)', snap.finalOur);
+    const s4RatioBar = panel.querySelector('[data-ux-s4-ratio-bar]');
+    if (s4RatioBar) {
+      const baseOurForBar = Math.max(0, Math.min(100, snap.finalOur - snap.netModDelta));
+      const deltaStart = Math.min(snap.finalOur, baseOurForBar);
+      const deltaSpan = Math.abs(snap.finalOur - baseOurForBar);
+      s4RatioBar.style.setProperty('--ratio-a', String(clampRatioUnit(snap.finalOur)));
+      const baseTickEl = s4RatioBar.querySelector('[data-ux-tug-base]');
+      if (baseTickEl) baseTickEl.style.setProperty('--base-a-scale', String(clampRatioUnit(baseOurForBar)));
+      const deltaEl = s4RatioBar.querySelector('[data-ux-s4-delta]');
+      if (deltaEl) {
+        deltaEl.style.setProperty('--delta-start', String(clampRatioUnit(deltaStart)));
+        deltaEl.style.setProperty('--delta-span', String(clampRatioUnit(deltaSpan)));
+      }
+    }
     bindPhoneCustomScrollbars(panel);
     scheduleAiRuns(c, st, panel);
 
