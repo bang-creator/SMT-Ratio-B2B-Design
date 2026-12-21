@@ -349,6 +349,10 @@ export function registerCaseDialogs(ctx) {
     });
 
     document.querySelector('[data-action="detail-history"]')?.addEventListener('click', () => {
+      if (ctx.fn.toggleCaseHistoryDockTab) {
+        ctx.fn.toggleCaseHistoryDockTab('activity');
+        return;
+      }
       if (ctx.fn.openCaseHistoryDock) {
         ctx.fn.openCaseHistoryDock('activity');
         return;

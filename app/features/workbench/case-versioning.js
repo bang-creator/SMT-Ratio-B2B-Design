@@ -2,7 +2,6 @@ import { esc, getActivityCategoryBadge, nowStamp } from '../../shared/formatters
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import {
-  ICON_CHEVRON_DOWN_SM,
   ICON_CLOSE_SM,
   ICON_PLUS,
   ICON_S4_HISTORY,
@@ -25,6 +24,7 @@ export function registerCaseVersioning(ctx) {
 
   const chipBtnEl = document.querySelector('[data-ux-version-chip]');
   const chipLabelEl = document.querySelector('[data-ux-version-chip-label]');
+  const historyBtnEl = document.querySelector('[data-action="detail-history"]');
   const dockEl = document.querySelector('[data-ux-case-history-dock]');
 
   let dockOpen = false;
@@ -531,8 +531,13 @@ export function registerCaseVersioning(ctx) {
       label = info.node.label;
     }
     chipBtnEl.dataset.tone = tone;
-    chipBtnEl.setAttribute('aria-expanded', String(dockOpen));
+    chipBtnEl.setAttribute('aria-expanded', String(dockOpen && dockTab === 'versions'));
     chipLabelEl.textContent = label;
+    if (historyBtnEl) {
+      const histActive = Boolean(dockOpen && dockTab === 'activity');
+      historyBtnEl.setAttribute('aria-expanded', String(histActive));
+      historyBtnEl.dataset.active = String(histActive);
+    }
   };
 
   const buildGraphColumns = (c) => {
@@ -640,7 +645,7 @@ export function registerCaseVersioning(ctx) {
       return {
         ver: el.dataset.uxChRailNode,
         x: Math.round((r.left - canvasRect.left) + 14),
-        y: Math.round((r.top - canvasRect.top) + 24),
+        y: Math.round((r.top - canvasRect.top) + 20),
       };
     });
 
@@ -695,7 +700,7 @@ export function registerCaseVersioning(ctx) {
       const isOrigin = dot.ver === 'Start';
       const isActive = v.activeNodeId === dot.ver;
       const isHistorical = !isOrigin && isActive && latest && dot.ver !== latest.ver;
-      parts.push(`<text class="ux-ch-rail-label" x="${dot.x}" y="${dot.y - 11}" text-anchor="middle">${esc(dot.ver)}</text>`);
+      parts.push(`<text class="ux-ch-rail-label" x="${dot.x}" y="${dot.y - 10}" text-anchor="middle">${esc(dot.ver)}</text>`);
       if (isHistorical) {
         parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="10.5" />`);
       } else if (isActive && !isOrigin) {
@@ -766,7 +771,7 @@ export function registerCaseVersioning(ctx) {
     const logs = store.activityLog.filter((l) => l.caseId === c.id);
 
     const nextKey = computeDockRenderKey(c, v, logs);
-    if (nextKey === lastDockRenderKey && dockEl.childElementCount > 0) {
+    if (nextKey === lastDockRenderKey && (dockOpen ? dockEl.childElementCount > 0 : dockEl.hidden)) {
       syncHeaderVersionChip(c);
       return;
     }
@@ -783,35 +788,15 @@ export function registerCaseVersioning(ctx) {
     dockEl.dataset.open = String(dockOpen);
 
     if (!dockOpen) {
+      dockEl.hidden = true;
       resizeObserver?.disconnect();
       observedCanvasEl = null;
-      const summaryParts = [];
-      if (confirmedCount) summaryParts.push(`${confirmedCount} Confirmed`);
-      if (draftCount) summaryParts.push(`${draftCount} Draft`);
-      const summaryText = summaryParts.join(' · ') || 'No versions yet';
-      dockEl.innerHTML = `
-        <div class="ux-ch-dock__bar">
-          <div class="ux-ch-dock__lead">
-            <span class="ux-ch-dock__icon" aria-hidden="true">${ICON_S4_HISTORY}</span>
-            <h3 class="ux-ch-dock__title">Case history</h3>
-            <span class="ux-ch-dock__meta ux-num">${esc(summaryText)}</span>
-          </div>
-          <div class="ux-ch-dock__actions">
-            <ds-button variant="ghost" data-ux-ch-toggle="open">Show history</ds-button>
-          </div>
-        </div>
-      `;
-      dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleCaseHistoryDock(true);
-      });
-      dockEl.querySelector('.ux-ch-dock__bar')?.addEventListener('click', (e) => {
-        if (e.target.closest('ds-button, button')) return;
-        toggleCaseHistoryDock(true);
-      });
+      dockEl.replaceChildren();
       syncHeaderVersionChip(c);
       return;
     }
+
+    dockEl.hidden = false;
 
     const compareHtml = comparePair ? (() => {
       const diffs = computeCompareDiff(comparePair.leftSnap, comparePair.rightSnap);
@@ -876,7 +861,7 @@ export function registerCaseVersioning(ctx) {
                                   <span class="ux-ch-card__ratio ux-num">${esc(dRatio)}</span>
                                 </div>
                                 <div class="ux-ch-card__foot">
-                                  <span class="ux-ch-card__meta">${esc(`${isDActive ? 'Active · ' : ''}${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                                  <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
                                   <div class="ux-ch-card__btns">
                                     ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(draft.id)}">Compare</ds-button>` : ''}
                                     <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>
@@ -969,7 +954,7 @@ export function registerCaseVersioning(ctx) {
             <button value="versions">Versions (${totalVersions})</button>
             <button value="activity">Activity (${logs.length})</button>
           </ds-segmented>
-          <ds-button variant="ghost" icon-only class="ux-ch-collapse-btn" data-ux-ch-toggle="close" aria-label="Collapse case history">${ICON_CHEVRON_DOWN_SM}</ds-button>
+          <ds-button variant="ghost" icon-only class="ux-ch-close-btn" data-ux-ch-toggle="close" aria-label="Close case history" title="Close">${ICON_CLOSE_SM}</ds-button>
         </div>
       </div>
       <div class="ux-ch-dock__body">${bodyHtml}</div>
@@ -1069,9 +1054,20 @@ export function registerCaseVersioning(ctx) {
     renderCaseHistoryDock(getCase());
   };
 
+  const toggleCaseHistoryDockTab = (tab = 'versions') => {
+    const target = tab === 'activity' ? 'activity' : 'versions';
+    if (dockOpen && dockTab === target) toggleCaseHistoryDock(false);
+    else openCaseHistoryDock(target);
+  };
+
   chipBtnEl?.addEventListener('click', () => {
-    if (dockOpen && dockTab === 'versions') toggleCaseHistoryDock(false);
-    else openCaseHistoryDock('versions');
+    toggleCaseHistoryDockTab('versions');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dockOpen && !document.querySelector('dialog[open]')) {
+      toggleCaseHistoryDock(false);
+    }
   });
 
   ctx.fn.ensureCaseVersioning = ensureCaseVersioning;
@@ -1089,5 +1085,6 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.syncHeaderVersionChip = syncHeaderVersionChip;
   ctx.fn.openCaseHistoryDock = openCaseHistoryDock;
   ctx.fn.toggleCaseHistoryDock = toggleCaseHistoryDock;
+  ctx.fn.toggleCaseHistoryDockTab = toggleCaseHistoryDockTab;
   ctx.fn.renderCaseHistoryDock = renderCaseHistoryDock;
 }
