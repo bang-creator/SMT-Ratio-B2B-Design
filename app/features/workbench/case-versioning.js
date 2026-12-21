@@ -654,7 +654,7 @@ export function registerCaseVersioning(ctx) {
 
   const buildGraphRows = (c) => {
     const v = ensureCaseVersioning(c);
-    const roots = [];
+    const roots = [...v.confirmedVersions].reverse();
     if (v.confirmedVersions.length === 0 || v.drafts.some((d) => d.rootColId === 'Start')) {
       roots.push({
         ver: 'Start',
@@ -665,7 +665,6 @@ export function registerCaseVersioning(ctx) {
         noticeSent: false,
       });
     }
-    v.confirmedVersions.forEach((conf) => roots.push(conf));
 
     return roots.map((root) => {
       const rowDrafts = v.drafts.filter((d) => d.rootColId === root.ver);
@@ -676,7 +675,7 @@ export function registerCaseVersioning(ctx) {
         if (!childrenMap.has(pKey)) childrenMap.set(pKey, []);
         childrenMap.get(pKey).push(d);
       });
-      childrenMap.forEach((arr) => arr.sort((a, b) => a.seq - b.seq));
+      childrenMap.forEach((arr) => arr.sort((a, b) => b.seq - a.seq));
 
       const buildChildren = (parentId) => (childrenMap.get(parentId) || []).map((child) => ({
         draft: child,
@@ -754,7 +753,8 @@ export function registerCaseVersioning(ctx) {
     for (let i = 0; i < railSlots.length - 1; i += 1) {
       const a = railSlots[i];
       const b = railSlots[i + 1];
-      parts.push(`<line class="ux-ch-edge ${a.isOrigin ? 'ux-ch-edge--origin' : 'ux-ch-edge--confirmed'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`);
+      const isOriginEdge = a.isOrigin || b.isOrigin;
+      parts.push(`<line class="ux-ch-edge ${isOriginEdge ? 'ux-ch-edge--origin' : 'ux-ch-edge--confirmed'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`);
     }
 
     const railMap = new Map(railSlots.map((s) => [s.ver, s]));
@@ -802,15 +802,17 @@ export function registerCaseVersioning(ctx) {
 
       const isActive = v.activeNodeId === id;
       const dy = ty - sy;
+      let bx = Math.round((sx + tx) / 2);
       if (Math.abs(dy) <= 2) {
         parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${tx} ${ty}" />`);
       } else {
-        const midX = sx + 14;
-        const rCorner = Math.min(10, Math.floor(Math.abs(dy) / 2));
+        const midX = sx + 12;
+        const rCorner = Math.min(8, Math.floor(Math.abs(dy) / 2));
         const dir = dy > 0 ? 1 : -1;
         parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${midX - rCorner} ${sy} Q ${midX} ${sy} ${midX} ${sy + (dir * rCorner)} L ${midX} ${ty - (dir * rCorner)} Q ${midX} ${ty} ${midX + rCorner} ${ty} L ${tx} ${ty}" />`);
+        bx = Math.round((midX + rCorner + tx) / 2);
       }
-      draftDots.push({ id, bx: tx - 10, by: ty });
+      draftDots.push({ id, bx, by: ty });
     });
 
     railSlots.forEach((dot) => {
@@ -818,18 +820,18 @@ export function registerCaseVersioning(ctx) {
       const isHistorical = !dot.isOrigin && isActive && latest && dot.ver !== latest.ver;
       parts.push(`<text class="ux-ch-rail-label" x="${dot.x - 13}" y="${dot.y + 4}" text-anchor="end">${esc(dot.ver)}</text>`);
       if (isHistorical) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="10.5" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="10" />`);
       } else if (isActive && !dot.isOrigin) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="10.5" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="10" />`);
       }
-      parts.push(`<circle class="ux-ch-dot ${dot.isOrigin ? 'ux-ch-dot--origin' : 'ux-ch-dot--confirmed'}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 5.5 : 6.5}" />`);
+      parts.push(`<circle class="ux-ch-dot ${dot.isOrigin ? 'ux-ch-dot--origin' : 'ux-ch-dot--confirmed'}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 5 : 6}" />`);
     });
 
     draftDots.forEach((b) => {
       if (v.activeNodeId === b.id) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${b.bx}" cy="${b.by}" r="9.5" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${b.bx}" cy="${b.by}" r="8.5" />`);
       }
-      parts.push(`<circle class="ux-ch-dot ux-ch-dot--draft" cx="${b.bx}" cy="${b.by}" r="5.5" />`);
+      parts.push(`<circle class="ux-ch-dot ux-ch-dot--draft" cx="${b.bx}" cy="${b.by}" r="4.5" />`);
     });
 
     svg.innerHTML = parts.join('');
@@ -960,7 +962,7 @@ export function registerCaseVersioning(ctx) {
               `;
               return `
                 <div class="ux-ch-row">
-                  <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" role="button" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
+                  <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" data-origin="${isOrigin}" role="${isOrigin ? 'presentation' : 'button'}" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
                   ${isOrigin ? `
                     <div class="ux-ch-tree-children">${renderDraftTreeNodes(childrenTree, root.ver)}</div>
                   ` : `
@@ -1048,12 +1050,26 @@ export function registerCaseVersioning(ctx) {
       });
     });
     dockEl.querySelectorAll('[data-ux-ch-rail-node]').forEach((slot) => {
+      if (slot.dataset.origin === 'true') return;
       slot.addEventListener('click', () => selectVersionNode(c, slot.dataset.uxChRailNode));
+      slot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectVersionNode(c, slot.dataset.uxChRailNode);
+        }
+      });
     });
     dockEl.querySelectorAll('[data-ux-ch-card]').forEach((card) => {
       card.addEventListener('click', (e) => {
         if (e.target.closest('ds-button, button')) return;
         selectVersionNode(c, card.dataset.uxChCard);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.target !== card) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectVersionNode(c, card.dataset.uxChCard);
+        }
       });
     });
 
