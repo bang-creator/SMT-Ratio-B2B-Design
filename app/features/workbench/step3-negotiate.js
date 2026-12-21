@@ -705,7 +705,7 @@ export function registerStep3Negotiate(ctx) {
       },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {
         if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
-        if (statusChanged) ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3');
+        if (statusChanged) ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         const f = c.factors.find((x) => x.id === factorId);
         if (!f) return;
         f.status = targetStatus;
@@ -741,7 +741,7 @@ export function registerStep3Negotiate(ctx) {
     ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
       const syncNote = () => {
         if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
-        ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3');
+        ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         const f = c.factors.find((x) => x.id === inp.dataset.uxFactorNote);
         if (!f) return;
         f.note = inp.value;

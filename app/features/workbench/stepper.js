@@ -258,6 +258,9 @@ export function registerStepper(ctx) {
     }
 
     const prevStep = store.activeStep;
+    if (c && prevStep >= 1 && prevStep <= 3 && stepNum === prevStep + 1) {
+      ctx.fn.forkBranchOnStepForward?.(c, prevStep);
+    }
     if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
     if (prevStep === 1 && stepNum !== 1 && (!c.analysisDone || runningStepState[1])) {
       runningStepState[1] = false;

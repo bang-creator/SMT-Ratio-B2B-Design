@@ -743,7 +743,7 @@ export function registerStep1Scenarios(ctx) {
     const isHistorical = Boolean(ctx.fn.isViewingHistoricalVersion?.(c));
     const chartChanged = !c.isClosed && !isHistorical && c.selectedChart !== ch.code;
     if (chartChanged) {
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1');
+      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1', { invalidateFromStep: 1 });
       c.selectedChart = ch.code;
       c.baseRatio = ch.baseRatio;
       c.baseInsuredPct = ch.insuredFault;
@@ -772,6 +772,7 @@ export function registerStep1Scenarios(ctx) {
       ctx.fn.renderBanners?.(c);
     }
     if (opts.goToStep2) {
+      ctx.fn.forkBranchOnStepForward?.(c, 1);
       ctx.fn.selectStep(2);
       return;
     }

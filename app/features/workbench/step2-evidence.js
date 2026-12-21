@@ -773,7 +773,7 @@ export function registerStep2Evidence(ctx) {
 
     const resolveAndSelectFactOption = (fact, opt, reasonText = '') => {
       if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
+      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
       const factKey = `${chart.code}:${fact.id}`;
       setFactResolution(c, chart.code, fact.id, {
         optionId: opt.id,
@@ -830,7 +830,7 @@ export function registerStep2Evidence(ctx) {
           }
 
           const nextSelected = Boolean(inp.checked);
-          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
+          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
           if (!c.selectedFactMap) c.selectedFactMap = {};
           c.selectedFactMap[`${chart.code}:${fact.id}`] = nextSelected;
           c.step3AnalysedKey = null;
@@ -950,7 +950,7 @@ export function registerStep2Evidence(ctx) {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
-          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
+          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
           const factId = String(btn.dataset.uxFactDelete || '');
           const list = c.customEvidenceByChart?.[chart.code];
           if (!Array.isArray(list)) return;

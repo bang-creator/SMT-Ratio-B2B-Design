@@ -117,6 +117,7 @@ export function registerFloatBar(ctx) {
       } else if (action === 'go-s2') {
         ctx.fn.selectStep(2);
       } else if (action === 'next4') {
+        ctx.fn.forkBranchOnStepForward?.(curCase, 3);
         if (!curCase.isClosed && curCase.stage !== 'agreed') {
           curCase.stage = 'agreed';
           const nextCalc = computeNegotiatedRatio(curCase);

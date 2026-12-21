@@ -18,6 +18,8 @@ export function registerStep2Editor(ctx) {
     if (facts.length > 0 && selectedFacts.length === 0) return;
     if (selectedFacts.some((f) => f.hasConflict && !isFactResolved(c, chart.code, f))) return;
 
+    ctx.fn.forkBranchOnStepForward?.(c, 2);
+
     if (!needConfirm) {
       ctx.fn.selectStep(3);
       return;
@@ -484,6 +486,8 @@ export function registerStep2Editor(ctx) {
         };
       }
 
+      if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
+      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
       if (draft.isStatementEdit) {
         const list = Array.isArray(c.partyStatements) ? c.partyStatements : [];
         const stmt = list.find((s) => String(s.id) === String(draft.statementId));

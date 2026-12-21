@@ -972,7 +972,7 @@ export function registerCaseDialogs(ctx) {
           showUxToast?.('Read-only historical version. Click + Draft to edit.', 2600, 'info');
           return;
         }
-        ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3');
+        ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         targetCase.factors.push(newFactor);
         const w = newFactor.delta;
         const deltaLog = w === 0 ? '0%' : `${side === 'counterparty' ? '-' : '+'}${w}%`;

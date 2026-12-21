@@ -1,5 +1,6 @@
 import { esc, nowStamp } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
+import { computeStep3FactsSignature } from '../../shared/case-facts.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import {
   ICON_CLOSE_SM,
@@ -60,6 +61,8 @@ export function registerCaseVersioning(ctx) {
       factResolutionMap: clone(c.factResolutionMap || {}),
       customEvidenceByChart: clone(c.customEvidenceByChart || {}),
       customEvidenceTextOverrides: clone(c.customEvidenceTextOverrides || {}),
+      evidenceOverridesByChart: clone(c.evidenceOverridesByChart || {}),
+      partyStatements: clone(c.partyStatements || []),
       factors: clone(c.factors || []),
       finalOverrideInsuredPct: c.finalOverrideInsuredPct ?? null,
       finalOverrideReason: c.finalOverrideReason || '',
@@ -91,6 +94,8 @@ export function registerCaseVersioning(ctx) {
     c.factResolutionMap = clone(snap.factResolutionMap || {});
     c.customEvidenceByChart = clone(snap.customEvidenceByChart || {});
     c.customEvidenceTextOverrides = clone(snap.customEvidenceTextOverrides || {});
+    c.evidenceOverridesByChart = clone(snap.evidenceOverridesByChart || {});
+    c.partyStatements = clone(snap.partyStatements || []);
     c.factors = clone(snap.factors || []);
     c.finalOverrideInsuredPct = snap.finalOverrideInsuredPct ?? null;
     c.finalOverrideReason = snap.finalOverrideReason || '';
@@ -264,11 +269,55 @@ export function registerCaseVersioning(ctx) {
     return Boolean(info.isConfirmed && info.isHistorical);
   };
 
-  const syncActiveDraftFromCase = (c) => {
+  const hasDownstreamDataInSnap = (snap, stepNum) => {
+    if (!snap) return false;
+    if (stepNum === 1) {
+      return Boolean(snap.evidenceAnalysedChart || ['pending_report', 'negotiating', 'agreed', 'closed'].includes(snap.stage));
+    }
+    if (stepNum === 2) {
+      return Boolean(snap.step3AnalysedKey || (snap.versions?.length > 0 && ['negotiating', 'agreed', 'closed'].includes(snap.stage)));
+    }
+    if (stepNum === 3) {
+      return Boolean(snap.stage === 'agreed' || snap.step4AiGenerated);
+    }
+    return false;
+  };
+
+  const hasStepInputChanged = (c, savedSnap, stepNum) => {
+    if (!c || !savedSnap) return false;
+    if (stepNum === 1) {
+      return (c.selectedChart || null) !== (savedSnap.selectedChart || null);
+    }
+    if (stepNum === 2) {
+      const curCode = c.selectedChart || 'KNIA-205';
+      const snapCode = savedSnap.selectedChart || 'KNIA-205';
+      const curChart = KNIA_CHART_CATALOG.find((x) => x.code === curCode) || KNIA_CHART_CATALOG[0];
+      const snapChart = KNIA_CHART_CATALOG.find((x) => x.code === snapCode) || KNIA_CHART_CATALOG[0];
+      const snapProxy = { ...c, ...savedSnap };
+      if (computeStep3FactsSignature(c, curChart) !== computeStep3FactsSignature(snapProxy, snapChart)) return true;
+      if (JSON.stringify(c.customEvidenceByChart || {}) !== JSON.stringify(savedSnap.customEvidenceByChart || {})) return true;
+      if (JSON.stringify(c.evidenceOverridesByChart || {}) !== JSON.stringify(savedSnap.evidenceOverridesByChart || {})) return true;
+      if (JSON.stringify(c.partyStatements || []) !== JSON.stringify(savedSnap.partyStatements || [])) return true;
+      return false;
+    }
+    if (stepNum === 3) {
+      if (JSON.stringify(c.factors || []) !== JSON.stringify(savedSnap.factors || [])) return true;
+      if ((c.finalOverrideInsuredPct ?? null) !== (savedSnap.finalOverrideInsuredPct ?? null)) return true;
+      if ((c.finalOverrideReason || '') !== (savedSnap.finalOverrideReason || '')) return true;
+      return false;
+    }
+    return false;
+  };
+
+  const hasUnforwardedUpstreamEdit = (c, savedSnap) =>
+    [1, 2, 3].some((s) => hasDownstreamDataInSnap(savedSnap, s) && hasStepInputChanged(c, savedSnap, s));
+
+  const syncActiveDraftFromCase = (c, { force = false } = {}) => {
     const v = ensureCaseVersioning(c);
     if (!v) return;
     const activeDraft = v.drafts.find((d) => d.id === v.activeNodeId);
     if (!activeDraft) return;
+    if (!force && hasUnforwardedUpstreamEdit(c, activeDraft.snapshot)) return;
     activeDraft.snapshot = captureCaseSnapshot(c);
   };
 
@@ -293,13 +342,25 @@ export function registerCaseVersioning(ctx) {
     return item;
   };
 
-  const forkDraftIfConfirmed = (c, originReason = 'Manual edit') => {
+  const forkDraftIfConfirmed = (c, originReason = 'Manual edit', { invalidateFromStep = null } = {}) => {
     if (!c || c.isClosed) return null;
     const info = getActiveVersionNode(c);
     if (info.isDraft || info.isHistorical || !info.isConfirmed || !info.node) return null;
     const baseVer = info.node.ver;
     const snap = clone(info.node.snapshot);
     snap.step4AiGenerated = false;
+    if (invalidateFromStep !== null) {
+      if (invalidateFromStep <= 1) {
+        snap.evidenceAnalysedChart = null;
+        snap.step3AnalysedKey = null;
+        snap.stage = 'pending_chart';
+      } else if (invalidateFromStep <= 2) {
+        snap.step3AnalysedKey = null;
+        snap.stage = 'pending_report';
+      } else if (invalidateFromStep <= 3) {
+        snap.stage = snap.stage === 'agreed' ? 'negotiating' : snap.stage;
+      }
+    }
     const created = createDraftRecord(c, {
       rootColId: baseVer,
       parentId: baseVer,
@@ -312,6 +373,55 @@ export function registerCaseVersioning(ctx) {
     renderCaseHistoryDock(c);
     showUxToast?.(`Created ${esc(created.label)} from ${esc(baseVer)} (${esc(baseVer)} preserved).`, 2800, 'info');
     return created;
+  };
+
+  const forkBranchOnStepForward = (c, fromStep) => {
+    if (!c || c.isClosed || isViewingHistoricalVersion(c)) return { branched: false, changed: false };
+    const info = getActiveVersionNode(c);
+    const savedSnap = info.node?.snapshot;
+    if (!savedSnap) return { branched: false, changed: false };
+
+    const changed = hasStepInputChanged(c, savedSnap, fromStep);
+    if (!changed) {
+      if (fromStep === 2 && !c.step3AnalysedKey && savedSnap.step3AnalysedKey) {
+        c.step3AnalysedKey = savedSnap.step3AnalysedKey;
+      }
+      if (fromStep === 1 && !c.evidenceAnalysedChart && savedSnap.evidenceAnalysedChart) {
+        c.evidenceAnalysedChart = savedSnap.evidenceAnalysedChart;
+      }
+      return { branched: false, changed: false };
+    }
+
+    const hasDownstream = hasDownstreamDataInSnap(savedSnap, fromStep);
+    if (info.isConfirmed || hasDownstream) {
+      if (fromStep <= 1) {
+        c.evidenceAnalysedChart = null;
+        if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
+      }
+      if (fromStep <= 2) {
+        c.step3AnalysedKey = null;
+        if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
+      }
+      c.step4AiGenerated = false;
+      const nextSnap = captureCaseSnapshot(c);
+      nextSnap.step4AiGenerated = false;
+      const parentId = info.isDraft ? info.node.id : info.node.ver;
+      const rootColId = info.isDraft ? info.node.rootColId : info.node.ver;
+      const created = createDraftRecord(c, {
+        rootColId,
+        parentId,
+        snapshot: nextSnap,
+        originReason: `Updated Step ${fromStep} -> Step ${fromStep + 1}`,
+      });
+      if (c.exportState) c.exportState.reportStatus = 'draft';
+      syncHeaderVersionChip(c);
+      renderCaseHistoryDock(c);
+      showUxToast?.(`Branched ${esc(created.label)} (previous work preserved).`, 3000, 'info');
+      return { branched: true, changed: true, draft: created };
+    }
+
+    syncActiveDraftFromCase(c, { force: true });
+    return { branched: false, changed: true };
   };
 
   const hasNextStepDataForCase = (c, stepNum) => {
@@ -820,18 +930,20 @@ export function registerCaseVersioning(ctx) {
               return `
                 <div class="ux-ch-col">
                   <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" role="button" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
-                  <div class="ux-ch-confirmed-wrap">
-                    <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="${isOrigin ? 'presentation' : 'button'}" tabindex="${isOrigin ? '-1' : '0'}">
-                      <div class="ux-ch-card__top">
-                        <ds-badge pill tone="${isOrigin ? 'default' : 'green'}">${isOrigin ? 'New case' : `${esc(root.ver)} · Confirmed`}</ds-badge>
-                        <span class="ux-ch-card__ratio ux-num">${esc(root.ratioText || '—')}</span>
-                      </div>
-                      <div class="ux-ch-card__foot">
-                        <span class="ux-ch-card__meta">${esc(isOrigin ? 'No confirmed version yet' : `${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                        <div class="ux-ch-card__btns">${rootActions}</div>
+                  ${isOrigin ? '' : `
+                    <div class="ux-ch-confirmed-wrap">
+                      <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="button" tabindex="0">
+                        <div class="ux-ch-card__top">
+                          <ds-badge pill tone="green">${esc(root.ver)} · Confirmed</ds-badge>
+                          <span class="ux-ch-card__ratio ux-num">${esc(root.ratioText || '—')}</span>
+                        </div>
+                        <div class="ux-ch-card__foot">
+                          <span class="ux-ch-card__meta">${esc(`${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                          <div class="ux-ch-card__btns">${rootActions}</div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  `}
                   ${col.treeNodes.length ? `
                     <div class="ux-ch-branches">
                       ${col.treeNodes.map(({ draft, depth }) => {
@@ -1016,6 +1128,7 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.isViewingHistoricalVersion = isViewingHistoricalVersion;
   ctx.fn.syncActiveDraftFromCase = syncActiveDraftFromCase;
   ctx.fn.forkDraftIfConfirmed = forkDraftIfConfirmed;
+  ctx.fn.forkBranchOnStepForward = forkBranchOnStepForward;
   ctx.fn.hasNextStepDataForCase = hasNextStepDataForCase;
   ctx.fn.prepareBranchForReanalyse = prepareBranchForReanalyse;
   ctx.fn.promoteActiveDraftToConfirmed = promoteActiveDraftToConfirmed;
