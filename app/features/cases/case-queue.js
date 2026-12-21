@@ -177,20 +177,6 @@ export function registerCaseQueue(ctx) {
     });
   });
 
-  const syncDetailSwitcherActiveState = () => {
-    const switcher = bridge.detailSwitcher;
-    if (!switcher) return;
-    switcher.querySelectorAll('ds-menu-item').forEach((el) => el.remove());
-    const itemsHtml = store.cases
-      .filter((c) => !c.archived || c.id === store.activeCaseId)
-      .map((c) => {
-        const isCurrent = c.id === store.activeCaseId;
-        return `<ds-menu-item value="${esc(c.id)}"${isCurrent ? ' checked' : ''}>${esc(c.id)}</ds-menu-item>`;
-      })
-      .join('');
-    switcher.insertAdjacentHTML('beforeend', itemsHtml);
-  };
-
   const renderCaseQueueRows = () => {
     if (!tableBody) return;
     const emptyRow = tableBody.querySelector('[data-case-empty]');
@@ -286,7 +272,6 @@ export function registerCaseQueue(ctx) {
       });
     }
 
-    syncDetailSwitcherActiveState();
     syncHomePagination();
   };
 
@@ -433,14 +418,8 @@ export function registerCaseQueue(ctx) {
     renderCaseQueueRows();
   });
 
-  bridge.detailSwitcher?.addEventListener('ds-select', (e) => {
-    const nextId = e.detail?.value;
-    if (nextId && nextId !== store.activeCaseId) ctx.fn.openCaseWorkbench(nextId, true);
-  });
-
   ctx.fn.getCaseScenarioTitle = getCaseScenarioTitle;
   ctx.fn.renderCaseGridCardHtml = renderCaseGridCardHtml;
   ctx.fn.setFilterSelectOptions = setFilterSelectOptions;
-  ctx.fn.syncDetailSwitcherActiveState = syncDetailSwitcherActiveState;
   ctx.fn.renderCaseQueueRows = renderCaseQueueRows;
 }

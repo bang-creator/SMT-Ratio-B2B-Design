@@ -180,32 +180,6 @@
   color: var(--color-semantic-text-primary);
 }
 
-.ds-detail-header .ds-breadcrumb__dropdown {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  margin-left: calc(var(--space-1) * -1);
-}
-
-.ds-detail-header ds-button.ux-detail-switcher-btn::part(base) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  width: 28px;
-  min-width: 28px;
-  height: 32px;
-  min-height: 32px;
-  border-radius: var(--radius-md);
-  color: var(--color-semantic-text-tertiary);
-}
-
-.ds-detail-header ds-button.ux-detail-switcher-btn:hover::part(base),
-.ds-detail-header ds-button.ux-detail-switcher-btn:focus-visible::part(base) {
-  background: var(--color-semantic-background-menu-hover);
-  color: var(--color-semantic-text-primary);
-}
-
 .ux-agent-history-empty {
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-family-sans);

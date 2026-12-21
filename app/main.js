@@ -1,5 +1,4 @@
 import { initSmtWorkflows } from './workflows.js';
-import { SWITCHER_CHECK_SVG as switcherCheckSvg } from './data/icons.js';
 import { initThemeAndLang } from './shell/theme-lang.js';
 import { initCasesToolbarFilter } from './features/cases/toolbar-filter.js';
 import { mountSolvingOrb } from './features/analysing/solving-orb.js';
@@ -29,7 +28,6 @@ const { getCaseRows, filterCaseTable } = initCasesToolbarFilter();
 
 const detailView = document.querySelector('[data-view="case-detail"]');
 const detailCaseIdEl = document.querySelector('[data-detail-case-id]');
-const detailSwitcher = document.querySelector('[data-detail-case-switcher]');
 const homeNavItem = document.querySelector('[data-nav-id="home"]');
 
 const videoTimeline = initVideoTimeline({ detailView });
@@ -140,8 +138,6 @@ const workflowCtrl = initSmtWorkflows({
   agentJumpBottomBtn: document.querySelector('[data-agent-jump-bottom]'),
   syncAgentComposerState,
   consumeAgentAttachments,
-  detailSwitcher,
-  switcherCheckSvg,
   detailCaseIdEl,
 });
 window.SMT_WORKFLOW_CTRL = workflowCtrl;

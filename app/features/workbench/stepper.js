@@ -382,7 +382,6 @@ export function registerStepper(ctx) {
     ctx.fn.renderStageOverlay(null);
     ctx.fn.setActiveNavView('case-detail');
     ctx.state.syncAgentContextForView();
-    ctx.fn.syncDetailSwitcherActiveState();
     ctx.fn.syncCaseClosedControls(c);
     const targetInitialSec = ctx.fn.isRawVideoState(c) ? 0 : 12.4;
     ctx.state.lastCam1RefSec = targetInitialSec;

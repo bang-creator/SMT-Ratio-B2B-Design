@@ -34,17 +34,22 @@ export function registerStep2Evidence(ctx) {
   const { bridge, hideUxToast, logActivity, showUxToast, store } = ctx;
   let uiState = {
     caseId: null,
+    versionNodeId: null,
     pendingOverrideByFact: new Map(),
     expandedOverrideByFact: new Map(),
   };
 
-  const resetUiStateIfCaseChanged = (caseId) => {
+  const resetUiStateIfCaseChanged = (caseId, versionNodeId = '') => {
     if (uiState.caseId !== caseId) {
       uiState = {
         caseId,
+        versionNodeId,
         pendingOverrideByFact: new Map(),
         expandedOverrideByFact: new Map(),
       };
+    } else if (uiState.versionNodeId !== versionNodeId) {
+      uiState.pendingOverrideByFact.clear();
+      uiState.versionNodeId = versionNodeId;
     }
   };
 
@@ -269,7 +274,8 @@ export function registerStep2Evidence(ctx) {
       ? primaryScrollEl.scrollTop
       : null;
     ctx.fn.step2BodyEl.hidden = false;
-    resetUiStateIfCaseChanged(c.id);
+    resetUiStateIfCaseChanged(c.id, c.caseVersioning?.activeNodeId || '');
+    const isReadOnly = Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c));
 
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
@@ -394,7 +400,7 @@ export function registerStep2Evidence(ctx) {
           <div class="ux-fact-basis-strip">
             <div class="ux-fact-basis-strip__head">
               <span class="ux-fact-basis-strip__label">Adjuster basis</span>
-              ${c.isClosed ? '' : `<ds-button variant="ghost" size="xs" data-ux-fact-edit-basis="${esc(fact.id)}" data-opt-id="${esc(opt.id)}">Edit</ds-button>`}
+              ${isReadOnly ? '' : `<ds-button variant="ghost" data-ux-fact-edit-basis="${esc(fact.id)}" data-opt-id="${esc(opt.id)}">Edit</ds-button>`}
             </div>
             <p class="ux-fact-basis-strip__text">${esc(resolution.reason)}</p>
           </div>
@@ -417,7 +423,7 @@ export function registerStep2Evidence(ctx) {
     const renderFactCardHtml = (fact, factIdx) => {
       const factKey = `${chart.code}:${fact.id}`;
       const isResolved = isFactResolved(c, chart.code, fact);
-      const pending = uiState.pendingOverrideByFact.get(factKey) || null;
+      const pending = isReadOnly ? null : (uiState.pendingOverrideByFact.get(factKey) || null);
       const resolution = getFactResolution(c, chart.code, fact.id);
       const activeOption = getFactActiveOption(c, chart.code, fact);
       const isSelected = isFactSelected(c, chart.code, fact);
@@ -462,7 +468,7 @@ export function registerStep2Evidence(ctx) {
                   <div class="ux-fact-option" data-ux-fact-option="${esc(opt.id)}" data-ux-fact-id="${esc(fact.id)}" data-selected="${isPicked}">
                     <div class="ux-fact-option__head">
                       <span class="ux-fact-option__pick">
-                        <ds-radio value="${esc(opt.id)}" data-ux-fact-radio="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${isPicked ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="${esc(opt.label)}"></ds-radio>
+                        <ds-radio value="${esc(opt.id)}" data-ux-fact-radio="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${isPicked ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} aria-label="${esc(opt.label)}"></ds-radio>
                         <span class="ux-fact-option__label">${esc(opt.label)}</span>
                       </span>
                     </div>
@@ -511,7 +517,7 @@ export function registerStep2Evidence(ctx) {
         <div class="ux-ev-item ux-fact-card" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
           <div class="ux-ev-item__head">
             <span class="ux-ev-item__main">
-              <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
+              <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
               <span class="ux-ev-item__title">${esc(fact.title)}</span>
               ${fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : ''}
             </span>
@@ -606,7 +612,7 @@ export function registerStep2Evidence(ctx) {
                 ${unmatchedCount > 0 ? `<ds-badge pill tone="yellow" class="ux-num" data-ux-s2-conflict-count>${unmatchedCount} unmatch</ds-badge>` : ''}
               </div>
               <div class="ux-s2-stmt-head__actions">
-                <ds-button variant="secondary" data-ux-s2-add-evidence ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+                <ds-button variant="secondary" data-ux-s2-add-evidence ${isReadOnly ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
               </div>
             </div>
             ${renderCaseFactsListHtml()}
@@ -629,7 +635,10 @@ export function registerStep2Evidence(ctx) {
       if (svg) ctx.fn.playScenarioSimulation(svg, { force: true });
     });
 
-    ctx.fn.step2BodyEl.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => ctx.fn.openEvidenceEditor(c, chart, null));
+    ctx.fn.step2BodyEl.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => {
+      if (isReadOnly) return;
+      ctx.fn.openEvidenceEditor(c, chart, null);
+    });
 
     const clearFactVideoHighlight = (fact) => {
       if (!fact?.rawVideoEv) return;
@@ -676,7 +685,7 @@ export function registerStep2Evidence(ctx) {
       scopeEl.querySelectorAll('[data-ux-fact-override-confirm]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed) return;
+          if (isReadOnly) return;
           const factId = btn.dataset.uxFactOverrideConfirm;
           const optId = btn.dataset.optId;
           const targetFact = fact || facts.find((f) => String(f.id) === String(factId));
@@ -695,7 +704,7 @@ export function registerStep2Evidence(ctx) {
       scopeEl.querySelectorAll('[data-ux-fact-edit-basis]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed) return;
+          if (isReadOnly) return;
           const factId = btn.dataset.uxFactEditBasis;
           const optId = btn.dataset.optId;
           const factKey = `${chart.code}:${factId}`;
@@ -718,7 +727,7 @@ export function registerStep2Evidence(ctx) {
       }
       const factKey = `${chart.code}:${fact.id}`;
       const isResolved = isFactResolved(c, chart.code, fact);
-      const pending = uiState.pendingOverrideByFact.get(factKey) || null;
+      const pending = isReadOnly ? null : (uiState.pendingOverrideByFact.get(factKey) || null);
       const resolution = getFactResolution(c, chart.code, fact.id);
       const isSelected = isFactSelected(c, chart.code, fact);
       const gated = fact.hasConflict && !isResolved;
@@ -741,8 +750,9 @@ export function registerStep2Evidence(ctx) {
         if (optEl) {
           optEl.dataset.selected = String(isPicked);
           const radioEl = optEl.querySelector('[data-ux-fact-radio]');
-          if (radioEl && Boolean(radioEl.checked) !== isPicked) {
-            radioEl.checked = isPicked;
+          if (radioEl) {
+            if (Boolean(radioEl.checked) !== isPicked) radioEl.checked = isPicked;
+            radioEl.toggleAttribute('checked', isPicked);
           }
           const extraEl = optEl.querySelector('[data-ux-fact-opt-extra]');
           if (extraEl) {
@@ -877,7 +887,11 @@ export function registerStep2Evidence(ctx) {
       });
 
       const pickOption = (factId, optId) => {
-        if (c.isClosed) return;
+        if (isReadOnly) {
+          const f = facts.find((x) => String(x.id) === String(factId));
+          if (f) syncConflictCardInPlace(f);
+          return;
+        }
         const fact = facts.find((f) => String(f.id) === String(factId));
         const opt = fact?.options?.find((o) => String(o.id) === String(optId));
         if (!fact || !opt) return;
@@ -886,14 +900,23 @@ export function registerStep2Evidence(ctx) {
         const prevRes = getFactResolution(c, chart.code, fact.id);
 
         if (opt.overridesVideo) {
-          if (prevPending?.optionId === opt.id) return;
+          if (prevPending?.optionId === opt.id) {
+            syncConflictCardInPlace(fact);
+            return;
+          }
           const seedReason = prevRes?.optionId === opt.id ? prevRes.reason : '';
           uiState.pendingOverrideByFact.set(factKey, { optionId: opt.id, reason: seedReason });
           syncConflictCardInPlace(fact, { focusOverride: true });
           return;
         }
 
-        if (prevRes?.optionId === opt.id && !prevPending) return;
+        if (prevRes?.optionId === opt.id) {
+          if (prevPending) {
+            uiState.pendingOverrideByFact.delete(factKey);
+          }
+          syncConflictCardInPlace(fact);
+          return;
+        }
         resolveAndSelectFactOption(fact, opt, '');
       };
 
@@ -931,7 +954,7 @@ export function registerStep2Evidence(ctx) {
       supportingPanel.querySelectorAll('[data-ux-stmt-edit]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed) return;
+          if (isReadOnly) return;
           const stmtId = String(btn.dataset.uxStmtEdit || '');
           const stmt = (c.partyStatements || []).find((s) => String(s.id) === stmtId);
           if (!stmt) return;
