@@ -441,7 +441,8 @@ export function registerStep3Negotiate(ctx) {
   };
 
   const rerunStep3 = (c, guidance = '') => {
-    if (!c || c.isClosed) return;
+    if (!c || c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+    ctx.fn.prepareBranchForReanalyse?.(c, 3);
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
       c.rerunGuidance = { ...(c.rerunGuidance || {}), 3: cleanGuidance };
@@ -689,7 +690,7 @@ export function registerStep3Negotiate(ctx) {
     });
 
     ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
-      disabled: Boolean(c.isClosed),
+      disabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
       getLabel: (cardEl) => c.factors.find((x) => x.id === cardEl.dataset.uxFactor)?.title || 'Modifier',
       canMove: ({ factorId, targetStatus }) => {
         if (targetStatus !== 'agreed') return true;
@@ -703,7 +704,8 @@ export function registerStep3Negotiate(ctx) {
         return true;
       },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {
-        if (c.isClosed) return;
+        if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+        if (statusChanged) ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3');
         const f = c.factors.find((x) => x.id === factorId);
         if (!f) return;
         f.status = targetStatus;
@@ -731,14 +733,19 @@ export function registerStep3Negotiate(ctx) {
         if (statusChanged) {
           logActivity(c.id, 'NEGO', `Moved "${f.title}" -> ${ctx.fn.KB_STATUS_LABELS[targetStatus] || targetStatus} (${nextCalc.text})`, 'Adjuster');
         }
+        ctx.fn.syncActiveDraftFromCase?.(c);
+        ctx.fn.renderCaseHistoryDock?.(c);
       },
     });
 
     ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
       const syncNote = () => {
+        if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
+        ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3');
         const f = c.factors.find((x) => x.id === inp.dataset.uxFactorNote);
         if (!f) return;
         f.note = inp.value;
+        ctx.fn.syncActiveDraftFromCase?.(c);
         autoSizeNoteFields([inp]);
       };
       inp.addEventListener('input', syncNote);
@@ -823,10 +830,12 @@ export function registerStep3Negotiate(ctx) {
         overlayPlan: caseHasVideo(c) ? buildStep3OverlayPlan(c, chart, selectedEvidence, factorPlan.preview) : null,
         onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse fault modifiers?',
-          description: 'Re-analysing will discard data from the previous analysis.',
+          description: ctx.fn.hasNextStepDataForCase?.(c, 3)
+            ? 'Step 4 already has AI report data. A new Draft branch will be created and your previous work will be preserved.'
+            : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
         onComplete: () => {
           ctx.fn.runningStepState[3] = false;
           c.factors = computeUpdatedFactors().all;
@@ -834,6 +843,8 @@ export function registerStep3Negotiate(ctx) {
           if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = `${c.id}:${sig}:done`;
           renderStep3Body(c, true);
           ctx.fn.renderFloatBar(c);
+          ctx.fn.syncActiveDraftFromCase?.(c);
+          ctx.fn.renderCaseHistoryDock?.(c);
           ctx.fn.onAutoStepReady?.(c, 3);
         },
       });
@@ -848,10 +859,12 @@ export function registerStep3Negotiate(ctx) {
         instantCollapsed: true,
         onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse fault modifiers?',
-          description: 'Re-analysing will discard data from the previous analysis.',
+          description: ctx.fn.hasNextStepDataForCase?.(c, 3)
+            ? 'Step 4 already has AI report data. A new Draft branch will be created and your previous work will be preserved.'
+            : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
       });
     }
     renderStep3Body(c, false);

@@ -349,7 +349,9 @@ export function registerFloatBar(ctx) {
     }
 
     const calc = computeNegotiatedRatio(c);
-    const reportStatus = c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft');
+    const isHistorical = Boolean(ctx.fn.isViewingHistoricalVersion?.(c));
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    const reportStatus = vInfo?.isConfirmed ? 'confirmed' : (c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft'));
     const activeTab = c.exportState?.activeTab || 'report';
     const noticeStatus = c.exportState?.notice?.status || 'draft';
     const noticeAction = noticeStatus === 'failed'
@@ -357,13 +359,15 @@ export function registerFloatBar(ctx) {
       : noticeStatus === 'sent'
         ? { action: 'create-notice-update', label: 'Create update', ctxPrefix: 'Sent', tone: '', leadIcon: '', leadKey: '' }
         : { action: 'send-notice', label: 'Send notice', ctxPrefix: noticeStatus === 'approved' ? 'Approved' : 'Ready', tone: '', leadIcon: '', leadKey: '' };
-    const step4Action = reportStatus === 'confirmed'
-      ? (activeTab === 'notice'
-        ? noticeAction
-        : { action: 'go-notice', label: 'Next', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '', trailKey: 'arrow', trailIcon: ICON_ARROW_RIGHT })
-      : reportStatus === 'stale'
-        ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
-        : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
+    const step4Action = isHistorical
+      ? { action: '', label: 'Read-only', ctxPrefix: 'Historical', tone: 'warning', leadIcon: '', leadKey: '' }
+      : reportStatus === 'confirmed'
+        ? (activeTab === 'notice'
+          ? noticeAction
+          : { action: 'go-notice', label: 'Next', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '', trailKey: 'arrow', trailIcon: ICON_ARROW_RIGHT })
+        : reportStatus === 'stale'
+          ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
+          : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
 
     return {
       phase: 'idle',
@@ -378,7 +382,7 @@ export function registerFloatBar(ctx) {
       ctxSuffix: '',
       ctaVisible: true,
       ctaAction: step4Action.action,
-      ctaDisabled: Boolean(c.isClosed && reportStatus !== 'confirmed'),
+      ctaDisabled: Boolean(isHistorical || (c.isClosed && reportStatus !== 'confirmed')),
       ctaLeadIconKey: step4Action.leadKey,
       ctaLeadIconHtml: step4Action.leadIcon,
       ctaLabel: step4Action.label,
@@ -396,7 +400,7 @@ export function registerFloatBar(ctx) {
     if (!ctrl || !ctrl.barEl) return;
 
     const model = computeFloatBarModel(c);
-    const dangerVisible = (store.activeStep || 1) >= 2 && !c.isClosed && model.phase !== 'working';
+    const dangerVisible = (store.activeStep || 1) >= 2 && !c.isClosed && !ctx.fn.isViewingHistoricalVersion?.(c) && model.phase !== 'working';
     const contextVisible = model.contextVisible !== false;
     const sig = JSON.stringify([
       c.id,

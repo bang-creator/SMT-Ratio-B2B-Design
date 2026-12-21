@@ -154,6 +154,20 @@ export function registerStepper(ctx) {
     if (!bannersEl) return;
 
     const parts = [];
+    if (ctx.fn.isViewingHistoricalVersion?.(c)) {
+      const vInfo = ctx.fn.getActiveVersionNode?.(c);
+      const curVer = vInfo?.node?.ver || 'v1';
+      parts.push(`
+        <ds-callout tone="warning" title="Viewing ${esc(curVer)} · Read-only" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          Historical confirmed snapshot. Return to the latest version or create a new draft to make changes.
+          <div slot="action" class="ux-ch-readonly-actions">
+            ${vInfo?.latestConfirmed ? `<ds-button variant="secondary" data-ux-ver-back-latest>Back to ${esc(vInfo.latestConfirmed.ver)}</ds-button>` : ''}
+            <ds-button variant="primary" data-ux-ver-fork ${c.isClosed ? 'disabled' : ''}>+ Draft</ds-button>
+          </div>
+        </ds-callout>
+      `);
+    }
     if (c.isClosed && store.activeStep !== 4) {
       parts.push(`
         <ds-callout tone="warning" title="Closed (${esc(c.closeReason || 'Mutual settlement')}) · Read-only" class="ux-callout">
@@ -184,6 +198,14 @@ export function registerStepper(ctx) {
       `);
     }
     bannersEl.innerHTML = parts.join('');
+    bannersEl.querySelector('[data-ux-ver-back-latest]')?.addEventListener('click', () => {
+      const vInfo = ctx.fn.getActiveVersionNode?.(c);
+      if (vInfo?.latestConfirmed) ctx.fn.selectVersionNode?.(c, vInfo.latestConfirmed.ver);
+    });
+    bannersEl.querySelector('[data-ux-ver-fork]')?.addEventListener('click', () => {
+      const vInfo = ctx.fn.getActiveVersionNode?.(c);
+      if (vInfo?.node?.ver) ctx.fn.createDraftFromConfirmed?.(c, vInfo.node.ver);
+    });
     bannersEl.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => reopenCase(c));
     bannersEl.querySelector('[data-ux-go-step1]')?.addEventListener('click', () => selectStep(1));
     bannersEl.querySelector('[data-ux-oos-back-chart]')?.addEventListener('click', () => {
@@ -208,6 +230,11 @@ export function registerStepper(ctx) {
 
   const renderCurrentStepContent = (stepNum) => {
     const c = getCase();
+    ctx.fn.ensureCaseVersioning?.(c);
+    if (stepNum === 4 && c && !ctx.fn.isViewingHistoricalVersion?.(c)) {
+      const vInfo = ctx.fn.getActiveVersionNode?.(c);
+      if (vInfo?.isDraft) c.step4AiGenerated = true;
+    }
     renderBanners(c);
     ctx.fn.renderVideoTimeline(c);
     if (stepNum === 1) ctx.fn.renderStep1(c, false);
@@ -215,6 +242,9 @@ export function registerStepper(ctx) {
     else if (stepNum === 3) ctx.fn.renderStep3(c);
     else if (stepNum === 4) ctx.fn.renderStep4(c);
     ctx.fn.renderFloatBar(c);
+    ctx.fn.syncActiveDraftFromCase?.(c);
+    ctx.fn.syncHeaderVersionChip?.(c);
+    ctx.fn.renderCaseHistoryDock?.(c);
   };
 
   const selectStep = (stepNum) => {
@@ -331,6 +361,7 @@ export function registerStepper(ctx) {
       }
     }
     delete store.compareOpenByCase[c.id];
+    ctx.fn.ensureCaseVersioning?.(c);
     store.activeCaseId = c.id;
     store.activeConditionTarget = null;
     store.activeStep2EvidenceTag = null;
@@ -369,6 +400,8 @@ export function registerStepper(ctx) {
     if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;
     selectStep(initialStep);
     ctx.fn.syncAutoModeToggle?.(c);
+    ctx.fn.syncHeaderVersionChip?.(c);
+    ctx.fn.renderCaseHistoryDock?.(c);
     requestAnimationFrame(bridge.syncVideoTabsThumb);
   };
 

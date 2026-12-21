@@ -349,6 +349,10 @@ export function registerCaseDialogs(ctx) {
     });
 
     document.querySelector('[data-action="detail-history"]')?.addEventListener('click', () => {
+      if (ctx.fn.openCaseHistoryDock) {
+        ctx.fn.openCaseHistoryDock('activity');
+        return;
+      }
       const dlg = dialogs.caseHistory;
       if (!dlg) return;
       const c = getCase();
@@ -968,6 +972,11 @@ export function registerCaseDialogs(ctx) {
           };
         }
 
+        if (ctx.fn.isViewingHistoricalVersion?.(targetCase)) {
+          showUxToast?.('Read-only historical version. Click + Draft to edit.', 2600, 'info');
+          return;
+        }
+        ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3');
         targetCase.factors.push(newFactor);
         const w = newFactor.delta;
         const deltaLog = w === 0 ? '0%' : `${side === 'counterparty' ? '-' : '+'}${w}%`;

@@ -1510,7 +1510,8 @@ export function registerStep4Export(ctx) {
       st.notice.customText.result = buildAiNoticeSummary(c, liveChart, liveSnap, st.fields);
     }
     logActivity(c.id, 'REPORT', `Confirmed internal report ${st.currentVer} (${liveSnap.chartLabel} · ${liveSnap.finalRatio})`, 'Adjuster');
-    showUxToast(`Report ${st.currentVer} confirmed. PDF export and Customer notice are now unlocked.`);
+    ctx.fn.promoteActiveDraftToConfirmed?.(c);
+    showUxToast(`Report ${st.currentVer} confirmed. Customer notice is now unlocked.`);
     renderStep4(c);
   };
 
@@ -1556,15 +1557,12 @@ export function registerStep4Export(ctx) {
   const exportStep4Pdf = (c, archiveMode = false) => {
     if (!c) return;
     const st = syncExportStaleness(c);
-    if (!archiveMode && st.reportStatus !== 'confirmed') {
-      showUxToast('Confirm the internal report before exporting the official PDF.');
-      return;
-    }
     const cur = st.reportVersions.find((v) => v.ver === st.currentVer);
     if (cur) cur.exportedPdf = true;
-    const label = archiveMode ? `Archived previous snapshot ${st.currentVer} (internal only)` : `Exported official PDF for ${st.currentVer}`;
+    ctx.fn.recordPdfExportOnActiveNode?.(c);
+    const label = archiveMode ? `Archived previous snapshot ${st.currentVer} (internal only)` : `Exported PDF for ${st.currentVer}`;
     logActivity(c.id, 'REPORT', label, 'Adjuster');
-    showUxToast(archiveMode ? `Downloaded stale ${st.currentVer} for internal archive only.` : `PDF exported for ${c.id} (${st.currentVer}).`);
+    showUxToast(archiveMode ? `Downloaded stale ${st.currentVer} for internal archive only.` : `PDF exported for ${c.id} (no new version created).`);
     renderStep4(c);
   };
 
@@ -1578,10 +1576,12 @@ export function registerStep4Export(ctx) {
   };
 
   const renderReportTabHtml = (c, st, snap) => {
-    const isDraft = st.reportStatus === 'draft';
-    const isConfirmed = st.reportStatus === 'confirmed';
-    const isStale = st.reportStatus === 'stale';
-    const canEdit = isDraft && !c.isClosed;
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    const isHistorical = Boolean(vInfo?.isHistorical);
+    const isConfirmed = vInfo ? Boolean(vInfo.isConfirmed) : st.reportStatus === 'confirmed';
+    const isStale = !isConfirmed && st.reportStatus === 'stale';
+    const isDraft = !isConfirmed && !isStale;
+    const canEdit = isDraft && !c.isClosed && !isHistorical;
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';
@@ -1744,11 +1744,11 @@ export function registerStep4Export(ctx) {
           </div>
 
           <div class="ux-s4-col">
-            <section class="ux-s4-card ux-s4-card--aside" aria-label="Report status and version history">
+            <section class="ux-s4-card ux-s4-card--aside" aria-label="Report status">
               <div class="ux-s4-aside-sec" aria-label="Report status">
                 <div class="ux-s4-card__head">
                   <span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_STATUS}</span><h4 class="ux-s4-card__title">Report status</h4></span>
-                  <ds-badge pill tone="${isStale ? 'yellow' : isConfirmed ? 'green' : 'default'}">${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</ds-badge>
+                  <ds-badge pill tone="${isStale ? 'yellow' : isConfirmed ? 'green' : 'blue'}">${isStale ? 'Needs review' : isConfirmed ? 'Confirmed' : 'Draft'}</ds-badge>
                 </div>
                 ${isStale ? `
                   <div class="ux-s4-stale-box">
@@ -1760,34 +1760,15 @@ export function registerStep4Export(ctx) {
                     </div>
                   </div>
                 ` : `
-                  <p class="ux-s4-aside-desc">${isConfirmed ? 'Source data has not changed since confirmation.' : 'Review this draft before confirming. Source data is up to date.'}</p>
+                  <p class="ux-s4-aside-desc">${isConfirmed ? 'Confirmed version saved to Case history. Export PDF does not create a new version.' : 'Export PDF anytime without creating a version. Click Confirm report to save a Confirmed version.'}</p>
                   <div class="ux-s4-status-actions">
                     <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
-                    ${isConfirmed ? `<ds-button variant="primary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>` : `<ds-tooltip text="Confirm report first to export PDF" placement="top"><span class="ux-s4-tooltip-wrap" tabindex="0"><ds-button variant="secondary" block disabled>${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button></span></ds-tooltip>`}
+                    <ds-button variant="secondary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
+                  </div>
+                  <div class="ux-s4-status-extra">
+                    <ds-button variant="ghost" block data-ux-s4-act="open-case-history">${ICON_S4_HISTORY}<span>Open case history</span></ds-button>
                   </div>
                 `}
-              </div>
-
-              <div class="ux-s4-aside-sec" aria-label="Version history">
-                <div class="ux-s4-card__head">
-                  <span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_HISTORY}</span><h4 class="ux-s4-card__title">Version history</h4></span>
-                  <ds-button variant="secondary" data-ux-s4-act="new-version" aria-label="Create new version" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>New</span></ds-button>
-                </div>
-                <div class="ux-s4-history-list">
-                  ${st.reportVersions.map((v, idx) => {
-                    const activeVer = st.selectedVer || st.currentVer;
-                    const isSel = v.ver === activeVer;
-                    return `
-                      <div class="ux-s4-history-row ux-s4-history-row--version" data-selected="${isSel}">
-                        <button type="button" class="ux-s4-history-link" data-ux-s4-open-ver="${idx}" aria-current="${isSel ? 'true' : 'false'}">
-                          <span class="ux-s4-history-dot" data-active="${isSel}" aria-hidden="true"></span>
-                          <span>${esc(v.ver)} · ${esc(v.status === 'confirmed' ? 'Confirmed' : v.status === 'stale' ? 'Needs review' : v.status === 'draft' ? 'Current draft' : 'Archived')}</span>
-                        </button>
-                        <span class="ux-s4-history-date ux-num">${esc(formatCompactStamp(v.createdAt))}</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
               </div>
             </section>
           </div>
@@ -1959,7 +1940,10 @@ export function registerStep4Export(ctx) {
     const st = syncExportStaleness(c);
     const snap = computeSourceSnapshot(c);
     const closeDisposition = c.closeReason || 'Mutual settlement';
-    const isLocked = st.reportStatus !== 'confirmed';
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    const reportTabBadge = vInfo?.isConfirmed ? vInfo.node.ver : (vInfo?.node?.label || st.currentVer);
+    const reportTabTone = vInfo?.isConfirmed ? 'green' : (st.reportStatus === 'stale' ? 'yellow' : 'blue');
+    const isLocked = vInfo ? !vInfo.isConfirmed : st.reportStatus !== 'confirmed';
     if (isLocked && st.activeTab === 'notice') st.activeTab = 'report';
     const noticeLabel = isLocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
     const noticeTone = isLocked || c.isClosed
@@ -1981,7 +1965,7 @@ export function registerStep4Export(ctx) {
           ` : ''}
 
           <ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
-            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${st.reportStatus === 'stale' ? 'yellow' : 'default'}">${esc(st.currentVer)}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${reportTabTone}">${esc(reportTabBadge)}</ds-badge></ds-tab>
             <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
             <ds-tab slot="tab" value="notice" ${isLocked ? 'disabled' : ''}><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
 
@@ -2251,6 +2235,7 @@ export function registerStep4Export(ctx) {
           ctx.fn.selectStep(1);
         } else if (act === 'new-version') createNewStep4ReportVersion(c);
         else if (act === 'export-pdf') exportStep4Pdf(c, false);
+        else if (act === 'open-case-history') ctx.fn.openCaseHistoryDock?.('versions');
         else if (act === 'download-archive') exportStep4Pdf(c, true);
         else if (act === 'go-notice') {
           st.activeTab = 'notice';

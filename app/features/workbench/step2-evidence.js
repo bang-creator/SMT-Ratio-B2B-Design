@@ -772,6 +772,8 @@ export function registerStep2Evidence(ctx) {
     };
 
     const resolveAndSelectFactOption = (fact, opt, reasonText = '') => {
+      if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
+      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
       const factKey = `${chart.code}:${fact.id}`;
       setFactResolution(c, chart.code, fact.id, {
         optionId: opt.id,
@@ -796,7 +798,7 @@ export function registerStep2Evidence(ctx) {
 
       supportingPanel.querySelectorAll('[data-ux-fact-toggle]').forEach((inp) => {
         inp.addEventListener('change', () => {
-          if (c.isClosed) return;
+          if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
           const factId = inp.dataset.uxFactToggle;
           const fact = facts.find((f) => String(f.id) === String(factId));
           if (!fact) return;
@@ -828,6 +830,7 @@ export function registerStep2Evidence(ctx) {
           }
 
           const nextSelected = Boolean(inp.checked);
+          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
           if (!c.selectedFactMap) c.selectedFactMap = {};
           c.selectedFactMap[`${chart.code}:${fact.id}`] = nextSelected;
           c.step3AnalysedKey = null;
@@ -946,7 +949,8 @@ export function registerStep2Evidence(ctx) {
       supportingPanel.querySelectorAll('[data-ux-fact-delete]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed) return;
+          if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2');
           const factId = String(btn.dataset.uxFactDelete || '');
           const list = c.customEvidenceByChart?.[chart.code];
           if (!Array.isArray(list)) return;
@@ -1022,10 +1026,12 @@ export function registerStep2Evidence(ctx) {
           : null,
         onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse corroboration?',
-          description: 'Re-analysing will discard data from the previous analysis.',
+          description: ctx.fn.hasNextStepDataForCase?.(c, 2)
+            ? 'Step 3 already has data. A new Draft branch will be created and your previous work will be preserved.'
+            : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
         onComplete: () => {
           ctx.fn.runningStepState[2] = false;
           c.evidenceAnalysedChart = chart.code;
@@ -1033,6 +1039,8 @@ export function registerStep2Evidence(ctx) {
           renderStep2Body(c, chart, true);
           ctx.fn.renderVideoTimeline(c);
           ctx.fn.renderFloatBar(c);
+          ctx.fn.syncActiveDraftFromCase?.(c);
+          ctx.fn.renderCaseHistoryDock?.(c);
           ctx.fn.onAutoStepReady?.(c, 2);
         },
       });
@@ -1047,10 +1055,12 @@ export function registerStep2Evidence(ctx) {
         instantCollapsed: true,
         onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse corroboration?',
-          description: 'Re-analysing will discard data from the previous analysis.',
+          description: ctx.fn.hasNextStepDataForCase?.(c, 2)
+            ? 'Step 3 already has data. A new Draft branch will be created and your previous work will be preserved.'
+            : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
       });
     }
     renderStep2Body(c, chart, false);

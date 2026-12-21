@@ -6,6 +6,7 @@ import { registerCaseQueue } from './features/cases/case-queue.js';
 import { registerEvidenceTimeline } from './features/workbench/evidence-timeline.js';
 import { registerFrameLightbox } from './features/workbench/frame-lightbox.js';
 import { registerStepper } from './features/workbench/stepper.js';
+import { registerCaseVersioning } from './features/workbench/case-versioning.js';
 import { registerScenarioSim } from './features/workbench/scenario-sim.js';
 import { registerStep1Reanalyse } from './features/workbench/step1-reanalyse.js';
 import { registerStep1Scenarios } from './features/workbench/step1-scenarios.js';
@@ -39,6 +40,7 @@ export function initSmtWorkflows(bridge) {
   registerEvidenceTimeline(ctx);
   registerFrameLightbox(ctx);
   registerStepper(ctx);
+  registerCaseVersioning(ctx);
   registerScenarioSim(ctx);
   registerStep1Reanalyse(ctx);
   registerStep1Scenarios(ctx);

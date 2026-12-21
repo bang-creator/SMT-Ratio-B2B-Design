@@ -40,7 +40,8 @@ export function registerStep2Editor(ctx) {
   };
 
   const rerunStep2 = (c, chart, guidance = '') => {
-    if (!c || !chart || c.isClosed) return;
+    if (!c || !chart || c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+    ctx.fn.prepareBranchForReanalyse?.(c, 2);
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
       c.rerunGuidance = { ...(c.rerunGuidance || {}), 2: cleanGuidance };

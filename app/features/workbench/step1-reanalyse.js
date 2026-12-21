@@ -620,7 +620,8 @@ export function registerStep1Reanalyse(ctx) {
   });
 
   const rerunStep1 = (c, contextsInput = []) => {
-    if (!c || c.isClosed) return;
+    if (!c || c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+    ctx.fn.prepareBranchForReanalyse?.(c, 1);
     let normalizedContexts = [];
     if (Array.isArray(contextsInput)) {
       normalizedContexts = contextsInput
