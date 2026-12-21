@@ -1766,7 +1766,7 @@ export function registerStep4Export(ctx) {
                     <ds-button variant="secondary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
                   </div>
                   <div class="ux-s4-status-extra">
-                    <ds-button variant="ghost" block data-ux-s4-act="open-case-history">${ICON_S4_HISTORY}<span>Open case history</span></ds-button>
+                    <ds-button variant="ghost" block data-ux-s4-act="open-case-history">${ICON_S4_HISTORY}<span>View versions</span></ds-button>
                   </div>
                 `}
               </div>
@@ -2235,7 +2235,7 @@ export function registerStep4Export(ctx) {
           ctx.fn.selectStep(1);
         } else if (act === 'new-version') createNewStep4ReportVersion(c);
         else if (act === 'export-pdf') exportStep4Pdf(c, false);
-        else if (act === 'open-case-history') ctx.fn.openCaseHistoryDock?.('versions');
+        else if (act === 'open-case-history') ctx.fn.openCaseHistoryDock?.();
         else if (act === 'download-archive') exportStep4Pdf(c, true);
         else if (act === 'go-notice') {
           st.activeTab = 'notice';

@@ -1,4 +1,4 @@
-import { esc, getActivityCategoryBadge, nowStamp } from '../../shared/formatters.js';
+import { esc, nowStamp } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import {
@@ -24,11 +24,9 @@ export function registerCaseVersioning(ctx) {
 
   const chipBtnEl = document.querySelector('[data-ux-version-chip]');
   const chipLabelEl = document.querySelector('[data-ux-version-chip-label]');
-  const historyBtnEl = document.querySelector('[data-action="detail-history"]');
   const dockEl = document.querySelector('[data-ux-case-history-dock]');
 
   let dockOpen = false;
-  let dockTab = 'versions';
   let viewMode = 'graph';
   let comparePair = null;
   let resizeObserver = null;
@@ -36,7 +34,6 @@ export function registerCaseVersioning(ctx) {
   let rafDrawId = 0;
   let lastDockRenderKey = '';
   let lastDockCaseId = '';
-  let lastDockTab = '';
 
   const captureCaseSnapshot = (c) => {
     const calc = computeNegotiatedRatio(c);
@@ -531,13 +528,8 @@ export function registerCaseVersioning(ctx) {
       label = info.node.label;
     }
     chipBtnEl.dataset.tone = tone;
-    chipBtnEl.setAttribute('aria-expanded', String(dockOpen && dockTab === 'versions'));
+    chipBtnEl.setAttribute('aria-expanded', String(dockOpen));
     chipLabelEl.textContent = label;
-    if (historyBtnEl) {
-      const histActive = Boolean(dockOpen && dockTab === 'activity');
-      historyBtnEl.setAttribute('aria-expanded', String(histActive));
-      historyBtnEl.dataset.active = String(histActive);
-    }
   };
 
   const buildGraphColumns = (c) => {
@@ -737,7 +729,7 @@ export function registerCaseVersioning(ctx) {
     resizeObserver.observe(canvas);
   };
 
-  const computeDockRenderKey = (c, v, logs) => {
+  const computeDockRenderKey = (c, v) => {
     const confKey = v.confirmedVersions
       .map((x) => `${x.ver}:${x.ratioText}:${x.pdfExportedAt || ''}:${x.noticeSent ? 1 : 0}`)
       .join(',');
@@ -749,14 +741,12 @@ export function registerCaseVersioning(ctx) {
       c.id,
       c.isClosed ? '1' : '0',
       dockOpen ? '1' : '0',
-      dockTab,
       viewMode,
       v.activeNodeId || '',
       v.seqCounter,
       confKey,
       draftKey,
       cmpKey,
-      dockOpen ? logs.length : 0,
     ].join('|');
   };
 
@@ -768,22 +758,19 @@ export function registerCaseVersioning(ctx) {
     const confirmedCount = v.confirmedVersions.length;
     const draftCount = v.drafts.length;
     const totalVersions = confirmedCount + draftCount;
-    const logs = store.activityLog.filter((l) => l.caseId === c.id);
 
-    const nextKey = computeDockRenderKey(c, v, logs);
+    const nextKey = computeDockRenderKey(c, v);
     if (nextKey === lastDockRenderKey && (dockOpen ? dockEl.childElementCount > 0 : dockEl.hidden)) {
       syncHeaderVersionChip(c);
       return;
     }
 
-    const preserveScroll = c.id === lastDockCaseId && dockTab === lastDockTab && dockOpen;
+    const preserveScroll = c.id === lastDockCaseId && dockOpen;
     const prevBodyScrollTop = preserveScroll ? (dockEl.querySelector('.ux-ch-dock__body')?.scrollTop || 0) : 0;
     const prevHScrollLeft = preserveScroll ? (dockEl.querySelector('.ux-ch-scroll')?.scrollLeft || 0) : 0;
-    const prevTableScrollTop = preserveScroll ? (dockEl.querySelector('.ux-ch-table-wrap')?.scrollTop || 0) : 0;
 
     lastDockRenderKey = nextKey;
     lastDockCaseId = c.id;
-    lastDockTab = dockTab;
 
     dockEl.dataset.open = String(dockOpen);
 
@@ -813,120 +800,100 @@ export function registerCaseVersioning(ctx) {
     })() : '';
 
     let bodyHtml = '';
-    if (dockTab === 'versions') {
-      if (viewMode === 'graph') {
-        const cols = buildGraphColumns(c);
-        bodyHtml = `
-          ${compareHtml}
-          <div class="ux-ch-scroll ds-scrollbar">
-            <div class="ux-ch-canvas" data-ux-ch-canvas>
-              <svg class="ux-ch-svg" data-ux-ch-svg width="320" height="120" aria-hidden="true"></svg>
-              ${cols.map((col) => {
-                const root = col.root;
-                const isOrigin = Boolean(root.isOrigin);
-                const isActive = v.activeNodeId === root.ver;
-                const isHistorical = !isOrigin && isActive && latest && root.ver !== latest.ver;
-                const cardState = isHistorical ? 'viewing' : (isActive && !isOrigin ? 'active-confirmed' : 'idle');
-                const rootActions = isOrigin ? '' : `
-                  ${confirmedCount > 1 && root.ver !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(root.ver)}">Compare</ds-button>` : ''}
-                  <ds-button variant="secondary" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
-                `;
-                return `
-                  <div class="ux-ch-col">
-                    <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" role="button" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
-                    <div class="ux-ch-confirmed-wrap">
-                      <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="${isOrigin ? 'presentation' : 'button'}" tabindex="${isOrigin ? '-1' : '0'}">
-                        <div class="ux-ch-card__top">
-                          <ds-badge pill tone="${isOrigin ? 'default' : 'green'}">${isOrigin ? 'New case' : `${esc(root.ver)} · Confirmed`}</ds-badge>
-                          <span class="ux-ch-card__ratio ux-num">${esc(root.ratioText || '—')}</span>
-                        </div>
-                        <div class="ux-ch-card__foot">
-                          <span class="ux-ch-card__meta">${esc(isOrigin ? 'No confirmed version yet' : `${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                          <div class="ux-ch-card__btns">${rootActions}</div>
-                        </div>
+    if (viewMode === 'graph') {
+      const cols = buildGraphColumns(c);
+      bodyHtml = `
+        ${compareHtml}
+        <div class="ux-ch-scroll ds-scrollbar">
+          <div class="ux-ch-canvas" data-ux-ch-canvas>
+            <svg class="ux-ch-svg" data-ux-ch-svg width="320" height="120" aria-hidden="true"></svg>
+            ${cols.map((col) => {
+              const root = col.root;
+              const isOrigin = Boolean(root.isOrigin);
+              const isActive = v.activeNodeId === root.ver;
+              const isHistorical = !isOrigin && isActive && latest && root.ver !== latest.ver;
+              const cardState = isHistorical ? 'viewing' : (isActive && !isOrigin ? 'active-confirmed' : 'idle');
+              const rootActions = isOrigin ? '' : `
+                ${confirmedCount > 1 && root.ver !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(root.ver)}">Compare</ds-button>` : ''}
+                <ds-button variant="secondary" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
+              `;
+              return `
+                <div class="ux-ch-col">
+                  <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" role="button" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
+                  <div class="ux-ch-confirmed-wrap">
+                    <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="${isOrigin ? 'presentation' : 'button'}" tabindex="${isOrigin ? '-1' : '0'}">
+                      <div class="ux-ch-card__top">
+                        <ds-badge pill tone="${isOrigin ? 'default' : 'green'}">${isOrigin ? 'New case' : `${esc(root.ver)} · Confirmed`}</ds-badge>
+                        <span class="ux-ch-card__ratio ux-num">${esc(root.ratioText || '—')}</span>
+                      </div>
+                      <div class="ux-ch-card__foot">
+                        <span class="ux-ch-card__meta">${esc(isOrigin ? 'No confirmed version yet' : `${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                        <div class="ux-ch-card__btns">${rootActions}</div>
                       </div>
                     </div>
-                    ${col.treeNodes.length ? `
-                      <div class="ux-ch-branches">
-                        ${col.treeNodes.map(({ draft, depth }) => {
-                          const dDepth = Math.min(depth, 4);
-                          const isDActive = v.activeNodeId === draft.id;
-                          const dRatio = draft.snapshot?.ratioText || '—';
-                          return `
-                            <div class="ux-ch-branch-wrap ux-ch-depth-${dDepth}">
-                              <div class="ux-ch-card" data-ux-ch-card="${esc(draft.id)}" data-kind="draft" data-col-ver="${esc(root.ver)}" data-parent-node="${esc(draft.parentId)}" data-depth="${dDepth}" data-state="${isDActive ? 'active' : 'idle'}" role="button" tabindex="0">
-                                <div class="ux-ch-card__top">
-                                  <ds-badge pill tone="blue">${esc(draft.label)}</ds-badge>
-                                  <span class="ux-ch-card__title">${esc(draft.originReason)}</span>
-                                  <span class="ux-ch-card__ratio ux-num">${esc(dRatio)}</span>
-                                </div>
-                                <div class="ux-ch-card__foot">
-                                  <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                                  <div class="ux-ch-card__btns">
-                                    ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(draft.id)}">Compare</ds-button>` : ''}
-                                    <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>
-                                  </div>
+                  </div>
+                  ${col.treeNodes.length ? `
+                    <div class="ux-ch-branches">
+                      ${col.treeNodes.map(({ draft, depth }) => {
+                        const dDepth = Math.min(depth, 4);
+                        const isDActive = v.activeNodeId === draft.id;
+                        const dRatio = draft.snapshot?.ratioText || '—';
+                        return `
+                          <div class="ux-ch-branch-wrap ux-ch-depth-${dDepth}">
+                            <div class="ux-ch-card" data-ux-ch-card="${esc(draft.id)}" data-kind="draft" data-col-ver="${esc(root.ver)}" data-parent-node="${esc(draft.parentId)}" data-depth="${dDepth}" data-state="${isDActive ? 'active' : 'idle'}" role="button" tabindex="0">
+                              <div class="ux-ch-card__top">
+                                <ds-badge pill tone="blue">${esc(draft.label)}</ds-badge>
+                                <span class="ux-ch-card__title">${esc(draft.originReason)}</span>
+                                <span class="ux-ch-card__ratio ux-num">${esc(dRatio)}</span>
+                              </div>
+                              <div class="ux-ch-card__foot">
+                                <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                                <div class="ux-ch-card__btns">
+                                  ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(draft.id)}">Compare</ds-button>` : ''}
+                                  <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>
                                 </div>
                               </div>
                             </div>
-                          `;
-                        }).join('')}
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      } else {
-        const listNodes = buildFlatListNodes(c);
-        bodyHtml = `
-          ${compareHtml}
-          <div class="ux-ch-list ds-scrollbar">
-            ${listNodes.map((n) => {
-              const isActive = v.activeNodeId === n.id;
-              const isHistorical = n.kind === 'confirmed' && isActive && latest && n.id !== latest.ver;
-              const cardState = isHistorical ? 'viewing' : (isActive && n.kind === 'draft' ? 'active' : (isActive ? 'active-confirmed' : 'idle'));
-              return `
-                <div class="ux-ch-card ux-ch-card--row" data-ux-ch-card="${esc(n.id)}" data-kind="${n.kind}" data-state="${cardState}" role="button" tabindex="0">
-                  <div class="ux-ch-row-main">
-                    <ds-badge pill tone="${n.kind === 'confirmed' ? 'green' : 'blue'}">${n.kind === 'confirmed' ? `${esc(n.label)} · Confirmed` : esc(n.label)}</ds-badge>
-                    <span class="ux-ch-card__title">${esc(n.title)}</span>
-                    <span class="ux-ch-card__ratio ux-num">${esc(n.ratioText)}</span>
-                    <span class="ux-ch-card__meta">${esc(`${n.time}${n.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                  </div>
-                  <div class="ux-ch-card__btns">
-                    ${n.kind === 'draft' ? `
-                      ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(n.id)}">Compare</ds-button>` : ''}
-                      <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(n.id)}" aria-label="Delete ${esc(n.label)}">${ICON_CLOSE_SM}</ds-button>
-                    ` : `
-                      ${confirmedCount > 1 && n.id !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(n.id)}">Compare</ds-button>` : ''}
-                      <ds-button variant="secondary" data-ux-ch-fork="${esc(n.id)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
-                    `}
-                  </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
           </div>
-        `;
-      }
+        </div>
+      `;
     } else {
+      const listNodes = buildFlatListNodes(c);
       bodyHtml = `
-        <div class="ds-table-wrap ux-ch-table-wrap ds-scrollbar" tabindex="0">
-          <table class="ds-table">
-            <thead><tr><th>Time</th><th>Category</th><th>Actor</th><th>Detail</th></tr></thead>
-            <tbody>
-              ${logs.length ? logs.map((l) => `
-                <tr>
-                  <td class="ux-mono">${esc(l.time)}</td>
-                  <td><ds-badge pill tone="${getActivityCategoryBadge(l.type)}">${esc(l.type)}</ds-badge></td>
-                  <td>${esc(l.actor)}</td>
-                  <td>${esc(l.action)}</td>
-                </tr>
-              `).join('') : '<tr><td colspan="4">No logs recorded.</td></tr>'}
-            </tbody>
-          </table>
+        ${compareHtml}
+        <div class="ux-ch-list ds-scrollbar">
+          ${listNodes.map((n) => {
+            const isActive = v.activeNodeId === n.id;
+            const isHistorical = n.kind === 'confirmed' && isActive && latest && n.id !== latest.ver;
+            const cardState = isHistorical ? 'viewing' : (isActive && n.kind === 'draft' ? 'active' : (isActive ? 'active-confirmed' : 'idle'));
+            return `
+              <div class="ux-ch-card ux-ch-card--row" data-ux-ch-card="${esc(n.id)}" data-kind="${n.kind}" data-state="${cardState}" role="button" tabindex="0">
+                <div class="ux-ch-row-main">
+                  <ds-badge pill tone="${n.kind === 'confirmed' ? 'green' : 'blue'}">${n.kind === 'confirmed' ? `${esc(n.label)} · Confirmed` : esc(n.label)}</ds-badge>
+                  <span class="ux-ch-card__title">${esc(n.title)}</span>
+                  <span class="ux-ch-card__ratio ux-num">${esc(n.ratioText)}</span>
+                  <span class="ux-ch-card__meta">${esc(`${n.time}${n.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                </div>
+                <div class="ux-ch-card__btns">
+                  ${n.kind === 'draft' ? `
+                    ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(n.id)}">Compare</ds-button>` : ''}
+                    <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(n.id)}" aria-label="Delete ${esc(n.label)}">${ICON_CLOSE_SM}</ds-button>
+                  ` : `
+                    ${confirmedCount > 1 && n.id !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(n.id)}">Compare</ds-button>` : ''}
+                    <ds-button variant="secondary" data-ux-ch-fork="${esc(n.id)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
@@ -935,39 +902,25 @@ export function registerCaseVersioning(ctx) {
       <div class="ux-ch-dock__bar">
         <div class="ux-ch-dock__lead">
           <span class="ux-ch-dock__icon" aria-hidden="true">${ICON_S4_HISTORY}</span>
-          <h3 class="ux-ch-dock__title">Case history</h3>
-          ${dockTab === 'versions' ? `
-            <div class="ux-ch-legend" aria-label="Version legend">
-              <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--confirmed" aria-hidden="true"></span>Confirmed</span>
-              <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--draft" aria-hidden="true"></span>Draft</span>
-            </div>
-          ` : ''}
+          <h3 class="ux-ch-dock__title">Versions</h3>
+          <span class="ux-ch-dock__meta ux-num">${totalVersions}</span>
+          <div class="ux-ch-legend" aria-label="Version legend">
+            <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--confirmed" aria-hidden="true"></span>Confirmed</span>
+            <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--draft" aria-hidden="true"></span>Draft</span>
+          </div>
         </div>
         <div class="ux-ch-dock__actions">
-          ${dockTab === 'versions' ? `
-            <ds-segmented class="ux-ch-seg" data-ux-ch-vmode value="${viewMode}" aria-label="Version view mode">
-              <button value="graph">Graph</button>
-              <button value="list">List</button>
-            </ds-segmented>
-          ` : ''}
-          <ds-segmented class="ux-ch-seg" data-ux-ch-tab value="${dockTab}" aria-label="Case history section">
-            <button value="versions">Versions (${totalVersions})</button>
-            <button value="activity">Activity (${logs.length})</button>
+          <ds-segmented class="ux-ch-seg" data-ux-ch-vmode value="${viewMode}" aria-label="Version view mode">
+            <button value="graph">Graph</button>
+            <button value="list">List</button>
           </ds-segmented>
-          <ds-button variant="ghost" icon-only class="ux-ch-close-btn" data-ux-ch-toggle="close" aria-label="Close case history" title="Close">${ICON_CLOSE_SM}</ds-button>
+          <ds-button variant="ghost" icon-only class="ux-ch-close-btn" data-ux-ch-toggle="close" aria-label="Close versions" title="Close">${ICON_CLOSE_SM}</ds-button>
         </div>
       </div>
       <div class="ux-ch-dock__body">${bodyHtml}</div>
     `;
 
     dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', () => toggleCaseHistoryDock(false));
-    dockEl.querySelector('[data-ux-ch-tab]')?.addEventListener('ds-change', (e) => {
-      const next = e.detail?.value;
-      if (next === 'versions' || next === 'activity') {
-        dockTab = next;
-        renderCaseHistoryDock(c);
-      }
-    });
     dockEl.querySelector('[data-ux-ch-vmode]')?.addEventListener('ds-change', (e) => {
       const next = e.detail?.value;
       if (next === 'graph' || next === 'list') {
@@ -1024,13 +977,11 @@ export function registerCaseVersioning(ctx) {
     if (preserveScroll) {
       const nextBody = dockEl.querySelector('.ux-ch-dock__body');
       const nextScroll = dockEl.querySelector('.ux-ch-scroll');
-      const nextTable = dockEl.querySelector('.ux-ch-table-wrap');
       if (nextBody) nextBody.scrollTop = prevBodyScrollTop;
       if (nextScroll) nextScroll.scrollLeft = prevHScrollLeft;
-      if (nextTable) nextTable.scrollTop = prevTableScrollTop;
     }
 
-    if (dockTab === 'versions' && viewMode === 'graph') {
+    if (viewMode === 'graph') {
       observeGraphCanvas(c);
       drawGraphSvg(c);
       scheduleDrawSvg(c);
@@ -1048,24 +999,14 @@ export function registerCaseVersioning(ctx) {
     renderCaseHistoryDock(getCase());
   };
 
-  const openCaseHistoryDock = (tab = 'versions') => {
-    dockTab = tab === 'activity' ? 'activity' : 'versions';
-    dockOpen = true;
-    renderCaseHistoryDock(getCase());
-  };
-
-  const toggleCaseHistoryDockTab = (tab = 'versions') => {
-    const target = tab === 'activity' ? 'activity' : 'versions';
-    if (dockOpen && dockTab === target) toggleCaseHistoryDock(false);
-    else openCaseHistoryDock(target);
-  };
+  const openCaseHistoryDock = () => toggleCaseHistoryDock(true);
 
   chipBtnEl?.addEventListener('click', () => {
-    toggleCaseHistoryDockTab('versions');
+    toggleCaseHistoryDock();
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && dockOpen && !document.querySelector('dialog[open]')) {
+    if (e.key === 'Escape' && dockOpen && !document.querySelector('dialog[open], ds-dialog[open]')) {
       toggleCaseHistoryDock(false);
     }
   });
@@ -1085,6 +1026,5 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.syncHeaderVersionChip = syncHeaderVersionChip;
   ctx.fn.openCaseHistoryDock = openCaseHistoryDock;
   ctx.fn.toggleCaseHistoryDock = toggleCaseHistoryDock;
-  ctx.fn.toggleCaseHistoryDockTab = toggleCaseHistoryDockTab;
   ctx.fn.renderCaseHistoryDock = renderCaseHistoryDock;
 }

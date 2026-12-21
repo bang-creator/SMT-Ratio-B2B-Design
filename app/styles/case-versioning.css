@@ -62,13 +62,7 @@
   background: var(--ux-fill-warning);
 }
 
-ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
-  background: var(--color-semantic-background-menu-hover);
-  color: var(--color-semantic-text-primary);
-  box-shadow: inset 0 0 0 1px var(--color-semantic-border-strong);
-}
-
-/* ── On-Demand Bottom Case History Drawer (Ask AI Inset Style) ── */
+/* ── On-Demand Bottom Versions Drawer (Sidebar-Black Surface + Elevated Cards) ── */
 @keyframes ux-ch-dock-enter {
   from {
     opacity: 0;
@@ -92,7 +86,7 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
   margin: var(--space-2);
   border: 0;
   border-radius: var(--radius-3xl);
-  background: var(--ux-surface-drawer);
+  background: var(--color-semantic-background-sidebar);
   box-shadow: var(--ux-float-shadow);
   box-sizing: border-box;
   overflow: hidden;
@@ -232,7 +226,8 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-surface-composer));
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-surface-pane));
+  box-shadow: var(--ux-mcard-shadow);
   color: var(--color-semantic-text-primary);
   flex-shrink: 0;
 }
@@ -330,7 +325,7 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
 }
 
 .ux-ch-dot {
-  stroke: var(--ux-surface-drawer);
+  stroke: var(--color-semantic-background-sidebar);
   stroke-width: 2;
 }
 
@@ -411,13 +406,14 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
   padding-left: 96px;
 }
 
-/* ── Version Cards (Zero-Border Tonal Elevation) ── */
+/* ── Version Cards (Elevated Tonal Surfaces on Sidebar-Black Panel) ── */
 .ux-ch-card {
   width: 276px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xl);
   border: 0;
-  background: var(--ux-surface-composer);
+  background: var(--ux-surface-pane);
+  box-shadow: var(--ux-mcard-shadow);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -428,22 +424,23 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
 }
 
 .ux-ch-card:hover {
-  background: var(--ux-surface-modal-control);
+  background: var(--ux-card-hover-bg);
+  box-shadow: var(--ux-card-hover-shadow);
 }
 
 .ux-ch-card[data-state="active"] {
-  box-shadow: inset 0 0 0 1.5px var(--color-semantic-accent-control);
-  background: color-mix(in srgb, var(--color-semantic-accent-control) 10%, var(--ux-surface-composer));
+  box-shadow: inset 0 0 0 1.5px var(--color-semantic-accent-control), var(--ux-mcard-shadow);
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-surface-pane));
 }
 
 .ux-ch-card[data-state="active-confirmed"] {
-  box-shadow: inset 0 0 0 1.5px var(--ux-fill-success);
-  background: color-mix(in srgb, var(--ux-fill-success) 10%, var(--ux-surface-composer));
+  box-shadow: inset 0 0 0 1.5px var(--ux-fill-success), var(--ux-mcard-shadow);
+  background: color-mix(in srgb, var(--ux-fill-success) 12%, var(--ux-surface-pane));
 }
 
 .ux-ch-card[data-state="viewing"] {
-  box-shadow: inset 0 0 0 1.5px var(--ux-fill-warning);
-  background: color-mix(in srgb, var(--ux-fill-warning) 10%, var(--ux-surface-composer));
+  box-shadow: inset 0 0 0 1.5px var(--ux-fill-warning), var(--ux-mcard-shadow);
+  background: color-mix(in srgb, var(--ux-fill-warning) 12%, var(--ux-surface-pane));
 }
 
 .ux-ch-card__top {
@@ -518,12 +515,6 @@ ds-button.ux-history-trigger-btn[data-active="true"]::part(base) {
   min-width: 0;
   flex: 1;
   flex-wrap: wrap;
-}
-
-.ux-ch-table-wrap {
-  flex: 1 1 0%;
-  min-height: 0;
-  max-height: none;
 }
 
 .ux-ch-readonly-actions {
