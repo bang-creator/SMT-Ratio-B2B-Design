@@ -987,6 +987,17 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-delete-version" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Delete version">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 id="dlg-del-ver-title" class="ux-dialog__title" data-ux-del-ver-title>Delete version?</h2>
+      <p class="ux-dialog__desc" data-ux-del-ver-desc>This version and its changes will be permanently removed.</p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
+      <ds-button variant="danger-solid" data-ux-del-ver-confirm>Delete version</ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-statement-changed" class="ux-dialog ux-dialog--compact" size="sm" closedby="none" hide-close label="Party statements updated">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-stmt-changed-title" class="ux-dialog__title">Party statements updated</h2>

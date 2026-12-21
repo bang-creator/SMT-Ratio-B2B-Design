@@ -72,6 +72,7 @@ export function createWorkflowContext(bridge) {
     addModifier: document.getElementById('modal-add-modifier'),
     versionWarning: document.getElementById('modal-version-warning'),
     rerunConfirm: document.getElementById('modal-rerun-confirm'),
+    deleteVersion: document.getElementById('modal-delete-version'),
     statementChanged: document.getElementById('modal-statement-changed'),
     closeCase: document.getElementById('modal-close-case'),
     caseHistory: document.getElementById('modal-case-history'),

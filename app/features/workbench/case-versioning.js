@@ -53,7 +53,7 @@ const shortTime = (stamp) => {
 };
 
 export function registerCaseVersioning(ctx) {
-  const { getCase, logActivity, showUxToast, store } = ctx;
+  const { closeDialogSmooth, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
   const chipBtnEl = document.querySelector('[data-ux-version-chip]');
   const chipLabelEl = document.querySelector('[data-ux-version-chip-label]');
@@ -66,6 +66,7 @@ export function registerCaseVersioning(ctx) {
   let rafDrawId = 0;
   let lastDockRenderKey = '';
   let lastDockCaseId = '';
+  let pendingDeleteDraft = null;
 
   const captureCaseSnapshot = (c) => {
     const calc = computeNegotiatedRatio(c);
@@ -628,6 +629,37 @@ export function registerCaseVersioning(ctx) {
     renderCaseHistoryDock(c);
   };
 
+  const requestDeleteDraftNode = (c, draftId) => {
+    if (!c || !canDeleteDraft(c)) return;
+    const v = ensureCaseVersioning(c);
+    const target = v.drafts.find((d) => d.id === draftId);
+    if (!target) return;
+
+    const dlg = dialogs?.deleteVersion;
+    if (!dlg) {
+      deleteDraftNode(c, draftId);
+      return;
+    }
+
+    const childCount = v.drafts.filter((d) => d.parentId === target.id).length;
+    const isActive = v.activeNodeId === target.id;
+    let desc = 'This version and its changes will be permanently removed.';
+    if (childCount > 0) {
+      desc += ` ${childCount === 1 ? '1 child draft' : `${childCount} child drafts`} will remain and re-link to the parent version.`;
+    } else if (isActive) {
+      desc += ' You will be switched back to the parent version.';
+    }
+
+    const titleEl = dlg.querySelector('[data-ux-del-ver-title]');
+    const descEl = dlg.querySelector('[data-ux-del-ver-desc]');
+    if (titleEl) titleEl.textContent = `Delete ${target.label}?`;
+    if (descEl) descEl.textContent = desc;
+    dlg.setAttribute('label', `Delete ${target.label}`);
+
+    pendingDeleteDraft = { caseId: c.id, draftId };
+    openDialogSmooth(dlg);
+  };
+
   const selectVersionNode = (c, nodeId) => {
     if (!c || !nodeId || nodeId === 'Start') return;
     const v = ensureCaseVersioning(c);
@@ -1073,7 +1105,7 @@ export function registerCaseVersioning(ctx) {
       bodyEl.querySelectorAll('[data-ux-ch-del-draft]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          deleteDraftNode(c, btn.dataset.uxChDelDraft);
+          requestDeleteDraftNode(c, btn.dataset.uxChDelDraft);
         });
       });
       bodyEl.querySelectorAll('[data-ux-ch-rail-node]').forEach((slot) => {
@@ -1126,6 +1158,21 @@ export function registerCaseVersioning(ctx) {
 
   const openCaseHistoryDock = () => toggleCaseHistoryDock(true);
 
+  const deleteVersionDlg = dialogs?.deleteVersion;
+  deleteVersionDlg?.addEventListener('ds-close', (e) => {
+    if (e.target !== deleteVersionDlg) return;
+    pendingDeleteDraft = null;
+  });
+  deleteVersionDlg?.querySelector('[data-ux-del-ver-confirm]')?.addEventListener('click', () => {
+    const pending = pendingDeleteDraft;
+    pendingDeleteDraft = null;
+    closeDialogSmooth(deleteVersionDlg);
+    const targetCase = pending ? getCase(pending.caseId) : null;
+    if (targetCase && targetCase.id === pending.caseId) {
+      deleteDraftNode(targetCase, pending.draftId);
+    }
+  });
+
   chipBtnEl?.addEventListener('click', () => {
     toggleCaseHistoryDock();
   });
@@ -1147,6 +1194,7 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.recordPdfExportOnActiveNode = recordPdfExportOnActiveNode;
   ctx.fn.createDraftFromConfirmed = createDraftFromConfirmed;
   ctx.fn.deleteDraftNode = deleteDraftNode;
+  ctx.fn.requestDeleteDraftNode = requestDeleteDraftNode;
   ctx.fn.selectVersionNode = selectVersionNode;
   ctx.fn.syncHeaderVersionChip = syncHeaderVersionChip;
   ctx.fn.openCaseHistoryDock = openCaseHistoryDock;
