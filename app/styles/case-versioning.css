@@ -1,4 +1,36 @@
-/* ── Case Versioning: Header Triggers & On-Demand Case History Drawer ── */
+/* ── Case Versioning: Theme-Scoped Tokens, Header Trigger & Vertical/Horizontal Versions Drawer ── */
+:root,
+:root[data-theme="light"] {
+  --ux-ch-card-bg: var(--color-primitive-gray-50);
+  --ux-ch-card-hover-bg: var(--color-primitive-gray-0);
+  --ux-ch-card-ring: inset 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-ch-chip-bg: var(--color-primitive-gray-0);
+  --ux-ch-chip-hover-bg: var(--color-primitive-gray-50);
+  --ux-ch-chip-shadow: var(--ux-mcard-shadow), inset 0 0 0 1px var(--color-semantic-border-subtle);
+}
+
+:root[data-theme="dark"],
+:root.dark,
+.dark {
+  --ux-ch-card-bg: var(--color-semantic-background-surface-secondary);
+  --ux-ch-card-hover-bg: var(--color-semantic-background-surface-elevated);
+  --ux-ch-card-ring: inset 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-ch-chip-bg: var(--color-semantic-background-surface-secondary);
+  --ux-ch-chip-hover-bg: var(--color-semantic-background-surface-elevated);
+  --ux-ch-chip-shadow: inset 0 0 0 1px var(--color-semantic-border-subtle);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ux-ch-card-bg: var(--color-semantic-background-surface-secondary);
+    --ux-ch-card-hover-bg: var(--color-semantic-background-surface-elevated);
+    --ux-ch-card-ring: inset 0 0 0 1px var(--color-semantic-border-subtle);
+    --ux-ch-chip-bg: var(--color-semantic-background-surface-secondary);
+    --ux-ch-chip-hover-bg: var(--color-semantic-background-surface-elevated);
+    --ux-ch-chip-shadow: inset 0 0 0 1px var(--color-semantic-border-subtle);
+  }
+}
+
 .ux-ver-chip {
   display: inline-flex;
   align-items: center;
@@ -7,7 +39,8 @@
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-semantic-background-surface-secondary);
+  background: var(--ux-ch-chip-bg);
+  box-shadow: var(--ux-ch-chip-shadow);
   color: var(--color-semantic-text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
@@ -24,7 +57,8 @@
 }
 
 .ux-ver-chip:hover {
-  background: var(--color-semantic-background-menu-hover);
+  background: var(--ux-ch-chip-hover-bg);
+  box-shadow: var(--ux-ch-chip-shadow);
 }
 
 .ux-ver-chip:focus-visible {
@@ -33,7 +67,7 @@
 }
 
 .ux-ver-chip[aria-expanded="true"] {
-  background: var(--color-semantic-background-menu-hover);
+  background: var(--ux-ch-chip-hover-bg);
   box-shadow: inset 0 0 0 1px var(--color-semantic-border-strong);
 }
 
@@ -219,42 +253,7 @@
   box-sizing: border-box;
 }
 
-.ux-ch-compare {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-surface-pane));
-  box-shadow: var(--ux-mcard-shadow);
-  color: var(--color-semantic-text-primary);
-  flex-shrink: 0;
-}
-
-.ux-ch-compare__text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
-}
-
-.ux-ch-compare__pair {
-  font-weight: var(--font-weight-normal);
-}
-
-.ux-ch-compare__ratio {
-  font-weight: var(--font-weight-normal);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-semantic-text-info);
-}
-
-.ux-ch-compare__diff {
-  color: var(--color-semantic-text-secondary);
-}
-
-/* ── Horizontal Rail & Indented DFS Branch Tree ── */
+/* ── Vertical Confirmed Rail & Horizontal Recursive Draft Tree ── */
 .ux-ch-scroll {
   overflow-x: auto;
   overflow-y: visible;
@@ -264,10 +263,11 @@
 .ux-ch-canvas {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-7, 28px);
+  gap: var(--space-4);
   min-width: 100%;
-  padding: var(--space-1) var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .ux-ch-svg {
@@ -360,63 +360,49 @@
   stroke: var(--ux-fill-warning);
 }
 
-.ux-ch-col {
-  min-width: 312px;
-  width: auto;
-  flex-shrink: 0;
+.ux-ch-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 20px;
   position: relative;
 }
 
 .ux-ch-rail-slot {
-  height: 28px;
+  width: 62px;
+  flex: 0 0 62px;
+  min-height: 92px;
   position: relative;
   cursor: pointer;
 }
 
-.ux-ch-confirmed-wrap {
-  padding-left: 28px;
-}
-
-.ux-ch-branches {
+.ux-ch-tree-node {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ux-ch-branch-wrap {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 36px;
   position: relative;
 }
 
-.ux-ch-depth-1 {
-  padding-left: 42px;
-}
-
-.ux-ch-depth-2 {
-  padding-left: 60px;
-}
-
-.ux-ch-depth-3 {
-  padding-left: 78px;
-}
-
-.ux-ch-depth-4 {
-  padding-left: 96px;
-}
-
-/* ── Version Cards (Elevated Tonal Surfaces on Sidebar-Black Panel) ── */
-.ux-ch-card {
-  width: 276px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xl);
-  border: 0;
-  background: var(--ux-surface-pane);
-  box-shadow: var(--ux-mcard-shadow);
+.ux-ch-tree-children {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-3);
+  position: relative;
+}
+
+/* ── Version Cards (Brighter Elevated Tonal Surfaces) ── */
+.ux-ch-card {
+  width: 288px;
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--ux-ch-card-bg);
+  box-shadow: var(--ux-ch-card-ring), var(--ux-mcard-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   cursor: pointer;
   transition: background-color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
@@ -424,30 +410,41 @@
 }
 
 .ux-ch-card:hover {
-  background: var(--ux-card-hover-bg);
-  box-shadow: var(--ux-card-hover-shadow);
+  background: var(--ux-ch-card-hover-bg);
+  box-shadow: var(--ux-ch-card-ring), var(--ux-card-hover-shadow);
 }
 
 .ux-ch-card[data-state="active"] {
   box-shadow: inset 0 0 0 1.5px var(--color-semantic-accent-control), var(--ux-mcard-shadow);
-  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-surface-pane));
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-ch-card-bg));
 }
 
 .ux-ch-card[data-state="active-confirmed"] {
   box-shadow: inset 0 0 0 1.5px var(--ux-fill-success), var(--ux-mcard-shadow);
-  background: color-mix(in srgb, var(--ux-fill-success) 12%, var(--ux-surface-pane));
+  background: color-mix(in srgb, var(--ux-fill-success) 12%, var(--ux-ch-card-bg));
 }
 
 .ux-ch-card[data-state="viewing"] {
   box-shadow: inset 0 0 0 1.5px var(--ux-fill-warning), var(--ux-mcard-shadow);
-  background: color-mix(in srgb, var(--ux-fill-warning) 12%, var(--ux-surface-pane));
+  background: color-mix(in srgb, var(--ux-fill-warning) 12%, var(--ux-ch-card-bg));
+}
+
+.ux-ch-card ds-button[variant="secondary"]::part(base) {
+  background: var(--color-semantic-background-surface-elevated);
 }
 
 .ux-ch-card__top {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: 32px;
   min-width: 0;
+}
+
+.ux-ch-card__top-act,
+.ux-ch-card__close {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .ux-ch-card__title {
@@ -462,6 +459,9 @@
 }
 
 .ux-ch-card__ratio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   flex-shrink: 0;
   margin-left: auto;
   font-size: var(--font-size-xs);

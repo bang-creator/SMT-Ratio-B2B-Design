@@ -1,4 +1,4 @@
-import { esc, nowStamp } from '../../shared/formatters.js';
+import { esc, nowStamp, renderMiniSplitSvg } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { computeStep3FactsSignature } from '../../shared/case-facts.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
@@ -29,7 +29,6 @@ export function registerCaseVersioning(ctx) {
 
   let dockOpen = false;
   let viewMode = 'graph';
-  let comparePair = null;
   let resizeObserver = null;
   let observedCanvasEl = null;
   let rafDrawId = 0;
@@ -561,8 +560,22 @@ export function registerCaseVersioning(ctx) {
     return created;
   };
 
+  const canDeleteDraft = (c) => {
+    if (!c || c.isClosed) return false;
+    const v = ensureCaseVersioning(c);
+    if (!v) return false;
+    return (v.confirmedVersions.length + v.drafts.length) > 1;
+  };
+
+  const renderCardRatioHtml = (ratioText, ourPct) => {
+    const label = String(ratioText || '').trim();
+    if (!label || label === '—') return '';
+    const pct = Number.isFinite(Number(ourPct)) ? Number(ourPct) : (parseInt(label, 10) || 0);
+    return `<span class="ux-ch-card__ratio ux-num">${renderMiniSplitSvg(pct)}<span>${esc(label)}</span></span>`;
+  };
+
   const deleteDraftNode = (c, draftId) => {
-    if (!c) return;
+    if (!c || !canDeleteDraft(c)) return;
     const v = ensureCaseVersioning(c);
     const target = v.drafts.find((d) => d.id === draftId);
     if (!target) return;
@@ -572,9 +585,6 @@ export function registerCaseVersioning(ctx) {
       }
     });
     v.drafts = v.drafts.filter((d) => d.id !== draftId);
-    if (comparePair && (comparePair.leftId === draftId || comparePair.rightId === draftId)) {
-      comparePair = null;
-    }
     if (v.activeNodeId === draftId) {
       const parentDraft = v.drafts.find((d) => d.id === target.parentId);
       const parentConf = v.confirmedVersions.find((x) => x.ver === target.parentId);
@@ -642,7 +652,7 @@ export function registerCaseVersioning(ctx) {
     chipLabelEl.textContent = label;
   };
 
-  const buildGraphColumns = (c) => {
+  const buildGraphRows = (c) => {
     const v = ensureCaseVersioning(c);
     const roots = [];
     if (v.confirmedVersions.length === 0 || v.drafts.some((d) => d.rootColId === 'Start')) {
@@ -650,6 +660,7 @@ export function registerCaseVersioning(ctx) {
         ver: 'Start',
         isOrigin: true,
         ratioText: '—',
+        finalOur: null,
         time: 'New case',
         noticeSent: false,
       });
@@ -657,26 +668,22 @@ export function registerCaseVersioning(ctx) {
     v.confirmedVersions.forEach((conf) => roots.push(conf));
 
     return roots.map((root) => {
-      const colDrafts = v.drafts.filter((d) => d.rootColId === root.ver);
-      const colIds = new Set(colDrafts.map((d) => d.id));
+      const rowDrafts = v.drafts.filter((d) => d.rootColId === root.ver);
+      const rowIds = new Set(rowDrafts.map((d) => d.id));
       const childrenMap = new Map();
-      colDrafts.forEach((d) => {
-        const pKey = (d.parentId === root.ver || colIds.has(d.parentId)) ? d.parentId : root.ver;
+      rowDrafts.forEach((d) => {
+        const pKey = (d.parentId === root.ver || rowIds.has(d.parentId)) ? d.parentId : root.ver;
         if (!childrenMap.has(pKey)) childrenMap.set(pKey, []);
         childrenMap.get(pKey).push(d);
       });
       childrenMap.forEach((arr) => arr.sort((a, b) => a.seq - b.seq));
 
-      const treeNodes = [];
-      const walk = (parentId, depth) => {
-        const kids = childrenMap.get(parentId) || [];
-        kids.forEach((child) => {
-          treeNodes.push({ draft: child, depth });
-          walk(child.id, depth + 1);
-        });
-      };
-      walk(root.ver, 1);
-      return { root, treeNodes };
+      const buildChildren = (parentId) => (childrenMap.get(parentId) || []).map((child) => ({
+        draft: child,
+        children: buildChildren(child.id),
+      }));
+
+      return { root, childrenTree: buildChildren(root.ver) };
     });
   };
 
@@ -692,6 +699,7 @@ export function registerCaseVersioning(ctx) {
         title: d.originReason,
         parentId: d.parentId,
         ratioText: d.snapshot?.ratioText || '—',
+        finalOur: d.snapshot?.finalOur ?? null,
         pdfExportedAt: d.pdfExportedAt,
         time: shortTime(d.time),
       });
@@ -705,27 +713,13 @@ export function registerCaseVersioning(ctx) {
         title: conf.fromDraftLabel ? `Confirmed from ${conf.fromDraftLabel}` : 'Confirmed decision',
         parentId: conf.parentConfirmedVer,
         ratioText: conf.ratioText || '—',
+        finalOur: conf.finalOur ?? null,
         pdfExportedAt: conf.pdfExportedAt,
         noticeSent: conf.noticeSent,
         time: shortTime(conf.time),
       });
     });
     return nodes.sort((a, b) => b.seq - a.seq);
-  };
-
-  const computeCompareDiff = (leftSnap, rightSnap) => {
-    const diffs = [];
-    if ((leftSnap?.selectedChart || '') !== (rightSnap?.selectedChart || '')) {
-      diffs.push(`Chart: ${leftSnap?.selectedChart || '—'} -> ${rightSnap?.selectedChart || '—'}`);
-    }
-    const lMods = new Map((leftSnap?.factors || []).filter((f) => !f.archivedUnder).map((f) => [f.id, f]));
-    const rMods = new Map((rightSnap?.factors || []).filter((f) => !f.archivedUnder).map((f) => [f.id, f]));
-    rMods.forEach((rm, id) => {
-      const lm = lMods.get(id);
-      if (!lm) diffs.push(`+${rm.title}`);
-      else if (lm.status !== rm.status) diffs.push(`${rm.title}: ${lm.status} -> ${rm.status}`);
-    });
-    return diffs;
   };
 
   const drawGraphSvg = (c) => {
@@ -742,73 +736,93 @@ export function registerCaseVersioning(ctx) {
     svg.setAttribute('height', String(height));
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-    const railSlots = Array.from(canvas.querySelectorAll('[data-ux-ch-rail-node]')).map((el) => {
-      const r = el.getBoundingClientRect();
+    const railSlots = Array.from(canvas.querySelectorAll('.ux-ch-row')).map((rowEl) => {
+      const slotEl = rowEl.querySelector('[data-ux-ch-rail-node]');
+      if (!slotEl) return null;
+      const r = slotEl.getBoundingClientRect();
+      const firstCard = rowEl.querySelector('.ux-ch-card');
+      const fc = firstCard ? firstCard.getBoundingClientRect() : null;
       return {
-        ver: el.dataset.uxChRailNode,
-        x: Math.round((r.left - canvasRect.left) + 14),
-        y: Math.round((r.top - canvasRect.top) + 20),
+        ver: slotEl.dataset.uxChRailNode,
+        isOrigin: slotEl.dataset.uxChRailNode === 'Start',
+        x: Math.round((r.left - canvasRect.left) + 46),
+        y: fc ? Math.round((fc.top - canvasRect.top) + (fc.height / 2)) : Math.round((r.top - canvasRect.top) + 46),
       };
-    });
+    }).filter(Boolean);
 
     const parts = [];
     for (let i = 0; i < railSlots.length - 1; i += 1) {
       const a = railSlots[i];
       const b = railSlots[i + 1];
-      if (a.ver === 'Start') {
-        parts.push(`<line class="ux-ch-edge ux-ch-edge--origin" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`);
-      } else {
-        parts.push(`<line class="ux-ch-edge ux-ch-edge--confirmed" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`);
-      }
+      parts.push(`<line class="ux-ch-edge ${a.isOrigin ? 'ux-ch-edge--origin' : 'ux-ch-edge--confirmed'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`);
     }
 
-    const nodePos = new Map(railSlots.map((s) => [s.ver, { x: s.x, y: s.y }]));
+    const railMap = new Map(railSlots.map((s) => [s.ver, s]));
     const draftDots = [];
 
     railSlots.forEach((dot) => {
-      const isOrigin = dot.ver === 'Start';
+      if (dot.isOrigin) return;
       const confCard = canvas.querySelector(`[data-ux-ch-card="${CSS.escape(dot.ver)}"][data-kind="confirmed"]`);
       if (confCard) {
         const cr = confCard.getBoundingClientRect();
-        const cy = Math.round((cr.top - canvasRect.top) + 20);
-        const cTargetX = dot.x + 14;
-        parts.push(`<path class="ux-ch-edge ${isOrigin ? 'ux-ch-edge--origin-elbow' : 'ux-ch-edge--confirmed-elbow'}" d="M ${dot.x} ${dot.y} L ${dot.x} ${cy - 8} Q ${dot.x} ${cy} ${cTargetX} ${cy}" />`);
+        const cy = Math.round((cr.top - canvasRect.top) + (cr.height / 2));
+        const tx = Math.round(cr.left - canvasRect.left);
+        parts.push(`<line class="ux-ch-edge ux-ch-edge--confirmed-elbow" x1="${dot.x}" y1="${dot.y}" x2="${tx}" y2="${cy}" />`);
+      }
+    });
+
+    const draftCards = Array.from(canvas.querySelectorAll('[data-kind="draft"][data-ux-ch-card]'));
+    draftCards.forEach((el) => {
+      const id = el.dataset.uxChCard;
+      const parentId = el.dataset.parentNode || 'Start';
+      const br = el.getBoundingClientRect();
+      const tx = Math.round(br.left - canvasRect.left);
+      const ty = Math.round((br.top - canvasRect.top) + (br.height / 2));
+
+      let sx = 0;
+      let sy = ty;
+      if (parentId === 'Start') {
+        const startDot = railMap.get('Start');
+        if (!startDot) return;
+        sx = startDot.x;
+        sy = startDot.y;
+      } else {
+        const pCard = canvas.querySelector(`[data-ux-ch-card="${CSS.escape(parentId)}"]`);
+        if (pCard) {
+          const pr = pCard.getBoundingClientRect();
+          sx = Math.round(pr.right - canvasRect.left);
+          sy = Math.round((pr.top - canvasRect.top) + (pr.height / 2));
+        } else {
+          const pDot = railMap.get(parentId);
+          if (!pDot) return;
+          sx = pDot.x;
+          sy = pDot.y;
+        }
       }
 
-      const branchCards = Array.from(canvas.querySelectorAll(`[data-col-ver="${CSS.escape(dot.ver)}"][data-kind="draft"]`)).map((el) => {
-        const br = el.getBoundingClientRect();
-        const depth = Number(el.dataset.depth) || 1;
-        return {
-          id: el.dataset.uxChCard,
-          parentId: el.dataset.parentNode || dot.ver,
-          depth,
-          bx: dot.x + 14 + ((depth - 1) * 18),
-          by: Math.round((br.top - canvasRect.top) + 20),
-        };
-      });
-
-      branchCards.forEach((b) => {
-        nodePos.set(b.id, { x: b.bx, y: b.by });
-        const pPos = nodePos.get(b.parentId) || dot;
-        const rCorner = Math.min(10, Math.max(4, b.by - pPos.y));
-        const turnX = Math.min(b.bx, pPos.x + rCorner);
-        const isActive = v.activeNodeId === b.id;
-        parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${pPos.x} ${pPos.y} L ${pPos.x} ${b.by - rCorner} Q ${pPos.x} ${b.by} ${turnX} ${b.by} L ${b.bx} ${b.by}" />`);
-        draftDots.push(b);
-      });
+      const isActive = v.activeNodeId === id;
+      const dy = ty - sy;
+      if (Math.abs(dy) <= 2) {
+        parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${tx} ${ty}" />`);
+      } else {
+        const midX = sx + 14;
+        const rCorner = Math.min(10, Math.floor(Math.abs(dy) / 2));
+        const dir = dy > 0 ? 1 : -1;
+        parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${midX - rCorner} ${sy} Q ${midX} ${sy} ${midX} ${sy + (dir * rCorner)} L ${midX} ${ty - (dir * rCorner)} Q ${midX} ${ty} ${midX + rCorner} ${ty} L ${tx} ${ty}" />`);
+      }
+      draftDots.push({ id, bx: tx - 10, by: ty });
     });
 
     railSlots.forEach((dot) => {
-      const isOrigin = dot.ver === 'Start';
       const isActive = v.activeNodeId === dot.ver;
-      const isHistorical = !isOrigin && isActive && latest && dot.ver !== latest.ver;
-      parts.push(`<text class="ux-ch-rail-label" x="${dot.x}" y="${dot.y - 10}" text-anchor="middle">${esc(dot.ver)}</text>`);
+      const isHistorical = !dot.isOrigin && isActive && latest && dot.ver !== latest.ver;
+      parts.push(`<text class="ux-ch-rail-label" x="${dot.x - 13}" y="${dot.y + 4}" text-anchor="end">${esc(dot.ver)}</text>`);
       if (isHistorical) {
         parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="10.5" />`);
-      } else if (isActive && !isOrigin) {
+      } else if (isActive && !dot.isOrigin) {
         parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="10.5" />`);
       }
-      parts.push(`<circle class="ux-ch-dot ${isOrigin ? 'ux-ch-dot--origin' : 'ux-ch-dot--confirmed'}" cx="${dot.x}" cy="${dot.y}" r="${isOrigin ? 5.5 : 6.5}" />`);
+      parts.push(`<circle class="ux-ch-dot ${dot.isOrigin ? 'ux-ch-dot--origin' : 'ux-ch-dot--confirmed'}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 5.5 : 6.5}" />`);
     });
 
     draftDots.forEach((b) => {
@@ -846,7 +860,6 @@ export function registerCaseVersioning(ctx) {
     const draftKey = v.drafts
       .map((d) => `${d.id}:${d.parentId}:${d.rootColId}:${d.snapshot?.ratioText || ''}:${d.pdfExportedAt || ''}:${d.originReason}`)
       .join(',');
-    const cmpKey = comparePair ? `${comparePair.leftId}:${comparePair.rightId}` : '';
     return [
       c.id,
       c.isClosed ? '1' : '0',
@@ -856,7 +869,6 @@ export function registerCaseVersioning(ctx) {
       v.seqCounter,
       confKey,
       draftKey,
-      cmpKey,
     ].join('|');
   };
 
@@ -894,83 +906,69 @@ export function registerCaseVersioning(ctx) {
     }
 
     dockEl.hidden = false;
+    const allowDelete = canDeleteDraft(c);
 
-    const compareHtml = comparePair ? (() => {
-      const diffs = computeCompareDiff(comparePair.leftSnap, comparePair.rightSnap);
+    const renderDraftCardHtml = (draft, rootVer) => {
+      const isDActive = v.activeNodeId === draft.id;
+      const dRatio = draft.snapshot?.ratioText || '—';
+      const dOur = draft.snapshot?.finalOur ?? null;
       return `
-        <div class="ux-ch-compare" role="status">
-          <div class="ux-ch-compare__text">
-            <span class="ux-ch-compare__pair">${esc(comparePair.leftLabel)} -> ${esc(comparePair.rightLabel)}</span>
-            <span class="ux-ch-compare__ratio ux-num">${esc(comparePair.leftSnap?.ratioText || '—')} -> ${esc(comparePair.rightSnap?.ratioText || '—')}</span>
-            <span class="ux-ch-compare__diff">${esc(diffs.length ? diffs.join(' · ') : 'No modifier changes')}</span>
+        <div class="ux-ch-card" data-ux-ch-card="${esc(draft.id)}" data-kind="draft" data-col-ver="${esc(rootVer)}" data-parent-node="${esc(draft.parentId)}" data-state="${isDActive ? 'active' : 'idle'}" role="button" tabindex="0">
+          <div class="ux-ch-card__top">
+            <ds-badge pill tone="blue">${esc(draft.label)}</ds-badge>
+            <span class="ux-ch-card__title">${esc(draft.originReason)}</span>
+            ${allowDelete ? `<ds-button variant="ghost" icon-only class="ux-ch-card__close" data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>` : ''}
           </div>
-          <ds-button variant="ghost" icon-only data-ux-ch-close-compare aria-label="Close comparison">${ICON_CLOSE_SM}</ds-button>
+          <div class="ux-ch-card__foot">
+            <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+            ${renderCardRatioHtml(dRatio, dOur)}
+          </div>
         </div>
       `;
-    })() : '';
+    };
+
+    const renderDraftTreeNodes = (nodes, rootVer) => nodes.map(({ draft, children }) => `
+      <div class="ux-ch-tree-node">
+        ${renderDraftCardHtml(draft, rootVer)}
+        ${children.length ? `<div class="ux-ch-tree-children">${renderDraftTreeNodes(children, rootVer)}</div>` : ''}
+      </div>
+    `).join('');
 
     let bodyHtml = '';
     if (viewMode === 'graph') {
-      const cols = buildGraphColumns(c);
+      const rows = buildGraphRows(c);
       bodyHtml = `
-        ${compareHtml}
         <div class="ux-ch-scroll ds-scrollbar">
           <div class="ux-ch-canvas" data-ux-ch-canvas>
             <svg class="ux-ch-svg" data-ux-ch-svg width="320" height="120" aria-hidden="true"></svg>
-            ${cols.map((col) => {
-              const root = col.root;
+            ${rows.map(({ root, childrenTree }) => {
               const isOrigin = Boolean(root.isOrigin);
               const isActive = v.activeNodeId === root.ver;
               const isHistorical = !isOrigin && isActive && latest && root.ver !== latest.ver;
               const cardState = isHistorical ? 'viewing' : (isActive && !isOrigin ? 'active-confirmed' : 'idle');
-              const rootActions = isOrigin ? '' : `
-                ${confirmedCount > 1 && root.ver !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(root.ver)}">Compare</ds-button>` : ''}
-                <ds-button variant="secondary" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
+              const confCardHtml = isOrigin ? '' : `
+                <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="button" tabindex="0">
+                  <div class="ux-ch-card__top">
+                    <ds-badge pill tone="green">${esc(root.ver)} · Confirmed</ds-badge>
+                    <ds-button variant="secondary" class="ux-ch-card__top-act" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
+                  </div>
+                  <div class="ux-ch-card__foot">
+                    <span class="ux-ch-card__meta">${esc(`${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
+                    ${renderCardRatioHtml(root.ratioText, root.finalOur)}
+                  </div>
+                </div>
               `;
               return `
-                <div class="ux-ch-col">
+                <div class="ux-ch-row">
                   <div class="ux-ch-rail-slot" data-ux-ch-rail-node="${esc(root.ver)}" role="button" tabindex="${isOrigin ? '-1' : '0'}" aria-label="${esc(root.ver)}"></div>
-                  ${isOrigin ? '' : `
-                    <div class="ux-ch-confirmed-wrap">
-                      <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="button" tabindex="0">
-                        <div class="ux-ch-card__top">
-                          <ds-badge pill tone="green">${esc(root.ver)} · Confirmed</ds-badge>
-                          <span class="ux-ch-card__ratio ux-num">${esc(root.ratioText || '—')}</span>
-                        </div>
-                        <div class="ux-ch-card__foot">
-                          <span class="ux-ch-card__meta">${esc(`${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                          <div class="ux-ch-card__btns">${rootActions}</div>
-                        </div>
-                      </div>
+                  ${isOrigin ? `
+                    <div class="ux-ch-tree-children">${renderDraftTreeNodes(childrenTree, root.ver)}</div>
+                  ` : `
+                    <div class="ux-ch-tree-node">
+                      ${confCardHtml}
+                      ${childrenTree.length ? `<div class="ux-ch-tree-children">${renderDraftTreeNodes(childrenTree, root.ver)}</div>` : ''}
                     </div>
                   `}
-                  ${col.treeNodes.length ? `
-                    <div class="ux-ch-branches">
-                      ${col.treeNodes.map(({ draft, depth }) => {
-                        const dDepth = Math.min(depth, 4);
-                        const isDActive = v.activeNodeId === draft.id;
-                        const dRatio = draft.snapshot?.ratioText || '—';
-                        return `
-                          <div class="ux-ch-branch-wrap ux-ch-depth-${dDepth}">
-                            <div class="ux-ch-card" data-ux-ch-card="${esc(draft.id)}" data-kind="draft" data-col-ver="${esc(root.ver)}" data-parent-node="${esc(draft.parentId)}" data-depth="${dDepth}" data-state="${isDActive ? 'active' : 'idle'}" role="button" tabindex="0">
-                              <div class="ux-ch-card__top">
-                                <ds-badge pill tone="blue">${esc(draft.label)}</ds-badge>
-                                <span class="ux-ch-card__title">${esc(draft.originReason)}</span>
-                                <span class="ux-ch-card__ratio ux-num">${esc(dRatio)}</span>
-                              </div>
-                              <div class="ux-ch-card__foot">
-                                <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-                                <div class="ux-ch-card__btns">
-                                  ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(draft.id)}">Compare</ds-button>` : ''}
-                                  <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
-                  ` : ''}
                 </div>
               `;
             }).join('')}
@@ -980,7 +978,6 @@ export function registerCaseVersioning(ctx) {
     } else {
       const listNodes = buildFlatListNodes(c);
       bodyHtml = `
-        ${compareHtml}
         <div class="ux-ch-list ds-scrollbar">
           ${listNodes.map((n) => {
             const isActive = v.activeNodeId === n.id;
@@ -991,15 +988,13 @@ export function registerCaseVersioning(ctx) {
                 <div class="ux-ch-row-main">
                   <ds-badge pill tone="${n.kind === 'confirmed' ? 'green' : 'blue'}">${n.kind === 'confirmed' ? `${esc(n.label)} · Confirmed` : esc(n.label)}</ds-badge>
                   <span class="ux-ch-card__title">${esc(n.title)}</span>
-                  <span class="ux-ch-card__ratio ux-num">${esc(n.ratioText)}</span>
                   <span class="ux-ch-card__meta">${esc(`${n.time}${n.pdfExportedAt ? ' · PDF' : ''}`)}</span>
                 </div>
                 <div class="ux-ch-card__btns">
+                  ${renderCardRatioHtml(n.ratioText, n.finalOur)}
                   ${n.kind === 'draft' ? `
-                    ${confirmedCount ? `<ds-button variant="ghost" data-ux-ch-cmp-draft="${esc(n.id)}">Compare</ds-button>` : ''}
-                    <ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(n.id)}" aria-label="Delete ${esc(n.label)}">${ICON_CLOSE_SM}</ds-button>
+                    ${allowDelete ? `<ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(n.id)}" aria-label="Delete ${esc(n.label)}">${ICON_CLOSE_SM}</ds-button>` : ''}
                   ` : `
-                    ${confirmedCount > 1 && n.id !== 'v1' ? `<ds-button variant="ghost" data-ux-ch-cmp-ver="${esc(n.id)}">Compare</ds-button>` : ''}
                     <ds-button variant="secondary" data-ux-ch-fork="${esc(n.id)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
                   `}
                 </div>
@@ -1040,10 +1035,6 @@ export function registerCaseVersioning(ctx) {
         renderCaseHistoryDock(c);
       }
     });
-    dockEl.querySelector('[data-ux-ch-close-compare]')?.addEventListener('click', () => {
-      comparePair = null;
-      renderCaseHistoryDock(c);
-    });
     dockEl.querySelectorAll('[data-ux-ch-fork]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1054,26 +1045,6 @@ export function registerCaseVersioning(ctx) {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         deleteDraftNode(c, btn.dataset.uxChDelDraft);
-      });
-    });
-    dockEl.querySelectorAll('[data-ux-ch-cmp-draft]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const d = v.drafts.find((x) => x.id === btn.dataset.uxChCmpDraft);
-        const base = v.confirmedVersions.find((x) => x.ver === d?.rootColId) || latest;
-        if (!d || !base) return;
-        comparePair = { leftId: base.ver, rightId: d.id, leftLabel: base.ver, rightLabel: d.label, leftSnap: base.snapshot, rightSnap: d.snapshot };
-        renderCaseHistoryDock(c);
-      });
-    });
-    dockEl.querySelectorAll('[data-ux-ch-cmp-ver]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const base = v.confirmedVersions[0];
-        const target = v.confirmedVersions.find((x) => x.ver === btn.dataset.uxChCmpVer);
-        if (!base || !target) return;
-        comparePair = { leftId: base.ver, rightId: target.ver, leftLabel: base.ver, rightLabel: target.ver, leftSnap: base.snapshot, rightSnap: target.snapshot };
-        renderCaseHistoryDock(c);
       });
     });
     dockEl.querySelectorAll('[data-ux-ch-rail-node]').forEach((slot) => {
