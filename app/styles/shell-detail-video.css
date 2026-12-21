@@ -857,7 +857,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 50px;
+  width: 55px;
   height: 24px;
   padding: 0;
   border-radius: var(--radius-full);
@@ -953,7 +953,7 @@
     opacity: 0.8;
   }
   100% {
-    transform: translateX(46px) scale(1);
+    transform: translateX(51px) scale(1);
     opacity: 0;
   }
 }
@@ -971,7 +971,7 @@
 }
 
 .ux-auto-toggle[data-checked="true"] .ux-auto-toggle__thumb {
-  transform: translateX(22px);
+  transform: translateX(27px);
 }
 
 .ux-auto-toggle:active:not(:disabled) .ux-auto-toggle__thumb {
@@ -979,5 +979,5 @@
 }
 
 .ux-auto-toggle[data-checked="true"]:active:not(:disabled) .ux-auto-toggle__thumb {
-  transform: translateX(22px) scale(0.95);
+  transform: translateX(27px) scale(0.95);
 }

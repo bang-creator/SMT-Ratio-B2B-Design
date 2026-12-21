@@ -641,12 +641,13 @@ export function registerStep1Scenarios(ctx) {
 
     if (ctx.fn.step1WrapEl) ctx.fn.step1WrapEl.hidden = false;
 
+    const hasVid = caseHasVideo(c);
     const manualContexts = Array.isArray(c.step1Contexts) ? c.step1Contexts : [];
     const statementList = normalizePartyStatements(c.partyStatements);
     const existingStmtIds = new Set(manualContexts.filter((x) => x.kind === 'statement').map((x) => x.id));
     const extraStatements = toStatementContextItems(statementList).filter((ctxItem) => !existingStmtIds.has(ctxItem.id));
     const ctxList = [...manualContexts, ...extraStatements];
-    const labelParts = caseHasVideo(c) ? ['4 keyframes'] : [];
+    const labelParts = hasVid ? ['4 keyframes'] : [];
     if (statementList.length > 0) labelParts.push(`${statementList.length} statement${statementList.length === 1 ? '' : 's'}`);
     const otherCtxCount = manualContexts.filter((x) => x.kind !== 'statement').length;
     if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
@@ -665,10 +666,13 @@ export function registerStep1Scenarios(ctx) {
       ctx.fn.renderFloatBar(c);
       bridge.startCaseAnalysis(c.id, {
         instantCollapsed: false,
+        hasVideo: hasVid,
+        statements: statementList,
+        statementCount: statementList.length,
         doneGroupLabel: step1DoneLabel,
         guidance: c.rerunGuidance?.[1] || '',
         contexts: ctxList,
-        overlayPlan: buildStep1OverlayPlan(c, getChartsForCase(c), ctxList),
+        overlayPlan: hasVid ? buildStep1OverlayPlan(c, getChartsForCase(c), ctxList) : null,
         onRerun: () => {
           if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
           else ctx.fn.openStep1ReanalyseSheet(c);
@@ -681,7 +685,7 @@ export function registerStep1Scenarios(ctx) {
             c.stage = 'pending_chart';
           }
           if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = `${c.id}:done`;
-          if (!bridge.getVideoPlayheadState?.()?.isPlaying) {
+          if (hasVid && !bridge.getVideoPlayheadState?.()?.isPlaying) {
             ctx.state.lastCam1RefSec = 12.4;
             bridge.setScrubberValue(12.4);
           }
@@ -702,6 +706,9 @@ export function registerStep1Scenarios(ctx) {
         ctx.fn.analysingEl.dataset.renderedKey = doneKey;
         bridge.startCaseAnalysis(c.id, {
           instantCollapsed: true,
+          hasVideo: hasVid,
+          statements: statementList,
+          statementCount: statementList.length,
           doneGroupLabel: step1DoneLabel,
           guidance: c.rerunGuidance?.[1] || '',
           contexts: ctxList,

@@ -68,52 +68,95 @@ export function registerStep2Evidence(ctx) {
     if (!hasVid) {
       const stmtCount = Array.isArray(c.partyStatements) ? c.partyStatements.length : 0;
       const conflictCount = facts.filter((f) => f.hasConflict).length;
+      const criteriaList = (chart.criteria && chart.criteria.length)
+        ? chart.criteria
+        : (chart.kniaBasis || []).map((b) => b.highlight).filter(Boolean);
+      const criteriaCount = criteriaList.length || 3;
+      const criteriaPreview = criteriaList.slice(0, 3).join(', ') || chart.title;
       return {
         caseId: c.id,
         scenario: chart.title,
         guidance,
-        doneGroupLabel: `Extracted ${facts.length} case fact${facts.length === 1 ? '' : 's'} from ${stmtCount} statement${stmtCount === 1 ? '' : 's'} · ${label}`,
-        runningPrefix: 'Cross-checking statements',
-        liveAnnouncement: `${label} statement facts extracted`,
+        hasVideo: false,
+        pendingOutputLabel: 'Analyzing party statements',
+        doneGroupLabel: `Validated ${facts.length} case fact${facts.length === 1 ? '' : 's'} from ${stmtCount} statement${stmtCount === 1 ? '' : 's'} · ${label}`,
+        runningPrefix: 'Validating step',
+        liveAnnouncement: `${label} statement evidence validated`,
         steps: [
           {
-            id: 's2-stmt-extract',
-            tool: 'frame-detection',
-            title: `Extracted ${facts.length} atomic fact${facts.length === 1 ? '' : 's'} from statements`,
-            runningTitle: 'Extracting case facts from submitted statements',
-            durationMs: 1800,
-            summary: `${facts.length} facts`,
+            id: 's2-stmt-criteria',
+            tool: 'knia-criteria',
+            title: `Identified ${criteriaCount} criteria for ${label}`,
+            runningTitle: 'Identifying criteria',
+            durationMs: 1700,
+            summary: `${criteriaCount} criteria`,
             proseOnly: true,
             thinkingSteps: [
-              `Parsing ${stmtCount} submitted statement(s) into verifiable accident facts for ${label}...`,
-              `Grouped ${facts.length} case fact(s) without fabricated video cues.`,
+              `Mapping applicability criteria required for ${label} (${chart.category})...`,
+              `Key scenario criteria identified: ${criteriaPreview}.`,
             ],
             output: {
               type: 'prose',
-              text: `Extracted ${facts.length} statement-based case fact(s) under ${label}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
+              text: `Identified ${criteriaCount} applicability criteria under ${label}: ${criteriaPreview}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
             },
           },
           {
-            id: 's2-stmt-crosscheck',
-            tool: 'knia-engine',
-            title: conflictCount > 0
-              ? `Flagged ${conflictCount} conflicting account${conflictCount === 1 ? '' : 's'} for selection`
-              : `Cross-checked party consistency for ${label}`,
-            runningTitle: 'Cross-checking party accounts',
+            id: 's2-stmt-review',
+            tool: 'statement-review',
+            title: stmtCount > 0
+              ? `Reviewed ${stmtCount} party statement${stmtCount === 1 ? '' : 's'}`
+              : 'Reviewed party statements',
+            runningTitle: 'Reviewing party statements',
             durationMs: 1800,
-            summary: conflictCount > 0 ? `${conflictCount} conflict` : 'Consistent',
+            summary: `${stmtCount} statement${stmtCount === 1 ? '' : 's'}`,
             proseOnly: true,
             thinkingSteps: [
-              'Comparing accounts across involved parties...',
+              `Reviewing ${stmtCount > 0 ? stmtCount : 'submitted'} party statement(s) against ${label} criteria...`,
+              `Aligned insured and counterparty accounts to each criterion.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Reviewed ${stmtCount} submitted party statement${stmtCount === 1 ? '' : 's'} to cross-check claims against ${label} criteria.`,
+            },
+          },
+          {
+            id: 's2-stmt-quotes',
+            tool: 'quote-extract',
+            title: `Extracted ${facts.length} statement quote${facts.length === 1 ? '' : 's'}`,
+            runningTitle: 'Extracting statement quotes',
+            durationMs: 1800,
+            summary: `${facts.length} fact${facts.length === 1 ? '' : 's'}`,
+            proseOnly: true,
+            thinkingSteps: [
+              `Extracting verifiable excerpts and key assertions from party statements for ${label}...`,
+              `Grouped ${facts.length} atomic case fact(s) anchored to statement quotes.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Extracted ${facts.length} statement-based case fact${facts.length === 1 ? '' : 's'} and supporting quotes under ${label}.`,
+            },
+          },
+          {
+            id: 's2-stmt-validate',
+            tool: 'knia-engine',
+            title: conflictCount > 0
+              ? `Validated evidence (${conflictCount} conflict${conflictCount === 1 ? '' : 's'})`
+              : 'Validated evidence',
+            runningTitle: 'Validating evidence',
+            durationMs: 1800,
+            summary: conflictCount > 0 ? `${conflictCount} conflict${conflictCount === 1 ? '' : 's'}` : 'Consistent',
+            proseOnly: true,
+            thinkingSteps: [
+              'Validating consistency across party accounts and identifying disputed points...',
               conflictCount > 0
-                ? `Highlighted ${conflictCount} disputed topic(s) requiring adjuster selection before Step 3.`
-                : 'No inter-party contradiction flagged.',
+                ? `Flagged ${conflictCount} disputed fact(s) requiring adjuster selection before Step 3.`
+                : 'Statement evidence validated with no inter-party contradiction.',
             ],
             output: {
               type: 'prose',
               text: conflictCount > 0
-                ? `Flagged ${conflictCount} disputed topic(s) across party accounts so the adjuster can select the authoritative account prior to Step 3.`
-                : `Consolidated ${facts.length} statement-based case fact(s) and precedents for ${label}.`,
+                ? `Validated statement evidence under ${label}: flagged ${conflictCount} disputed point(s) requiring adjuster selection prior to Step 3.`
+                : `Validated ${facts.length} statement-based case fact(s) for ${label} (${chart.baseRatio}) with consistent party accounts.`,
             },
           },
         ],

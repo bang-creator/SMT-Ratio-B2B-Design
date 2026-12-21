@@ -251,7 +251,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       let contentNode = null;
       let copyVal = null;
       if (call.status === 'running') {
-        const shimmer = createShimmer('Analyzing video evidence', true, 'ds-tool-run__pending');
+        const pendingText = rec?.pendingOutputLabel || (rec?.hasVideo === false ? 'Analyzing party statements' : 'Analyzing video evidence');
+        const shimmer = createShimmer(pendingText, true, 'ds-tool-run__pending');
         shimmer._shimmer.start();
         contentNode = shimmer;
       } else if (call.output) {
@@ -704,18 +705,23 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       finalizeRun({ instant: false, skipped: true });
     };
 
-    const resolvedPlan = overlayPlan || rec?.overlayPlan || null;
-    const overlaySteps = Array.isArray(resolvedPlan?.steps)
-      ? resolvedPlan.steps
-      : buildFallbackOverlaySteps(steps, rec);
-    const overlayToken = `${uidBase}-${myRun}`;
+    const useVideoOverlay = rec?.hasVideo !== false;
+    const resolvedPlan = useVideoOverlay ? (overlayPlan || rec?.overlayPlan || null) : null;
+    const overlaySteps = useVideoOverlay
+      ? (Array.isArray(resolvedPlan?.steps)
+        ? resolvedPlan.steps
+        : buildFallbackOverlaySteps(steps, rec))
+      : [];
+    const overlayToken = useVideoOverlay ? `${uidBase}-${myRun}` : null;
     activeOverlayToken = overlayToken;
-    videoOverlay?.startRun({
-      runToken: overlayToken,
-      workflowStep,
-      totalSteps: steps.length,
-      overlayPlan: resolvedPlan,
-    });
+    if (useVideoOverlay) {
+      videoOverlay?.startRun({
+        runToken: overlayToken,
+        workflowStep,
+        totalSteps: steps.length,
+        overlayPlan: resolvedPlan,
+      });
+    }
 
     onStateChange?.({ running: true, rec });
     if (!(await waitMs(reduced ? 60 : 180, myRun))) return;
@@ -735,30 +741,34 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       liveCall.status = 'running';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       syncGroupHeader(false);
-      const scan = videoOverlay?.onStepRunning({
-        runToken: overlayToken,
-        stepIndex: i,
-        totalSteps: steps.length,
-        call: liveCall,
-        stepPlan,
-      });
+      const scan = useVideoOverlay
+        ? videoOverlay?.onStepRunning({
+            runToken: overlayToken,
+            stepIndex: i,
+            totalSteps: steps.length,
+            call: liveCall,
+            stepPlan,
+          })
+        : null;
 
       if (!(await waitMs(reduced ? 50 : 320, myRun))) return;
       if (!(await runThinkingStream(rowMap.get(stepSpec.id), stepSpec.thinkingSteps))) return;
 
       // A short reasoning stream must not cut off the second pass.
-      const scanEndedAt = await scan;
-      if (myRun !== runId || activeOverlayToken !== overlayToken) return;
+      const scanEndedAt = scan ? await scan : null;
+      if (myRun !== runId || (useVideoOverlay && activeOverlayToken !== overlayToken)) return;
       liveCall.status = 'success';
       addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
       liveRegion.textContent = stepSpec.title;
-      videoOverlay?.onStepDone({
-        runToken: overlayToken,
-        stepIndex: i,
-        totalSteps: steps.length,
-        call: liveCall,
-        stepPlan,
-      });
+      if (useVideoOverlay) {
+        videoOverlay?.onStepDone({
+          runToken: overlayToken,
+          stepIndex: i,
+          totalSteps: steps.length,
+          call: liveCall,
+          stepPlan,
+        });
+      }
 
       if (i + 1 < steps.length) {
         const pause = scanEndedAt ? Math.max(1200, 2000 - (performance.now() - scanEndedAt)) : 900;
@@ -788,11 +798,17 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
     workflowStep: 1,
   });
   const startCaseAnalysis = (caseId, opts) => {
+    const statements = Array.isArray(opts?.statements) ? opts.statements : [];
     const rec = {
       ...getCaseAnalysisRecord(caseId, getCaseRows),
       guidance: opts?.guidance || '',
       contexts: Array.isArray(opts?.contexts) ? opts.contexts : [],
+      hasVideo: opts?.hasVideo !== false,
+      statements,
+      statementCount: Number.isFinite(opts?.statementCount) ? opts.statementCount : statements.length,
       ...(opts?.doneGroupLabel ? { doneGroupLabel: opts.doneGroupLabel } : {}),
+      ...(opts?.pendingOutputLabel ? { pendingOutputLabel: opts.pendingOutputLabel } : {}),
+      ...(opts?.runningPrefix ? { runningPrefix: opts.runningPrefix } : {}),
     };
     return caseAnalysingController.start(rec, opts);
   };

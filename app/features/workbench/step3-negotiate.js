@@ -290,6 +290,91 @@ export function registerStep3Negotiate(ctx) {
       : (chart.title);
     const modSummary = mods.map((m) => `${modifierPartyLabel(m)} ${m.title} (${formatAddPct(m.delta)})`).join('; ');
 
+    if (!hasVid) {
+      return {
+        caseId: c.id,
+        scenario: chart.title,
+        guidance,
+        hasVideo: false,
+        pendingOutputLabel: 'Evaluating fault adjustments',
+        doneGroupLabel: `Reasoned from ${factCount} case fact${factCount === 1 ? '' : 's'} · ${mods.length} adjustment${mods.length === 1 ? '' : 's'}`,
+        runningPrefix: 'Evaluating step',
+        liveAnnouncement: `Proposed ${mods.length} fault adjustments for ${label}`,
+        steps: [
+          {
+            id: 's3-stmt-identify',
+            tool: 'factor-identify',
+            title: `Identified ${mods.length} adjustment factor${mods.length === 1 ? '' : 's'}`,
+            runningTitle: 'Identifying adjustment factors',
+            durationMs: 1800,
+            summary: `${mods.length} factors`,
+            proseOnly: true,
+            thinkingSteps: [
+              guidance
+                ? `Reviewing candidate KNIA fault adjustment factors with adjuster guidance ("${guidance}") for ${label} (${chart.baseRatio})...`
+                : `Scanning KNIA modifier catalog for candidate fault adjustment factors under ${label} (${chart.baseRatio})...`,
+              `Identified ${mods.length} potentially relevant adjustment factor(s) (${oppMods.length} Counterparty, ${ourMods.length} Insured).`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Identified ${mods.length} candidate adjustment factor${mods.length === 1 ? '' : 's'} under ${label} (${chart.baseRatio}) for evaluation.${guidance ? ` Guidance applied: ${guidance}.` : ''}`,
+            },
+          },
+          {
+            id: 's3-stmt-match',
+            tool: 'evidence-match',
+            title: `Matched ${factCount} supporting fact${factCount === 1 ? '' : 's'}`,
+            runningTitle: 'Matching supporting evidence',
+            durationMs: 1900,
+            summary: `${factCount} fact${factCount === 1 ? '' : 's'}`,
+            proseOnly: true,
+            thinkingSteps: [
+              `Matching Step 2 statement facts (${combinedTitles}) against each candidate adjustment factor...`,
+              `Linked ${factCount} corroborated case fact(s) to corresponding modifier criteria.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Matched ${factCount} Step 2 statement fact${factCount === 1 ? '' : 's'} under ${label}: ${cueSummary}.`,
+            },
+          },
+          {
+            id: 's3-stmt-evaluate',
+            tool: 'factor-eval',
+            title: 'Evaluated applicable factors',
+            runningTitle: 'Evaluating applicable factors',
+            durationMs: 1900,
+            summary: `${oppMods.length} Counterparty · ${ourMods.length} Insured`,
+            proseOnly: true,
+            thinkingSteps: [
+              'Evaluating party attribution, severity tiers, and exclusivity rules across matched statement evidence...',
+              `Confirmed ${oppMods.length} Counterparty and ${ourMods.length} Insured applicable factor(s) against ${chart.baseRatio}.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Evaluated ${oppMods.length} Counterparty and ${ourMods.length} Insured applicable factor${mods.length === 1 ? '' : 's'} against base ratio ${chart.baseRatio}.`,
+            },
+          },
+          {
+            id: 's3-stmt-calculate',
+            tool: 'knia-engine',
+            title: `Calculated ${mods.length} proposed adjustment${mods.length === 1 ? '' : 's'}`,
+            runningTitle: 'Calculating proposed adjustments',
+            durationMs: 1800,
+            summary: `${mods.length} adjustments`,
+            proseOnly: true,
+            thinkingSteps: [
+              `Calculating proposed adjustment points and rationale from corroborated statement facts...`,
+              `Prepared ${mods.length} proposed adjustment(s) relative to ${chart.baseRatio} for Step 3 review.`,
+            ],
+            output: {
+              type: 'prose',
+              text: `Calculated ${mods.length} proposed fault adjustment${mods.length === 1 ? '' : 's'} against ${chart.baseRatio}: ${modSummary || 'no adjustments proposed'}.${guidance ? ` Guidance incorporated: ${guidance}.` : ''}`,
+            },
+          },
+        ],
+      };
+    }
+
     return {
       caseId: c.id,
       scenario: chart.title,

@@ -513,7 +513,112 @@ export const formatContextLine = (ctx) => {
   return `${prefix}${ctx.text}`;
 };
 
+const stripCamRefs = (text) => String(text || '')
+  .replace(/\s*(?:verified across|detected on|confirmed on|captured on)\s+Cam\s*\d+(?:\s*&\s*(?:Cam\s*\d+|overhead CCTV))?/gi, '')
+  .replace(/\s*\(\s*Cam\s*\d+\s*\)/gi, '')
+  .replace(/\s{2,}/g, ' ')
+  .trim();
+
+const buildStatementOnlyStep1Steps = (rec) => {
+  const { caseId, plate, scenario, baseRatio, profile, guidance, contexts, statementCount, statements } = rec;
+  const statementSignalState = stripCamRefs(profile?.signalState || '') || 'Right-of-way and signal timing described in statements';
+  const cleanContexts = Array.isArray(contexts) ? contexts.filter((item) => item?.text) : [];
+  const cleanGuidance = String(guidance || '').trim();
+  const contextLines = cleanContexts.map(formatContextLine).filter(Boolean);
+  const guidanceLines = cleanGuidance ? cleanGuidance.split(/\s*\|\s*/).filter(Boolean) : [];
+  const allNotes = contextLines.length ? contextLines : guidanceLines;
+  const hasContext = allNotes.length > 0;
+  const stmtList = Array.isArray(statements) ? statements : [];
+  const stmtCount = Number.isFinite(statementCount) ? statementCount : stmtList.length;
+  const confNum = hasContext ? Math.min(96.8, 91.2 + allNotes.length * 1.1) : 91.2;
+  const fitNum = hasContext ? Math.min(95.4, 89.6 + allNotes.length * 1.4) : 89.6;
+  const confVal = `${confNum.toFixed(1)}% conf`;
+  const matchFit = `${fitNum.toFixed(1)}%`;
+  const stmtCountLabel = stmtCount > 0
+    ? `${stmtCount} statement${stmtCount === 1 ? '' : 's'}`
+    : 'Statements';
+  const readTitle = stmtCount > 0
+    ? `Read ${stmtCount} party statement${stmtCount === 1 ? '' : 's'}`
+    : 'Read party statements';
+
+  return [
+    {
+      id: 'stmt-read',
+      tool: 'statement-read',
+      title: readTitle,
+      runningTitle: 'Reading party statements',
+      durationMs: 2200,
+      summary: stmtCountLabel,
+      proseOnly: true,
+      thinkingSteps: [
+        `Ingesting ${stmtCount > 0 ? stmtCount : 'submitted'} party statement(s) and case intake notes for ${caseId}${plate ? ` (${plate})` : ''}...`,
+        'Parsed party roles, sequence claims, and disputed points from written accounts.',
+      ],
+      output: {
+        type: 'prose',
+        text: `Read ${stmtCount > 0 ? stmtCount : 'all available'} party statement${stmtCount === 1 ? '' : 's'} for ${caseId}${plate ? ` (${plate})` : ''} and indexed party claims without video feeds.${hasContext ? ` Context: ${allNotes.join('; ')}.` : ''}`,
+      },
+    },
+    {
+      id: 'stmt-extract-facts',
+      tool: 'fact-extraction',
+      title: 'Extracted accident facts',
+      runningTitle: 'Extracting accident facts',
+      durationMs: 2400,
+      summary: 'Key facts',
+      proseOnly: true,
+      thinkingSteps: [
+        `Extracting approach geometry, signal state, and maneuver assertions for ${scenario}...`,
+        `Grouped core accident facts across party accounts (${statementSignalState}).`,
+      ],
+      output: {
+        type: 'prose',
+        text: `Extracted structured accident facts for ${scenario} from written statements: ${statementSignalState}; ${profile.violation}.${hasContext ? ` Adjuster notes applied: ${allNotes.join('; ')}.` : ''}`,
+      },
+    },
+    {
+      id: 'stmt-rank-scenarios',
+      tool: 'knia-ranking',
+      title: `Ranked KNIA scenarios (${matchFit} fit)`,
+      runningTitle: 'Ranking KNIA scenarios',
+      durationMs: 2400,
+      summary: confVal,
+      proseOnly: true,
+      thinkingSteps: [
+        hasContext
+          ? `Scoring KNIA scenario candidates against extracted statement facts and adjuster context (${allNotes.join('; ')})...`
+          : 'Scoring KNIA scenario candidates against extracted statement facts and right-of-way rules...',
+        `Top candidate ${profile.chart} ranked at ${matchFit} fit (${confVal}).`,
+      ],
+      output: {
+        type: 'prose',
+        text: `Ranked matching KNIA scenarios from statement facts (${confVal}): ${profile.chart} (${scenario}) scored ${matchFit} fit based on stated maneuvers and right-of-way alignment.`,
+      },
+    },
+    {
+      id: 'stmt-recommendations',
+      tool: 'knia-engine',
+      title: `Prepared recommendations (${baseRatio})`,
+      runningTitle: 'Preparing recommendations',
+      durationMs: 2200,
+      summary: baseRatio,
+      proseOnly: true,
+      thinkingSteps: [
+        `Cross-referencing ${profile.chart} baseline fault split (${baseRatio}) and checking applicable criteria from statements...`,
+        `Prepared recommendation summary with base ratio ${baseRatio} (${confVal}) for adjuster review.`,
+      ],
+      output: {
+        type: 'prose',
+        text: `Prepared KNIA scenario recommendation for ${profile.chart} (${scenario}) with baseline fault ratio ${baseRatio} (${confVal}) derived from party statements.${hasContext ? ` Context: ${allNotes.join(' · ')}.` : ''}`,
+      },
+    },
+  ];
+};
+
 export const buildStepsForRecord = (rec) => {
+  if (rec?.hasVideo === false) {
+    return buildStatementOnlyStep1Steps(rec);
+  }
   const { caseId, plate, scenario, baseRatio, profile, guidance, contexts } = rec;
   const cleanContexts = Array.isArray(contexts) ? contexts.filter((item) => item?.text) : [];
   const cleanGuidance = String(guidance || '').trim();
