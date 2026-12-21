@@ -42,7 +42,7 @@ export function registerStep2Editor(ctx) {
   };
 
   const rerunStep2 = (c, chart, guidance = '') => {
-    if (!c || !chart || c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+    if (!c || !chart || c.isClosed) return;
     ctx.fn.prepareBranchForReanalyse?.(c, 2);
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
@@ -486,7 +486,6 @@ export function registerStep2Editor(ctx) {
         };
       }
 
-      if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
       ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
       if (draft.isStatementEdit) {
         const list = Array.isArray(c.partyStatements) ? c.partyStatements : [];

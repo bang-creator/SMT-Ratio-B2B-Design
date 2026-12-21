@@ -740,8 +740,7 @@ export function registerStep1Scenarios(ctx) {
     }
 
     const isConfirming = Boolean(opts.goToStep2 || opts.confirmScenario);
-    const isHistorical = Boolean(ctx.fn.isViewingHistoricalVersion?.(c));
-    const chartChanged = !c.isClosed && !isHistorical && c.selectedChart !== ch.code;
+    const chartChanged = !c.isClosed && c.selectedChart !== ch.code;
     if (chartChanged) {
       ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1', { invalidateFromStep: 1 });
       c.selectedChart = ch.code;

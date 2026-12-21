@@ -275,7 +275,7 @@ export function registerStep2Evidence(ctx) {
       : null;
     ctx.fn.step2BodyEl.hidden = false;
     resetUiStateIfCaseChanged(c.id, c.caseVersioning?.activeNodeId || '');
-    const isReadOnly = Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c));
+    const isReadOnly = Boolean(c.isClosed);
 
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
@@ -782,7 +782,7 @@ export function registerStep2Evidence(ctx) {
     };
 
     const resolveAndSelectFactOption = (fact, opt, reasonText = '') => {
-      if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
+      if (isReadOnly) return;
       ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
       const factKey = `${chart.code}:${fact.id}`;
       setFactResolution(c, chart.code, fact.id, {
@@ -808,7 +808,7 @@ export function registerStep2Evidence(ctx) {
 
       supportingPanel.querySelectorAll('[data-ux-fact-toggle]').forEach((inp) => {
         inp.addEventListener('change', () => {
-          if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+          if (c.isClosed) return;
           const factId = inp.dataset.uxFactToggle;
           const fact = facts.find((f) => String(f.id) === String(factId));
           if (!fact) return;
@@ -972,7 +972,7 @@ export function registerStep2Evidence(ctx) {
       supportingPanel.querySelectorAll('[data-ux-fact-delete]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+          if (c.isClosed) return;
           ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
           const factId = String(btn.dataset.uxFactDelete || '');
           const list = c.customEvidenceByChart?.[chart.code];
@@ -1054,7 +1054,7 @@ export function registerStep2Evidence(ctx) {
             : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
+        rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[2] = false;
           c.evidenceAnalysedChart = chart.code;
@@ -1083,7 +1083,7 @@ export function registerStep2Evidence(ctx) {
             : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
+        rerunDisabled: Boolean(c.isClosed),
       });
     }
     renderStep2Body(c, chart, false);

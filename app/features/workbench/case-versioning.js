@@ -13,10 +13,42 @@ const clone = (val) => {
   return JSON.parse(JSON.stringify(val));
 };
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const formatMonthDayTime = (date, hhmm) => {
+  const month = SHORT_MONTHS[date.getMonth()];
+  const day = date.getDate();
+  const time = hhmm || `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${month} ${day}, ${time}`;
+};
+
 const shortTime = (stamp) => {
   const s = String(stamp || '').trim();
-  const match = s.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
-  if (match) return match[1];
+  if (!s) return formatMonthDayTime(new Date());
+  if (/^[A-Z][a-z]{2}\s+\d{1,2},\s+\d{1,2}:\d{2}$/.test(s)) return s;
+
+  const todayMatch = s.match(/^Today\s+(\d{1,2}:\d{2})(?::\d{2})?/i);
+  if (todayMatch) return formatMonthDayTime(new Date(), todayMatch[1]);
+
+  const relMatch = s.match(/^(\d+)\s+days?\s+ago\s+(\d{1,2}:\d{2})(?::\d{2})?/i);
+  if (relMatch) {
+    const d = new Date();
+    d.setDate(d.getDate() - Number(relMatch[1]));
+    return formatMonthDayTime(d, relMatch[2]);
+  }
+
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s]+(\d{1,2}:\d{2})/);
+  if (isoMatch) {
+    const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+    return formatMonthDayTime(d, isoMatch[4]);
+  }
+
+  const parsed = Date.parse(s);
+  if (Number.isFinite(parsed)) return formatMonthDayTime(new Date(parsed));
+
+  const timeOnly = s.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
+  if (timeOnly) return formatMonthDayTime(new Date(), timeOnly[1]);
+
   return s || nowStamp();
 };
 
@@ -250,22 +282,15 @@ export function registerCaseVersioning(ctx) {
     }
     const activeConf = v.confirmedVersions.find((x) => x.ver === v.activeNodeId) || latestConfirmed;
     if (activeConf) {
-      const isHistorical = Boolean(latestConfirmed && activeConf.ver !== latestConfirmed.ver);
       return {
         isDraft: false,
         isConfirmed: true,
-        isReadOnly: Boolean(c.isClosed || isHistorical),
-        isHistorical,
+        isReadOnly: Boolean(c.isClosed),
         node: activeConf,
         latestConfirmed,
       };
     }
     return { isDraft: true, isConfirmed: false, isReadOnly: Boolean(c.isClosed), node: null, latestConfirmed };
-  };
-
-  const isViewingHistoricalVersion = (c) => {
-    const info = getActiveVersionNode(c);
-    return Boolean(info.isConfirmed && info.isHistorical);
   };
 
   const hasDownstreamDataInSnap = (snap, stepNum) => {
@@ -344,7 +369,7 @@ export function registerCaseVersioning(ctx) {
   const forkDraftIfConfirmed = (c, originReason = 'Manual edit', { invalidateFromStep = null } = {}) => {
     if (!c || c.isClosed) return null;
     const info = getActiveVersionNode(c);
-    if (info.isDraft || info.isHistorical || !info.isConfirmed || !info.node) return null;
+    if (info.isDraft || !info.isConfirmed || !info.node) return null;
     const baseVer = info.node.ver;
     const snap = clone(info.node.snapshot);
     snap.step4AiGenerated = false;
@@ -375,7 +400,7 @@ export function registerCaseVersioning(ctx) {
   };
 
   const forkBranchOnStepForward = (c, fromStep) => {
-    if (!c || c.isClosed || isViewingHistoricalVersion(c)) return { branched: false, changed: false };
+    if (!c || c.isClosed) return { branched: false, changed: false };
     const info = getActiveVersionNode(c);
     const savedSnap = info.node?.snapshot;
     if (!savedSnap) return { branched: false, changed: false };
@@ -440,7 +465,6 @@ export function registerCaseVersioning(ctx) {
   const prepareBranchForReanalyse = (c, stepNum) => {
     if (!c || c.isClosed) return { branched: false };
     const info = getActiveVersionNode(c);
-    if (info.isHistorical) return { branched: false, blocked: true };
     const nextHasData = hasNextStepDataForCase(c, stepNum);
 
     if (info.isConfirmed || nextHasData) {
@@ -483,7 +507,7 @@ export function registerCaseVersioning(ctx) {
     liveSnap.step4AiGenerated = true;
     const prevLatest = getLatestConfirmed(c);
 
-    if (info.isConfirmed && !info.isHistorical) {
+    if (info.isConfirmed) {
       syncHeaderVersionChip(c);
       renderCaseHistoryDock(c);
       return info.node;
@@ -637,10 +661,7 @@ export function registerCaseVersioning(ctx) {
     const info = getActiveVersionNode(c);
     let tone = 'draft';
     let label = 'Draft 1';
-    if (info.isHistorical) {
-      tone = 'readonly';
-      label = `Viewing ${info.node.ver} · Read-only`;
-    } else if (info.isConfirmed && info.node) {
+    if (info.isConfirmed && info.node) {
       tone = 'confirmed';
       label = `${info.node.ver} · Confirmed`;
     } else if (info.isDraft && info.node) {
@@ -727,7 +748,6 @@ export function registerCaseVersioning(ctx) {
     const svg = canvas?.querySelector('[data-ux-ch-svg]');
     if (!canvas || !svg) return;
     const v = ensureCaseVersioning(c);
-    const latest = getLatestConfirmed(c);
     const canvasRect = canvas.getBoundingClientRect();
     const width = Math.max(320, Math.ceil(Math.max(canvas.scrollWidth, canvas.clientWidth)));
     const height = Math.max(100, Math.ceil(canvas.scrollHeight));
@@ -821,15 +841,12 @@ export function registerCaseVersioning(ctx) {
 
     railSlots.forEach((dot) => {
       const isActive = v.activeNodeId === dot.ver;
-      const isHistorical = !dot.isOrigin && isActive && latest && dot.ver !== latest.ver;
       const originActive = dot.isOrigin && v.drafts.some((d) => d.parentId === 'Start' && d.id === v.activeNodeId);
-      parts.push(`<text class="ux-ch-rail-label" x="${dot.x - 13}" y="${dot.y + 4}" text-anchor="end">${esc(dot.ver)}</text>`);
-      if (isHistorical) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="9" />`);
-      } else if (isActive && !dot.isOrigin) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="9" />`);
+      parts.push(`<text class="ux-ch-rail-label" x="${dot.x - 15}" y="${dot.y + 4}" text-anchor="end">${esc(dot.ver)}</text>`);
+      if (isActive && !dot.isOrigin) {
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="7" />`);
       } else if (originActive) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${dot.x}" cy="${dot.y}" r="8.5" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${dot.x}" cy="${dot.y}" r="6.5" />`);
       }
       const dotCls = dot.isOrigin ? (originActive ? 'ux-ch-dot--draft' : 'ux-ch-dot--origin') : 'ux-ch-dot--confirmed';
       parts.push(`<circle class="ux-ch-dot ${dotCls}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 4.5 : 5}" />`);
@@ -878,8 +895,6 @@ export function registerCaseVersioning(ctx) {
   const renderCaseHistoryDock = (c = getCase()) => {
     if (!dockEl || !c) return;
     const v = ensureCaseVersioning(c);
-    const info = getActiveVersionNode(c);
-    const latest = getLatestConfirmed(c);
     const confirmedCount = v.confirmedVersions.length;
     const draftCount = v.drafts.length;
     const totalVersions = confirmedCount + draftCount;
@@ -948,8 +963,7 @@ export function registerCaseVersioning(ctx) {
             ${rows.map(({ root, childrenTree }) => {
               const isOrigin = Boolean(root.isOrigin);
               const isActive = v.activeNodeId === root.ver;
-              const isHistorical = !isOrigin && isActive && latest && root.ver !== latest.ver;
-              const cardState = isHistorical ? 'viewing' : (isActive && !isOrigin ? 'active-confirmed' : 'idle');
+              const cardState = (isActive && !isOrigin) ? 'active-confirmed' : 'idle';
               const confCardHtml = isOrigin ? '' : `
                 <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="button" tabindex="0">
                   <div class="ux-ch-card__top">
@@ -985,8 +999,7 @@ export function registerCaseVersioning(ctx) {
         <div class="ux-ch-list ds-scrollbar">
           ${listNodes.map((n) => {
             const isActive = v.activeNodeId === n.id;
-            const isHistorical = n.kind === 'confirmed' && isActive && latest && n.id !== latest.ver;
-            const cardState = isHistorical ? 'viewing' : (isActive && n.kind === 'draft' ? 'active' : (isActive ? 'active-confirmed' : 'idle'));
+            const cardState = isActive ? (n.kind === 'draft' ? 'active' : 'active-confirmed') : 'idle';
             return `
               <div class="ux-ch-card ux-ch-card--row" data-ux-ch-card="${esc(n.id)}" data-kind="${n.kind}" data-state="${cardState}" role="button" tabindex="0">
                 <div class="ux-ch-row-main">
@@ -1009,78 +1022,88 @@ export function registerCaseVersioning(ctx) {
       `;
     }
 
-    dockEl.innerHTML = `
-      <div class="ux-ch-dock__bar">
-        <div class="ux-ch-dock__lead">
-          <span class="ux-ch-dock__icon" aria-hidden="true">${ICON_S4_HISTORY}</span>
-          <h3 class="ux-ch-dock__title">Versions</h3>
-          <span class="ux-ch-dock__meta ux-num">${totalVersions}</span>
-          <div class="ux-ch-legend" aria-label="Version legend">
-            <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--confirmed" aria-hidden="true"></span>Confirmed</span>
-            <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--draft" aria-hidden="true"></span>Draft</span>
+    let bodyEl = dockEl.querySelector('.ux-ch-dock__body');
+    if (!bodyEl || !dockEl.querySelector('.ux-ch-dock__bar')) {
+      dockEl.innerHTML = `
+        <div class="ux-ch-dock__bar">
+          <div class="ux-ch-dock__lead">
+            <span class="ux-ch-dock__icon" aria-hidden="true">${ICON_S4_HISTORY}</span>
+            <h3 class="ux-ch-dock__title">Versions</h3>
+            <ds-badge pill tone="default" class="ux-ch-dock__count ux-num" data-ux-ch-count>${totalVersions}</ds-badge>
+            <div class="ux-ch-legend" aria-label="Version legend">
+              <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--confirmed" aria-hidden="true"></span>Confirmed</span>
+              <span class="ux-ch-legend__item"><span class="ux-ch-legend__dot ux-ch-legend__dot--draft" aria-hidden="true"></span>Draft</span>
+            </div>
+          </div>
+          <div class="ux-ch-dock__actions">
+            <ds-segmented class="ux-ch-seg" data-ux-ch-vmode value="${viewMode}" aria-label="Version view mode">
+              <button value="graph">Graph</button>
+              <button value="list">List</button>
+            </ds-segmented>
+            <ds-button variant="ghost" icon-only class="ux-ch-close-btn" data-ux-ch-toggle="close" aria-label="Close versions" title="Close">${ICON_CLOSE_SM}</ds-button>
           </div>
         </div>
-        <div class="ux-ch-dock__actions">
-          <ds-segmented class="ux-ch-seg" data-ux-ch-vmode value="${viewMode}" aria-label="Version view mode">
-            <button value="graph">Graph</button>
-            <button value="list">List</button>
-          </ds-segmented>
-          <ds-button variant="ghost" icon-only class="ux-ch-close-btn" data-ux-ch-toggle="close" aria-label="Close versions" title="Close">${ICON_CLOSE_SM}</ds-button>
-        </div>
-      </div>
-      <div class="ux-ch-dock__body">${bodyHtml}</div>
-    `;
+        <div class="ux-ch-dock__body ds-scrollbar"></div>
+      `;
 
-    dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', () => toggleCaseHistoryDock(false));
-    dockEl.querySelector('[data-ux-ch-vmode]')?.addEventListener('ds-change', (e) => {
-      const next = e.detail?.value;
-      if (next === 'graph' || next === 'list') {
-        viewMode = next;
-        renderCaseHistoryDock(c);
-      }
-    });
-    dockEl.querySelectorAll('[data-ux-ch-fork]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        createDraftFromConfirmed(c, btn.dataset.uxChFork);
-      });
-    });
-    dockEl.querySelectorAll('[data-ux-ch-del-draft]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteDraftNode(c, btn.dataset.uxChDelDraft);
-      });
-    });
-    dockEl.querySelectorAll('[data-ux-ch-rail-node]').forEach((slot) => {
-      if (slot.dataset.origin === 'true') return;
-      slot.addEventListener('click', () => selectVersionNode(c, slot.dataset.uxChRailNode));
-      slot.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          selectVersionNode(c, slot.dataset.uxChRailNode);
+      dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', () => toggleCaseHistoryDock(false));
+      dockEl.querySelector('[data-ux-ch-vmode]')?.addEventListener('ds-change', (e) => {
+        const next = e.detail?.value;
+        if (next === 'graph' || next === 'list') {
+          viewMode = next;
+          renderCaseHistoryDock(getCase());
         }
       });
-    });
-    dockEl.querySelectorAll('[data-ux-ch-card]').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('ds-button, button')) return;
-        selectVersionNode(c, card.dataset.uxChCard);
+      bodyEl = dockEl.querySelector('.ux-ch-dock__body');
+    } else {
+      const countEl = dockEl.querySelector('[data-ux-ch-count]');
+      if (countEl) countEl.textContent = String(totalVersions);
+      const segEl = dockEl.querySelector('[data-ux-ch-vmode]');
+      if (segEl && segEl.value !== viewMode) segEl.value = viewMode;
+    }
+
+    if (bodyEl) {
+      bodyEl.innerHTML = bodyHtml;
+      bodyEl.querySelectorAll('[data-ux-ch-fork]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          createDraftFromConfirmed(c, btn.dataset.uxChFork);
+        });
       });
-      card.addEventListener('keydown', (e) => {
-        if (e.target !== card) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
+      bodyEl.querySelectorAll('[data-ux-ch-del-draft]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteDraftNode(c, btn.dataset.uxChDelDraft);
+        });
+      });
+      bodyEl.querySelectorAll('[data-ux-ch-rail-node]').forEach((slot) => {
+        if (slot.dataset.origin === 'true') return;
+        slot.addEventListener('click', () => selectVersionNode(c, slot.dataset.uxChRailNode));
+        slot.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectVersionNode(c, slot.dataset.uxChRailNode);
+          }
+        });
+      });
+      bodyEl.querySelectorAll('[data-ux-ch-card]').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('ds-button, button')) return;
           selectVersionNode(c, card.dataset.uxChCard);
-        }
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.target !== card) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectVersionNode(c, card.dataset.uxChCard);
+          }
+        });
       });
-    });
+    }
 
-    if (preserveScroll) {
-      const nextBody = dockEl.querySelector('.ux-ch-dock__body');
-      if (nextBody) {
-        nextBody.scrollTop = prevBodyScrollTop;
-        nextBody.scrollLeft = prevBodyScrollLeft;
-      }
+    if (preserveScroll && bodyEl) {
+      bodyEl.scrollTop = prevBodyScrollTop;
+      bodyEl.scrollLeft = prevBodyScrollLeft;
     }
 
     if (viewMode === 'graph') {
@@ -1115,7 +1138,6 @@ export function registerCaseVersioning(ctx) {
 
   ctx.fn.ensureCaseVersioning = ensureCaseVersioning;
   ctx.fn.getActiveVersionNode = getActiveVersionNode;
-  ctx.fn.isViewingHistoricalVersion = isViewingHistoricalVersion;
   ctx.fn.syncActiveDraftFromCase = syncActiveDraftFromCase;
   ctx.fn.forkDraftIfConfirmed = forkDraftIfConfirmed;
   ctx.fn.forkBranchOnStepForward = forkBranchOnStepForward;

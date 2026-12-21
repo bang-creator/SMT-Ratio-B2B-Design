@@ -441,7 +441,7 @@ export function registerStep3Negotiate(ctx) {
   };
 
   const rerunStep3 = (c, guidance = '') => {
-    if (!c || c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+    if (!c || c.isClosed) return;
     ctx.fn.prepareBranchForReanalyse?.(c, 3);
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
@@ -690,7 +690,7 @@ export function registerStep3Negotiate(ctx) {
     });
 
     ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
-      disabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
+      disabled: Boolean(c.isClosed),
       getLabel: (cardEl) => c.factors.find((x) => x.id === cardEl.dataset.uxFactor)?.title || 'Modifier',
       canMove: ({ factorId, targetStatus }) => {
         if (targetStatus !== 'agreed') return true;
@@ -704,7 +704,7 @@ export function registerStep3Negotiate(ctx) {
         return true;
       },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {
-        if (c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)) return;
+        if (c.isClosed) return;
         if (statusChanged) ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         const f = c.factors.find((x) => x.id === factorId);
         if (!f) return;
@@ -740,7 +740,6 @@ export function registerStep3Negotiate(ctx) {
 
     ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
       const syncNote = () => {
-        if (ctx.fn.isViewingHistoricalVersion?.(c)) return;
         ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         const f = c.factors.find((x) => x.id === inp.dataset.uxFactorNote);
         if (!f) return;
@@ -835,7 +834,7 @@ export function registerStep3Negotiate(ctx) {
             : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
+        rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[3] = false;
           c.factors = computeUpdatedFactors().all;
@@ -864,7 +863,7 @@ export function registerStep3Negotiate(ctx) {
             : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed || ctx.fn.isViewingHistoricalVersion?.(c)),
+        rerunDisabled: Boolean(c.isClosed),
       });
     }
     renderStep3Body(c, false);

@@ -49,6 +49,15 @@ export class DsPagination extends DsElement {
         width: 78px;
       }
 
+      .size-select::part(trigger) {
+        background: var(--color-semantic-button-secondary-background);
+      }
+
+      .size-select::part(trigger):hover:not(:disabled),
+      .size-select::part(trigger):focus-visible {
+        background: var(--color-semantic-button-secondary-background-hover);
+      }
+
       .right {
         display: inline-flex;
         align-items: center;

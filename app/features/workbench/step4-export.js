@@ -1577,11 +1577,10 @@ export function registerStep4Export(ctx) {
 
   const renderReportTabHtml = (c, st, snap) => {
     const vInfo = ctx.fn.getActiveVersionNode?.(c);
-    const isHistorical = Boolean(vInfo?.isHistorical);
     const isConfirmed = vInfo ? Boolean(vInfo.isConfirmed) : st.reportStatus === 'confirmed';
     const isStale = !isConfirmed && st.reportStatus === 'stale';
     const isDraft = !isConfirmed && !isStale;
-    const canEdit = isDraft && !c.isClosed && !isHistorical;
+    const canEdit = isDraft && !c.isClosed;
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';

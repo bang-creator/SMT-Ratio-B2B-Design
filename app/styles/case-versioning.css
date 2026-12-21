@@ -1,13 +1,14 @@
 /* ── Case Versioning: Theme-Scoped Tokens, Header Trigger & Vertical/Horizontal Versions Drawer ── */
 :root,
 :root[data-theme="light"] {
-  --ux-ch-card-bg: var(--color-primitive-gray-75);
-  --ux-ch-card-hover-bg: var(--color-primitive-gray-100);
-  --ux-ch-card-btn-bg: var(--color-primitive-gray-0);
-  --ux-ch-card-btn-hover-bg: var(--color-primitive-gray-50);
+  --ux-ch-card-bg: var(--color-primitive-gray-0);
+  --ux-ch-card-hover-bg: var(--color-primitive-gray-50);
+  --ux-ch-card-shadow: var(--ux-mcard-shadow), inset 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-ch-card-btn-bg: var(--color-primitive-gray-75);
+  --ux-ch-card-btn-hover-bg: var(--color-primitive-gray-100);
   --ux-ch-chip-bg: var(--color-primitive-gray-0);
-  --ux-ch-chip-hover-bg: var(--color-primitive-gray-50);
-  --ux-ch-chip-shadow: var(--ux-mcard-shadow), inset 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-ch-chip-hover-bg: var(--color-primitive-gray-0);
+  --ux-ch-chip-shadow: var(--ux-mcard-shadow);
 }
 
 :root[data-theme="dark"],
@@ -15,22 +16,24 @@
 .dark {
   --ux-ch-card-bg: var(--color-semantic-background-surface-secondary);
   --ux-ch-card-hover-bg: var(--color-semantic-background-surface-elevated);
+  --ux-ch-card-shadow: none;
   --ux-ch-card-btn-bg: var(--ux-surface-modal-control);
   --ux-ch-card-btn-hover-bg: var(--ux-surface-modal-control-hover);
   --ux-ch-chip-bg: var(--color-semantic-background-surface-secondary);
   --ux-ch-chip-hover-bg: var(--color-semantic-background-surface-elevated);
-  --ux-ch-chip-shadow: inset 0 0 0 1px var(--color-semantic-border-subtle);
+  --ux-ch-chip-shadow: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ux-ch-card-bg: var(--color-semantic-background-surface-secondary);
     --ux-ch-card-hover-bg: var(--color-semantic-background-surface-elevated);
+    --ux-ch-card-shadow: none;
     --ux-ch-card-btn-bg: var(--ux-surface-modal-control);
     --ux-ch-card-btn-hover-bg: var(--ux-surface-modal-control-hover);
     --ux-ch-chip-bg: var(--color-semantic-background-surface-secondary);
     --ux-ch-chip-hover-bg: var(--color-semantic-background-surface-elevated);
-    --ux-ch-chip-shadow: inset 0 0 0 1px var(--color-semantic-border-subtle);
+    --ux-ch-chip-shadow: none;
   }
 }
 
@@ -63,17 +66,15 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  margin-left: var(--space-3);
+  margin-left: var(--space-2);
   flex-shrink: 0;
   outline: none;
   transition: background-color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
-    color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
+    color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ux-ver-chip:hover {
   background: var(--ux-ch-chip-hover-bg);
-  box-shadow: var(--ux-ch-chip-shadow);
 }
 
 .ux-ver-chip:focus-visible {
@@ -82,8 +83,26 @@
 }
 
 .ux-ver-chip[aria-expanded="true"] {
-  background: var(--ux-ch-chip-hover-bg);
-  box-shadow: inset 0 0 0 1px var(--color-semantic-border-strong);
+  background: var(--ux-ch-chip-bg);
+}
+
+.ux-ver-chip__chev {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--color-semantic-text-secondary);
+  transform: rotate(0deg);
+  transition: transform var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
+    color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-ver-chip:hover .ux-ver-chip__chev,
+.ux-ver-chip[aria-expanded="true"] .ux-ver-chip__chev {
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-ver-chip[aria-expanded="true"] .ux-ver-chip__chev {
+  transform: rotate(180deg);
 }
 
 .ux-ver-chip__dot {
@@ -100,15 +119,6 @@
 
 .ux-ver-chip[data-tone="draft"] .ux-ver-chip__dot {
   background: var(--color-semantic-accent-control);
-}
-
-.ux-ver-chip[data-tone="readonly"] {
-  background: color-mix(in srgb, var(--ux-fill-warning) 16%, var(--color-semantic-background-surface));
-  color: var(--color-semantic-text-warning);
-}
-
-.ux-ver-chip[data-tone="readonly"] .ux-ver-chip__dot {
-  background: var(--ux-fill-warning);
 }
 
 /* ── On-Demand Bottom Versions Drawer (Sidebar-Black Surface + Elevated Cards) ── */
@@ -213,6 +223,12 @@
   font-weight: var(--font-weight-normal);
   color: var(--color-semantic-text-secondary);
   white-space: nowrap;
+}
+
+.ux-ch-dock__count {
+  --color-semantic-badge-default-background: var(--ux-ch-card-hover-bg);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .ux-ch-dock__actions {
@@ -341,7 +357,7 @@
 
 .ux-ch-dot {
   stroke: var(--color-semantic-background-sidebar);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
 .ux-ch-dot--confirmed {
@@ -369,10 +385,6 @@
 .ux-ch-ring--confirmed {
   stroke: var(--ux-fill-success);
   stroke-opacity: 0.5;
-}
-
-.ux-ch-ring--readonly {
-  stroke: var(--ux-fill-warning);
 }
 
 .ux-ch-row {
@@ -412,13 +424,13 @@
 
 /* ── Version Cards (Borderless Tonal Elevation) ── */
 .ux-ch-card {
-  width: 288px;
+  width: 324px;
   flex-shrink: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--radius-xl);
   border: 0;
   background: var(--ux-ch-card-bg);
-  box-shadow: none;
+  box-shadow: var(--ux-ch-card-shadow);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -431,7 +443,7 @@
 
 .ux-ch-card:hover {
   background: var(--ux-ch-card-hover-bg);
-  box-shadow: none;
+  box-shadow: var(--ux-ch-card-shadow);
 }
 
 .ux-ch-card:focus-visible {
@@ -441,17 +453,12 @@
 
 .ux-ch-card[data-state="active"] {
   box-shadow: inset 0 0 0 1.5px var(--color-semantic-accent-control);
-  background: color-mix(in srgb, var(--color-semantic-accent-control) 12%, var(--ux-ch-card-bg));
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 6%, var(--ux-ch-card-bg));
 }
 
 .ux-ch-card[data-state="active-confirmed"] {
   box-shadow: inset 0 0 0 1.5px var(--ux-fill-success);
   background: color-mix(in srgb, var(--ux-fill-success) 12%, var(--ux-ch-card-bg));
-}
-
-.ux-ch-card[data-state="viewing"] {
-  box-shadow: inset 0 0 0 1.5px var(--ux-fill-warning);
-  background: color-mix(in srgb, var(--ux-fill-warning) 12%, var(--ux-ch-card-bg));
 }
 
 .ux-ch-card ds-button[variant="secondary"]::part(base) {
@@ -548,12 +555,6 @@
   min-width: 0;
   flex: 1;
   flex-wrap: wrap;
-}
-
-.ux-ch-readonly-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .ux-s4-status-extra {
