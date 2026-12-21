@@ -464,18 +464,30 @@ export function initVideoTimeline({ detailView } = {}) {
     const escAttr = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
+    const markerPositions = new Map();
     state.nleCtxMarkersEl.innerHTML = activeContextMarkers.map((m) => {
       const activeAttr = m.active ? ' data-active="true"' : '';
       const titleAttr = m.title ? ` title="${escAttr(m.title)}"` : '';
       if (m.mode === 'range') {
         const startPct = Math.max(0, Math.min(100, ((Number(m.startMasterSec) || 0) / MASTER_TOTAL_SEC) * 100));
         const spanPct = Math.max(1.2, Math.min(100 - startPct, (((Number(m.endMasterSec) || 0) - (Number(m.startMasterSec) || 0)) / MASTER_TOTAL_SEC) * 100));
-        return `<button type="button" class="ux-nle-ctx-span" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context range')}" style="--ctx-start:${startPct.toFixed(2)}%;--ctx-span:${spanPct.toFixed(2)}%"></button>`;
+        markerPositions.set(String(m.id), { startPct, spanPct });
+        return `<button type="button" class="ux-nle-ctx-span" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context range')}"></button>`;
       }
       const xPct = Math.max(0, Math.min(100, ((Number(m.masterSec) || 0) / MASTER_TOTAL_SEC) * 100));
-      return `<button type="button" class="ux-nle-ctx-pin" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context moment')}" style="--ctx-x:${xPct.toFixed(2)}%"><span class="ux-nle-ctx-pin__dot" aria-hidden="true"></span></button>`;
+      markerPositions.set(String(m.id), { xPct });
+      return `<button type="button" class="ux-nle-ctx-pin" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context moment')}"><span class="ux-nle-ctx-pin__dot" aria-hidden="true"></span></button>`;
     }).join('');
     state.nleCtxMarkersEl.querySelectorAll('[data-nle-ctx-id]').forEach((btn) => {
+      const pos = markerPositions.get(String(btn.dataset.nleCtxId));
+      if (pos) {
+        if (pos.spanPct !== undefined) {
+          btn.style.setProperty('--ctx-start', `${pos.startPct.toFixed(2)}%`);
+          btn.style.setProperty('--ctx-span', `${pos.spanPct.toFixed(2)}%`);
+        } else if (pos.xPct !== undefined) {
+          btn.style.setProperty('--ctx-x', `${pos.xPct.toFixed(2)}%`);
+        }
+      }
       btn.addEventListener('pointerdown', (event) => event.stopPropagation());
       btn.addEventListener('click', (event) => {
         event.stopPropagation();

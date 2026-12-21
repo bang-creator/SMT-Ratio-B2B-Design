@@ -150,7 +150,8 @@
     "build:shell": "node scripts/build_shell.mjs",
     "tokens:build": "node scripts/build_tokens.mjs",
     "tokens:check": "node scripts/check_tokens.mjs",
-    "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs && node scripts/check-no-legacy-ds.mjs",
+    "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs && node scripts/check-no-legacy-ds.mjs && node scripts/check-product-ui.mjs",
+    "ds:audit": "node scripts/audit-computed-ui.mjs",
     "ds:verify": "npm run tokens:check && npm run ds:check && npm run typecheck && npm run build:wc && npm run check:bundle && npm run build:shell"
   },
   "devDependencies": {
