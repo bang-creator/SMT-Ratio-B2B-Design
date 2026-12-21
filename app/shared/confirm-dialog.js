@@ -5,6 +5,7 @@
 export function createConfirmDialogController({
   dialog,
   confirmSelector = '[data-ux-confirm-submit]',
+  cancelSelector = '[data-ux-dialog-close]',
   titleSelector = '[data-ux-confirm-title]',
   descSelector = '[data-ux-confirm-desc]',
   openDialogSmooth,
@@ -12,11 +13,21 @@ export function createConfirmDialogController({
 } = {}) {
   let pendingConfirm = null;
 
+  const cancel = () => {
+    pendingConfirm = null;
+    if (dialog) closeDialogSmooth?.(dialog);
+  };
+
   if (dialog) {
     dialog.addEventListener('ds-close', (e) => {
       if (e.target !== dialog) return;
       pendingConfirm = null;
     });
+    if (cancelSelector) {
+      dialog.querySelectorAll(cancelSelector).forEach((btn) => {
+        btn.addEventListener('click', cancel);
+      });
+    }
     const confirmBtn = dialog.querySelector(confirmSelector);
     confirmBtn?.addEventListener('click', () => {
       const cb = pendingConfirm;
@@ -43,9 +54,6 @@ export function createConfirmDialogController({
       openDialogSmooth?.(dialog);
       return true;
     },
-    cancel() {
-      pendingConfirm = null;
-      if (dialog) closeDialogSmooth?.(dialog);
-    },
+    cancel,
   };
 }

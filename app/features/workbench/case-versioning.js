@@ -67,8 +67,9 @@ export function registerCaseVersioning(ctx) {
   let rafDrawId = 0;
   let lastDockRenderKey = '';
   let lastDockCaseId = '';
+  const deleteVersionDialog = dialogs?.deleteVersion || document.getElementById('modal-delete-version');
   const deleteConfirm = createConfirmDialogController({
-    dialog: dialogs?.deleteVersion,
+    dialog: deleteVersionDialog,
     confirmSelector: '[data-ux-del-ver-confirm]',
     titleSelector: '[data-ux-del-ver-title]',
     descSelector: '[data-ux-del-ver-desc]',
@@ -607,6 +608,18 @@ export function registerCaseVersioning(ctx) {
     return `<span class="ux-ch-card__ratio ux-num">${renderMiniSplitSvg(pct)}<span>${esc(label)}</span></span>`;
   };
 
+  const clampStepForCase = (c, desiredStep) => {
+    let nextStep = desiredStep || 1;
+    if (nextStep === 4 && c.stage !== 'agreed' && !c.isClosed && c.exportState?.reportStatus !== 'confirmed') {
+      nextStep = c.versions?.length ? 3 : (c.analysisDone ? 2 : 1);
+    } else if (nextStep === 3 && !(c.versions?.length > 0) && !c.isClosed) {
+      nextStep = c.analysisDone ? 2 : 1;
+    } else if (nextStep === 2 && !c.analysisDone) {
+      nextStep = 1;
+    }
+    return nextStep;
+  };
+
   const deleteDraftNode = (c, draftId) => {
     if (!c || !canDeleteDraft(c)) return;
     const v = ensureCaseVersioning(c);
@@ -633,7 +646,7 @@ export function registerCaseVersioning(ctx) {
     syncHeaderVersionChip(c);
     ctx.fn.renderBanners?.(c);
     ctx.fn.syncStepperUI?.(c);
-    ctx.fn.selectStep?.(store.activeStep || 1);
+    ctx.fn.selectStep?.(clampStepForCase(c, store.activeStep || 1));
     renderCaseHistoryDock(c);
   };
 
@@ -679,14 +692,7 @@ export function registerCaseVersioning(ctx) {
     const targetSnap = targetDraft ? targetDraft.snapshot : targetConf.snapshot;
     applyCaseSnapshot(c, targetSnap, { isConfirmed: Boolean(targetConf) });
 
-    let nextStep = store.activeStep || 1;
-    if (nextStep === 4 && c.stage !== 'agreed' && !c.isClosed && c.exportState?.reportStatus !== 'confirmed') {
-      nextStep = c.versions?.length ? 3 : (c.analysisDone ? 2 : 1);
-    } else if (nextStep === 3 && !(c.versions?.length > 0) && !c.isClosed) {
-      nextStep = c.analysisDone ? 2 : 1;
-    } else if (nextStep === 2 && !c.analysisDone) {
-      nextStep = 1;
-    }
+    const nextStep = clampStepForCase(c, store.activeStep || 1);
     syncHeaderVersionChip(c);
     ctx.fn.renderBanners?.(c);
     ctx.fn.syncStepperUI?.(c);
