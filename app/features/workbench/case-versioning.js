@@ -34,6 +34,9 @@ export function registerCaseVersioning(ctx) {
   let resizeObserver = null;
   let observedCanvasEl = null;
   let rafDrawId = 0;
+  let lastDockRenderKey = '';
+  let lastDockCaseId = '';
+  let lastDockTab = '';
 
   const captureCaseSnapshot = (c) => {
     const calc = computeNegotiatedRatio(c);
@@ -729,6 +732,29 @@ export function registerCaseVersioning(ctx) {
     resizeObserver.observe(canvas);
   };
 
+  const computeDockRenderKey = (c, v, logs) => {
+    const confKey = v.confirmedVersions
+      .map((x) => `${x.ver}:${x.ratioText}:${x.pdfExportedAt || ''}:${x.noticeSent ? 1 : 0}`)
+      .join(',');
+    const draftKey = v.drafts
+      .map((d) => `${d.id}:${d.parentId}:${d.rootColId}:${d.snapshot?.ratioText || ''}:${d.pdfExportedAt || ''}:${d.originReason}`)
+      .join(',');
+    const cmpKey = comparePair ? `${comparePair.leftId}:${comparePair.rightId}` : '';
+    return [
+      c.id,
+      c.isClosed ? '1' : '0',
+      dockOpen ? '1' : '0',
+      dockTab,
+      viewMode,
+      v.activeNodeId || '',
+      v.seqCounter,
+      confKey,
+      draftKey,
+      cmpKey,
+      dockOpen ? logs.length : 0,
+    ].join('|');
+  };
+
   const renderCaseHistoryDock = (c = getCase()) => {
     if (!dockEl || !c) return;
     const v = ensureCaseVersioning(c);
@@ -738,6 +764,21 @@ export function registerCaseVersioning(ctx) {
     const draftCount = v.drafts.length;
     const totalVersions = confirmedCount + draftCount;
     const logs = store.activityLog.filter((l) => l.caseId === c.id);
+
+    const nextKey = computeDockRenderKey(c, v, logs);
+    if (nextKey === lastDockRenderKey && dockEl.childElementCount > 0) {
+      syncHeaderVersionChip(c);
+      return;
+    }
+
+    const preserveScroll = c.id === lastDockCaseId && dockTab === lastDockTab && dockOpen;
+    const prevBodyScrollTop = preserveScroll ? (dockEl.querySelector('.ux-ch-dock__body')?.scrollTop || 0) : 0;
+    const prevHScrollLeft = preserveScroll ? (dockEl.querySelector('.ux-ch-scroll')?.scrollLeft || 0) : 0;
+    const prevTableScrollTop = preserveScroll ? (dockEl.querySelector('.ux-ch-table-wrap')?.scrollTop || 0) : 0;
+
+    lastDockRenderKey = nextKey;
+    lastDockCaseId = c.id;
+    lastDockTab = dockTab;
 
     dockEl.dataset.open = String(dockOpen);
 
@@ -760,7 +801,14 @@ export function registerCaseVersioning(ctx) {
           </div>
         </div>
       `;
-      dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', () => toggleCaseHistoryDock(true));
+      dockEl.querySelector('[data-ux-ch-toggle]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleCaseHistoryDock(true);
+      });
+      dockEl.querySelector('.ux-ch-dock__bar')?.addEventListener('click', (e) => {
+        if (e.target.closest('ds-button, button')) return;
+        toggleCaseHistoryDock(true);
+      });
       syncHeaderVersionChip(c);
       return;
     }
@@ -988,8 +1036,18 @@ export function registerCaseVersioning(ctx) {
       });
     });
 
+    if (preserveScroll) {
+      const nextBody = dockEl.querySelector('.ux-ch-dock__body');
+      const nextScroll = dockEl.querySelector('.ux-ch-scroll');
+      const nextTable = dockEl.querySelector('.ux-ch-table-wrap');
+      if (nextBody) nextBody.scrollTop = prevBodyScrollTop;
+      if (nextScroll) nextScroll.scrollLeft = prevHScrollLeft;
+      if (nextTable) nextTable.scrollTop = prevTableScrollTop;
+    }
+
     if (dockTab === 'versions' && viewMode === 'graph') {
       observeGraphCanvas(c);
+      drawGraphSvg(c);
       scheduleDrawSvg(c);
     } else {
       resizeObserver?.disconnect();
