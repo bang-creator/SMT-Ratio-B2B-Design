@@ -20,24 +20,28 @@ export class DsCallout extends DsElement {
         display: block;
         width: 100%;
         box-sizing: border-box;
-        --_bg: var(--color-semantic-background-surface);
-        --_border: var(--color-semantic-border-subtle);
+        --_bg: var(--color-semantic-background-surface-secondary);
         --_fg: var(--color-semantic-text-primary);
+      }
+
+      :host([tone='info']) {
+        --_bg: var(--color-semantic-badge-info-background);
+        --_fg: var(--color-semantic-badge-info-text);
+      }
+
+      :host([tone='success']) {
+        --_bg: var(--color-semantic-badge-success-background);
+        --_fg: var(--color-semantic-badge-success-text);
       }
 
       :host([tone='warning']) {
         --_bg: var(--color-semantic-badge-warning-background);
-        --_border: color-mix(in srgb, var(--color-semantic-text-warning) 28%, transparent);
         --_fg: var(--color-semantic-badge-warning-text);
       }
 
-      :host([tone='success']) {
-        --_border: var(--color-semantic-border-subtle);
-      }
-
       :host([tone='danger']) {
-        --_border: color-mix(in srgb, var(--color-semantic-text-danger) 28%, transparent);
-        --_fg: var(--color-semantic-text-danger);
+        --_bg: var(--color-semantic-badge-danger-background);
+        --_fg: var(--color-semantic-badge-danger-text);
       }
 
       .callout {
@@ -48,7 +52,7 @@ export class DsCallout extends DsElement {
         width: 100%;
         box-sizing: border-box;
         padding: var(--space-3) var(--space-4);
-        border: 1px solid var(--_border);
+        border: 0;
         border-radius: var(--radius-xl);
         background: var(--_bg);
         color: var(--_fg);
@@ -64,7 +68,7 @@ export class DsCallout extends DsElement {
       .main {
         display: flex;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--space-3);
         min-width: 0;
         flex: 1 1 auto;
       }
@@ -81,11 +85,21 @@ export class DsCallout extends DsElement {
         line-height: 1;
       }
 
+      .callout.has-body ::slotted([slot='icon']) {
+        margin-top: 2px;
+      }
+
       .content {
         display: flex;
         flex-direction: column;
         gap: 2px;
         min-width: 0;
+        flex: 1 1 auto;
+      }
+
+      .body {
+        font-weight: var(--font-weight-normal);
+        color: color-mix(in srgb, var(--_fg) 86%, var(--color-semantic-text-primary));
       }
 
       .body[hidden] {
@@ -96,11 +110,27 @@ export class DsCallout extends DsElement {
         font-weight: var(--font-weight-medium);
       }
 
-      .actions {
+      .aside {
         display: inline-flex;
         align-items: center;
         gap: var(--space-2);
         flex-shrink: 0;
+      }
+
+      .actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        flex-shrink: 0;
+      }
+
+      .actions--stacked {
+        margin-top: var(--space-3);
+      }
+
+      .actions[hidden] {
+        display: none;
       }
 
       .close-btn {
@@ -129,6 +159,8 @@ export class DsCallout extends DsElement {
   declare title: string;
   declare dismissible: boolean;
   private hasBody = false;
+  private hasAction = false;
+  private prevHasBody = false;
 
   constructor() {
     super();
@@ -137,24 +169,48 @@ export class DsCallout extends DsElement {
     this.dismissible = false;
   }
 
-  private syncHasBody(): void {
-    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
-    if (!slot) return;
-    const next = slot.assignedNodes({ flatten: true }).some(
-      (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && Boolean(n.textContent?.trim())),
-    );
-    if (next !== this.hasBody) {
-      this.hasBody = next;
-      this.requestUpdate();
+  private syncSlots(): void {
+    const bodySlot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot:not([name])');
+    const actionSlot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="action"]');
+    let changed = false;
+
+    if (bodySlot) {
+      const nextBody = bodySlot.assignedNodes({ flatten: true }).some(
+        (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && Boolean(n.textContent?.trim())),
+      );
+      if (nextBody !== this.hasBody) {
+        this.hasBody = nextBody;
+        changed = true;
+      }
     }
+
+    if (actionSlot) {
+      const nextAction = actionSlot.assignedNodes({ flatten: true }).some(
+        (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && Boolean(n.textContent?.trim())),
+      );
+      if (nextAction !== this.hasAction) {
+        this.hasAction = nextAction;
+        changed = true;
+      }
+    }
+
+    if (changed) this.requestUpdate();
   }
 
-  private onBodySlotChange(): void {
-    this.syncHasBody();
+  private onSlotChange(): void {
+    this.syncSlots();
   }
 
   override firstUpdated(): void {
-    this.syncHasBody();
+    this.prevHasBody = this.hasBody;
+    this.syncSlots();
+  }
+
+  override updated(): void {
+    if (this.hasBody !== this.prevHasBody) {
+      this.prevHasBody = this.hasBody;
+      this.syncSlots();
+    }
   }
 
   private onDismiss(): void {
@@ -163,31 +219,40 @@ export class DsCallout extends DsElement {
   }
 
   override render() {
+    const closeBtn = this.dismissible
+      ? html`
+          <button
+            part="close"
+            type="button"
+            class="close-btn"
+            aria-label="Dismiss"
+            @click=${this.onDismiss}
+          >
+            <ds-icon name="close" size="14"></ds-icon>
+          </button>
+        `
+      : null;
+
     return html`
       <div part="base" class=${this.hasBody ? 'callout has-body' : 'callout'} role=${this.tone === 'danger' ? 'alert' : 'status'}>
         <div class="main">
           <slot name="icon"></slot>
           <div class="content">
             ${this.title ? html`<div part="title" class="title">${this.title}</div>` : null}
-            <div part="body" class="body" ?hidden=${!this.hasBody}><slot @slotchange=${this.onBodySlotChange}></slot></div>
+            <div part="body" class="body" ?hidden=${!this.hasBody}><slot @slotchange=${this.onSlotChange}></slot></div>
+            ${this.hasBody
+              ? html`<div class="actions actions--stacked" ?hidden=${!this.hasAction}><slot name="action" @slotchange=${this.onSlotChange}></slot></div>`
+              : null}
           </div>
         </div>
-        <div class="actions">
-          <slot name="action"></slot>
-          ${this.dismissible
-            ? html`
-                <button
-                  part="close"
-                  type="button"
-                  class="close-btn"
-                  aria-label="Dismiss"
-                  @click=${this.onDismiss}
-                >
-                  <ds-icon name="close" size="14"></ds-icon>
-                </button>
-              `
-            : null}
-        </div>
+        ${this.hasBody
+          ? (closeBtn ? html`<div class="aside">${closeBtn}</div>` : null)
+          : html`
+              <div class="aside">
+                <div class="actions" ?hidden=${!this.hasAction}><slot name="action" @slotchange=${this.onSlotChange}></slot></div>
+                ${closeBtn}
+              </div>
+            `}
       </div>
     `;
   }

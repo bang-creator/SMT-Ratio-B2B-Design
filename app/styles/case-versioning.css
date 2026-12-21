@@ -258,9 +258,8 @@
 .ux-ch-dock__body {
   flex: 1 1 0%;
   min-height: 0;
-  padding: var(--space-2) var(--space-5) var(--space-3);
-  overflow-y: auto;
-  overflow-x: hidden;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -270,9 +269,9 @@
 
 /* ── Vertical Confirmed Rail & Horizontal Recursive Draft Tree ── */
 .ux-ch-scroll {
-  overflow-x: auto;
-  overflow-y: visible;
-  padding-bottom: var(--space-1);
+  flex: 0 0 auto;
+  overflow: visible;
+  min-width: max-content;
 }
 
 .ux-ch-canvas {
@@ -299,37 +298,38 @@
 
 .ux-ch-edge--confirmed {
   stroke: var(--ux-fill-success);
-  stroke-width: 2.5;
+  stroke-width: 2;
+  stroke-opacity: 0.85;
 }
 
 .ux-ch-edge--confirmed-elbow {
   stroke: var(--ux-fill-success);
-  stroke-width: 2;
-  stroke-opacity: 0.8;
+  stroke-width: 1.5;
+  stroke-opacity: 0.65;
 }
 
 .ux-ch-edge--origin {
   stroke: var(--color-semantic-text-tertiary);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-dasharray: 4 3;
-  stroke-opacity: 0.55;
+  stroke-opacity: 0.45;
 }
 
 .ux-ch-edge--origin-elbow {
   stroke: var(--color-semantic-text-tertiary);
-  stroke-width: 2;
-  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+  stroke-opacity: 0.45;
 }
 
 .ux-ch-edge--draft {
   stroke: var(--color-semantic-accent-control);
-  stroke-width: 1.8;
-  stroke-opacity: 0.65;
+  stroke-width: 1.5;
+  stroke-opacity: 0.42;
 }
 
 .ux-ch-edge--draft[data-active="true"] {
-  stroke-width: 2.4;
-  stroke-opacity: 0.95;
+  stroke-width: 2;
+  stroke-opacity: 0.9;
 }
 
 .ux-ch-rail-label {
@@ -399,7 +399,7 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 48px;
+  gap: 44px;
   position: relative;
 }
 

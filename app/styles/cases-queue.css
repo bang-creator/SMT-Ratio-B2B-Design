@@ -330,6 +330,9 @@
   max-width: none;
 }
 
-ds-callout.ux-callout::part(base) {
-  padding: var(--space-2) var(--space-4);
+.ux-oos-callout__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }

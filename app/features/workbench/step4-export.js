@@ -1598,8 +1598,8 @@ export function registerStep4Export(ctx) {
           <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
           <p class="ux-s4-callout-text">Chart, evidence, ratio, modifiers, or video changed after confirmation. Notice sending is blocked.</p>
           <div slot="action" class="ux-s4-callout-actions">
-            <ds-button variant="secondary" size="sm" data-ux-s4-act="view-changes">View changes</ds-button>
-            <ds-button variant="primary" size="sm" data-ux-s4-act="new-version">Create new report version</ds-button>
+            <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
+            <ds-button variant="primary" data-ux-s4-act="new-version">Create new report version</ds-button>
           </div>
         </ds-callout>
       `
@@ -1792,8 +1792,8 @@ export function registerStep4Export(ctx) {
           <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
           <p class="ux-s4-callout-text">Chart, evidence, ratio, or analysis data changed. Confirm a new report version before editing, linking, or sending.</p>
           <div slot="action" class="ux-s4-callout-actions">
-            <ds-button variant="secondary" size="sm" data-ux-s4-act="view-changes">View changes</ds-button>
-            <ds-button variant="primary" size="sm" data-ux-s4-act="new-version">Create new report version</ds-button>
+            <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
+            <ds-button variant="primary" data-ux-s4-act="new-version">Create new report version</ds-button>
           </div>
         </ds-callout>
       `
@@ -1803,7 +1803,7 @@ export function registerStep4Export(ctx) {
             <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
             <p class="ux-s4-callout-text">Confirm the Internal report first so customer-facing conclusion and next action match an approved snapshot.</p>
             <div slot="action">
-              <ds-button variant="primary" size="sm" data-ux-s4-act="go-report">Go to Internal report</ds-button>
+              <ds-button variant="primary" data-ux-s4-act="go-report">Go to Internal report</ds-button>
             </div>
           </ds-callout>
         `

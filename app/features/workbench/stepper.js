@@ -191,8 +191,8 @@ export function registerStepper(ctx) {
           <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
           Chart ${esc(c.selectedChart)} belongs to disabled rule ${esc(disabledRule.code)}. Evidence review and fault calculation are locked.
           <div slot="action" class="ux-oos-callout__actions">
-            <ds-button variant="secondary" size="sm" data-ux-oos-back-chart>Back to chart selection</ds-button>
-            <ds-button variant="ghost" size="sm" data-ux-oos-view-rules>View applied rules</ds-button>
+            <ds-button variant="secondary" data-ux-oos-back-chart>Back to chart selection</ds-button>
+            <ds-button variant="ghost" data-ux-oos-view-rules>View applied rules</ds-button>
           </div>
         </ds-callout>
       `);

@@ -929,7 +929,7 @@ export function registerRuleManagement(ctx) {
                 <ds-callout tone="danger" class="ux-rule-error-callout">
                   <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
                   Unable to load current AI rule states. Rule toggles are locked until data is refreshed.
-                  <ds-button slot="action" variant="secondary" size="sm" data-ux-rule-retry>Retry</ds-button>
+                  <ds-button slot="action" variant="secondary" data-ux-rule-retry>Retry</ds-button>
                 </ds-callout>
               </div>
 

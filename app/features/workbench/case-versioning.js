@@ -758,7 +758,6 @@ export function registerCaseVersioning(ctx) {
     }
 
     const railMap = new Map(railSlots.map((s) => [s.ver, s]));
-    const draftDots = [];
 
     railSlots.forEach((dot) => {
       if (dot.isOrigin) return;
@@ -771,6 +770,8 @@ export function registerCaseVersioning(ctx) {
       }
     });
 
+    const inactiveDraftPaths = [];
+    const activeDraftPaths = [];
     const draftCards = Array.from(canvas.querySelectorAll('[data-kind="draft"][data-ux-ch-card]'));
     draftCards.forEach((el) => {
       const id = el.dataset.uxChCard;
@@ -802,36 +803,36 @@ export function registerCaseVersioning(ctx) {
 
       const isActive = v.activeNodeId === id;
       const dy = ty - sy;
-      let bx = Math.round((sx + tx) / 2);
+      let dStr = '';
       if (Math.abs(dy) <= 2) {
-        parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${tx} ${ty}" />`);
+        dStr = `M ${sx} ${sy} L ${tx} ${ty}`;
       } else {
-        const midX = sx + 12;
-        const rCorner = Math.min(8, Math.floor(Math.abs(dy) / 2));
-        const dir = dy > 0 ? 1 : -1;
-        parts.push(`<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="M ${sx} ${sy} L ${midX - rCorner} ${sy} Q ${midX} ${sy} ${midX} ${sy + (dir * rCorner)} L ${midX} ${ty - (dir * rCorner)} Q ${midX} ${ty} ${midX + rCorner} ${ty} L ${tx} ${ty}" />`);
-        bx = Math.round((midX + rCorner + tx) / 2);
+        const span = Math.max(24, tx - sx);
+        const c1x = Math.round(sx + (span * 0.55));
+        const c2x = Math.round(tx - (span * 0.55));
+        dStr = `M ${sx} ${sy} C ${c1x} ${sy} ${c2x} ${ty} ${tx} ${ty}`;
       }
-      draftDots.push({ id, bx, by: ty });
+      const pathMarkup = `<path class="ux-ch-edge ux-ch-edge--draft" data-active="${isActive}" d="${dStr}" />`;
+      if (isActive) activeDraftPaths.push(pathMarkup);
+      else inactiveDraftPaths.push(pathMarkup);
     });
+
+    parts.push(...inactiveDraftPaths, ...activeDraftPaths);
 
     railSlots.forEach((dot) => {
       const isActive = v.activeNodeId === dot.ver;
       const isHistorical = !dot.isOrigin && isActive && latest && dot.ver !== latest.ver;
+      const originActive = dot.isOrigin && v.drafts.some((d) => d.parentId === 'Start' && d.id === v.activeNodeId);
       parts.push(`<text class="ux-ch-rail-label" x="${dot.x - 13}" y="${dot.y + 4}" text-anchor="end">${esc(dot.ver)}</text>`);
       if (isHistorical) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="10" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--readonly" cx="${dot.x}" cy="${dot.y}" r="9" />`);
       } else if (isActive && !dot.isOrigin) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="10" />`);
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--confirmed" cx="${dot.x}" cy="${dot.y}" r="9" />`);
+      } else if (originActive) {
+        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${dot.x}" cy="${dot.y}" r="8.5" />`);
       }
-      parts.push(`<circle class="ux-ch-dot ${dot.isOrigin ? 'ux-ch-dot--origin' : 'ux-ch-dot--confirmed'}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 5 : 6}" />`);
-    });
-
-    draftDots.forEach((b) => {
-      if (v.activeNodeId === b.id) {
-        parts.push(`<circle class="ux-ch-ring ux-ch-ring--draft" cx="${b.bx}" cy="${b.by}" r="8.5" />`);
-      }
-      parts.push(`<circle class="ux-ch-dot ux-ch-dot--draft" cx="${b.bx}" cy="${b.by}" r="4.5" />`);
+      const dotCls = dot.isOrigin ? (originActive ? 'ux-ch-dot--draft' : 'ux-ch-dot--origin') : 'ux-ch-dot--confirmed';
+      parts.push(`<circle class="ux-ch-dot ${dotCls}" cx="${dot.x}" cy="${dot.y}" r="${dot.isOrigin ? 4.5 : 5}" />`);
     });
 
     svg.innerHTML = parts.join('');
@@ -890,8 +891,9 @@ export function registerCaseVersioning(ctx) {
     }
 
     const preserveScroll = c.id === lastDockCaseId && dockOpen;
-    const prevBodyScrollTop = preserveScroll ? (dockEl.querySelector('.ux-ch-dock__body')?.scrollTop || 0) : 0;
-    const prevHScrollLeft = preserveScroll ? (dockEl.querySelector('.ux-ch-scroll')?.scrollLeft || 0) : 0;
+    const prevBodyEl = preserveScroll ? dockEl.querySelector('.ux-ch-dock__body') : null;
+    const prevBodyScrollTop = prevBodyEl?.scrollTop || 0;
+    const prevBodyScrollLeft = prevBodyEl?.scrollLeft || 0;
 
     lastDockRenderKey = nextKey;
     lastDockCaseId = c.id;
@@ -1075,9 +1077,10 @@ export function registerCaseVersioning(ctx) {
 
     if (preserveScroll) {
       const nextBody = dockEl.querySelector('.ux-ch-dock__body');
-      const nextScroll = dockEl.querySelector('.ux-ch-scroll');
-      if (nextBody) nextBody.scrollTop = prevBodyScrollTop;
-      if (nextScroll) nextScroll.scrollLeft = prevHScrollLeft;
+      if (nextBody) {
+        nextBody.scrollTop = prevBodyScrollTop;
+        nextBody.scrollLeft = prevBodyScrollLeft;
+      }
     }
 
     if (viewMode === 'graph') {
