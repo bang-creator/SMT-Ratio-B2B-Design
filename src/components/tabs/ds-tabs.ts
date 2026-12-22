@@ -148,6 +148,10 @@ export class DsTabs extends DsElement {
         border-bottom: 0;
       }
 
+      .tablist:not([data-ready='true']) .indicator {
+        transition: none;
+      }
+
       .indicator {
         position: absolute;
         bottom: 0;
@@ -176,6 +180,7 @@ export class DsTabs extends DsElement {
   declare value: string;
   declare label: string;
   declare hasPanels: boolean;
+  private indicatorReady = false;
 
   constructor() {
     super();
@@ -227,6 +232,12 @@ export class DsTabs extends DsElement {
     }
     tablist.style.setProperty('--ds-ind-x', `${Math.round(tabRect.left - listRect.left)}px`);
     tablist.style.setProperty('--ds-ind-w', `${Math.round(tabRect.width)}px`);
+    if (!this.indicatorReady) {
+      this.indicatorReady = true;
+      requestAnimationFrame(() => {
+        if (this.isConnected) tablist.setAttribute('data-ready', 'true');
+      });
+    }
   }
 
   private selectTab(nextValue: string): void {
