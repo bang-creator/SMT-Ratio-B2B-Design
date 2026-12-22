@@ -27,8 +27,8 @@ export function registerStep2Editor(ctx) {
     if (c.isClosed) return;
     const hasVid = caseHasVideo(c);
     c.interpretation = c.interpretation || (hasVid
-      ? 'Corroborated synchronized video and statement proof bundle.'
-      : 'Corroborated statement-based case facts bundle.');
+      ? 'Corroborated synchronized video and field report proof bundle.'
+      : 'Corroborated field-report case facts bundle.');
     const hasNegoActivity = c.versions.length > 0 && (c.factors || []).length > 0;
     if (hasNegoActivity) {
       const dlg = dialogs.versionWarning;
@@ -279,7 +279,6 @@ export function registerStep2Editor(ctx) {
     const hasVid = Boolean(draft.hasVideo);
     const isTextOnly = !hasVid || draft.type === 'text';
     const segValue = draft.type === 'range' ? 'range' : (draft.type === 'keyframe' ? 'keyframe' : 'text');
-    const hasTitle = Boolean(String(draft.title || '').trim());
     ctx.fn.reanalyseSheetEl.dataset.sheetMode = 'evidence';
 
     ctx.fn.reanalyseSheetEl.innerHTML = `
@@ -293,7 +292,7 @@ export function registerStep2Editor(ctx) {
         <form id="ux-s2-evidence-form" class="ux-reanalyse-composer" data-ux-s2-ev-form>
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-title">Title</label>
-            <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window or Road wet glare" required></ds-input>
+            <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window or Road wet glare"></ds-input>
           </div>
 
           <div class="ux-ev-sheet-field">
@@ -324,7 +323,7 @@ export function registerStep2Editor(ctx) {
 
       <div class="ux-dialog__footer">
         <ds-button variant="secondary" data-ux-s2-ev-close>Cancel</ds-button>
-        <ds-button type="submit" form="ux-s2-evidence-form" variant="primary" data-ux-s2-ev-submit${hasTitle ? '' : ' disabled'}>
+        <ds-button type="submit" form="ux-s2-evidence-form" variant="primary" data-ux-s2-ev-submit>
           <span>${draft.editId ? 'Save changes' : 'Add evidence'}</span>
         </ds-button>
       </div>
@@ -339,7 +338,6 @@ export function registerStep2Editor(ctx) {
 
     const syncTitleInput = (nextTitle) => {
       draft.title = String(nextTitle ?? '');
-      if (submitBtn) submitBtn.disabled = !draft.title.trim();
     };
     titleInp?.addEventListener('input', () => syncTitleInput(titleInp.value));
     titleInp?.addEventListener('ds-input', (e) => syncTitleInput(e.detail?.value ?? titleInp.value));
@@ -402,11 +400,7 @@ export function registerStep2Editor(ctx) {
     formEl?.addEventListener('submit', (e) => {
       e.preventDefault();
       if (c.isClosed) return;
-      const title = String(titleInp?.value ?? draft.title ?? '').trim();
-      if (!title) {
-        titleInp?.focus({ preventScroll: true });
-        return;
-      }
+      const title = String(titleInp?.value ?? draft.title ?? '').trim() || 'Manual evidence note';
       const desc = String(descInp?.value ?? draft.supportText ?? '').trim();
       const cam = Math.max(1, Math.min(4, Number(draft.cam) || 1));
       const evId = draft.editId || `ev-custom-${Date.now()}`;

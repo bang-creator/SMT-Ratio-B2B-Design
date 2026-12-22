@@ -8,8 +8,8 @@ import {
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
-import { ICON_DETAILS, ICON_KB_AGREED, ICON_KB_EXCLUDED, ICON_KB_PENDING, ICON_PLUS } from '../../data/icons.js';
-import { getPartyRoleLabel, getStatementStatusMeta } from '../../shared/party-statements.js';
+import { ICON_CHEVRON_DOWN_SM, ICON_DETAILS, ICON_KB_AGREED, ICON_KB_EXCLUDED, ICON_KB_PENDING, ICON_PLUS, ICON_REFERENCE_STMT } from '../../data/icons.js';
+import { getStatementStatusMeta, renderReferenceStatementsListHtml } from '../../shared/party-statements.js';
 import {
   caseHasVideo,
   computeStep3FactsSignature,
@@ -68,7 +68,7 @@ export function registerStep3Negotiate(ctx) {
     const overrideFact = selectedFacts.find((f) => f.resolution?.overridesVideo);
     if (overrideFact) {
       const chosenSrc = overrideFact.chosenOption?.sources?.[0];
-      const roleLabel = chosenSrc?.roleLabel || 'Party statement';
+      const roleLabel = chosenSrc?.roleLabel || 'Field report';
       const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
       const party = chosenSrc?.party || 'insured';
       const mod = pickCatalogModifier(
@@ -88,22 +88,23 @@ export function registerStep3Negotiate(ctx) {
         rationale: `${roleLabel} (${overrideFact.title}): ${overrideFact.resolution.reason}`,
         delta: mod.points,
         status: 'negotiating',
-        note: `${roleLabel} account confirmed over video (${overrideFact.resolution.reason})`,
+        note: `${roleLabel} basis confirmed over video (${overrideFact.resolution.reason})`,
       };
     }
     if (!selectedStatements.length) return null;
     const atZeroOur = (chart?.insuredFault ?? 0) <= 0;
-    const stmt0 = selectedStatements.find((s) => s.status === 'matched') || selectedStatements[0];
-    const roleLabel = getPartyRoleLabel(stmt0.party);
-    const statusMeta = getStatementStatusMeta(stmt0.status);
+    const ex0 = selectedStatements.find((s) => s.status === 'matched') || selectedStatements[0];
+    const roleLabel = ex0.section ? `Field report (${ex0.section})` : 'Field report';
+    const exText = ex0.text || ex0.statement || '';
+    const statusMeta = getStatementStatusMeta(ex0.status);
     const extraTitles = selectedStatements.slice(1).map((s) => s.title).filter(Boolean);
     const extraNote = extraTitles.length ? ` (+${extraTitles.length} more: ${extraTitles.join('; ')})` : '';
     const mod = pickCatalogModifier(
-      `${stmt0.title} ${stmt0.statement}`,
+      `${ex0.title} ${exText}`,
       ['mod-improper-lane-pos', 'mod-distracted-driving', 'mod-yield-line-breach'],
       used
     );
-    if (stmt0.party === 'insured' && stmt0.status === 'matched') {
+    if (ex0.status === 'matched') {
       return {
         id: `f-ai-stmt-${Date.now()}`,
         catalogId: mod.id,
@@ -113,13 +114,13 @@ export function registerStep3Negotiate(ctx) {
         category: mod.category,
         exclusive: Boolean(mod.exclusive),
         orGroup: mod.orGroup ?? null,
-        rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
+        rationale: `${roleLabel} (${statusMeta.label}): "${exText}"${extraNote}`,
         delta: mod.points,
         status: 'negotiating',
-        note: `${roleLabel} statement aligned with evidence${extraNote}`,
+        note: `Field report aligned with evidence${extraNote}`,
       };
     }
-    if (stmt0.party === 'counterparty' && stmt0.status === 'unmatched') {
+    if (ex0.status === 'unmatched') {
       return {
         id: `f-ai-stmt-${Date.now()}`,
         catalogId: mod.id,
@@ -129,25 +130,25 @@ export function registerStep3Negotiate(ctx) {
         category: mod.category,
         exclusive: Boolean(mod.exclusive),
         orGroup: mod.orGroup ?? null,
-        rationale: `${roleLabel} (${statusMeta.label}): ${stmt0.evidenceNote || stmt0.statement}${extraNote}`,
+        rationale: `${roleLabel} (${statusMeta.label}): ${ex0.evidenceNote || exText}${extraNote}`,
         delta: mod.points,
         status: 'negotiating',
-        note: `${roleLabel} statement contradicted by camera evidence${extraNote}`,
+        note: `Field report differed from video evidence${extraNote}`,
       };
     }
     return {
       id: `f-ai-stmt-${Date.now()}`,
       catalogId: mod.id,
-      side: stmt0.party === 'insured' ? (atZeroOur ? 'insured' : 'counterparty') : 'insured',
+      side: 'insured',
       group: 'Situational',
       title: mod.reason,
       category: mod.category,
       exclusive: Boolean(mod.exclusive),
       orGroup: mod.orGroup ?? null,
-      rationale: `${roleLabel} (${statusMeta.label}): "${stmt0.statement}"${extraNote}`,
+      rationale: `${roleLabel} (${statusMeta.label}): "${exText}"${extraNote}`,
       delta: mod.points,
       status: 'negotiating',
-      note: `${roleLabel} statement considered in fault analysis${extraNote}`,
+      note: `Field report noted in fault analysis${extraNote}`,
     };
   };
 
@@ -329,12 +330,12 @@ export function registerStep3Negotiate(ctx) {
             summary: `${factCount} fact${factCount === 1 ? '' : 's'}`,
             proseOnly: true,
             thinkingSteps: [
-              `Matching Step 2 statement facts (${combinedTitles}) against each candidate adjustment factor...`,
-              `Linked ${factCount} corroborated case fact(s) to corresponding modifier criteria.`,
+              `Matching Step 2 case facts (${combinedTitles}) against each candidate adjustment factor...`,
+              `Linked ${factCount} corroborated field report/video fact(s) to corresponding modifier criteria.`,
             ],
             output: {
               type: 'prose',
-              text: `Matched ${factCount} Step 2 statement fact${factCount === 1 ? '' : 's'} under ${label}: ${cueSummary}.`,
+              text: `Matched ${factCount} Step 2 case fact${factCount === 1 ? '' : 's'} under ${label}: ${cueSummary}.`,
             },
           },
           {
@@ -346,7 +347,7 @@ export function registerStep3Negotiate(ctx) {
             summary: `${oppMods.length} Counterparty · ${ourMods.length} Insured`,
             proseOnly: true,
             thinkingSteps: [
-              'Evaluating party attribution, severity tiers, and exclusivity rules across matched statement evidence...',
+              'Evaluating party attribution, severity tiers, and exclusivity rules across matched primary evidence...',
               `Confirmed ${oppMods.length} Counterparty and ${ourMods.length} Insured applicable factor(s) against ${chart.baseRatio}.`,
             ],
             output: {
@@ -363,7 +364,7 @@ export function registerStep3Negotiate(ctx) {
             summary: `${mods.length} adjustments`,
             proseOnly: true,
             thinkingSteps: [
-              `Calculating proposed adjustment points and rationale from corroborated statement facts...`,
+              'Calculating proposed adjustment points and rationale from corroborated primary evidence...',
               `Prepared ${mods.length} proposed adjustment(s) relative to ${chart.baseRatio} for Step 3 review.`,
             ],
             output: {
@@ -387,7 +388,7 @@ export function registerStep3Negotiate(ctx) {
           id: 's3-map-evidence',
           tool: 'frame-detection',
           title: `Mapped ${factCount} selected case fact${factCount === 1 ? '' : 's'}`,
-          runningTitle: hasVid ? 'Scanning selected case facts & statements for triggers' : 'Scanning statement-based case facts for triggers',
+          runningTitle: hasVid ? 'Scanning selected case facts (video & field report) for triggers' : 'Scanning field-report case facts for triggers',
           durationMs: 2100,
           summary: `${factCount} facts`,
           proseOnly: true,
@@ -840,6 +841,19 @@ export function registerStep3Negotiate(ctx) {
           c.factors = computeUpdatedFactors().all;
           c.step3AnalysedKey = sig;
           if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = `${c.id}:${sig}:done`;
+          if (c.pendingSourceReanalyse) {
+            const stopAuto = Boolean(c.pendingSourceReanalyse.stopAuto);
+            c.pendingSourceReanalyse = null;
+            if (stopAuto) ctx.fn.stopAutoRun?.(c, { silent: true });
+            ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
+            c.analysisDone = false;
+            c.evidenceAnalysedChart = null;
+            c.step3AnalysedKey = null;
+            if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
+            showUxToast?.('Running Step 1 with updated field report.', 3200, 'info');
+            ctx.fn.selectStep?.(1);
+            return;
+          }
           renderStep3Body(c, true);
           ctx.fn.renderFloatBar(c);
           ctx.fn.syncActiveDraftFromCase?.(c);

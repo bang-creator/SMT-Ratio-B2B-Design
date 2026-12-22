@@ -2,6 +2,7 @@ import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { clampRatioUnit, formatSecMMSS, isCounterpartyMod } from '../../shared/formatters.js';
+import { buildDefaultExcerptsFromReport, validateFieldReportFile } from '../../shared/field-report.js';
 
 export function registerAgentParsersCards(ctx) {
   const { getCase, store } = ctx;
@@ -19,15 +20,8 @@ export function registerAgentParsersCards(ctx) {
   };
 
   const validateVideoUploadFile = (file) => {
-    if (!file || !file.name) return { ok: false, error: 'Choose a video clip.' };
-    if (!/\.(mp4|mov|avi|mkv)$/i.test(file.name)) {
-      return { ok: false, error: 'Use .mp4, .mov, .avi, or .mkv.' };
-    }
-    const sizeMb = Math.max(1, Math.round((file.size || 1024 * 1024 * 12) / (1024 * 1024)));
-    if (sizeMb > 200) {
-      return { ok: false, error: 'File exceeds 200MB.' };
-    }
-    return { ok: true, name: file.name, sizeMb, durationSec: 24 };
+    const sizeMb = Math.max(1, Math.round((file?.size || 1024 * 1024 * 12) / (1024 * 1024)));
+    return { ok: true, name: file?.name || 'accident_clip.mp4', sizeMb, durationSec: 24 };
   };
 
   const assignClipSlotFromFile = (fileMeta, existingClips = []) => {
@@ -174,12 +168,119 @@ export function registerAgentParsersCards(ctx) {
     return null;
   };
 
+  const extractFieldReportFromText = (text) => {
+    const s = String(text || '');
+    const lower = s.toLowerCase();
+    if (/(?:remove|delete|xoá|xóa)\s+(?:field\s+)?report|bỏ\s+báo\s*cáo/i.test(lower)) {
+      return { action: 'remove', fileName: '', status: 'none' };
+    }
+    const fileM = s.match(/([A-Za-z0-9_.\-]+\.(?:pdf|docx|doc))\b/i);
+    if (fileM) {
+      const fileName = fileM[1];
+      const check = validateFieldReportFile({ name: fileName, size: 1024 * 600 });
+      const isReplace = /(?:replace|swap|update|thay|đổi)/i.test(lower);
+      return {
+        action: isReplace ? 'replace' : 'add',
+        fileName,
+        fileType: check.fileType || (/\.docx?$/i.test(fileName) ? 'docx' : 'pdf'),
+        sizeKb: 620,
+        status: check.valid ? 'ready' : 'error',
+        errorMessage: check.error || '',
+        excerpts: check.valid ? buildDefaultExcerptsFromReport(fileName) : [],
+      };
+    }
+    const labeledM = s.match(/(?:field\s+report|báo\s*cáo(?:\s+hiện\s*trường)?)\s*[:\-]\s*([^;\n]+)/i);
+    if (labeledM) {
+      const raw = labeledM[1].trim();
+      const fileName = /\.(pdf|docx|doc)$/i.test(raw) ? raw : `${raw.replace(/\s+/g, '_')}.pdf`;
+      const check = validateFieldReportFile({ name: fileName, size: 1024 * 600 });
+      return {
+        action: /(?:replace|swap|thay|đổi)/i.test(lower) ? 'replace' : 'add',
+        fileName,
+        fileType: check.fileType || 'pdf',
+        sizeKb: 620,
+        status: check.valid ? 'ready' : 'error',
+        errorMessage: check.error || '',
+        excerpts: check.valid ? buildDefaultExcerptsFromReport(fileName) : [],
+      };
+    }
+    return null;
+  };
+
   const buildUc50Card = (data) => {
     const nextNum = 149 + store.cases.length - 8;
     const genId = `CASE-2026-0${nextNum}`;
     const policyDir = POLICY_DIRECTORY[data.policyNo];
-    const autoSummary = data.summary || buildChatSummaryFromClips(data.clips);
+    const hasClips = Array.isArray(data.clips) && data.clips.length > 0;
+    const report = data.fieldReport || null;
+    const reportReady = Boolean(report && report.status === 'ready');
+    const autoSummary = data.summary || (hasClips ? buildChatSummaryFromClips(data.clips) : (reportReady ? `Field report intake (${report.fileName}): primary facts extracted.` : ''));
     const duplicate = store.cases.find((x) => !x.archived && (x.policyNo === data.policyNo || (policyDir && x.plate === policyDir.plate)));
+    const stmtPreview = Array.isArray(data.partyStatements) && data.partyStatements.length
+      ? data.partyStatements.map((s) => `${s.party}: ${s.statement}`).join(' · ')
+      : '';
+    const rows = [
+      { label: 'Case ID', value: genId, provenance: 'Auto-filled', group: 'Case & policy' },
+      { label: 'Customer', value: policyDir?.customerName || 'Verified customer', provenance: 'Auto-filled', dynKey: 'customer', group: 'Case & policy' },
+      { label: 'License plate', value: policyDir?.plate || 'Pending', provenance: 'Auto-filled', dynKey: 'plate', group: 'Case & policy' },
+      {
+        label: 'Policy number',
+        value: data.policyNo,
+        provenance: 'User',
+        errorKey: 'policyNo',
+        group: 'Case & policy',
+        edit: { kind: 'text', field: 'policyNo', rawValue: data.policyNo || '', placeholder: 'e.g. POL-2026-8801' },
+      },
+      {
+        label: 'Accident time',
+        value: data.accidentTime || 'Deferred (optional)',
+        provenance: data.accidentTime ? 'User' : 'Auto-filled',
+        provKey: 'accidentTime',
+        group: 'Incident details',
+        edit: { kind: 'text', field: 'accidentTime', rawValue: data.accidentTime || '', placeholder: 'Optional · YYYY-MM-DD HH:MM' },
+      },
+      {
+        label: 'Location',
+        value: data.location || 'Deferred (optional)',
+        provenance: data.location ? 'User' : 'Auto-filled',
+        provKey: 'location',
+        group: 'Incident details',
+        edit: { kind: 'text', field: 'location', rawValue: data.location || '', placeholder: 'Optional · Street, junction, or city...' },
+      },
+      {
+        label: 'Camera clips',
+        value: hasClips ? `${data.clips.length} ready · ${data.clips.map((c) => c.label).join(', ')}` : 'None attached',
+        provenance: hasClips ? 'User' : 'Auto-filled',
+        errorKey: 'clips',
+        group: 'Primary sources',
+        edit: { kind: 'clips', field: 'clips' },
+      },
+      {
+        label: 'Field report',
+        value: report ? `${report.fileName} (${report.status === 'ready' ? 'Ready' : 'Read failed'})` : 'None attached',
+        provenance: report ? 'User' : 'Auto-filled',
+        dynKey: 'fieldReport',
+        group: 'Primary sources',
+        edit: { kind: 'field-report', field: 'fieldReport' },
+      },
+      {
+        label: 'Summary',
+        value: autoSummary || 'Intersection T-bone',
+        provenance: data.userSummary ? 'User' : 'AI',
+        provKey: 'summary',
+        group: 'Primary sources',
+        edit: { kind: 'textarea', field: 'summary', rawValue: autoSummary || 'Intersection T-bone', placeholder: 'Case summary...' },
+      },
+    ];
+    if (stmtPreview) {
+      rows.push({
+        label: 'Party statements',
+        value: stmtPreview,
+        provenance: 'User',
+        group: 'Reference (Optional)',
+        fullWidth: true,
+      });
+    }
     return {
       id: `card-${Date.now()}`,
       uc: 'uc50',
@@ -190,51 +291,7 @@ export function registerAgentParsersCards(ctx) {
       confirmLabel: 'Confirm create',
       errors: {},
       hasErrors: false,
-      rows: [
-        { label: 'Case ID', value: genId, provenance: 'Auto-filled', group: 'Case & policy' },
-        { label: 'Customer', value: policyDir?.customerName || 'Verified customer', provenance: 'Auto-filled', dynKey: 'customer', group: 'Case & policy' },
-        { label: 'License plate', value: policyDir?.plate || 'Pending', provenance: 'Auto-filled', dynKey: 'plate', group: 'Case & policy' },
-        {
-          label: 'Policy number',
-          value: data.policyNo,
-          provenance: 'User',
-          errorKey: 'policyNo',
-          group: 'Case & policy',
-          edit: { kind: 'text', field: 'policyNo', rawValue: data.policyNo || '', placeholder: 'e.g. POL-2026-8801' },
-        },
-        {
-          label: 'Accident time',
-          value: data.accidentTime || 'Deferred (optional)',
-          provenance: data.accidentTime ? 'User' : 'Auto-filled',
-          provKey: 'accidentTime',
-          group: 'Incident details',
-          edit: { kind: 'text', field: 'accidentTime', rawValue: data.accidentTime || '', placeholder: 'Optional · YYYY-MM-DD HH:MM' },
-        },
-        {
-          label: 'Location',
-          value: data.location || 'Deferred (optional)',
-          provenance: data.location ? 'User' : 'Auto-filled',
-          provKey: 'location',
-          group: 'Incident details',
-          edit: { kind: 'text', field: 'location', rawValue: data.location || '', placeholder: 'Optional · Street, junction, or city...' },
-        },
-        {
-          label: 'Camera clips',
-          value: `${data.clips.length} ready · ${data.clips.map((c) => c.label).join(', ')}`,
-          provenance: 'User',
-          errorKey: 'clips',
-          group: 'Media & summary',
-          edit: { kind: 'clips', field: 'clips' },
-        },
-        {
-          label: 'Summary',
-          value: autoSummary || 'Intersection T-bone',
-          provenance: data.userSummary ? 'User' : 'AI',
-          provKey: 'summary',
-          group: 'Media & summary',
-          edit: { kind: 'textarea', field: 'summary', rawValue: autoSummary || 'Intersection T-bone', placeholder: 'Case summary...' },
-        },
-      ],
+      rows,
       payload: {
         id: genId,
         policyNo: data.policyNo,
@@ -244,7 +301,8 @@ export function registerAgentParsersCards(ctx) {
         location: data.location || '',
         summary: autoSummary || 'Intersection T-bone',
         userEditedSummary: Boolean(data.userSummary),
-        clips: data.clips.map((x) => ({ ...x })),
+        clips: (data.clips || []).map((x) => ({ ...x })),
+        fieldReport: report ? { ...report } : null,
         partyStatements: Array.isArray(data.partyStatements) ? data.partyStatements.map((s) => ({ ...s })) : [],
       },
     };
@@ -252,6 +310,7 @@ export function registerAgentParsersCards(ctx) {
 
   const buildUc51Card = (c, changes) => {
     const rows = [];
+    let warning = '';
     if (changes.policyNo && changes.policyNo !== c.policyNo) {
       const found = POLICY_DIRECTORY[changes.policyNo];
       rows.push({
@@ -297,12 +356,47 @@ export function registerAgentParsersCards(ctx) {
         edit: { kind: 'textarea', field: 'summary', rawValue: changes.summary, placeholder: 'Case summary...' },
       });
     }
+    if (changes.fieldReportAction) {
+      const act = changes.fieldReportAction;
+      const oldName = c.fieldReport?.fileName || 'None';
+      const hasVid = Boolean(c.videos?.some((v) => v.present));
+      if (act.action === 'remove') {
+        rows.push({
+          label: 'Field report',
+          oldValue: oldName,
+          value: 'Remove report',
+          provenance: 'User',
+          group: 'Primary sources',
+        });
+        if (!hasVid) warning = 'No camera clip remains. Add a readable field report or video to continue analysis.';
+      } else {
+        rows.push({
+          label: 'Field report',
+          oldValue: oldName,
+          value: `${act.fileName} (${act.status === 'ready' ? 'Ready' : 'Read failed'})`,
+          provenance: 'User',
+          group: 'Primary sources',
+        });
+        if (act.status === 'error') warning = act.errorMessage || 'File could not be read; current report remains active.';
+      }
+    }
+    if (Array.isArray(changes.partyStatementUpdate) && changes.partyStatementUpdate.length) {
+      const stmt = changes.partyStatementUpdate[0];
+      rows.push({
+        label: `Party statement (${stmt.party})`,
+        value: stmt.statement,
+        provenance: 'User',
+        group: 'Reference (Optional)',
+        fullWidth: true,
+      });
+    }
     return {
       id: `card-${Date.now()}`,
       uc: 'uc51',
       status: 'pending',
       title: `Update ${c.id}`,
       subtitle: '',
+      warning,
       confirmLabel: 'Confirm update',
       errors: {},
       hasErrors: false,
@@ -337,11 +431,11 @@ export function registerAgentParsersCards(ctx) {
       rows: [
         isSwitch
           ? {
-              label: 'KNIA Chart',
+              label: 'Accident case',
               oldValue: `${scenarioLabel(prevCh)} (${prevCh.baseRatio})`,
               value: `${scenarioLabel(targetCh)} (${targetCh.baseRatio})`,
               provenance: 'KNIA',
-              group: 'Scenario',
+              group: 'Accident case',
               edit: {
                 kind: 'select',
                 field: 'chartCode',
@@ -353,10 +447,10 @@ export function registerAgentParsersCards(ctx) {
               },
             }
           : {
-              label: 'KNIA Chart',
+              label: 'Accident case',
               value: `${scenarioLabel(targetCh)} · ${targetCh.baseRatio}`,
               provenance: 'KNIA',
-              group: 'Scenario',
+              group: 'Accident case',
               edit: {
                 kind: 'select',
                 field: 'chartCode',
@@ -612,6 +706,7 @@ export function registerAgentParsersCards(ctx) {
   ctx.fn.parsePolicyInText = parsePolicyInText;
   ctx.fn.buildChatSummaryFromClips = buildChatSummaryFromClips;
   ctx.fn.extractClipsFromText = extractClipsFromText;
+  ctx.fn.extractFieldReportFromText = extractFieldReportFromText;
   ctx.fn.parseCamFromText = parseCamFromText;
   ctx.fn.parseEvidenceCueFromText = parseEvidenceCueFromText;
   ctx.fn.buildUc50Card = buildUc50Card;

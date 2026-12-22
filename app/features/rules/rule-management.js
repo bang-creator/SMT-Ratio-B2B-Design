@@ -710,30 +710,16 @@ export function registerRuleManagement(ctx) {
       const cancelBtn = dlg.querySelector('[data-ux-rt-cancel]');
       const confirmBtn = dlg.querySelector('[data-ux-rt-confirm]');
 
-      const syncValidationUi = ({ showErrorIfMissing = false } = {}) => {
-        const rule = rules.find((r) => r.id === pendingToggleRuleId);
-        if (!rule) return true;
-        const isDisabling = Boolean(rule.enabled);
-        const trimmed = String(reasonEl?.value || '').trim();
-        const valid = !isDisabling || trimmed.length > 0;
-
+      const syncValidationUi = () => {
         if (confirmBtn && !isSavingToggle) {
-          confirmBtn.disabled = !valid;
+          confirmBtn.disabled = false;
         }
-        if (valid) {
-          if (errorEl) {
-            errorEl.textContent = '';
-            errorEl.hidden = true;
-          }
-          if (reasonEl) reasonEl.invalid = false;
-        } else if (showErrorIfMissing) {
-          if (errorEl) {
-            errorEl.textContent = 'Please enter a reason before disabling this rule.';
-            errorEl.hidden = false;
-          }
-          if (reasonEl) reasonEl.invalid = true;
+        if (errorEl) {
+          errorEl.textContent = '';
+          errorEl.hidden = true;
         }
-        return valid;
+        if (reasonEl) reasonEl.invalid = false;
+        return true;
       };
 
       const resetModalState = () => {
@@ -779,7 +765,7 @@ export function registerRuleManagement(ctx) {
         }
 
         const isDisabling = Boolean(rule.enabled);
-        const trimmed = String(reasonEl?.value || '').trim();
+        const trimmed = String(reasonEl?.value || '').trim() || 'Prototype review note';
 
         isSavingToggle = true;
         dlg.setAttribute('closedby', 'none');

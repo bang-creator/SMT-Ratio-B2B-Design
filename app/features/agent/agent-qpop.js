@@ -1,5 +1,6 @@
 import { SLOT_PRESETS } from '../../data/constants.js';
-import { esc } from '../../shared/formatters.js';
+import { esc, nowStamp } from '../../shared/formatters.js';
+import { buildDefaultExcerptsFromReport, validateFieldReportFile } from '../../shared/field-report.js';
 import {
   ICON_ARROW_RIGHT,
   ICON_CAPTURE_CHECK_SM,
@@ -7,6 +8,7 @@ import {
   ICON_CHEVRON_DOWN_SM,
   ICON_CHEVRON_LEFT_SM,
   ICON_CLOSE_SM,
+  ICON_FIELD_REPORT,
   ICON_FILE_VIDEO,
   ICON_Q_CIRCLE_SM,
   ICON_RETURN_SM,
@@ -167,49 +169,28 @@ export function registerAgentQpop(ctx) {
     }
   };
 
-  const runQuestionStepValidation = (aq, idx, { showError = true } = {}) => {
+  const runQuestionStepValidation = (aq, idx) => {
     if (!aq) return true;
-    const qs = aq.prompt?.questions || [];
-    const q = resolveQuestionDef(qs[idx], aq.answers);
     const ans = aq.answers[idx];
-    if (!ans) return true;
-    let res = null;
-    if (typeof q.validate === 'function') {
-      res = q.validate(ans, aq.answers) || {};
-    } else if (!q.optional && !isQuestionAnswered(q, ans)) {
-      res = { error: q.mode === 'options' ? 'Select an option to continue.' : 'This field is required.' };
-    }
-    const errText = res?.error || '';
-    const okText = res?.okHint || '';
-    ans.okHint = okText;
-    if (showError || !errText) {
-      ans.error = errText;
+    if (ans) {
+      ans.error = '';
+      ans.okHint = '';
     }
     const popEl = bridge.agentQuestionPopoverEl;
     if (popEl && idx === aq.currentIdx) {
       const errEl = popEl.querySelector('[data-qpop-error]');
       const okEl = popEl.querySelector('[data-qpop-ok]');
-      if (errEl) errEl.textContent = ans.error || '';
-      if (okEl) okEl.textContent = (!ans.error && ans.okHint) ? ans.okHint : '';
+      if (errEl) errEl.textContent = '';
+      if (okEl) okEl.textContent = '';
     }
-    return !errText;
+    return true;
   };
 
   const syncQuestionSubmitState = (aq) => {
     const popEl = bridge.agentQuestionPopoverEl;
     if (!popEl || !aq) return;
-    const qs = aq.prompt?.questions || [];
-    const q = resolveQuestionDef(qs[aq.currentIdx], aq.answers);
-    const ans = aq.answers[aq.currentIdx];
     const submitBtn = popEl.querySelector('[data-qpop-submit]');
-    if (!submitBtn) return;
-    const isLast = aq.currentIdx >= qs.length - 1;
-    const hasCurrentAnswer = isQuestionAnswered(q, ans);
-    const hasAnyAnswer = qs.some((rawQ, i) => isQuestionAnswered(resolveQuestionDef(rawQ, aq.answers), aq.answers[i]));
-    const canProceed = !isLast
-      ? (hasCurrentAnswer || Boolean(q.optional))
-      : (hasCurrentAnswer || (Boolean(q.optional) && hasAnyAnswer));
-    submitBtn.disabled = !canProceed;
+    if (submitBtn) submitBtn.disabled = false;
   };
 
   const handleQuestionUploadFiles = (files) => {
@@ -240,6 +221,28 @@ export function registerAgentQpop(ctx) {
     }
   };
 
+  const handleQuestionReportFile = (file) => {
+    const aq = activeAgentQuestion;
+    if (!aq || !file) return;
+    const ans = aq.answers[aq.currentIdx];
+    if (!ans) return;
+    const check = validateFieldReportFile(file);
+    const sizeKb = Math.max(1, Math.round((Number(file.size) || 1024 * 640) / 1024));
+    const fileName = file.name || 'Field_Report.pdf';
+    ans.fieldReport = {
+      fileName,
+      fileType: check.fileType || 'pdf',
+      sizeKb,
+      status: check.valid ? 'ready' : 'error',
+      uploadedAt: nowStamp(),
+      errorMessage: check.error || '',
+      excerpts: check.valid ? buildDefaultExcerptsFromReport(fileName) : [],
+    };
+    ans.skipped = false;
+    ans.error = '';
+    renderAgentQuestionPopover();
+  };
+
   const renderAgentQuestionPopover = () => {
     const el = bridge.agentQuestionPopoverEl;
     const aq = activeAgentQuestion;
@@ -260,9 +263,7 @@ export function registerAgentQpop(ctx) {
     const hasCurrentAnswer = isQuestionAnswered(q, ans);
     const isLast = idx >= total - 1;
     const hasAnyAnswer = qs.some((rawQ, i) => isQuestionAnswered(resolveQuestionDef(rawQ, aq.answers), aq.answers[i]));
-    const canProceed = !isLast
-      ? (hasCurrentAnswer || Boolean(q.optional))
-      : (hasCurrentAnswer || (Boolean(q.optional) && hasAnyAnswer));
+    const canProceed = true;
 
     el.dataset.collapsed = String(Boolean(aq.collapsed));
     el.hidden = false;
@@ -280,11 +281,28 @@ export function registerAgentQpop(ctx) {
           <div class="ux-agent-qpop__upload-zone" data-qpop-upload-zone role="button" tabindex="0" aria-label="Upload camera video files">
             <span class="ux-agent-qpop__upload-title">${ICON_FILE_VIDEO}<span>Upload camera clips</span></span>
             <span class="ux-agent-qpop__upload-sub">.mp4, .mov, .avi, .mkv · max 200MB</span>
-            <input type="file" data-qpop-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
+            <input type="file" data-qpop-file-input multiple hidden />
           </div>
           ${(ans.clips || []).length ? `
             <div class="ux-agent-qpop__file-list">
               ${ans.clips.map((cl, cIdx) => renderAgentClipItemHtml(cl, { removeAttr: 'data-qpop-clip-del', slotAttr: 'data-qpop-clip-slot', idx: cIdx })).join('')}
+            </div>
+          ` : ''}
+          <div class="ux-agent-qpop__upload-zone" data-qpop-report-zone role="button" tabindex="0" aria-label="Upload field report file">
+            <span class="ux-agent-qpop__upload-title">${ICON_FIELD_REPORT}<span>${ans.fieldReport ? 'Replace field report' : 'Upload field report'}</span></span>
+            <span class="ux-agent-qpop__upload-sub">.pdf, .docx · optional if video attached</span>
+            <input type="file" data-qpop-report-input hidden />
+          </div>
+          ${ans.fieldReport ? `
+            <div class="ux-agent-qpop__file-list">
+              <div class="ux-agent-clip-item">
+                <span class="ux-agent-clip-item__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
+                <div class="ux-agent-clip-item__info">
+                  <div class="ux-agent-clip-item__name">${esc(ans.fieldReport.fileName)}</div>
+                </div>
+                <ds-badge pill tone="${ans.fieldReport.status === 'ready' ? 'green' : 'red'}">${ans.fieldReport.status === 'ready' ? 'Ready' : 'Read failed'}</ds-badge>
+                <button type="button" class="ux-agent-clip-item__del" data-qpop-report-del aria-label="Remove ${esc(ans.fieldReport.fileName)}" title="Remove">${ICON_CLOSE_SM}</button>
+              </div>
             </div>
           ` : ''}
           ${q.hint ? `<div class="ux-agent-qpop__hint">${esc(q.hint)}</div>` : ''}
@@ -387,17 +405,30 @@ export function registerAgentQpop(ctx) {
     const sess = (store.agentSessions || []).find((s) => s.id === aq.sessId);
     const qs = aq.prompt.questions || [];
     let uploadedClipsPayload = null;
+    let uploadedReportPayload = null;
     const qaItems = qs.map((rawQ, i) => {
       const q = resolveQuestionDef(rawQ, aq.answers);
       const a = aq.answers[i] || {};
       const opts = q.options || [];
-      if (q.mode === 'clips' && Array.isArray(a.clips) && a.clips.length) {
-        uploadedClipsPayload = a.clips.map((x) => ({ ...x }));
+      if (q.mode === 'clips' && ((Array.isArray(a.clips) && a.clips.length) || a.fieldReport)) {
+        const hasClips = Array.isArray(a.clips) && a.clips.length > 0;
+        if (hasClips) uploadedClipsPayload = a.clips.map((x) => ({ ...x }));
+        if (a.fieldReport) uploadedReportPayload = { ...a.fieldReport };
+        const labelParts = [];
+        const valParts = [];
+        if (hasClips) {
+          labelParts.push(`${a.clips.length} clip${a.clips.length === 1 ? '' : 's'} (${a.clips.map((x) => x.name).join(', ')})`);
+          valParts.push(a.clips.map((x) => x.label).join(', '));
+        }
+        if (a.fieldReport) {
+          labelParts.push(`Field report (${a.fieldReport.fileName})`);
+          valParts.push(a.fieldReport.fileName);
+        }
         return {
           text: q.text,
           shortLabel: q.shortLabel || q.text,
-          answerLabel: `${a.clips.length} clip${a.clips.length === 1 ? '' : 's'} (${a.clips.map((x) => x.name).join(', ')})`,
-          value: a.clips.map((x) => x.label).join(', '),
+          answerLabel: labelParts.join(' · '),
+          value: valParts.join(', '),
           omitFromPrompt: Boolean(q.omitFromPrompt),
           skipped: false,
         };
@@ -500,6 +531,9 @@ export function registerAgentQpop(ctx) {
     if (uploadedClipsPayload?.length) {
       store.agentSubmittedUploadClips = uploadedClipsPayload;
     }
+    if (uploadedReportPayload) {
+      store.agentSubmittedFieldReport = uploadedReportPayload;
+    }
     const combinedPrompt = answered.filter((x) => !x.omitFromPrompt).map((x) => x.value).filter(Boolean).join('; ');
     if (combinedPrompt) {
       ctx.fn.appendCustomAgentMsg(combinedPrompt, getCase(), { skipUserBubble: true, qaSummaryMsgId: qaMsg.id });
@@ -532,6 +566,21 @@ export function registerAgentQpop(ctx) {
         ans.error = '';
       }
       renderAgentQuestionPopover();
+      return;
+    }
+    const reportDelBtn = e.target.closest('[data-qpop-report-del]');
+    if (reportDelBtn) {
+      const ans = aq.answers[aq.currentIdx];
+      if (ans) {
+        ans.fieldReport = null;
+        ans.error = '';
+      }
+      renderAgentQuestionPopover();
+      return;
+    }
+    const reportZone = e.target.closest('[data-qpop-report-zone]');
+    if (reportZone && !e.target.closest('[data-qpop-report-input]')) {
+      reportZone.querySelector('[data-qpop-report-input]')?.click();
       return;
     }
     const uploadZone = e.target.closest('[data-qpop-upload-zone]');
@@ -665,6 +714,12 @@ export function registerAgentQpop(ctx) {
         ans.clips.sort((a, b) => a.slot - b.slot);
         renderAgentQuestionPopover();
       }
+      return;
+    }
+    const reportInp = e.target.closest?.('[data-qpop-report-input]');
+    if (reportInp && activeAgentQuestion) {
+      handleQuestionReportFile(reportInp.files?.[0]);
+      reportInp.value = '';
       return;
     }
     const fileInp = e.target.closest?.('[data-qpop-file-input]');

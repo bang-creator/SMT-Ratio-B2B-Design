@@ -6,8 +6,8 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
 
   if (activeUc === 'uc50') {
     const nextDraft = (draft?.uc === 'uc50' && !newUcIntent)
-      ? { ...draft, clips: [...(draft.clips || [])], partyStatements: [...(draft.partyStatements || [])] }
-      : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [], partyStatements: [] };
+      ? { ...draft, clips: [...(draft.clips || [])], fieldReport: draft.fieldReport || null, partyStatements: [...(draft.partyStatements || [])] }
+      : { uc: 'uc50', policyNo: null, location: null, accidentTime: null, summary: '', userSummary: '', clips: [], fieldReport: null, partyStatements: [] };
 
     const polM = ctx.fn.parsePolicyInText(trimmed);
     if (polM) {
@@ -81,31 +81,43 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
     } else if (/skip\s+optional|để\s*sau|bỏ\s*qua/i.test(lower)) {
       nextDraft.optionalSkipped = true;
     }
+    if (store.agentSubmittedFieldReport) {
+      nextDraft.fieldReport = { ...store.agentSubmittedFieldReport };
+      delete store.agentSubmittedFieldReport;
+    } else {
+      const parsedReport = ctx.fn.extractFieldReportFromText?.(trimmed);
+      if (parsedReport && parsedReport.action !== 'remove') {
+        nextDraft.fieldReport = parsedReport;
+      }
+    }
     const stmtM = trimmed.match(/(?:party\s+statement|statement|lời\s*khai)\s*[:\-]\s*([^;\n]+)/i);
     if (stmtM) {
       const rawStmt = stmtM[1].trim();
       if (rawStmt) {
         nextDraft.partyStatements = [{
           id: `stmt-${Date.now()}`,
-          party: /counterparty|đối\s*phương/i.test(rawStmt) ? 'counterparty' : (/adjuster|giám\s*định/i.test(rawStmt) ? 'adjuster' : 'insured'),
+          party: /counterparty|đối\s*phương/i.test(rawStmt) ? 'counterparty' : (/other|witness|nhân\s*chứng/i.test(rawStmt) ? 'other' : 'insured'),
           title: rawStmt.length > 48 ? `${rawStmt.slice(0, 45).trim()}...` : rawStmt,
           statement: rawStmt,
           status: 'unknown',
-          evidenceNote: 'Entered via AI Chat as analysis input.',
+          evidenceNote: 'Reference statement entered via AI Chat.',
         }];
       }
     }
 
     store.agentDraftBySession[activeSess.id] = nextDraft;
 
+    const hasPrimaryReport = Boolean(nextDraft.fieldReport && nextDraft.fieldReport.status === 'ready');
+    const hasPrimaryInput = Boolean(nextDraft.clips.length || hasPrimaryReport);
+
     const uc50ClipQuestion = {
       mode: 'clips',
       shortLabel: 'Clips',
-      text: 'Camera clips',
+      text: 'Camera clips or field report',
       validate: (ans) => (
         Array.isArray(ans?.clips) && ans.clips.length
           ? { error: '', okHint: `${ans.clips.length} clip${ans.clips.length === 1 ? '' : 's'} ready` }
-          : { error: 'Upload at least 1 clip.' }
+          : { error: 'Upload at least 1 clip or attach a readable field report (.pdf/.docx).' }
       ),
     };
     const uc50PolicyQuestion = {
@@ -123,7 +135,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
       },
     };
 
-    if (!nextDraft.policyNo && !nextDraft.clips.length) {
+    if (!nextDraft.policyNo && !hasPrimaryInput) {
       return {
         text: '',
         questionPrompt: {
@@ -135,7 +147,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
               optional: true,
               shortLabel: 'Optional',
               text: 'Optional details',
-              placeholder: 'Location, time, or summary',
+              placeholder: 'Location, time, or party statement',
             },
           ],
         },
@@ -147,7 +159,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
         questionPrompt: { questions: [uc50PolicyQuestion] },
       };
     }
-    if (!nextDraft.clips.length) {
+    if (!hasPrimaryInput) {
       return {
         text: '',
         questionPrompt: { questions: [uc50ClipQuestion] },
@@ -244,6 +256,22 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
     const sumM = trimmed.match(/(?:summary(?:\s+to)?|tóm\s*tắt(?:\s+thành)?)\s*[:\-]\s*([^;\n]+)/i)
       || trimmed.match(/(?:summary(?:\s+to)|tóm\s*tắt(?:\s+thành))\s+([^;\n]+)/i);
     if (sumM && !/remove|bỏ/i.test(sumM[1])) nextDraft.changes.summary = sumM[1].trim();
+    const reportAct = ctx.fn.extractFieldReportFromText?.(trimmed);
+    if (reportAct) nextDraft.changes.fieldReportAction = reportAct;
+    const stmtEditM = trimmed.match(/(?:party\s+statement|statement|lời\s*khai)\s*[:\-]\s*([^;\n]+)/i);
+    if (stmtEditM) {
+      const rawStmt = stmtEditM[1].trim();
+      if (rawStmt) {
+        nextDraft.changes.partyStatementUpdate = [{
+          id: `stmt-${Date.now()}`,
+          party: /counterparty|đối\s*phương/i.test(rawStmt) ? 'counterparty' : (/other|witness|nhân\s*chứng/i.test(rawStmt) ? 'other' : 'insured'),
+          title: rawStmt.length > 48 ? `${rawStmt.slice(0, 45).trim()}...` : rawStmt,
+          statement: rawStmt,
+          status: 'unknown',
+          evidenceNote: 'Reference statement updated via AI Chat.',
+        }];
+      }
+    }
 
     store.agentDraftBySession[activeSess.id] = nextDraft;
 

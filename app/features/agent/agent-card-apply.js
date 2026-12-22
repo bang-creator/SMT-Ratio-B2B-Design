@@ -1,8 +1,14 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
-import { esc, formatSecMMSS } from '../../shared/formatters.js';
+import { esc, formatSecMMSS, nowStamp } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
-import { normalizePartyStatements, statementSignature, toStatementContextItems } from '../../shared/party-statements.js';
+import { normalizePartyStatements, statementSignature } from '../../shared/party-statements.js';
+import {
+  buildDefaultExcerptsFromReport,
+  syncCaseFieldReportContexts,
+  toFieldReportContextItems,
+  validateFieldReportFile,
+} from '../../shared/field-report.js';
 import { findCatalogModifierByTitle } from '../../data/modifier-catalog.js';
 
 export function registerAgentCardApply(ctx) {
@@ -13,12 +19,20 @@ export function registerAgentCardApply(ctx) {
     const p = card.payload || {};
 
     if (card.uc === 'uc50') {
-      if (!POLICY_DIRECTORY[p.policyNo] || !p.clips?.length) {
-        card.status = 'superseded';
-        return { ok: false, text: 'Policy or clips became invalid. Please create a revised draft.' };
-      }
+      const hasClips = Boolean(p.clips?.length);
+      const hasReadyReport = Boolean(p.fieldReport && p.fieldReport.status === 'ready');
+      const rawPol = String(p.policyNo || '').trim();
+      const polMatch = POLICY_DIRECTORY[rawPol] || POLICY_DIRECTORY[rawPol.toUpperCase()];
+      const casePolicyNo = polMatch ? (POLICY_DIRECTORY[rawPol] ? rawPol : rawPol.toUpperCase()) : (rawPol || 'POL-2026-88412');
+      const caseCustomerName = String(p.customerName || '').trim() || polMatch?.customerName || 'Kim Min-jun';
+      const casePlate = String(p.plate || '').trim() || polMatch?.plate || '12가 3456';
+      const caseId = String(p.id || '').trim() || `CASE-2026-0${149 + store.cases.length - 8}`;
+      p.id = caseId;
+      p.policyNo = casePolicyNo;
+      p.customerName = caseCustomerName;
+      p.plate = casePlate;
       const videos = [1, 2, 3, 4].map((slotNo) => {
-        const match = p.clips.find((x) => x.slot === slotNo);
+        const match = (p.clips || []).find((x) => x.slot === slotNo);
         const preset = SLOT_PRESETS.find((x) => x.slot === slotNo);
         return {
           slot: slotNo,
@@ -34,7 +48,7 @@ export function registerAgentCardApply(ctx) {
         signature: statementSignature(s),
       }));
       const initialContexts = p.summary ? [{ id: 'case-summary', kind: 'text', label: 'Case summary', text: p.summary }] : [];
-      initialContexts.push(...toStatementContextItems(normalizedStmts));
+      initialContexts.push(...toFieldReportContextItems(p.fieldReport));
       const newCase = {
         id: p.id,
         plate: p.plate,
@@ -55,6 +69,7 @@ export function registerAgentCardApply(ctx) {
         interpretation: '',
         rerunGuidance: p.summary ? { 1: p.summary } : {},
         step1Contexts: initialContexts,
+        fieldReport: p.fieldReport ? { ...p.fieldReport } : null,
         partyStatements: normalizedStmts,
         versions: [],
         factors: [
@@ -69,11 +84,13 @@ export function registerAgentCardApply(ctx) {
         ],
         pdfSections: [
           { id: 'sec1', title: '1. Case & policy metadata', enabled: true, body: `${p.id} | Policy ${p.policyNo} | Plate ${p.plate}` },
-          { id: 'sec2', title: '2. Video keyframes', enabled: true, body: `Synced ${p.clips.length} clip(s). Impact at 00:12.4.` },
-          { id: 'sec3', title: '3. KNIA chart rationale', enabled: true, body: 'KNIA-205 pending confirmation.' },
+          { id: 'sec2', title: '2. Primary evidence', enabled: true, body: hasClips ? `Synced ${p.clips.length} clip(s)${hasReadyReport ? ` + ${p.fieldReport.fileName}` : ''}.` : `Field report: ${p.fieldReport?.fileName || 'attached'}.` },
+          { id: 'sec3', title: '3. Accident case rationale', enabled: true, body: 'Accident case 205 pending confirmation.' },
         ],
         noticeChannel: 'kakao',
-        noticeMessage: `Hello ${p.customerName},\nVideo clips for ${p.id} (${p.plate}) were received for KNIA analysis.`,
+        noticeMessage: hasClips
+          ? `Hello ${p.customerName},\nVideo clips for ${p.id} (${p.plate}) were received for accident case review.`
+          : `Hello ${p.customerName},\nField report for ${p.id} (${p.plate}) were received for accident case review.`,
         publicNoticeLink: '',
         noticePrecedentState: {},
         selectedEvidenceMap: {},
@@ -83,7 +100,7 @@ export function registerAgentCardApply(ctx) {
         step3AnalysedKey: null,
       };
       store.cases.unshift(newCase);
-      logActivity(p.id, 'OTHER', `Created case via AI Chat (${p.clips.length} clips)`, 'Adjuster');
+      logActivity(p.id, 'OTHER', `Created case via AI Chat (${(p.clips || []).length} clips${hasReadyReport ? `, ${p.fieldReport.fileName}` : ''})`, 'Adjuster');
       card.status = 'applied';
       if (sess) {
         sess.navId = 'case-detail';
@@ -93,7 +110,7 @@ export function registerAgentCardApply(ctx) {
       ctx.fn.renderCaseQueueRows();
       ctx.fn.openCaseWorkbench(p.id, false);
       showUxToast(`Created ${esc(p.id)}`);
-      return { ok: true, text: `Created ${p.id}.` };
+      return { ok: true, text: `Created ${p.id}${hasReadyReport ? ` with ${p.fieldReport.fileName}` : ''}.` };
     }
 
     if (card.uc === 'uc51') {
@@ -131,6 +148,42 @@ export function registerAgentCardApply(ctx) {
         if (sumCtx) sumCtx.text = ch.summary;
         else targetCase.step1Contexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: ch.summary });
       }
+      let reportChanged = false;
+      let statementsUpdated = false;
+      let reportNote = '';
+      if (ch.fieldReportAction) {
+        const act = ch.fieldReportAction;
+        if (act.action === 'remove') {
+          targetCase.fieldReport = null;
+          reportChanged = true;
+          logParts.push('removed field report');
+          reportNote = 'Field report removed.';
+        } else if (act.status === 'ready') {
+          targetCase.fieldReport = {
+            fileName: act.fileName,
+            fileType: act.fileType || 'pdf',
+            sizeKb: act.sizeKb || 620,
+            status: 'ready',
+            uploadedAt: 'Just now',
+            errorMessage: '',
+            excerpts: act.excerpts || [],
+          };
+          targetCase.autoHaltReason = null;
+          reportChanged = true;
+          logParts.push(`field report -> ${act.fileName}`);
+          reportNote = `Field report "${act.fileName}" is ready.`;
+        } else {
+          reportNote = `Could not read "${act.fileName}". Current field report remains active.`;
+        }
+        syncCaseFieldReportContexts(targetCase);
+      }
+      if (Array.isArray(ch.partyStatementUpdate) && ch.partyStatementUpdate.length) {
+        const existing = normalizePartyStatements(targetCase.partyStatements);
+        targetCase.partyStatements = [...existing, ...ch.partyStatementUpdate];
+        if (targetCase.exportState?.reportStatus === 'draft') targetCase.step4StatementsUpdated = true;
+        statementsUpdated = true;
+        logParts.push('updated reference party statement');
+      }
       if (Array.isArray(targetCase.pdfSections) && targetCase.pdfSections[0]) {
         targetCase.pdfSections[0].body = `${targetCase.id} | Plate ${targetCase.plate} | ${targetCase.location}`;
       }
@@ -139,17 +192,25 @@ export function registerAgentCardApply(ctx) {
       if (sess) delete store.agentDraftBySession[sess.id];
       ctx.fn.renderCaseQueueRows();
       if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+        ctx.fn.renderBanners?.(targetCase);
+        ctx.fn.renderVideoTimeline?.(targetCase);
         if (store.activeStep === 1) ctx.fn.renderStep1(targetCase, false);
+        else if (store.activeStep === 2) ctx.fn.renderStep2?.(targetCase, false);
+        else if (store.activeStep === 4) ctx.fn.renderStep4?.(targetCase);
         ctx.fn.renderFloatBar(targetCase);
       }
       showUxToast(`Updated ${esc(targetCase.id)}`);
+      const shouldOfferRerun = summaryChanged || reportChanged;
+      const resultText = [
+        reportNote || (statementsUpdated && !shouldOfferRerun ? 'Party statements saved for reference.' : `Updated ${targetCase.id}.`),
+      ].filter(Boolean).join(' ');
       return {
         ok: true,
-        text: summaryChanged ? '' : `Updated ${targetCase.id}.`,
-        questionPrompt: summaryChanged ? {
+        text: shouldOfferRerun ? reportNote : resultText,
+        questionPrompt: shouldOfferRerun ? {
           questions: [{
             mode: 'options',
-            text: 'Re-run AI analysis?',
+            text: reportChanged ? 'Re-analyse Step 1 with updated field report?' : 'Re-run AI analysis?',
             options: [
               { label: 'Re-run now', action: 'rerun-step1', caseId: targetCase.id },
               { label: 'Later', value: 'Later', action: 'dismiss-rerun' },
@@ -640,6 +701,41 @@ export function registerAgentCardApply(ctx) {
         }
         updateAgentCardField(card, cardEl, 'clips', p.clips);
       }
+      return;
+    }
+
+    if (target.matches?.('[data-card-report-file-input]')) {
+      const file = target.files?.[0];
+      if (file && card.uc === 'uc50') {
+        const p = card.payload;
+        const check = validateFieldReportFile(file);
+        const sizeKb = Math.max(1, Math.round((Number(file.size) || 1024 * 640) / 1024));
+        const fileName = file.name || 'Field_Report.pdf';
+        p.fieldReport = {
+          fileName,
+          fileType: check.fileType || 'pdf',
+          sizeKb,
+          status: check.valid ? 'ready' : 'error',
+          uploadedAt: nowStamp(),
+          errorMessage: check.error || '',
+          excerpts: check.valid ? buildDefaultExcerptsFromReport(fileName) : [],
+        };
+        const label = `${fileName} (${check.valid ? 'Ready' : 'Read failed'})`;
+        const valEl = cardEl.querySelector('[data-card-dyn="fieldReport"]');
+        if (valEl) valEl.textContent = label;
+        const uploadBtn = cardEl.querySelector('[data-card-report-upload-btn]');
+        if (uploadBtn) uploadBtn.textContent = 'Replace report';
+        const barEl = target.closest('.ux-agent-card__upload-bar');
+        if (barEl && !barEl.querySelector('[data-card-report-remove-btn]')) {
+          const rmBtn = document.createElement('ds-button');
+          rmBtn.setAttribute('variant', 'ghost');
+          rmBtn.setAttribute('data-card-report-remove-btn', '');
+          rmBtn.textContent = 'Remove';
+          barEl.insertBefore(rmBtn, target);
+        }
+        ctx.fn.updateAgentCardRowMeta(card, 'fieldReport', { value: label, provenance: 'User' });
+      }
+      target.value = '';
       return;
     }
 

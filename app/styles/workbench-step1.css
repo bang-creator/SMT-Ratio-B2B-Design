@@ -326,9 +326,9 @@
 
 .ux-as-hero {
   display: grid;
-  grid-template-columns: clamp(240px, 52%, 350px) minmax(0, 1fr);
+  grid-template-columns: clamp(180px, 38%, 220px) minmax(0, 1fr);
   column-gap: var(--space-5);
-  align-items: stretch;
+  align-items: center;
   border-radius: 0;
   border: 0;
   border-top: 0;
@@ -384,8 +384,8 @@
   justify-content: center;
   flex: 0 0 auto;
   width: 100%;
-  max-width: 350px;
-  aspect-ratio: 16 / 9;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
   margin-block: auto;
   border-radius: var(--radius-md);
   border: 0;

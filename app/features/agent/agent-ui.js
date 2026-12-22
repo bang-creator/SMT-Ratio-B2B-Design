@@ -171,7 +171,19 @@ export function registerAgentUi(ctx) {
         </div>
         <div class="ux-agent-card__upload-bar">
           <ds-button variant="secondary" size="sm" data-card-clip-upload-btn>Upload clip</ds-button>
-          <input type="file" data-card-clip-file-input accept=".mp4,.mov,.avi,.mkv,video/*" multiple hidden />
+          <input type="file" data-card-clip-file-input multiple hidden />
+        </div>
+      `;
+    }
+    if (edit.kind === 'field-report') {
+      const report = card.payload?.fieldReport || null;
+      const label = report ? `${report.fileName} (${report.status === 'ready' ? 'Ready' : 'Read failed'})` : 'None attached';
+      return `
+        <div class="ux-agent-card__val" data-card-dyn="fieldReport">${esc(label)}</div>
+        <div class="ux-agent-card__upload-bar">
+          <ds-button variant="secondary" data-card-report-upload-btn>${report ? 'Replace report' : 'Upload report'}</ds-button>
+          ${report ? '<ds-button variant="ghost" data-card-report-remove-btn>Remove</ds-button>' : ''}
+          <input type="file" data-card-report-file-input hidden />
         </div>
       `;
     }

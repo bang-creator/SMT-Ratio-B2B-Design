@@ -10,9 +10,11 @@ import {
   ICON_COPY_SM,
   ICON_DOWNLOAD,
   ICON_EXPORT_DOC,
+  ICON_FIELD_REPORT,
   ICON_INFO_CIRCLE,
   ICON_PLUS,
   ICON_PRINT,
+  ICON_REFERENCE_STMT,
   ICON_ROTATE_CW,
   ICON_S4_ASSESSMENT,
   ICON_S4_EVIDENCE,
@@ -35,10 +37,12 @@ import {
 } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
+import { caseHasReadableFieldReport, formatFieldReportMeta } from '../../shared/field-report.js';
 import {
   getPartyRoleLabel,
   normalizePartyStatements,
   renderPartyStatementReadonlyHtml,
+  renderReferenceStatementsListHtml,
 } from '../../shared/party-statements.js';
 import { buildCaseFacts, caseHasVideo, getSelectedFacts } from '../../shared/case-facts.js';
 
@@ -61,9 +65,6 @@ export function registerStep4Export(ctx) {
   const getSelectedEvidence = (c, chart) =>
     ctx.fn.getSelectedEvidenceList ? ctx.fn.getSelectedEvidenceList(c, chart) : [];
 
-  const getSelectedStatements = (c) =>
-    ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : normalizePartyStatements(c?.partyStatements);
-
   const getSelectedFactsList = (c, chart) =>
     ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : getSelectedFacts(c, chart);
 
@@ -76,7 +77,6 @@ export function registerStep4Export(ctx) {
     const allFacts = buildCaseFacts(c, chart);
     const selectedFacts = getSelectedFactsList(c, chart);
     const evList = getSelectedEvidence(c, chart);
-    const stmtList = getSelectedStatements(c);
     const calc = computeNegotiatedRatio(c);
     const mods = getActiveModifiers(c);
     const evCams = hasVid
@@ -88,9 +88,20 @@ export function registerStep4Export(ctx) {
       : [];
     const videoSig = (c.videos || []).map((v) => `${v.slot}:${v.present ? 1 : 0}`).join(',');
     const evSig = selectedFacts.map((f) => `${f.id}@${f.chosenOption?.id || 'opt'}`).join(',');
-    const stmtSig = stmtList.map((s) => s.id).join(',');
     const modSig = mods.map((m) => `${m.id}:${m.status}:${m.delta}:${m.side}`).join(',');
-    const fingerprint = `${chart.code}|${calc.text}|${evSig}|s:${stmtSig}|${modSig}|${videoSig}`;
+    const frName = c.fieldReport?.fileName || '';
+    const frStatus = c.fieldReport?.status || 'none';
+    const frMeta = c.fieldReport
+      ? {
+          fileName: c.fieldReport.fileName,
+          fileType: c.fieldReport.fileType,
+          sizeKb: c.fieldReport.sizeKb,
+          status: c.fieldReport.status,
+          uploadedAt: c.fieldReport.uploadedAt,
+        }
+      : null;
+    const stmtSnapshots = normalizePartyStatements(c.partyStatements).map((s) => ({ ...s }));
+    const fingerprint = `${chart.code}|${calc.text}|${evSig}|fr:${frName || 'none'}:${frStatus}|${modSig}|${videoSig}`;
     return {
       fingerprint,
       hasVideo: hasVid,
@@ -110,6 +121,10 @@ export function registerStep4Export(ctx) {
       pendingModCount: calc.pendingCount,
       netModDelta: calc.finalOur - calc.baseOur,
       modifiersSummary: mods.map((m) => `${m.title} (${formatAddPct(Math.abs(Number(m.delta) || 0))})`).slice(0, 3),
+      fieldReportName: frName,
+      fieldReportStatus: frStatus,
+      fieldReport: frMeta,
+      partyStatements: stmtSnapshots,
     };
   };
 
@@ -282,6 +297,13 @@ export function registerStep4Export(ctx) {
         after: `${liveSnap.modifiersCount} active`,
       });
     }
+    if ((prevSnap.fieldReportName || '') !== (liveSnap.fieldReportName || '') || (prevSnap.fieldReportStatus || 'none') !== (liveSnap.fieldReportStatus || 'none')) {
+      changes.push({
+        field: 'Field report',
+        before: prevSnap.fieldReportName || 'None',
+        after: liveSnap.fieldReportName || 'None',
+      });
+    }
     if (changes.length === 0 && prevSnap.fingerprint !== liveSnap.fingerprint) {
       changes.push({
         field: 'Source case telemetry',
@@ -328,11 +350,7 @@ export function registerStep4Export(ctx) {
   const getActiveLink = (st) => st?.notice?.links?.[0] || null;
 
   const applyReportFieldUpdate = (caseRef, key, label, rawVal) => {
-    const val = String(rawVal || '').trim();
-    if (!val) {
-      showUxToast(`${label} cannot be empty.`);
-      return false;
-    }
+    const val = String(rawVal || '').trim() || '-';
     const st = ensureExportState(caseRef);
     const stamp = nowStamp();
     st.fields[key] = val;
@@ -432,10 +450,17 @@ export function registerStep4Export(ctx) {
     const snap = snapObj?.snapshot || computeSourceSnapshot(c);
     const verLabel = snapObj?.ver || st.currentVer;
     const isConfirmedVer = snapObj?.status === 'confirmed';
-    const stmts = getSelectedStatements(c);
-    const stmtPaperSummary = stmts.length
-      ? stmts.map((s) => `[${getPartyRoleLabel(s.party)}] ${s.title}: ${s.statement}`).join(' · ')
+    const isDraftVer = !snapObj || snapObj.status === 'draft';
+    const refStmts = !isDraftVer && Array.isArray(snapObj?.snapshot?.partyStatements)
+      ? snapObj.snapshot.partyStatements
+      : normalizePartyStatements(c.partyStatements);
+    const stmtPaperSummary = refStmts.length
+      ? refStmts.map((s) => `[${getPartyRoleLabel(s.party)}] ${s.title}: ${s.statement}`).join(' · ')
       : 'No party statements recorded';
+    const activeReport = !isDraftVer && snapObj?.snapshot && 'fieldReport' in snapObj.snapshot
+      ? snapObj.snapshot.fieldReport
+      : c.fieldReport;
+    const reportLine = (activeReport && activeReport.status === 'ready' && activeReport.fileName) ? activeReport.fileName : 'None attached';
     return `
       <div class="ux-s4-report-paper">
         <div class="ux-s4-report-paper__head">
@@ -446,20 +471,21 @@ export function registerStep4Export(ctx) {
           <ds-badge pill tone="${isConfirmedVer ? 'green' : 'default'}">${esc(verLabel)}</ds-badge>
         </div>
         <div class="ux-s4-report-paper__metrics">
-          <div><span>Accident scenario</span><strong>${esc(snap.chartLabel)}</strong></div>
+          <div><span>Accident case</span><strong>${esc(snap.chartLabel)}</strong></div>
           <div><span>Base ratio</span><strong>${esc(snap.baseRatio)}</strong></div>
           <div><span>Final ratio</span><strong>${esc(snap.finalRatio)}</strong></div>
           <div><span>Evidence</span><strong>${snap.evidenceCount} selected</strong></div>
         </div>
-        <div class="ux-s4-report-paper__sec"><strong>Scenario</strong><p>${esc(snap.chartTitle)}</p></div>
-        <div class="ux-s4-report-paper__sec"><strong>Party statements</strong><p>${esc(stmtPaperSummary)}</p></div>
-        <div class="ux-s4-report-paper__sec"><strong>Selected evidence</strong><p>${esc((snap.evidenceSummary || []).join(' · ') || 'No evidence selected')}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Accident case</strong><p>${esc(snap.chartTitle)}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Field report</strong><p>${esc(reportLine)}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Selected evidence (Video &amp; Field report)</strong><p>${esc((snap.evidenceSummary || []).join(' · ') || 'No evidence selected')}</p></div>
         <div class="ux-s4-report-paper__sec"><strong>Adjustment factors</strong><p>${esc((snap.modifiersSummary || []).join(' · ') || 'No active adjustment factors')}</p></div>
+        <div class="ux-s4-report-paper__sec"><strong>Reference · Party statements</strong><p>${esc(stmtPaperSummary)}</p></div>
         <div class="ux-s4-report-paper__sec"><strong>Employee explanation</strong><p>${esc(fields.explanation)}</p></div>
         <div class="ux-s4-report-paper__sec"><strong>Next action</strong><p>${esc(fields.nextAction)}</p></div>
         <div class="ux-s4-report-paper__sec"><strong>Internal notes (not shared)</strong><p>${esc(fields.internalNotes)}</p></div>
         <div class="ux-s4-report-paper__foot">
-          Metadata: Version ${esc(verLabel)} · Chart ${esc(snap.chartCode)} · ${snap.evidenceCount} evidence cues · ${snapObj?.confirmedAt ? `Confirmed ${esc(snapObj.confirmedAt)}` : 'Unconfirmed draft'}
+          Metadata: Version ${esc(verLabel)} · ${esc(snap.chartLabel)} · ${snap.evidenceCount} evidence cues · ${snapObj?.confirmedAt ? `Confirmed ${esc(snapObj.confirmedAt)}` : 'Unconfirmed draft'}
         </div>
       </div>
     `;
@@ -542,11 +568,7 @@ export function registerStep4Export(ctx) {
         renderStep4(caseRef);
         return;
       }
-      const val = String(textareaEl?.value || '').trim();
-      if (!val) {
-        showUxToast(`${label} cannot be empty.`);
-        return;
-      }
+      const val = String(textareaEl?.value || '').trim() || '-';
       if (scope === 'report') {
         if (!applyReportFieldUpdate(caseRef, key, label, val)) return;
       } else if (scope === 'notice') {
@@ -727,7 +749,9 @@ export function registerStep4Export(ctx) {
         ['Location', c.location || 'Intersection zone', true],
       ];
       const presentVideos = videos.filter((v) => v.present);
-      const stmts = getSelectedStatements(c);
+      const refStmts = normalizePartyStatements(c.partyStatements);
+      const reportObj = c.fieldReport || null;
+      const reportReady = caseHasReadableFieldReport(c);
       bodyEl.innerHTML = `
         <div class="ux-s4-info-modal">
           <div class="ux-s4-info-grid">
@@ -737,6 +761,26 @@ export function registerStep4Export(ctx) {
                 <span class="ux-s4-detail-item__val">${esc(val)}</span>
               </div>
             `).join('')}
+          </div>
+          <div class="ux-s4-info-cameras">
+            <div class="ux-s4-info-cameras__head">
+              <span class="ux-s4-detail-item__label">Field report</span>
+              <span class="ux-s4-info-cameras__count">${reportObj?.fileName ? (reportReady ? 'Primary source' : 'Read failed') : 'None'}</span>
+            </div>
+            ${!reportObj?.fileName ? '<p class="ux-stmt-empty">No field report attached.</p>' : `
+              <div class="ux-report-card" data-status="${esc(reportObj.status || 'ready')}">
+                <div class="ux-report-card__head">
+                  <div class="ux-report-card__lead">
+                    <span class="ux-report-card__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
+                    <div class="ux-report-card__info">
+                      <div class="ux-report-card__name">${esc(reportObj.fileName)}</div>
+                      <div class="ux-report-card__meta ux-num">${esc(formatFieldReportMeta(reportObj))}</div>
+                    </div>
+                  </div>
+                  ${reportReady ? '<ds-button variant="secondary" data-ux-s4-info-open-report>Open file</ds-button>' : '<ds-badge pill tone="red">Read failed</ds-badge>'}
+                </div>
+              </div>
+            `}
           </div>
           <div class="ux-s4-info-cameras">
             <div class="ux-s4-info-cameras__head">
@@ -763,15 +807,16 @@ export function registerStep4Export(ctx) {
           </div>
           <div class="ux-s4-info-statements">
             <div class="ux-s4-info-cameras__head">
-              <span class="ux-s4-detail-item__label">Party statements</span>
-              <span class="ux-s4-info-cameras__count ux-num">${stmts.length} recorded</span>
+              <span class="ux-s4-detail-item__label">Party statements · Reference</span>
+              <span class="ux-s4-info-cameras__count ux-num">${refStmts.length} recorded</span>
             </div>
-            ${stmts.length === 0
-              ? '<p class="ux-stmt-empty">No party statements recorded.</p>'
-              : `<div class="ux-s4-info-stmt-list">${stmts.map((s) => renderPartyStatementReadonlyHtml(s)).join('')}</div>`}
+            ${renderReferenceStatementsListHtml(refStmts, { emptyText: 'No party statements recorded.' })}
           </div>
         </div>
       `;
+      bodyEl.querySelector('[data-ux-s4-info-open-report]')?.addEventListener('click', () => {
+        ctx.fn.openFieldReportPreview?.(reportObj);
+      });
     } else if (sectionKey === 'mainEvents') {
       titleEl.textContent = 'Main events';
       const st = ensureExportState(c);
@@ -816,14 +861,11 @@ export function registerStep4Export(ctx) {
           }
           bodyEl.querySelector('[data-ux-s4-events-cancel]')?.addEventListener('click', () => renderEventsBody(false));
           bodyEl.querySelector('[data-ux-s4-events-save]')?.addEventListener('click', () => {
-            const nextEvents = String(bodyEl.querySelector('[data-ux-s4-events-input]')?.value || '')
+            const rawEvents = String(bodyEl.querySelector('[data-ux-s4-events-input]')?.value || '')
               .split(/\r?\n/)
               .map((line) => line.trim())
               .filter(Boolean);
-            if (nextEvents.length === 0) {
-              showUxToast('Main events cannot be empty.');
-              return;
-            }
+            const nextEvents = rawEvents.length > 0 ? rawEvents : ['No main events recorded.'];
             st.fields.mainEvents = nextEvents;
             st.updatedAt = nowStamp();
             logActivity(c.id, 'REPORT', `Updated main events (${nextEvents.length})`, 'Adjuster');
@@ -1051,11 +1093,7 @@ export function registerStep4Export(ctx) {
             renderUncertaintyModalBody(null);
           });
           bodyEl.querySelector('[data-ux-s4-uncertainty-save]')?.addEventListener('click', () => {
-            const nextVal = String(bodyEl.querySelector(`[data-ux-s4-uncertainty-input="${editingField}"]`)?.value || '').trim();
-            if (!nextVal) {
-              showUxToast('Note cannot be empty.');
-              return;
-            }
+            const nextVal = String(bodyEl.querySelector(`[data-ux-s4-uncertainty-input="${editingField}"]`)?.value || '').trim() || '-';
             st.fields[editingField] = nextVal;
             if (editingField === 'uncertainty') c.haltReason = nextVal;
             st.updatedAt = nowStamp();
@@ -1509,6 +1547,7 @@ export function registerStep4Export(ctx) {
     if (!st.notice.customEdited?.result) {
       st.notice.customText.result = buildAiNoticeSummary(c, liveChart, liveSnap, st.fields);
     }
+    c.step4StatementsUpdated = false;
     logActivity(c.id, 'REPORT', `Confirmed internal report ${st.currentVer} (${liveSnap.chartLabel} · ${liveSnap.finalRatio})`, 'Adjuster');
     ctx.fn.promoteActiveDraftToConfirmed?.(c);
     showUxToast(`Report ${st.currentVer} confirmed. Customer notice is now unlocked.`);
@@ -1604,9 +1643,32 @@ export function registerStep4Export(ctx) {
       `
       : '';
 
+    const stmtUpdatedBannerHtml = (isDraft && c.step4StatementsUpdated)
+      ? `
+        <ds-callout tone="warning" title="Party statements updated" class="ux-s4-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          <p class="ux-s4-callout-text">Reference statements changed while editing this draft. Review the Party statements section before confirming.</p>
+          <div slot="action" class="ux-s4-callout-actions">
+            <ds-button variant="secondary" data-ux-s4-act="mark-stmt-reviewed">Mark reviewed</ds-button>
+          </div>
+        </ds-callout>
+      `
+      : '';
+    const activeVerObj = st.reportVersions.find((v) => v.ver === (st.selectedVer || st.currentVer))
+      || st.reportVersions.find((v) => v.ver === st.currentVer)
+      || null;
+    const useFrozenSnap = Boolean(activeVerObj && activeVerObj.status !== 'draft' && activeVerObj.snapshot);
+    const refStatements = useFrozenSnap && Array.isArray(activeVerObj.snapshot.partyStatements)
+      ? activeVerObj.snapshot.partyStatements
+      : normalizePartyStatements(c.partyStatements);
+    const activeFieldReport = useFrozenSnap && 'fieldReport' in activeVerObj.snapshot
+      ? activeVerObj.snapshot.fieldReport
+      : c.fieldReport;
+
     return `
       <div class="ux-s4-stack">
         ${bannerHtml}
+        ${stmtUpdatedBannerHtml}
 
         <section class="ux-heading-block ux-tug-card ux-s4-ratio-hero" aria-label="Final fault ratio summary">
           <div class="ux-s4-ratio-hero__main">
@@ -1760,12 +1822,16 @@ export function registerStep4Export(ctx) {
                   </div>
                 ` : `
                   <p class="ux-s4-aside-desc">${isConfirmed ? 'Confirmed version saved to Case history. Export PDF does not create a new version.' : 'Export PDF anytime without creating a version. Click Confirm report to save a Confirmed version.'}</p>
+                  ${activeFieldReport?.fileName ? `
+                    <div class="ux-s4-report-link">
+                      <span class="ux-s4-report-link__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
+                      <span class="ux-s4-report-link__name">${esc(activeFieldReport.fileName)}</span>
+                      ${activeFieldReport.status === 'ready' ? '<ds-button variant="ghost" data-ux-s4-act="open-field-report">Open</ds-button>' : ''}
+                    </div>
+                  ` : ''}
                   <div class="ux-s4-status-actions">
                     <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
                     <ds-button variant="secondary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
-                  </div>
-                  <div class="ux-s4-status-extra">
-                    <ds-button variant="ghost" block data-ux-s4-act="open-case-history">${ICON_S4_HISTORY}<span>View versions</span></ds-button>
                   </div>
                 `}
               </div>
@@ -2235,6 +2301,12 @@ export function registerStep4Export(ctx) {
         } else if (act === 'new-version') createNewStep4ReportVersion(c);
         else if (act === 'export-pdf') exportStep4Pdf(c, false);
         else if (act === 'open-case-history') ctx.fn.openCaseHistoryDock?.();
+        else if (act === 'open-field-report') {
+          if (c.fieldReport) ctx.fn.openFieldReportPreview?.(c.fieldReport);
+        } else if (act === 'mark-stmt-reviewed') {
+          c.step4StatementsUpdated = false;
+          renderStep4(c);
+        }
         else if (act === 'download-archive') exportStep4Pdf(c, true);
         else if (act === 'go-notice') {
           st.activeTab = 'notice';

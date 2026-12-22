@@ -251,7 +251,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       let contentNode = null;
       let copyVal = null;
       if (call.status === 'running') {
-        const pendingText = rec?.pendingOutputLabel || (rec?.hasVideo === false ? 'Analyzing party statements' : 'Analyzing video evidence');
+        const pendingText = rec?.pendingOutputLabel || (rec?.hasVideo === false ? 'Analyzing field report' : 'Analyzing video evidence');
         const shimmer = createShimmer(pendingText, true, 'ds-tool-run__pending');
         shimmer._shimmer.start();
         contentNode = shimmer;

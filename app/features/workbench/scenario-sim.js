@@ -163,7 +163,7 @@ export function registerScenarioSim(ctx) {
             <stop offset="100%" stop-color="var(--ux-sim-mask-white)" stop-opacity="1" />
           </radialGradient>
           <mask id="ux-knia-road-mask">
-            <rect x="0" y="0" width="320" height="180" fill="url(#ux-knia-stage-mask-grad)" />
+            <rect x="0" y="-70" width="320" height="320" fill="url(#ux-knia-stage-mask-grad)" />
           </mask>
 
           <!-- Directional subtle party ribbon fills (A Purple, B Yellow) -->
@@ -267,18 +267,18 @@ export function registerScenarioSim(ctx) {
             <circle cx="8.5" cy="0" r="2.6" fill="var(--ux-sim-lamp-off)" />
           </g>
 
-          <!-- Standard 4-way Korean Intersection Grid (320x180) -->
+          <!-- Standard 4-way Korean Intersection Grid (320x320 square centered on y=90) -->
           <g id="ux-knia-cross-grid" mask="url(#ux-knia-road-mask)">
-            <path d="M 124 0 H 196 V 54 H 320 V 126 H 196 V 180 H 124 V 126 H 0 V 54 H 124 Z" fill="url(#ux-knia-asphalt-grad)" />
+            <path d="M 124 -70 H 196 V 54 H 320 V 126 H 196 V 250 H 124 V 126 H 0 V 54 H 124 Z" fill="url(#ux-knia-asphalt-grad)" />
             <g fill="var(--ux-sim-centerline)" fill-opacity="0.58">
               <rect x="0" y="88.1" width="104" height="1.1" rx="0.55" />
               <rect x="0" y="90.8" width="104" height="1.1" rx="0.55" />
               <rect x="216" y="88.1" width="104" height="1.1" rx="0.55" />
               <rect x="216" y="90.8" width="104" height="1.1" rx="0.55" />
-              <rect x="158.1" y="0" width="1.1" height="34" rx="0.55" />
-              <rect x="160.8" y="0" width="1.1" height="34" rx="0.55" />
-              <rect x="158.1" y="146" width="1.1" height="34" rx="0.55" />
-              <rect x="160.8" y="146" width="1.1" height="34" rx="0.55" />
+              <rect x="158.1" y="-70" width="1.1" height="104" rx="0.55" />
+              <rect x="160.8" y="-70" width="1.1" height="104" rx="0.55" />
+              <rect x="158.1" y="146" width="1.1" height="104" rx="0.55" />
+              <rect x="160.8" y="146" width="1.1" height="104" rx="0.55" />
             </g>
             <g fill="var(--ux-sim-marking)">
               ${cwBars(110, 59, true)}
@@ -516,7 +516,7 @@ export function registerScenarioSim(ctx) {
     const blinkRCyA = spec.blinkA === 'right' ? 7.2 : -7.2;
 
     return `
-      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" data-ux-sim-loop="${loop ? 'true' : 'false'}" fill="none" aria-hidden="true">
+      <svg viewBox="0 -70 320 320" preserveAspectRatio="xMidYMid meet" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" data-ux-sim-loop="${loop ? 'true' : 'false'}" fill="none" aria-hidden="true">
         ${spec.envHtml}
         <g data-sim-dyn>
           <path data-sim-rb-a d="${rbPathA}" fill="${spec.gradA}" />
@@ -618,9 +618,9 @@ export function registerScenarioSim(ctx) {
         <div class="ux-cond-thumb-tip__head">
           <span class="ux-cond-thumb-tip__status" data-status="match">
             <span class="ux-cond-thumb-tip__dot" aria-hidden="true"></span>
-            <span>Party statement</span>
+            <span>Field report</span>
           </span>
-          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Party')}</span>
+          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Report')}</span>
         </div>
         ${renderCondStatementBlockHtml(stmt)}
       `;
@@ -637,9 +637,9 @@ export function registerScenarioSim(ctx) {
         <div class="ux-cond-thumb-tip__head">
           <span class="ux-cond-thumb-tip__status" data-status="match">
             <span class="ux-cond-thumb-tip__dot" aria-hidden="true"></span>
-            <span>Party statement</span>
+            <span>Field report</span>
           </span>
-          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Party')}</span>
+          <span class="ux-cond-thumb-tip__sub">${esc(stmt.roleLabel || 'Report')}</span>
         </div>
         ${renderCondStatementBlockHtml(stmt)}
       `;

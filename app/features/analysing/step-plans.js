@@ -537,26 +537,26 @@ const buildStatementOnlyStep1Steps = (rec) => {
   const stmtCountLabel = stmtCount > 0
     ? `${stmtCount} statement${stmtCount === 1 ? '' : 's'}`
     : 'Statements';
-  const readTitle = stmtCount > 0
-    ? `Read ${stmtCount} party statement${stmtCount === 1 ? '' : 's'}`
-    : 'Read party statements';
+  const readTitle = rec?.fieldReportName
+    ? `Read field report (${rec.fieldReportName})`
+    : (stmtCount > 0 ? `Read field report (${stmtCount} excerpt${stmtCount === 1 ? '' : 's'})` : 'Read field report');
 
   return [
     {
       id: 'stmt-read',
-      tool: 'statement-read',
+      tool: 'report-read',
       title: readTitle,
-      runningTitle: 'Reading party statements',
+      runningTitle: 'Reading field report',
       durationMs: 2200,
-      summary: stmtCountLabel,
+      summary: rec?.fieldReportName ? 'Field report' : stmtCountLabel,
       proseOnly: true,
       thinkingSteps: [
-        `Ingesting ${stmtCount > 0 ? stmtCount : 'submitted'} party statement(s) and case intake notes for ${caseId}${plate ? ` (${plate})` : ''}...`,
-        'Parsed party roles, sequence claims, and disputed points from written accounts.',
+        `Ingesting field report excerpts and case intake notes for ${caseId}${plate ? ` (${plate})` : ''}...`,
+        'Parsed officer scene measurements, sequence notes, and disputed points.',
       ],
       output: {
         type: 'prose',
-        text: `Read ${stmtCount > 0 ? stmtCount : 'all available'} party statement${stmtCount === 1 ? '' : 's'} for ${caseId}${plate ? ` (${plate})` : ''} and indexed party claims without video feeds.${hasContext ? ` Context: ${allNotes.join('; ')}.` : ''}`,
+        text: `Read field report${rec?.fieldReportName ? ` (${rec.fieldReportName})` : ''} for ${caseId}${plate ? ` (${plate})` : ''} without camera feeds.${hasContext ? ` Context: ${allNotes.join('; ')}.` : ''}`,
       },
     },
     {
@@ -568,31 +568,31 @@ const buildStatementOnlyStep1Steps = (rec) => {
       summary: 'Key facts',
       proseOnly: true,
       thinkingSteps: [
-        `Extracting approach geometry, signal state, and maneuver assertions for ${scenario}...`,
-        `Grouped core accident facts across party accounts (${statementSignalState}).`,
+        `Extracting approach geometry, signal state, and maneuver notes for ${scenario}...`,
+        `Grouped core accident facts from field report (${statementSignalState}).`,
       ],
       output: {
         type: 'prose',
-        text: `Extracted structured accident facts for ${scenario} from written statements: ${statementSignalState}; ${profile.violation}.${hasContext ? ` Adjuster notes applied: ${allNotes.join('; ')}.` : ''}`,
+        text: `Extracted structured accident facts for ${scenario} from field report: ${statementSignalState}; ${profile.violation}.${hasContext ? ` Notes applied: ${allNotes.join('; ')}.` : ''}`,
       },
     },
     {
       id: 'stmt-rank-scenarios',
       tool: 'knia-ranking',
-      title: `Ranked KNIA scenarios (${matchFit} fit)`,
-      runningTitle: 'Ranking KNIA scenarios',
+      title: `Ranked accident cases (${matchFit} fit)`,
+      runningTitle: 'Ranking accident cases',
       durationMs: 2400,
       summary: confVal,
       proseOnly: true,
       thinkingSteps: [
         hasContext
-          ? `Scoring KNIA scenario candidates against extracted statement facts and adjuster context (${allNotes.join('; ')})...`
-          : 'Scoring KNIA scenario candidates against extracted statement facts and right-of-way rules...',
+          ? `Scoring accident case candidates against field report facts (${allNotes.join('; ')})...`
+          : 'Scoring accident case candidates against field report facts and right-of-way rules...',
         `Top candidate ${profile.chart} ranked at ${matchFit} fit (${confVal}).`,
       ],
       output: {
         type: 'prose',
-        text: `Ranked matching KNIA scenarios from statement facts (${confVal}): ${profile.chart} (${scenario}) scored ${matchFit} fit based on stated maneuvers and right-of-way alignment.`,
+        text: `Ranked matching accident cases from field report facts (${confVal}): ${profile.chart} (${scenario}) scored ${matchFit} fit based on documented maneuvers and right-of-way alignment.`,
       },
     },
     {
@@ -604,12 +604,12 @@ const buildStatementOnlyStep1Steps = (rec) => {
       summary: baseRatio,
       proseOnly: true,
       thinkingSteps: [
-        `Cross-referencing ${profile.chart} baseline fault split (${baseRatio}) and checking applicable criteria from statements...`,
+        `Cross-referencing ${profile.chart} baseline fault split (${baseRatio}) and checking applicable criteria from field report...`,
         `Prepared recommendation summary with base ratio ${baseRatio} (${confVal}) for adjuster review.`,
       ],
       output: {
         type: 'prose',
-        text: `Prepared KNIA scenario recommendation for ${profile.chart} (${scenario}) with baseline fault ratio ${baseRatio} (${confVal}) derived from party statements.${hasContext ? ` Context: ${allNotes.join(' · ')}.` : ''}`,
+        text: `Prepared accident case recommendation for ${profile.chart} (${scenario}) with baseline fault ratio ${baseRatio} (${confVal}) derived from field report.${hasContext ? ` Context: ${allNotes.join(' · ')}.` : ''}`,
       },
     },
   ];

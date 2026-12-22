@@ -2,6 +2,7 @@ import { esc, nowStamp, renderMiniSplitSvg } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { computeStep3FactsSignature } from '../../shared/case-facts.js';
 import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
+import { serializeFieldReport } from '../../shared/field-report.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import {
   ICON_CLOSE_SM,
@@ -103,6 +104,7 @@ export function registerCaseVersioning(ctx) {
       customEvidenceByChart: clone(c.customEvidenceByChart || {}),
       customEvidenceTextOverrides: clone(c.customEvidenceTextOverrides || {}),
       evidenceOverridesByChart: clone(c.evidenceOverridesByChart || {}),
+      fieldReport: clone(c.fieldReport || null),
       partyStatements: clone(c.partyStatements || []),
       factors: clone(c.factors || []),
       finalOverrideInsuredPct: c.finalOverrideInsuredPct ?? null,
@@ -136,6 +138,7 @@ export function registerCaseVersioning(ctx) {
     c.customEvidenceByChart = clone(snap.customEvidenceByChart || {});
     c.customEvidenceTextOverrides = clone(snap.customEvidenceTextOverrides || {});
     c.evidenceOverridesByChart = clone(snap.evidenceOverridesByChart || {});
+    c.fieldReport = clone(snap.fieldReport || null);
     c.partyStatements = clone(snap.partyStatements || []);
     c.factors = clone(snap.factors || []);
     c.finalOverrideInsuredPct = snap.finalOverrideInsuredPct ?? null;
@@ -320,7 +323,9 @@ export function registerCaseVersioning(ctx) {
   const hasStepInputChanged = (c, savedSnap, stepNum) => {
     if (!c || !savedSnap) return false;
     if (stepNum === 1) {
-      return (c.selectedChart || null) !== (savedSnap.selectedChart || null);
+      if ((c.selectedChart || null) !== (savedSnap.selectedChart || null)) return true;
+      if (serializeFieldReport(c.fieldReport) !== serializeFieldReport(savedSnap.fieldReport)) return true;
+      return false;
     }
     if (stepNum === 2) {
       const curCode = c.selectedChart || 'KNIA-205';

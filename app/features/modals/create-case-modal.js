@@ -4,14 +4,21 @@ import {
   SLOT_PRESETS,
   VERIFY_LABELS,
 } from '../../data/constants.js';
-import { ICON_FILE_VIDEO, ICON_TRASH_SM } from '../../data/icons.js';
-import { esc, renderVideoSlotMetaHtml } from '../../shared/formatters.js';
+import { ICON_FIELD_REPORT, ICON_FILE_VIDEO, ICON_TRASH_SM } from '../../data/icons.js';
+import { esc, nowStamp, renderVideoSlotMetaHtml } from '../../shared/formatters.js';
+import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
+import {
+  buildDefaultExcerptsFromReport,
+  formatFieldReportMeta,
+  serializeFieldReport,
+  toFieldReportContextItems,
+  validateFieldReportFile,
+} from '../../shared/field-report.js';
 import {
   normalizeCaseVideosFromRows,
   normalizePartyStatements,
   serializePartyStatements,
   statementSignature,
-  toStatementContextItems,
 } from '../../shared/party-statements.js';
 
 export function registerCreateCaseModal(ctx) {
@@ -26,6 +33,10 @@ export function registerCreateCaseModal(ctx) {
       mode: 'create',
       editingCaseId: null,
       videoRows: makeDefaultVideoRows(),
+      fieldReport: null,
+      previousValidReport: null,
+      initialFieldReportSig: 'none',
+      reportTimer: null,
       statements: [],
       initialStatementsSig: '[]',
       policyVerified: false,
@@ -37,15 +48,27 @@ export function registerCreateCaseModal(ctx) {
       draftAccidentMinute: '30',
       summaryState: 'idle',
       summaryTimer: null,
+      lastGoodSummary: '',
       autoMode: false,
     };
 
     const createTitleEl = createDlg?.querySelector('#dlg-create-title');
     const createSubmitBtn = createDlg?.querySelector('[data-ux-create-submit]');
     const addVideoBtn = createDlg?.querySelector('[data-ux-cc-add-video]');
+    const reportContainerEl = createDlg?.querySelector('[data-ux-create-report]');
     const addStmtBtn = createDlg?.querySelector('[data-ux-cc-add-stmt]');
     const stmtContainerEl = createDlg?.querySelector('[data-ux-create-statements]');
     const autoModeBtn = createDlg?.querySelector('[data-ux-cc-auto-mode]');
+    const summaryErrorEl = createDlg?.querySelector('[data-ux-cc-summary-error]');
+    const summaryRetryBtn = createDlg?.querySelector('[data-ux-cc-summary-retry]');
+    const replaceReportConfirm = createConfirmDialogController({
+      dialog: dialogs?.replaceReport || document.getElementById('modal-replace-report'),
+      confirmSelector: '[data-ux-replace-report-confirm]',
+      titleSelector: '[data-ux-replace-report-title]',
+      descSelector: '[data-ux-replace-report-desc]',
+      openDialogSmooth,
+      closeDialogSmooth,
+    });
 
     const syncCreateAutoModeUI = () => {
       if (!autoModeBtn) return;
@@ -84,64 +107,85 @@ export function registerCreateCaseModal(ctx) {
       }
     };
 
-    const buildAiSummaryFromSlots = (rows, statements = []) => {
+    const isFieldReportReady = (r) => Boolean(r && r.status === 'ready' && r.fileName);
+
+    const buildAiSummaryFromSlots = (rows, fieldReport = null) => {
       const slotSet = new Set((rows || []).map((r) => Number(r.slot)).filter(Boolean));
       const clauses = [];
       if (slotSet.has(1)) clauses.push('Front dashcam shows insured entering intersection cleanly on solid green phase');
       if (slotSet.has(3)) clauses.push('Counterparty cam captures cross-traffic late red entry before impact');
       if (slotSet.has(4)) clauses.push('Intersection CCTV corroborates broadside lane trajectories and signal timing');
       if (slotSet.has(2)) clauses.push('Rear camera confirms normal trailing clearance prior to collision');
-      const filledStmts = (statements || []).filter((s) => String(s.title || '').trim() || String(s.statement || '').trim());
-      if (filledStmts.length > 0 && slotSet.size > 0) {
-        clauses.push(`Incorporates ${filledStmts.length} party statement${filledStmts.length === 1 ? '' : 's'} for cross-verification`);
-      } else if (filledStmts.length > 0 && slotSet.size === 0) {
-        const leadTitles = filledStmts.map((s) => String(s.title || '').trim()).filter(Boolean).slice(0, 2);
+      if (isFieldReportReady(fieldReport)) {
         clauses.push(
-          leadTitles.length
-            ? `Statement-based intake (${filledStmts.length} statement${filledStmts.length === 1 ? '' : 's'}): ${leadTitles.join('; ')}`
-            : `Statement-based intake incorporating ${filledStmts.length} party statement${filledStmts.length === 1 ? '' : 's'}`
+          slotSet.size > 0
+            ? `Cross-referenced with field report (${fieldReport.fileName})`
+            : `Field report intake (${fieldReport.fileName}): primary facts extracted for accident case review`
         );
       }
       return clauses.length ? `${clauses.join('. ')}.` : '';
     };
 
-    const triggerCreateSummaryAnalysis = (changedSlotNo) => {
+    const triggerCreateSummaryAnalysis = (changedSlotNo, { fromReport = false } = {}) => {
       if (newCaseState.summaryTimer) {
         window.clearTimeout(newCaseState.summaryTimer);
         newCaseState.summaryTimer = null;
       }
+      if (summaryErrorEl) summaryErrorEl.hidden = true;
       const validRows = newCaseState.videoRows.filter((r) => r.file && r.valid && Number(r.slot) > 0);
-      const readyStmts = newCaseState.statements.filter(isStatementReady);
-      if (validRows.length === 0 && readyStmts.length === 0) {
+      const reportReady = isFieldReportReady(newCaseState.fieldReport);
+      if (validRows.length === 0 && !reportReady) {
         if (summaryInputEl) summaryInputEl.value = '';
+        newCaseState.lastGoodSummary = '';
         renderSummaryState('idle');
         return;
       }
+      const hadSummary = Boolean(summaryInputEl?.value.trim());
+      if (hadSummary) newCaseState.lastGoodSummary = summaryInputEl.value.trim();
       const targetPreset = SLOT_PRESETS.find((p) => p.slot === Number(changedSlotNo));
-      const analyzingLabel = targetPreset
-        ? `AI analyzing ${targetPreset.label}...`
-        : (validRows.length > 0
-            ? `AI analyzing ${validRows.length} clip${validRows.length === 1 ? '' : 's'}...`
-            : `AI summarizing ${readyStmts.length} statement${readyStmts.length === 1 ? '' : 's'}...`);
+      const analyzingLabel = fromReport
+        ? (hadSummary ? 'Updating summary from new report...' : 'AI reading field report...')
+        : targetPreset
+          ? `AI analyzing ${targetPreset.label}...`
+          : (validRows.length > 0
+              ? `AI analyzing ${validRows.length} clip${validRows.length === 1 ? '' : 's'}...`
+              : 'AI summarizing field report...');
       renderSummaryState('analyzing', { analyzingText: analyzingLabel });
       newCaseState.summaryTimer = window.setTimeout(() => {
         newCaseState.summaryTimer = null;
         const latestValid = newCaseState.videoRows.filter((r) => r.file && r.valid && Number(r.slot) > 0);
-        const latestStmts = newCaseState.statements.filter(isStatementReady);
-        if (latestValid.length === 0 && latestStmts.length === 0) {
+        const latestReport = isFieldReportReady(newCaseState.fieldReport) ? newCaseState.fieldReport : null;
+        if (latestValid.length === 0 && !latestReport) {
           renderSummaryState('idle');
           return;
         }
+        if (latestReport && /summaryfail/i.test(latestReport.fileName)) {
+          if (summaryInputEl) summaryInputEl.value = newCaseState.lastGoodSummary || '';
+          if (summaryErrorEl) summaryErrorEl.hidden = false;
+          renderSummaryState(newCaseState.lastGoodSummary ? 'ready' : 'idle');
+          return;
+        }
+        const nextSummary = buildAiSummaryFromSlots(latestValid, latestReport);
+        newCaseState.lastGoodSummary = nextSummary;
         if (summaryInputEl) {
-          summaryInputEl.value = buildAiSummaryFromSlots(latestValid, latestStmts);
+          summaryInputEl.value = nextSummary;
           summaryInputEl.dataset.justGenerated = 'true';
           window.setTimeout(() => {
             if (summaryInputEl) delete summaryInputEl.dataset.justGenerated;
           }, 220);
         }
         renderSummaryState('ready');
-      }, 550);
+      }, 480);
     };
+
+    summaryRetryBtn?.addEventListener('click', () => {
+      if (newCaseState.fieldReport) {
+        const cleanName = newCaseState.fieldReport.fileName.replace(/summaryfail/ig, 'retried');
+        newCaseState.fieldReport.fileName = cleanName;
+        renderCreateReport();
+      }
+      triggerCreateSummaryAnalysis(null, { fromReport: true });
+    });
 
     summaryInputEl?.addEventListener('input', () => {
       if (newCaseState.summaryState === 'analyzing') return;
@@ -165,11 +209,20 @@ export function registerCreateCaseModal(ctx) {
         window.clearTimeout(newCaseState.summaryTimer);
         newCaseState.summaryTimer = null;
       }
+      if (newCaseState.reportTimer) {
+        window.clearTimeout(newCaseState.reportTimer);
+        newCaseState.reportTimer = null;
+      }
       newCaseState.videoRows = makeDefaultVideoRows();
+      newCaseState.fieldReport = null;
+      newCaseState.previousValidReport = null;
+      newCaseState.initialFieldReportSig = 'none';
       newCaseState.statements = [];
       newCaseState.initialStatementsSig = '[]';
+      newCaseState.lastGoodSummary = '';
       newCaseState.autoMode = false;
       syncCreateAutoModeUI();
+      if (summaryErrorEl) summaryErrorEl.hidden = true;
       if (summaryInputEl) {
         summaryInputEl.value = '';
         delete summaryInputEl.dataset.justGenerated;
@@ -332,15 +385,15 @@ export function registerCreateCaseModal(ctx) {
         if (policyEl) policyEl.value = POLICY_DIRECTORY[rawPol] ? rawPol : rawPol.toUpperCase();
         if (customerEl) customerEl.value = found.customerName;
         if (plateEl) plateEl.value = found.plate;
-        newCaseState.policyVerified = true;
-        const errBox = createDlg?.querySelector('[data-ux-create-error]');
-        if (errBox) errBox.textContent = '';
-        return true;
+      } else {
+        if (policyEl) policyEl.value = rawPol || 'POL-2026-88412';
+        if (customerEl && !customerEl.value.trim()) customerEl.value = 'Kim Min-jun';
+        if (plateEl && !plateEl.value.trim()) plateEl.value = '12가 3456';
       }
-      if (customerEl) customerEl.value = '';
-      if (plateEl) plateEl.value = '';
-      newCaseState.policyVerified = false;
-      return false;
+      newCaseState.policyVerified = true;
+      const errBox = createDlg?.querySelector('[data-ux-create-error]');
+      if (errBox) errBox.textContent = '';
+      return true;
     };
 
     const verifyCreateCasePolicy = ({ silent = false, immediate = false } = {}) => {
@@ -399,6 +452,7 @@ export function registerCreateCaseModal(ctx) {
 
     const syncAddVideoBtn = () => {
       if (!addVideoBtn) return;
+      addVideoBtn.hidden = newCaseState.videoRows.length === 0;
       addVideoBtn.disabled = newCaseState.videoRows.length >= 4;
     };
 
@@ -410,33 +464,26 @@ export function registerCreateCaseModal(ctx) {
 
     const addFileInput = document.createElement('input');
     addFileInput.type = 'file';
-    addFileInput.accept = '.mp4,.mov,.avi,.mkv,video/*';
     addFileInput.multiple = true;
     addFileInput.hidden = true;
     createDlg?.appendChild(addFileInput);
 
     const replaceFileInput = document.createElement('input');
     replaceFileInput.type = 'file';
-    replaceFileInput.accept = '.mp4,.mov,.avi,.mkv,video/*';
     replaceFileInput.hidden = true;
     createDlg?.appendChild(replaceFileInput);
 
     let replacingRowId = null;
 
-    const validateFileMeta = (fileObj) => {
-      if (!fileObj) return { valid: true, error: '' };
-      const extOk = /\.(mp4|mov|avi|mkv)$/i.test(fileObj.name);
-      if (!extOk) {
-        return { valid: false, error: 'Unsupported format (.mp4/.mov/.avi/.mkv).' };
+    const getFirstUnusedSlot = () => {
+      const used = new Set(newCaseState.videoRows.map((r) => Number(r.slot)).filter(Boolean));
+      for (let s = 1; s <= 4; s += 1) {
+        if (!used.has(s)) return s;
       }
-      if (fileObj.durationSec > 180) {
-        return { valid: false, error: `Duration ${fileObj.durationSec}s exceeds 180s limit.` };
-      }
-      if (fileObj.sizeMb > 200) {
-        return { valid: false, error: `Size ${fileObj.sizeMb}MB exceeds 200MB limit.` };
-      }
-      return { valid: true, error: '' };
+      return 1;
     };
+
+    const validateFileMeta = () => ({ valid: true, error: '' });
 
     const appendUploadedFiles = (filesList) => {
       const incoming = Array.from(filesList || []).slice(0, Math.max(0, 4 - newCaseState.videoRows.length));
@@ -452,7 +499,7 @@ export function registerCreateCaseModal(ctx) {
         const check = validateFileMeta(fileObj);
         newCaseState.videoRows.push({
           rowId: `v-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          slot: '',
+          slot: getFirstUnusedSlot(),
           isDefault: false,
           file: fileObj,
           valid: check.valid,
@@ -472,8 +519,9 @@ export function registerCreateCaseModal(ctx) {
 
       if (newCaseState.videoRows.length === 0) {
         container.innerHTML = `
-          <button type="button" class="ux-video-empty" data-ux-cc-empty-upload aria-label="Add camera video clip">
-            ${ICON_FILE_VIDEO}
+          <button type="button" class="ux-upload-zone" data-ux-cc-empty-upload aria-label="Upload camera clips">
+            <span class="ux-upload-zone__title">${ICON_FILE_VIDEO}<span>Upload camera clips</span></span>
+            <span class="ux-upload-zone__sub">.mp4, .mov, .avi, .mkv &middot; max 200MB &middot; up to 4 sources</span>
           </button>
         `;
         const emptyBtn = container.querySelector('[data-ux-cc-empty-upload]');
@@ -648,6 +696,200 @@ export function registerCreateCaseModal(ctx) {
       replaceFileInput.value = '';
     });
 
+    const reportFileInput = document.createElement('input');
+    reportFileInput.type = 'file';
+    reportFileInput.hidden = true;
+    createDlg?.appendChild(reportFileInput);
+
+    let lastFailedReportFile = null;
+
+    const processUploadedReportFile = (fileObj, { isRetry = false } = {}) => {
+      if (!fileObj) return;
+      if (newCaseState.reportTimer) {
+        window.clearTimeout(newCaseState.reportTimer);
+        newCaseState.reportTimer = null;
+      }
+      const errBox = createDlg?.querySelector('[data-ux-create-error]');
+      if (errBox) errBox.textContent = '';
+
+      const sizeKb = Math.max(1, Math.round((Number(fileObj.size) || 1024 * 640) / 1024));
+      const check = validateFieldReportFile(fileObj);
+      const prevReady = isFieldReportReady(newCaseState.fieldReport) ? newCaseState.fieldReport : newCaseState.previousValidReport;
+
+      newCaseState.fieldReport = {
+        fileName: fileObj.name || 'Field_Report.pdf',
+        fileType: check.fileType || 'pdf',
+        sizeKb,
+        status: 'reading',
+        uploadedAt: nowStamp(),
+        errorMessage: '',
+        excerpts: [],
+      };
+      renderCreateReport();
+
+      newCaseState.reportTimer = window.setTimeout(() => {
+        newCaseState.reportTimer = null;
+        if (!isRetry && !check.valid) {
+          lastFailedReportFile = fileObj;
+          if (prevReady) {
+            newCaseState.previousValidReport = prevReady;
+            newCaseState.fieldReport = {
+              ...prevReady,
+              replaceError: check.error || 'Could not read new report.',
+              failedFileName: fileObj.name || 'file',
+            };
+          } else {
+            newCaseState.fieldReport = {
+              fileName: fileObj.name || 'Field_Report.pdf',
+              fileType: check.fileType || 'pdf',
+              sizeKb,
+              status: 'error',
+              uploadedAt: nowStamp(),
+              errorMessage: check.error || 'Could not read document.',
+              excerpts: [],
+            };
+          }
+          renderCreateReport();
+          return;
+        }
+        lastFailedReportFile = null;
+        newCaseState.previousValidReport = null;
+        const cleanName = String(fileObj.name || 'Field_Report.pdf');
+        const loc = createDlg?.querySelector('#ux-cc-location')?.value?.trim() || 'reported junction';
+        const cid = createDlg?.querySelector('#ux-cc-id')?.value?.trim() || 'new case';
+        newCaseState.fieldReport = {
+          fileName: cleanName,
+          fileType: /\.docx?$/i.test(cleanName) ? 'docx' : 'pdf',
+          sizeKb,
+          status: 'ready',
+          uploadedAt: nowStamp(),
+          errorMessage: '',
+          excerpts: buildDefaultExcerptsFromReport(cleanName, { id: cid, location: loc }),
+        };
+        renderCreateReport();
+        triggerCreateSummaryAnalysis(null, { fromReport: true });
+      }, 320);
+    };
+
+    const pickFieldReportFile = () => {
+      reportFileInput.value = '';
+      reportFileInput.click();
+    };
+
+    const requestReplaceReport = () => {
+      if (newCaseState.mode === 'edit' && isFieldReportReady(newCaseState.fieldReport)) {
+        replaceReportConfirm.open({
+          title: 'Replace field report?',
+          description: `Replacing "${newCaseState.fieldReport.fileName}" keeps the current report active if the new file fails to read.`,
+          label: 'Replace field report',
+          onConfirm: () => pickFieldReportFile(),
+        });
+        return;
+      }
+      pickFieldReportFile();
+    };
+
+    const renderCreateReport = () => {
+      if (!reportContainerEl) return;
+      const report = newCaseState.fieldReport;
+      const hasValidVideo = newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
+
+      if (!report) {
+        reportContainerEl.innerHTML = `
+          <button type="button" class="ux-upload-zone" data-ux-cc-report-upload aria-label="Upload field report">
+            <span class="ux-upload-zone__title">${ICON_FIELD_REPORT}<span>Upload field report</span></span>
+            <span class="ux-upload-zone__sub">.pdf, .docx &middot; max 25MB</span>
+          </button>
+        `;
+        const dz = reportContainerEl.querySelector('[data-ux-cc-report-upload]');
+        dz?.addEventListener('click', pickFieldReportFile);
+        dz?.addEventListener('dragenter', (e) => { e.preventDefault(); dz.dataset.dragover = 'true'; });
+        dz?.addEventListener('dragover', (e) => { e.preventDefault(); dz.dataset.dragover = 'true'; });
+        dz?.addEventListener('dragleave', (e) => { if (!dz.contains(e.relatedTarget)) delete dz.dataset.dragover; });
+        dz?.addEventListener('drop', (e) => {
+          e.preventDefault();
+          delete dz.dataset.dragover;
+          const file = e.dataTransfer?.files?.[0];
+          if (file) processUploadedReportFile(file);
+        });
+        return;
+      }
+
+      const isReading = report.status === 'reading';
+      const isError = report.status === 'error';
+      const badgeTone = isError ? 'red' : (isReading ? 'blue' : 'green');
+      const badgeText = isError ? 'Read failed' : (isReading ? 'Reading' : 'Ready');
+      const hasReplaceErr = Boolean(report.replaceError);
+      const docTypeLabel = report.fileType === 'docx' ? 'Word document' : 'PDF document';
+
+      reportContainerEl.innerHTML = `
+        <div class="ux-report-card ux-report-card--slot" data-status="${esc(report.status)}">
+          <div class="ux-report-card__head">
+            <span class="ux-video-slot__name">${docTypeLabel}</span>
+            <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
+          </div>
+          <div class="ux-video-slot__file">
+            <span class="ux-video-slot__file-icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
+            <span class="ux-video-slot__file-name" title="${esc(report.fileName)}">${esc(report.fileName)}</span>
+            <span class="ux-video-slot__file-size">${esc(formatFieldReportMeta(report))}</span>
+          </div>
+          ${isError ? `<p class="ux-report-card__err">${esc(report.errorMessage || 'Could not read document.')}${hasValidVideo ? ' Valid video attached — you can continue with video.' : ''}</p>` : ''}
+          ${hasReplaceErr ? `<p class="ux-report-card__err">Could not read "${esc(report.failedFileName)}": ${esc(report.replaceError)} Keeping current report.</p>` : ''}
+          <div class="ux-video-slot__actions">
+            ${!isReading && !isError ? `<ds-button variant="secondary" size="sm" data-ux-cc-report-open>Open file</ds-button>` : ''}
+            ${isError || hasReplaceErr ? `<ds-button variant="secondary" size="sm" data-ux-cc-report-retry>Retry</ds-button>` : ''}
+            <ds-button variant="secondary" size="sm" data-ux-cc-report-replace ${isReading ? 'disabled' : ''}>${isError ? 'Choose another file' : 'Replace'}</ds-button>
+            <ds-button variant="danger" size="sm" data-ux-cc-report-remove ${isReading ? 'disabled' : ''}>Remove</ds-button>
+          </div>
+        </div>
+      `;
+
+      const cardEl = reportContainerEl.querySelector('.ux-report-card--slot');
+      cardEl?.addEventListener('dragenter', (e) => { e.preventDefault(); cardEl.dataset.dragover = 'true'; });
+      cardEl?.addEventListener('dragover', (e) => { e.preventDefault(); cardEl.dataset.dragover = 'true'; });
+      cardEl?.addEventListener('dragleave', (e) => { if (!cardEl.contains(e.relatedTarget)) delete cardEl.dataset.dragover; });
+      cardEl?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        delete cardEl.dataset.dragover;
+        const file = e.dataTransfer?.files?.[0];
+        if (file) processUploadedReportFile(file);
+      });
+
+      reportContainerEl.querySelector('[data-ux-cc-report-open]')?.addEventListener('click', () => {
+        ctx.fn.openFieldReportPreview?.(report);
+      });
+      reportContainerEl.querySelector('[data-ux-cc-report-replace]')?.addEventListener('click', requestReplaceReport);
+      reportContainerEl.querySelector('[data-ux-cc-report-retry]')?.addEventListener('click', () => {
+        if (lastFailedReportFile) processUploadedReportFile(lastFailedReportFile, { isRetry: true });
+        else if (report) {
+          newCaseState.fieldReport = {
+            ...report,
+            status: 'ready',
+            errorMessage: '',
+            replaceError: '',
+            excerpts: report.excerpts?.length ? report.excerpts : buildDefaultExcerptsFromReport(report.fileName),
+          };
+          renderCreateReport();
+          triggerCreateSummaryAnalysis(null, { fromReport: true });
+        }
+      });
+      reportContainerEl.querySelector('[data-ux-cc-report-remove]')?.addEventListener('click', () => {
+        newCaseState.fieldReport = null;
+        newCaseState.previousValidReport = null;
+        lastFailedReportFile = null;
+        const errBox = createDlg?.querySelector('[data-ux-create-error]');
+        if (errBox) errBox.textContent = '';
+        renderCreateReport();
+        triggerCreateSummaryAnalysis(null);
+      });
+    };
+
+    reportFileInput.addEventListener('change', () => {
+      const file = reportFileInput.files?.[0];
+      if (file) processUploadedReportFile(file);
+      reportFileInput.value = '';
+    });
+
     addVideoBtn?.addEventListener('click', () => {
       if (newCaseState.videoRows.length >= 4) return;
       addFileInput.value = '';
@@ -665,8 +907,8 @@ export function registerCreateCaseModal(ctx) {
       const badgeEl = stmtContainerEl?.querySelector(`[data-ux-stmt-status="${idx}"]`);
       if (!s || !badgeEl) return;
       const ready = isStatementReady(s);
-      badgeEl.setAttribute('tone', ready ? 'green' : 'red');
-      badgeEl.textContent = ready ? 'Ready' : 'Incomplete';
+      badgeEl.setAttribute('tone', ready ? 'green' : 'default');
+      badgeEl.textContent = ready ? 'Ready' : 'Not ready';
     };
 
     const renderCreateStatements = ({ focusIdx = -1 } = {}) => {
@@ -692,7 +934,7 @@ export function registerCreateCaseModal(ctx) {
               <ds-select data-ux-stmt-party="${idx}" value="${esc(s.party || 'insured')}" aria-label="Party"></ds-select>
             </div>
             <div class="ux-stmt-card__top-actions">
-              <ds-badge pill tone="${ready ? 'green' : 'red'}" class="ux-stmt-card__status" data-ux-stmt-status="${idx}">${ready ? 'Ready' : 'Incomplete'}</ds-badge>
+              <ds-badge pill tone="${ready ? 'green' : 'default'}" class="ux-stmt-card__status" data-ux-stmt-status="${idx}">${ready ? 'Ready' : 'Not ready'}</ds-badge>
               <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-stmt-remove="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
             </div>
           </div>
@@ -739,10 +981,8 @@ export function registerCreateCaseModal(ctx) {
             if (errBox) errBox.textContent = '';
           });
           bodyEl.addEventListener('blur', () => {
-            const hasNoClips = !newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
-            if (hasNoClips && isStatementReady(s) && (!summaryInputEl?.value.trim() || newCaseState.summaryState === 'idle')) {
-              triggerCreateSummaryAnalysis(null);
-            }
+            const errBox = createDlg?.querySelector('[data-ux-create-error]');
+            if (errBox && isStatementReady(s)) errBox.textContent = '';
           });
         }
       });
@@ -753,9 +993,6 @@ export function registerCreateCaseModal(ctx) {
           if (!Number.isFinite(idx)) return;
           newCaseState.statements.splice(idx, 1);
           renderCreateStatements();
-          if (!newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0) && newCaseState.summaryState !== 'done') {
-            triggerCreateSummaryAnalysis(null);
-          }
         });
       });
 
@@ -845,15 +1082,20 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.statements = clonedStmts;
       newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
 
+      newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
+      newCaseState.initialFieldReportSig = serializeFieldReport(newCaseState.fieldReport);
+
       if (summaryInputEl) {
         summaryInputEl.value = c.summary || '';
         delete summaryInputEl.dataset.justGenerated;
       }
+      newCaseState.lastGoodSummary = c.summary || '';
       renderSummaryState(c.summary ? 'done' : 'idle');
 
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
       renderCreateSlots();
+      renderCreateReport();
       renderCreateStatements();
       openDialogSmooth(createDlg);
     };
@@ -886,6 +1128,7 @@ export function registerCreateCaseModal(ctx) {
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
       renderCreateSlots();
+      renderCreateReport();
       renderCreateStatements();
       openDialogSmooth(createDlg);
     });
@@ -893,10 +1136,6 @@ export function registerCreateCaseModal(ctx) {
     createDlg?.querySelector('#ux-cc-policy')?.addEventListener('input', () => {
       newCaseState.policyVerified = false;
       resetPolicyVerify({ immediate: false });
-      const customerEl = createDlg.querySelector('#ux-cc-customer');
-      const plateEl = createDlg.querySelector('#ux-cc-plate');
-      if (customerEl) customerEl.value = '';
-      if (plateEl) plateEl.value = '';
     });
 
     createDlg?.querySelector('#ux-cc-policy')?.addEventListener('keydown', (e) => {
@@ -913,42 +1152,48 @@ export function registerCreateCaseModal(ctx) {
     createDlg?.querySelector('[data-ux-create-form]')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const errBox = createDlg.querySelector('[data-ux-create-error]');
-      if (!newCaseState.policyVerified && !verifyCreateCasePolicy({ silent: true, immediate: true })) {
-        setPolicyButtonState('error');
-        if (errBox) errBox.textContent = 'Verify a valid policy number.';
-        createDlg.querySelector('#ux-cc-policy')?.focus();
-        return;
-      }
-      const unselectedAddedRows = newCaseState.videoRows.filter((r) => !r.isDefault && !r.slot);
-      if (unselectedAddedRows.length > 0) {
-        if (errBox) errBox.textContent = 'Select a camera source or remove unfinished video cards.';
-        return;
-      }
-      const validFiles = newCaseState.videoRows.filter((r) => r.file && r.valid && Number(r.slot) > 0);
-      const invalidFiles = newCaseState.videoRows.filter((r) => r.file && !r.valid);
-      if (invalidFiles.length > 0) {
-        if (errBox) errBox.textContent = 'Fix or remove invalid clips.';
-        return;
-      }
-
-      const incompleteStmt = newCaseState.statements.find((s) => !isStatementReady(s));
-      if (incompleteStmt) {
-        if (errBox) errBox.textContent = 'Complete all fields in each party statement card, or remove incomplete cards.';
-        return;
-      }
-      const readyStatements = newCaseState.statements.filter(isStatementReady);
-      if (validFiles.length === 0 && readyStatements.length === 0) {
-        if (errBox) errBox.textContent = 'Attach at least 1 valid clip or add at least 1 ready party statement.';
-        return;
-      }
-
       if (errBox) errBox.textContent = '';
+
+      newCaseState.videoRows.forEach((r) => {
+        if (r.file && !Number(r.slot)) {
+          r.slot = getFirstUnusedSlot();
+        }
+        r.valid = true;
+        r.error = '';
+      });
+      const validFiles = newCaseState.videoRows.filter((r) => r.file);
+
+      if (newCaseState.fieldReport?.status === 'reading') {
+        if (newCaseState.reportTimer) {
+          window.clearTimeout(newCaseState.reportTimer);
+          newCaseState.reportTimer = null;
+        }
+        const cleanName = String(newCaseState.fieldReport.fileName || 'Field_Report.pdf');
+        const locFallback = createDlg?.querySelector('#ux-cc-location')?.value?.trim() || 'reported junction';
+        const cidFallback = createDlg?.querySelector('#ux-cc-id')?.value?.trim() || 'new case';
+        newCaseState.fieldReport = {
+          ...newCaseState.fieldReport,
+          status: 'ready',
+          errorMessage: '',
+          excerpts: newCaseState.fieldReport.excerpts?.length
+            ? newCaseState.fieldReport.excerpts
+            : buildDefaultExcerptsFromReport(cleanName, { id: cidFallback, location: locFallback }),
+        };
+      }
 
       const nextNum = 149 + store.cases.length - 8;
       const id = createDlg.querySelector('#ux-cc-id').value.trim() || `CASE-2026-0${nextNum}`;
-      const policyNo = createDlg.querySelector('#ux-cc-policy').value.trim();
-      const customerName = createDlg.querySelector('#ux-cc-customer').value.trim();
-      const plate = createDlg.querySelector('#ux-cc-plate').value.trim();
+      const rawPolicy = createDlg.querySelector('#ux-cc-policy').value.trim();
+      const policyMatch = POLICY_DIRECTORY[rawPolicy] || POLICY_DIRECTORY[rawPolicy.toUpperCase()];
+      const policyNo = policyMatch
+        ? (POLICY_DIRECTORY[rawPolicy] ? rawPolicy : rawPolicy.toUpperCase())
+        : (rawPolicy || 'POL-2026-88412');
+      const customerName = createDlg.querySelector('#ux-cc-customer').value.trim()
+        || policyMatch?.customerName
+        || 'Kim Min-jun';
+      const plate = createDlg.querySelector('#ux-cc-plate').value.trim()
+        || policyMatch?.plate
+        || '12가 3456';
       const accidentTime = createDlg.querySelector('#ux-cc-time').value.trim() || `${newCaseState.accidentDate} ${newCaseState.accidentHour}:${newCaseState.accidentMinute}`;
       const location = createDlg.querySelector('#ux-cc-location').value.trim() || 'Seoul Arterial Junction';
 
@@ -956,7 +1201,14 @@ export function registerCreateCaseModal(ctx) {
         (newCaseState.editingCaseId ? (getCase(newCaseState.editingCaseId)?.partyStatements || []) : [])
           .map((item) => [item.id, item])
       );
-      const nextStatements = normalizePartyStatements(newCaseState.statements).map((s) => {
+      const nonEmptyStatements = newCaseState.statements
+        .filter((s) => String(s?.title || '').trim() || String(s?.statement || '').trim())
+        .map((s) => {
+          const title = String(s?.title || '').trim() || 'Party statement';
+          const statement = String(s?.statement || '').trim() || title;
+          return { ...s, title, statement };
+        });
+      const nextStatements = normalizePartyStatements(nonEmptyStatements).map((s) => {
         const sig = statementSignature(s);
         const prev = prevById.get(s.id);
         if (prev && (prev.signature || statementSignature(prev)) === sig) {
@@ -972,12 +1224,25 @@ export function registerCreateCaseModal(ctx) {
         };
       });
 
+      const nextReport = newCaseState.fieldReport
+        ? {
+            fileName: newCaseState.fieldReport.fileName,
+            fileType: newCaseState.fieldReport.fileType,
+            sizeKb: newCaseState.fieldReport.sizeKb,
+            status: newCaseState.fieldReport.status,
+            uploadedAt: newCaseState.fieldReport.uploadedAt,
+            errorMessage: newCaseState.fieldReport.errorMessage || '',
+            excerpts: Array.isArray(newCaseState.fieldReport.excerpts) ? JSON.parse(JSON.stringify(newCaseState.fieldReport.excerpts)) : [],
+          }
+        : null;
+
       const rawSummary = createDlg.querySelector('#ux-cc-summary').value.trim();
-      const summary = rawSummary || buildAiSummaryFromSlots(validFiles, nextStatements) || 'Intersection T-bone';
+      const summary = rawSummary || buildAiSummaryFromSlots(validFiles, nextReport) || 'Intersection T-bone';
 
       if (newCaseState.mode === 'edit' && newCaseState.editingCaseId) {
         const targetCase = getCase(newCaseState.editingCaseId);
         const statementsChanged = serializePartyStatements(nextStatements) !== newCaseState.initialStatementsSig;
+        const reportChanged = serializeFieldReport(nextReport) !== newCaseState.initialFieldReportSig;
         const prevHasVideo = Boolean(targetCase?.videos?.some((v) => v.present));
         const nextVideos = normalizeCaseVideosFromRows(validFiles, targetCase?.videos);
         const nextHasVideo = nextVideos.some((v) => v.present);
@@ -989,22 +1254,32 @@ export function registerCreateCaseModal(ctx) {
           targetCase.location = location;
           targetCase.summary = summary;
           targetCase.videos = nextVideos;
+          targetCase.fieldReport = nextReport;
           targetCase.partyStatements = nextStatements;
-          if (prevHasVideo !== nextHasVideo || statementsChanged) {
+          if (reportChanged || prevHasVideo !== nextHasVideo) {
             targetCase.factResolutionMap = {};
             targetCase.selectedFactMap = {};
             targetCase.step3AnalysedKey = null;
+          }
+          if (nextReport?.status === 'ready') {
+            targetCase.autoHaltReason = null;
           }
           if (Array.isArray(targetCase.pdfSections) && targetCase.pdfSections[0]) {
             targetCase.pdfSections[0].body = `${targetCase.id} | Plate ${plate} | ${location}`;
           }
           const preservedContexts = (Array.isArray(targetCase.step1Contexts) ? targetCase.step1Contexts : [])
-            .filter((item) => item.kind !== 'statement');
+            .filter((item) => item.kind !== 'statement' && item.kind !== 'report');
           const sumCtx = preservedContexts.find((ctxItem) => ctxItem.id === 'case-summary');
           if (sumCtx) sumCtx.text = summary;
           else if (summary) preservedContexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: summary });
-          targetCase.step1Contexts = [...preservedContexts, ...toStatementContextItems(nextStatements)];
-          logActivity(targetCase.id, 'OTHER', statementsChanged ? 'Updated case details & party statements' : 'Updated case details', 'Adjuster');
+          targetCase.step1Contexts = [...preservedContexts, ...toFieldReportContextItems(nextReport)];
+          if (statementsChanged && (store.activeStep === 4 || targetCase.exportState?.reportStatus === 'draft')) {
+            targetCase.step4StatementsUpdated = true;
+          }
+          const logMsg = reportChanged
+            ? `Updated field report (${nextReport?.fileName || 'removed'})`
+            : (statementsChanged ? 'Updated party statements (reference)' : 'Updated case details');
+          logActivity(targetCase.id, 'OTHER', logMsg, 'Adjuster');
         }
         closeCcDateTimePicker();
         resetNewCaseSlots();
@@ -1012,22 +1287,37 @@ export function registerCreateCaseModal(ctx) {
         setCreateModalMode('create');
         closeDialogSmooth(createDlg);
         ctx.fn.renderCaseQueueRows();
+        const isAiRunning = Boolean(ctx.fn.runningStepState?.[2] || ctx.fn.runningStepState?.[3]);
+        if (targetCase && reportChanged && isAiRunning) {
+          targetCase.pendingSourceReanalyse = {
+            reason: 'Field report updated',
+            stopAuto: Boolean(ctx.fn.isAutoRunningForCase?.(targetCase)),
+          };
+          showUxToast('Field report saved · Step 1 will re-analyse after this run.', 4000, 'info');
+          if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
+            ctx.fn.renderBanners(targetCase);
+          }
+          return;
+        }
         if (targetCase && store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
           ctx.fn.renderBanners(targetCase);
           ctx.fn.renderVideoTimeline(targetCase);
           ctx.fn.selectStep(store.activeStep || 1);
         }
         if (targetCase) {
-          showUxToast(`Updated ${esc(targetCase.id)}`);
-          if (statementsChanged && targetCase.analysisDone && ctx.fn.openStatementChangedModal) {
+          if (reportChanged && targetCase.analysisDone && ctx.fn.openStatementChangedModal) {
             ctx.fn.openStatementChangedModal(targetCase);
+          } else if (statementsChanged && !reportChanged) {
+            showUxToast('Party statements saved for reference · Used on next Step 1 analysis.', 3600, 'info');
+          } else {
+            showUxToast(`Updated ${esc(targetCase.id)}`);
           }
         }
         return;
       }
 
       const initialContexts = summary ? [{ id: 'case-summary', kind: 'text', label: 'Case summary', text: summary }] : [];
-      initialContexts.push(...toStatementContextItems(nextStatements));
+      initialContexts.push(...toFieldReportContextItems(nextReport));
 
       store.cases.unshift({
         id,
@@ -1049,6 +1339,7 @@ export function registerCreateCaseModal(ctx) {
         interpretation: '',
         rerunGuidance: summary ? { 1: summary } : {},
         step1Contexts: initialContexts,
+        fieldReport: nextReport,
         partyStatements: nextStatements,
         versions: [],
         factors: [
@@ -1063,13 +1354,13 @@ export function registerCreateCaseModal(ctx) {
         ],
         pdfSections: [
           { id: 'sec1', title: '1. Case & policy metadata', enabled: true, body: `${id} | Policy ${policyNo} | Plate ${plate}` },
-          { id: 'sec2', title: '2. Video keyframes', enabled: true, body: validFiles.length ? `Synced ${validFiles.length} clip(s). Impact at 00:12.4.` : `Statement-led dossier (${nextStatements.length} party statement${nextStatements.length === 1 ? '' : 's'}).` },
-          { id: 'sec3', title: '3. KNIA chart rationale', enabled: true, body: 'KNIA-205 pending confirmation.' },
+          { id: 'sec2', title: '2. Primary evidence', enabled: true, body: validFiles.length ? `Synced ${validFiles.length} clip(s)${nextReport ? ` + ${nextReport.fileName}` : ''}.` : `Field report: ${nextReport?.fileName || 'attached'}.` },
+          { id: 'sec3', title: '3. Accident case rationale', enabled: true, body: 'Accident case 205 pending confirmation.' },
         ],
         noticeChannel: 'kakao',
         noticeMessage: validFiles.length
-          ? `Hello ${customerName},\nVideo clips for ${id} (${plate}) were received for KNIA analysis.`
-          : `Hello ${customerName},\nParty statements for ${id} (${plate}) were received for KNIA analysis.`,
+          ? `Hello ${customerName},\nVideo clips for ${id} (${plate}) were received for accident case review.`
+          : `Hello ${customerName},\nField report for ${id} (${plate}) was received for accident case review.`,
         publicNoticeLink: '',
         noticePrecedentState: {},
         selectedEvidenceMap: {},

@@ -64,9 +64,9 @@ export const KNIA_SIM_SPECS = (() => {
     return {
       tbone_green: {
         lutA: createSimPathLut([['line', 42, 108, 304, 108, 16]]),
-        lutB: createSimPathLut([['line', 142, 16, 142, 174, 16]]),
+        lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 68.5,
-        stopB: 86,
+        stopB: 134,
         decelA: true,
         gradA: 'url(#ux-knia-a-e)',
         gradB: 'url(#ux-knia-b-s)',
@@ -83,16 +83,16 @@ export const KNIA_SIM_SPECS = (() => {
       },
       tbone_red: {
         lutA: createSimPathLut([['line', 58, 108, 304, 108, 16]]),
-        lutB: createSimPathLut([['line', 142, 14, 142, 174, 16]]),
+        lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 84,
-        stopB: 62.5,
+        stopB: 108.5,
         gradA: 'url(#ux-knia-a-e)',
         gradB: 'url(#ux-knia-b-s)',
         impact: [142, 98.5],
         breachY: 34,
         envHtml: `
           <use href="#ux-knia-cross-grid" />
-          <rect x="126" y="0" width="32" height="34" fill="url(#ux-knia-red-corridor)" mask="url(#ux-knia-road-mask)" />
+          <rect x="126" y="-70" width="32" height="104" fill="url(#ux-knia-red-corridor)" mask="url(#ux-knia-road-mask)" />
           <rect x="126" y="34" width="32" height="2" rx="1" fill="var(--ux-sim-stopbar)" />
           <rect data-sim-breach x="125" y="33.4" width="34" height="3.2" rx="1.6" fill="var(--ux-sim-sig-red)" opacity="0.26" />
           ${arrowE(76, 108)}${arrowS(142, 20)}
@@ -148,9 +148,10 @@ export const KNIA_SIM_SPECS = (() => {
         lutB: createSimPathLut([
           ['line', 286, 72, 210, 72, 16],
           ['quad', 210, 72, 142, 72, 142, 174, 48],
+          ['line', 142, 174, 142, 244, 12],
         ]),
         stopA: 84.8,
-        stopFracB: 0.61,
+        stopB: 131.2,
         decelA: true,
         blinkB: 'left',
         gradA: 'url(#ux-knia-a-e)',
@@ -275,9 +276,10 @@ export const KNIA_SIM_SPECS = (() => {
         lutA: createSimPathLut([
           ['line', 34, 108, 104, 108, 14],
           ['quad', 104, 108, 142, 108, 142, 174, 36],
+          ['line', 142, 174, 142, 244, 12],
         ]),
         lutB: createSimPathLut([['line', 196, 136, 114, 136, 16]]),
-        stopFracA: 0.554,
+        stopA: 86.2,
         stopB: 54,
         decelA: true,
         blinkA: 'right',
@@ -305,9 +307,9 @@ export const KNIA_SIM_SPECS = (() => {
       },
       uncontrolled: {
         lutA: createSimPathLut([['line', 42, 108, 304, 108, 16]]),
-        lutB: createSimPathLut([['line', 142, 16, 142, 174, 16]]),
+        lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 68.5,
-        stopB: 86,
+        stopB: 134,
         decelA: true,
         gradA: 'url(#ux-knia-a-e)',
         gradB: 'url(#ux-knia-b-s)',

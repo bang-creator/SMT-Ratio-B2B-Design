@@ -1008,8 +1008,7 @@ ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea
   color: var(--color-semantic-text-tertiary);
 }
 
-.ux-stmt-empty--icon,
-.ux-video-empty {
+.ux-stmt-empty--icon {
   min-height: 112px;
   display: flex;
   align-items: center;
@@ -1020,28 +1019,295 @@ ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea
   color: var(--color-semantic-text-tertiary);
 }
 
-.ux-video-empty {
-  border: 0;
-  width: 100%;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.ux-video-empty:hover,
-.ux-video-empty[data-dragover="true"] {
-  background: var(--ux-surface-modal-control);
-  color: var(--color-semantic-text-secondary);
-}
-
-.ux-video-empty svg {
-  width: 24px;
-  height: 24px;
-  opacity: 0.72;
-}
-
 .ux-stmt-empty__icon {
   display: block;
   width: 24px;
   height: 24px;
   opacity: 0.72;
+}
+
+
+/* ── Field Report Dropzone, Card & Separated Reference Section (CR-2026-018) ── */
+.ux-clips-head--inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-direction: row;
+}
+
+.ux-report-host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Unified dropzone matching Ask AI upload zone pattern */
+.ux-upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 112px;
+  padding: var(--space-5) var(--space-4);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--cc-field-bg);
+  color: var(--color-semantic-text-primary);
+  font-family: var(--font-family-sans);
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1),
+    color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ux-upload-zone:hover,
+.ux-upload-zone[data-dragover="true"] {
+  background: var(--cc-field-hover-bg);
+}
+
+.ux-upload-zone:focus-visible {
+  outline: 2px solid var(--color-semantic-ring-focus);
+  outline-offset: 2px;
+}
+
+.ux-upload-zone__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 20px;
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-upload-zone__title svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ux-upload-zone__sub {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 16px;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-report-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--ux-surface-modal-item);
+}
+
+#modal-create-case .ux-report-card--slot {
+  padding: var(--space-4);
+  gap: var(--space-3);
+  background: var(--cc-field-bg);
+  box-shadow: none;
+  transition: background-color var(--motion-duration-basic) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#modal-create-case .ux-report-card--slot[data-dragover="true"] {
+  background: var(--cc-field-hover-bg);
+}
+
+#modal-create-case .ux-report-card--slot .ux-video-slot__file {
+  background: var(--cc-file-bg);
+  box-shadow: none;
+}
+
+.ux-report-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ux-report-card__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.ux-report-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-lg);
+  background: var(--color-semantic-background-surface-secondary);
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-report-card__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.ux-report-card__name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ux-report-card__meta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-report-card__err {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-danger);
+  line-height: 1.45;
+}
+
+.ux-report-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ux-cc-summary-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-semantic-badge-red-background);
+}
+
+.ux-cc-summary-error[hidden] {
+  display: none;
+}
+
+.ux-cc-summary-error__text {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-danger);
+}
+
+.ux-cc-ref-section {
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--color-semantic-border-subtle) 65%, transparent);
+}
+
+.ux-report-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ux-report-preview__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-report-preview__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ux-report-preview__icon {
+  display: inline-flex;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-report-preview__name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-report-preview__meta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-report-preview__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ux-report-preview__frame {
+  width: 100%;
+  min-height: 460px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-report-preview .ds-platform-empty__icon svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.ux-report-preview__sec {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-report-preview__sec-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-1);
+}
+
+.ux-report-preview__sec-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-report-preview__sec-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-report-preview__sec-body {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.5;
+  color: var(--color-semantic-text-primary);
+}
+
+.ux-novideo-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
 }

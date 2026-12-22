@@ -1,4 +1,4 @@
-import { normalizePartyStatements, getPartyRoleLabel } from './party-statements.js';
+import { caseHasReadableFieldReport, getFieldReportExcerpts } from './field-report.js';
 
 const TOPIC_STOP_WORDS = new Set([
   'with', 'that', 'from', 'into', 'this', 'when', 'line', 'inside', 'vehicle',
@@ -83,8 +83,8 @@ export const caseHasVideo = (c) =>
 /** Returns 'video_and_report' | 'video_only' | 'report_only'. */
 export const getCaseInputMode = (c) => {
   const hasVid = caseHasVideo(c);
-  const hasStmts = normalizePartyStatements(c?.partyStatements).length > 0;
-  if (hasVid && hasStmts) return 'video_and_report';
+  const hasReport = caseHasReadableFieldReport(c);
+  if (hasVid && hasReport) return 'video_and_report';
   if (hasVid) return 'video_only';
   return 'report_only';
 };
@@ -205,15 +205,16 @@ const applyVideoOverrideFlags = (options = []) => {
   return options;
 };
 
-const toStatementSource = (stmt) => ({
-  kind: 'statement',
-  id: stmt.id,
-  party: stmt.party || 'insured',
-  roleLabel: getPartyRoleLabel(stmt.party),
-  title: stmt.title,
-  text: stmt.statement,
-  status: stmt.status || 'unknown',
-  evidenceNote: stmt.evidenceNote || '',
+const toFieldReportSource = (excerpt) => ({
+  kind: 'report',
+  id: excerpt.id,
+  party: 'adjuster',
+  roleLabel: 'Field report',
+  section: excerpt.section || '',
+  title: excerpt.title,
+  text: excerpt.text || excerpt.statement || '',
+  status: excerpt.status || 'unknown',
+  evidenceNote: excerpt.evidenceNote || '',
   conf: null,
 });
 
@@ -227,13 +228,13 @@ const toVideoSource = (ev) => ({
   videoEv: ev,
 });
 
-const buildStandaloneStatementFact = (stmt, { unknownNote } = {}) => {
-  const source = toStatementSource(stmt);
-  const status = stmt.status === 'matched' || stmt.status === 'unmatched' ? stmt.status : 'unknown';
+const buildStandaloneReportFact = (excerpt, { unknownNote } = {}) => {
+  const source = toFieldReportSource(excerpt);
+  const status = excerpt.status === 'matched' || excerpt.status === 'unmatched' ? excerpt.status : 'unknown';
   const opt = {
-    id: `opt-${stmt.id}`,
-    kind: 'statement',
-    label: `${source.roleLabel} statement`,
+    id: `opt-${excerpt.id}`,
+    kind: 'report',
+    label: source.section || 'Field report',
     badgeLabel: status === 'matched' ? 'Matched' : (status === 'unmatched' ? 'Unmatched' : 'Unknown'),
     badgeTone: status === 'matched' ? 'green' : (status === 'unmatched' ? 'yellow' : 'default'),
     hasVideoSource: false,
@@ -241,53 +242,54 @@ const buildStandaloneStatementFact = (stmt, { unknownNote } = {}) => {
     conf: null,
     sources: [source],
   };
-  const factConf = computeStatementFactConf(stmt.id || stmt.title, 82, 11);
+  const factConf = computeStatementFactConf(excerpt.id || excerpt.title, 82, 11);
   return {
-    id: `fact-stmt-${stmt.id}`,
-    factKey: `fact-stmt-${stmt.id}`,
-    title: stmt.title || `${source.roleLabel} statement`,
-    source: 'statement_group',
+    id: `fact-rep-${excerpt.id}`,
+    factKey: `fact-rep-${excerpt.id}`,
+    title: excerpt.title || 'Field report finding',
+    source: 'report_group',
+    sourceTag: 'Field report',
     manual: false,
     isTemplateEditable: false,
     rawVideoEv: null,
     rawManualEv: null,
     status,
     hasConflict: false,
-    unknownNote: unknownNote || stmt.evidenceNote || 'Insufficient visual detail on attached camera feeds.',
+    unknownNote: unknownNote || excerpt.evidenceNote || 'Insufficient visual detail on attached camera feeds.',
     crossCheckNote: '',
     conf: factConf,
     options: [opt],
-    statementIds: [stmt.id],
+    statementIds: [excerpt.id],
     videoIds: [],
   };
 };
 
-const groupReportOnlyStatements = (statements) => {
+const groupReportOnlyExcerpts = (excerpts) => {
   const groups = [];
-  for (const stmt of statements) {
-    const stmtText = `${stmt.title} ${stmt.statement}`;
+  for (const ex of excerpts) {
+    const exText = `${ex.title} ${ex.text}`;
     let matchedGroup = null;
     let bestScore = 0;
     for (const grp of groups) {
-      if (stmt.factId && grp.explicitFactIds.has(stmt.factId)) {
+      if (ex.factId && grp.explicitFactIds.has(ex.factId)) {
         matchedGroup = grp;
         bestScore = 99;
         break;
       }
-      const grpText = grp.items.map((x) => `${x.title} ${x.statement}`).join(' ');
-      const score = scoreTopicOverlap(stmtText, grpText);
+      const grpText = grp.items.map((x) => `${x.title} ${x.text}`).join(' ');
+      const score = scoreTopicOverlap(exText, grpText);
       if (score >= 3 && score > bestScore) {
         bestScore = score;
         matchedGroup = grp;
       }
     }
     if (matchedGroup) {
-      matchedGroup.items.push(stmt);
-      if (stmt.factId) matchedGroup.explicitFactIds.add(stmt.factId);
+      matchedGroup.items.push(ex);
+      if (ex.factId) matchedGroup.explicitFactIds.add(ex.factId);
     } else {
       groups.push({
-        items: [stmt],
-        explicitFactIds: new Set(stmt.factId ? [stmt.factId] : []),
+        items: [ex],
+        explicitFactIds: new Set(ex.factId ? [ex.factId] : []),
       });
     }
   }
@@ -295,47 +297,41 @@ const groupReportOnlyStatements = (statements) => {
   return groups.map((grp, gIdx) => {
     const items = grp.items;
     if (items.length === 1) {
-      return buildStandaloneStatementFact(items[0], {
-        unknownNote: 'Single-party statement · No video attached.',
+      return buildStandaloneReportFact(items[0], {
+        unknownNote: 'From field report · No video attached.',
       });
     }
 
     const clusters = [];
-    for (const stmt of items) {
-      const sText = `${stmt.title} ${stmt.statement}`;
+    for (const ex of items) {
+      const sText = `${ex.title} ${ex.text}`;
       let placed = null;
       for (const cl of clusters) {
         const rep = cl[0];
-        const rText = `${rep.title} ${rep.statement}`;
+        const rText = `${rep.title} ${rep.text}`;
         const explicitMismatch = (
-          (stmt.status === 'matched' && rep.status === 'unmatched')
-          || (stmt.status === 'unmatched' && rep.status === 'matched')
+          (ex.status === 'matched' && rep.status === 'unmatched')
+          || (ex.status === 'unmatched' && rep.status === 'matched')
         );
         if (!explicitMismatch && !detectStanceConflict(sText, rText)) {
           placed = cl;
           break;
         }
       }
-      if (placed) placed.push(stmt);
-      else clusters.push([stmt]);
+      if (placed) placed.push(ex);
+      else clusters.push([ex]);
     }
 
-    // Prioritize insured party account first when undecided
-    clusters.sort((a, b) => {
-      const aIns = a.some((s) => s.party === 'insured') ? 0 : 1;
-      const bIns = b.some((s) => s.party === 'insured') ? 0 : 1;
-      return aIns - bIns;
-    });
-
-    const leadTitle = items.find((s) => s.party === 'insured')?.title || items[0].title || `Case fact ${gIdx + 1}`;
+    const leadTitle = items[0].title || `Case fact ${gIdx + 1}`;
     const groupConf = computeStatementFactConf(items.map((s) => s.id).join(':'), 84, 9);
     if (clusters.length === 1) {
-      const sources = clusters[0].map(toStatementSource);
+      const sources = clusters[0].map(toFieldReportSource);
       return {
         id: `fact-rep-${items[0].id}`,
         factKey: `fact-rep-${items[0].id}`,
         title: leadTitle,
-        source: 'statement_group',
+        source: 'report_group',
+        sourceTag: 'Field report',
         manual: false,
         isTemplateEditable: false,
         rawVideoEv: null,
@@ -343,12 +339,12 @@ const groupReportOnlyStatements = (statements) => {
         status: 'matched',
         hasConflict: false,
         unknownNote: '',
-        crossCheckNote: 'Corroborated across multiple party statements · No video attached.',
+        crossCheckNote: 'Corroborated across field report sections · No video attached.',
         conf: groupConf,
         options: [{
           id: 'opt-agree',
           kind: 'agree',
-          label: `${sources.length} sources agree`,
+          label: `${sources.length} field report notes agree`,
           badgeLabel: 'Matched',
           badgeTone: 'green',
           hasVideoSource: false,
@@ -361,13 +357,12 @@ const groupReportOnlyStatements = (statements) => {
       };
     }
 
-    const questionTitle = buildDisputedQuestionTitle(leadTitle, items.map(toStatementSource));
+    const questionTitle = buildDisputedQuestionTitle(leadTitle, items.map(toFieldReportSource));
     const options = applyVideoOverrideFlags(clusters.map((cl, cIdx) => {
-      const sources = cl.map(toStatementSource);
-      const isAgree = sources.length >= 2;
+      const sources = cl.map(toFieldReportSource);
       return {
         id: `opt-rep-${cIdx + 1}`,
-        kind: isAgree ? 'agree' : 'conflict',
+        kind: 'conflict',
         label: deriveOptionStanceLabel(sources, sources[0]?.title || leadTitle),
         badgeLabel: null,
         badgeTone: null,
@@ -382,7 +377,8 @@ const groupReportOnlyStatements = (statements) => {
       id: `fact-rep-${items[0].id}`,
       factKey: `fact-rep-${items[0].id}`,
       title: questionTitle,
-      source: 'statement_group',
+      source: 'report_group',
+      sourceTag: 'Field report',
       manual: false,
       isTemplateEditable: false,
       rawVideoEv: null,
@@ -522,54 +518,55 @@ const evaluateManualFactCrossCheck = (manualEv, existingFacts) => {
 
 /**
  * Builds unified Case Facts cards for Step 2, merging Video observations,
- * Party statements (with 2-vs-1 conflict grouping), and Manual observations.
+ * Field report excerpts (primary sources), and Manual observations.
+ * Optional Reference party statements are intentionally excluded.
  */
 export const buildCaseFacts = (c, chart) => {
   if (!c || !chart) return [];
   const hasVid = caseHasVideo(c);
-  const statements = normalizePartyStatements(c.partyStatements);
+  const reportExcerpts = getFieldReportExcerpts(c);
   const manualList = getManualFactsList(c, chart);
   const facts = [];
 
   if (hasVid) {
     const videoEvs = getVideoEvidenceList(c, chart);
     const attachedMap = new Map(videoEvs.map((ev) => [String(ev.id), []]));
-    const unmappedStmts = [];
+    const unmappedExcerpts = [];
 
-    for (const stmt of statements) {
-      if (stmt.factId && attachedMap.has(String(stmt.factId))) {
-        attachedMap.get(String(stmt.factId)).push(stmt);
+    for (const ex of reportExcerpts) {
+      if (ex.factId && attachedMap.has(String(ex.factId))) {
+        attachedMap.get(String(ex.factId)).push(ex);
         continue;
       }
-      if (stmt.status === 'unknown') {
-        unmappedStmts.push(stmt);
+      if (ex.status === 'unknown') {
+        unmappedExcerpts.push(ex);
         continue;
       }
       let bestEv = null;
       let bestScore = 0;
-      const stmtText = `${stmt.title} ${stmt.statement}`;
+      const exText = `${ex.title} ${ex.text}`;
       for (const ev of videoEvs) {
-        const sc = scoreTopicOverlap(stmtText, `${ev.title} ${ev.supportText}`);
+        const sc = scoreTopicOverlap(exText, `${ev.title} ${ev.supportText}`);
         if (sc > bestScore) {
           bestScore = sc;
           bestEv = ev;
         }
       }
       if (bestEv && bestScore >= 2) {
-        attachedMap.get(String(bestEv.id)).push(stmt);
+        attachedMap.get(String(bestEv.id)).push(ex);
       } else {
-        unmappedStmts.push(stmt);
+        unmappedExcerpts.push(ex);
       }
     }
 
     for (const ev of videoEvs) {
       const evId = String(ev.id);
-      const stmts = attachedMap.get(evId) || [];
-      const agreeStmts = stmts.filter((s) => s.status === 'matched');
-      const conflictStmts = stmts.filter((s) => s.status === 'unmatched');
+      const excerpts = attachedMap.get(evId) || [];
+      const agreeEx = excerpts.filter((s) => s.status === 'matched');
+      const conflictEx = excerpts.filter((s) => s.status === 'unmatched');
       const videoSource = toVideoSource(ev);
-      const agreeSources = [videoSource, ...agreeStmts.map(toStatementSource)];
-      const hasConflict = conflictStmts.length > 0;
+      const agreeSources = [videoSource, ...agreeEx.map(toFieldReportSource)];
+      const hasConflict = conflictEx.length > 0;
       const agreeCount = agreeSources.length;
 
       const videoOption = {
@@ -577,7 +574,7 @@ export const buildCaseFacts = (c, chart) => {
         kind: 'agree',
         label: hasConflict
           ? deriveOptionStanceLabel(agreeSources, ev.title, evId)
-          : (agreeCount >= 2 ? `${agreeCount} sources agree` : 'Video observation'),
+          : (agreeCount >= 2 ? 'Video & Field report agree' : 'Video observation'),
         badgeLabel: !hasConflict && agreeCount >= 2 ? 'Matched' : null,
         badgeTone: !hasConflict && agreeCount >= 2 ? 'green' : null,
         hasVideoSource: true,
@@ -587,12 +584,12 @@ export const buildCaseFacts = (c, chart) => {
       };
 
       const options = [videoOption];
-      const conflictSources = conflictStmts.map(toStatementSource);
+      const conflictSources = conflictEx.map(toFieldReportSource);
       if (hasConflict) {
-        if (conflictStmts.length === 1) {
+        if (conflictEx.length === 1) {
           const cs = conflictSources[0];
           options.push({
-            id: `opt-conflict-${conflictStmts[0].id}`,
+            id: `opt-conflict-${conflictEx[0].id}`,
             kind: 'conflict',
             label: deriveOptionStanceLabel([cs], cs.title || ev.title),
             badgeLabel: null,
@@ -618,7 +615,8 @@ export const buildCaseFacts = (c, chart) => {
         applyVideoOverrideFlags(options);
       }
 
-      const factStatus = hasConflict ? 'unmatched' : (agreeStmts.length > 0 ? 'matched' : 'none');
+      const sourceTag = excerpts.length > 0 ? 'Both' : 'Video';
+      const factStatus = hasConflict ? 'unmatched' : (agreeEx.length > 0 ? 'matched' : 'none');
       const factTitle = hasConflict
         ? buildDisputedQuestionTitle(ev.title, [...agreeSources, ...conflictSources], evId)
         : ev.title;
@@ -627,6 +625,7 @@ export const buildCaseFacts = (c, chart) => {
         factKey: evId,
         title: factTitle,
         source: 'video_group',
+        sourceTag,
         manual: false,
         isTemplateEditable: true,
         rawVideoEv: ev,
@@ -637,20 +636,21 @@ export const buildCaseFacts = (c, chart) => {
         crossCheckNote: '',
         conf: videoSource.conf,
         options,
-        statementIds: stmts.map((s) => s.id),
+        statementIds: excerpts.map((s) => s.id),
         videoIds: [evId],
       });
     }
 
-    for (const stmt of unmappedStmts) {
-      facts.push(buildStandaloneStatementFact(stmt));
+    for (const ex of unmappedExcerpts) {
+      facts.push(buildStandaloneReportFact(ex));
     }
   } else {
-    facts.push(...groupReportOnlyStatements(statements));
+    facts.push(...groupReportOnlyExcerpts(reportExcerpts));
   }
 
   for (const manualEv of manualList) {
     const evaluated = evaluateManualFactCrossCheck(manualEv, facts);
+    evaluated.sourceTag = 'Manual';
     facts.push(evaluated);
   }
 
@@ -742,18 +742,20 @@ export const getSelectedVideoEvidenceFromFacts = (c, chart) => {
   return result;
 };
 
-/** Compatibility helper returning party statements included by selected facts (plus un-facted statements if needed). */
+/** Compatibility helper returning field report excerpts included by selected facts. */
 export const getSelectedStatementsFromFacts = (c, chart) => {
-  if (!c || !chart) return normalizePartyStatements(c?.partyStatements);
+  if (!c || !chart) return getFieldReportExcerpts(c);
   const selected = getSelectedFacts(c, chart);
   const pickedIds = new Set();
   for (const fact of selected) {
     for (const src of fact.chosenOption?.sources || []) {
-      if (src.kind === 'statement' && src.id) pickedIds.add(String(src.id));
+      if ((src.kind === 'report' || src.kind === 'statement') && src.id) pickedIds.add(String(src.id));
     }
   }
-  return normalizePartyStatements(c.partyStatements).filter((s) => pickedIds.has(String(s.id)));
+  return getFieldReportExcerpts(c).filter((s) => pickedIds.has(String(s.id)));
 };
+
+export const getSelectedReportExcerptsFromFacts = getSelectedStatementsFromFacts;
 
 /** Deterministic Step 3 signature derived from selected facts and their resolved options. */
 export const computeStep3FactsSignature = (c, chart) => {

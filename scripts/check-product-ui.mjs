@@ -5,7 +5,7 @@ import path from 'node:path';
  * Product-level UI guardrails for SMT Ratio (`smt-ratio-prototype.html`, `app/`).
  * Keeps `src/` 100% product-agnostic while enforcing design contract rules on the prototype.
  */
-const MAX_LEGACY_SMALL_BUTTONS = 70; // Baseline ratchet: 95% default-size consistency rule (video transport controls exempt).
+const MAX_LEGACY_SMALL_BUTTONS = 74; // Baseline ratchet: 70 prior + 4 user-approved Field report card small action buttons matching Camera clips cards.
 
 function walkFiles(dir, extRe) {
   const out = [];

@@ -424,23 +424,13 @@ export function registerAiQuality(ctx) {
         const reasonEl = dlg.querySelector('[data-ux-qrr-reason]');
         const errorEl = dlg.querySelector('[data-ux-qrr-error]');
 
-        const syncValidation = ({ showIfMissing = false } = {}) => {
-          const trimmed = String(reasonEl?.value || '').trim();
-          const valid = trimmed.length > 0;
-          if (valid) {
-            if (reasonEl) reasonEl.invalid = false;
-            if (errorEl) {
-              errorEl.textContent = '';
-              errorEl.hidden = true;
-            }
-          } else if (showIfMissing) {
-            if (reasonEl) reasonEl.invalid = true;
-            if (errorEl) {
-              errorEl.textContent = 'Please enter a reason before moving this case to Needs review.';
-              errorEl.hidden = false;
-            }
+        const syncValidation = () => {
+          if (reasonEl) reasonEl.invalid = false;
+          if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.hidden = true;
           }
-          return valid;
+          return true;
         };
 
         const resetModal = () => {
@@ -472,7 +462,7 @@ export function registerAiQuality(ctx) {
             return;
           }
 
-          const trimmed = String(reasonEl?.value || '').trim();
+          const trimmed = String(reasonEl?.value || '').trim() || 'Prototype review note';
           const stamp = shortStamp();
           item.evalStatus = 'needs_review';
           item.reviewer = 'QA Lead';

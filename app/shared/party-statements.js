@@ -149,3 +149,30 @@ export const renderPartyStatementReadonlyHtml = (stmt) => {
     </div>
   `;
 };
+
+/** Renders separated optional reference statement cards (never selectable as primary evidence). */
+export const renderReferenceStatementsListHtml = (
+  statements = [],
+  { emptyText = 'No party statements recorded.', showEditBtn = false, readOnly = false } = {},
+) => {
+  const list = normalizePartyStatements(statements);
+  if (list.length === 0) {
+    return `<p class="ux-stmt-empty">${esc(emptyText)}</p>`;
+  }
+  return `
+    <div class="ux-ref-stmt-list">
+      ${list.map((stmt) => `
+        <div class="ux-ref-stmt-card" data-ux-ref-stmt-id="${esc(stmt.id)}" data-party="${esc(stmt.party || 'insured')}">
+          <div class="ux-ref-stmt-card__head">
+            <div class="ux-ref-stmt-card__lead">
+              <ds-badge pill tone="default">${esc(getPartyRoleLabel(stmt.party))}</ds-badge>
+              <span class="ux-ref-stmt-card__title">${esc(stmt.title || 'Party statement')}</span>
+            </div>
+            ${showEditBtn && !readOnly ? `<ds-button variant="secondary" data-ux-ref-stmt-edit="${esc(stmt.id)}">Edit</ds-button>` : ''}
+          </div>
+          <p class="ux-ref-stmt-card__body">${esc(stmt.statement || '')}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};

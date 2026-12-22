@@ -524,7 +524,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   width: 100%;
   height: auto;
   flex: 0 0 auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-lg);
   border: 0;
   background: linear-gradient(180deg, var(--ux-sim-stage-top) 0%, var(--ux-sim-stage-bg) 100%);
@@ -614,7 +614,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   }
 
   .ux-as-sim__stage {
-    max-width: 320px;
+    max-width: 240px;
     margin-inline: auto;
   }
 }

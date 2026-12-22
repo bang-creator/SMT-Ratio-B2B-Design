@@ -116,7 +116,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 /* ── Ratio Hero Summary Card ── */
 .ux-s4-ratio-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.72fr);
+  grid-template-columns: minmax(0, 1fr) 176px;
   gap: var(--space-6);
   align-items: center;
   padding: var(--space-5);
@@ -137,8 +137,15 @@ ds-tabs.ux-s4-tabs::part(panels) {
 .ux-s4-ratio-hero__aside {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   min-width: 0;
+}
+
+.ux-s4-ratio-hero__thumb {
+  width: 176px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
 }
 
 .ux-s4-ratio-hero .ux-split-bar__base::before {
@@ -1800,8 +1807,9 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-row-sim {
-  width: 84px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: linear-gradient(180deg, var(--ux-sim-stage-top) 0%, var(--ux-sim-stage-bg) 100%);
@@ -2267,4 +2275,34 @@ ds-tabs.ux-s4-tabs::part(panels) {
     overflow-wrap: anywhere;
     text-align: center;
   }
+}
+
+
+/* ── Step 4 Linked Field Report Strip (CR-2026-018) ── */
+.ux-s4-report-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-semantic-background-surface-elevated);
+  min-width: 0;
+}
+
+.ux-s4-report-link__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-s4-report-link__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

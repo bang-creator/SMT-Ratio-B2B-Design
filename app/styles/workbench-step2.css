@@ -932,12 +932,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  width: 100%;
+  box-sizing: border-box;
   margin-top: var(--space-1);
   padding: 0 0 0 34px;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.ux-fact-override-box ds-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .ux-fact-override-box__kicker {
@@ -956,6 +965,8 @@
 }
 
 .ux-fact-override-box ds-textarea::part(control) {
+  width: 100%;
+  box-sizing: border-box;
   border: 0;
   border-radius: var(--radius-xl);
   background: var(--ux-fact-field-bg);
@@ -1033,4 +1044,82 @@
   font-weight: var(--font-weight-normal);
   line-height: 1.45;
   color: var(--color-semantic-text-primary);
+}
+
+
+/* ── Step 2 Tabs, Field Report Source & Conflict Comparison Modal (CR-2026-018) ── */
+.ux-s2-tabs {
+  display: block;
+}
+
+.ux-s2-tabs ds-tab[slot="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ux-fact-source--report {
+  background: var(--color-semantic-background-surface-secondary);
+}
+
+.ux-fact-source__dot[data-kind="report"] {
+  background: var(--color-semantic-accent-control);
+}
+
+.ux-s2-ref-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.ux-s2-ref-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-s2-ref-notice {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-semantic-badge-green-background);
+  color: var(--color-semantic-badge-green-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.ux-s2-ref-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--ux-scenario-idle-bg);
+  box-shadow: var(--ux-surface-ring);
+}
+
+.ux-s2-ref-form ds-select,
+.ux-s2-ref-form ds-input,
+.ux-s2-ref-form ds-textarea {
+  --color-semantic-background-surface-secondary: var(--ux-surface-modal-control);
+}
+
+.ux-s2-ref-form__grid {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: var(--space-3);
+}
+
+.ux-s2-ref-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .ux-s2-ref-form__grid {
+    grid-template-columns: 1fr;
+  }
 }

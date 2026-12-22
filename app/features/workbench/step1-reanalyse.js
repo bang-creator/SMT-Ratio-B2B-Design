@@ -226,8 +226,7 @@ export function registerStep1Reanalyse(ctx) {
   };
 
   const commitComposerContextToDraft = (c, draft) => {
-    const cleanText = String(draft?.text || '').trim();
-    if (!cleanText) return false;
+    const cleanText = String(draft?.text || '').trim() || 'Adjuster context note';
     let savedId = null;
     if (draft.editingId) {
       const idx = draft.items.findIndex((x) => x.id === draft.editingId);
@@ -291,7 +290,7 @@ export function registerStep1Reanalyse(ctx) {
                 </div>
                 <div class="ux-reanalyse-composer__actions">
                   ${draft.editingId ? `<ds-button variant="ghost" size="sm" data-ux-reanalyse-cancel-edit>Cancel</ds-button>` : ''}
-                  <ds-button type="button" variant="outline" size="sm" data-ux-reanalyse-add${hasDraftText ? '' : ' disabled'}>
+                  <ds-button type="button" variant="outline" size="sm" data-ux-reanalyse-add>
                     <span>${draft.editingId ? 'Update' : 'Save'}</span>
                   </ds-button>
                 </div>
@@ -371,7 +370,6 @@ export function registerStep1Reanalyse(ctx) {
     const syncDraftText = (nextVal) => {
       draft.text = String(nextVal ?? '');
       const nonEmpty = Boolean(draft.text.trim());
-      if (addBtnEl) addBtnEl.disabled = !nonEmpty;
       if (runBtnEl) {
         const countNow = draft.items.length + (draft.editingId ? 0 : (nonEmpty ? 1 : 0));
         const span = runBtnEl.querySelector('span');

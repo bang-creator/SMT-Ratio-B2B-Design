@@ -12,8 +12,11 @@ import {
   ICON_EDIT_SM,
   ICON_INFO_CIRCLE,
   ICON_PLUS,
+  ICON_REFERENCE_STMT,
   ICON_TRASH_SM,
 } from '../../data/icons.js';
+import { PARTY_STATEMENT_ROLES } from '../../data/constants.js';
+import { getPartyRoleLabel, normalizePartyStatements } from '../../shared/party-statements.js';
 import {
   buildCaseFacts,
   caseHasVideo,
@@ -31,10 +34,14 @@ import {
 import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
 export function registerStep2Evidence(ctx) {
-  const { bridge, hideUxToast, logActivity, showUxToast, store } = ctx;
+  const { bridge, closeDialogSmooth, dialogs, hideUxToast, logActivity, openDialogSmooth, showUxToast, store } = ctx;
   let uiState = {
     caseId: null,
     versionNodeId: null,
+    activeTab: 'facts',
+    editingRefStmtId: null,
+    addingRefStmt: false,
+    refStmtSavedNotice: '',
     pendingOverrideByFact: new Map(),
     expandedOverrideByFact: new Map(),
   };
@@ -44,6 +51,10 @@ export function registerStep2Evidence(ctx) {
       uiState = {
         caseId,
         versionNodeId,
+        activeTab: 'facts',
+        editingRefStmtId: null,
+        addingRefStmt: false,
+        refStmtSavedNotice: '',
         pendingOverrideByFact: new Map(),
         expandedOverrideByFact: new Map(),
       };
@@ -71,7 +82,8 @@ export function registerStep2Evidence(ctx) {
     const guidance = String(c?.rerunGuidance?.[2] || '').trim();
 
     if (!hasVid) {
-      const stmtCount = Array.isArray(c.partyStatements) ? c.partyStatements.length : 0;
+      const reportName = c?.fieldReport?.fileName || 'field report';
+      const excerptCount = facts.length;
       const conflictCount = facts.filter((f) => f.hasConflict).length;
       const criteriaList = (chart.criteria && chart.criteria.length)
         ? chart.criteria
@@ -83,10 +95,10 @@ export function registerStep2Evidence(ctx) {
         scenario: chart.title,
         guidance,
         hasVideo: false,
-        pendingOutputLabel: 'Analyzing party statements',
-        doneGroupLabel: `Validated ${facts.length} case fact${facts.length === 1 ? '' : 's'} from ${stmtCount} statement${stmtCount === 1 ? '' : 's'} · ${label}`,
+        pendingOutputLabel: 'Analyzing field report',
+        doneGroupLabel: `Validated ${excerptCount} case fact${excerptCount === 1 ? '' : 's'} from field report · ${label}`,
         runningPrefix: 'Validating step',
-        liveAnnouncement: `${label} statement evidence validated`,
+        liveAnnouncement: `${label} field report evidence validated`,
         steps: [
           {
             id: 's2-stmt-criteria',
@@ -98,7 +110,7 @@ export function registerStep2Evidence(ctx) {
             proseOnly: true,
             thinkingSteps: [
               `Mapping applicability criteria required for ${label} (${chart.category})...`,
-              `Key scenario criteria identified: ${criteriaPreview}.`,
+              `Key accident case criteria identified: ${criteriaPreview}.`,
             ],
             output: {
               type: 'prose',
@@ -107,38 +119,36 @@ export function registerStep2Evidence(ctx) {
           },
           {
             id: 's2-stmt-review',
-            tool: 'statement-review',
-            title: stmtCount > 0
-              ? `Reviewed ${stmtCount} party statement${stmtCount === 1 ? '' : 's'}`
-              : 'Reviewed party statements',
-            runningTitle: 'Reviewing party statements',
+            tool: 'report-review',
+            title: `Reviewed field report (${reportName})`,
+            runningTitle: 'Reviewing field report',
             durationMs: 1800,
-            summary: `${stmtCount} statement${stmtCount === 1 ? '' : 's'}`,
+            summary: 'Field report',
             proseOnly: true,
             thinkingSteps: [
-              `Reviewing ${stmtCount > 0 ? stmtCount : 'submitted'} party statement(s) against ${label} criteria...`,
-              `Aligned insured and counterparty accounts to each criterion.`,
+              `Reviewing field report "${reportName}" against ${label} criteria...`,
+              'Aligned documented scene notes and measurements to each criterion.',
             ],
             output: {
               type: 'prose',
-              text: `Reviewed ${stmtCount} submitted party statement${stmtCount === 1 ? '' : 's'} to cross-check claims against ${label} criteria.`,
+              text: `Reviewed field report "${reportName}" to verify primary facts against ${label} criteria.`,
             },
           },
           {
             id: 's2-stmt-quotes',
             tool: 'quote-extract',
-            title: `Extracted ${facts.length} statement quote${facts.length === 1 ? '' : 's'}`,
-            runningTitle: 'Extracting statement quotes',
+            title: `Extracted ${excerptCount} report finding${excerptCount === 1 ? '' : 's'}`,
+            runningTitle: 'Extracting report findings',
             durationMs: 1800,
-            summary: `${facts.length} fact${facts.length === 1 ? '' : 's'}`,
+            summary: `${excerptCount} fact${excerptCount === 1 ? '' : 's'}`,
             proseOnly: true,
             thinkingSteps: [
-              `Extracting verifiable excerpts and key assertions from party statements for ${label}...`,
-              `Grouped ${facts.length} atomic case fact(s) anchored to statement quotes.`,
+              `Extracting verifiable excerpts from "${reportName}" for ${label}...`,
+              `Grouped ${excerptCount} atomic case fact(s) anchored to field report sections.`,
             ],
             output: {
               type: 'prose',
-              text: `Extracted ${facts.length} statement-based case fact${facts.length === 1 ? '' : 's'} and supporting quotes under ${label}.`,
+              text: `Extracted ${excerptCount} field-report case fact${excerptCount === 1 ? '' : 's'} under ${label}.`,
             },
           },
           {
@@ -152,16 +162,16 @@ export function registerStep2Evidence(ctx) {
             summary: conflictCount > 0 ? `${conflictCount} conflict${conflictCount === 1 ? '' : 's'}` : 'Consistent',
             proseOnly: true,
             thinkingSteps: [
-              'Validating consistency across party accounts and identifying disputed points...',
+              'Validating consistency across field report sections...',
               conflictCount > 0
                 ? `Flagged ${conflictCount} disputed fact(s) requiring adjuster selection before Step 3.`
-                : 'Statement evidence validated with no inter-party contradiction.',
+                : 'Field report evidence validated with no internal contradiction.',
             ],
             output: {
               type: 'prose',
               text: conflictCount > 0
-                ? `Validated statement evidence under ${label}: flagged ${conflictCount} disputed point(s) requiring adjuster selection prior to Step 3.`
-                : `Validated ${facts.length} statement-based case fact(s) for ${label} (${chart.baseRatio}) with consistent party accounts.`,
+                ? `Validated field report under ${label}: flagged ${conflictCount} disputed point(s) requiring adjuster selection prior to Step 3.`
+                : `Validated ${excerptCount} field-report case fact(s) for ${label} (${chart.baseRatio}).`,
             },
           },
         ],
@@ -360,6 +370,20 @@ export function registerStep2Evidence(ctx) {
           </div>
         `;
       }
+      if (src.kind === 'report') {
+        return `
+          <div class="ux-fact-source ux-fact-source--report">
+            <div class="ux-fact-source__head">
+              <span class="ux-fact-source__kicker">
+                <span class="ux-fact-source__dot" data-kind="report" aria-hidden="true"></span>
+                <span class="ux-fact-source__title">${esc(src.title || src.section || 'Field report')}</span>
+                <ds-badge pill tone="default" class="ux-fact-source__party-badge">Field report</ds-badge>
+              </span>
+            </div>
+            <p class="ux-fact-source__text">${esc(src.text)}</p>
+          </div>
+        `;
+      }
       return `
         <div class="ux-fact-source ux-fact-source--statement" data-party="${esc(src.party || 'insured')}">
           <div class="ux-fact-source__head">
@@ -381,7 +405,6 @@ export function registerStep2Evidence(ctx) {
 
     const renderOptionExtraHtml = (fact, opt, { isEditingOverride, isSavedOverride, draftReason, resolution }) => {
       if (isEditingOverride) {
-        const hasReasonText = Boolean(String(draftReason || '').trim());
         return `
           <div class="ux-fact-override-box" data-ux-fact-override-box="${esc(fact.id)}">
             <span class="ux-fact-override-box__kicker">${ICON_INFO_CIRCLE}<span>Basis required to override video</span></span>
@@ -389,7 +412,7 @@ export function registerStep2Evidence(ctx) {
             <div class="ux-fact-override-box__foot">
               <div class="ux-fact-override-box__actions">
                 <ds-button variant="secondary" data-ux-fact-override-cancel="${esc(fact.id)}">Cancel</ds-button>
-                <ds-button variant="primary" data-ux-fact-override-confirm="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${hasReasonText ? '' : 'disabled'}>Confirm choice</ds-button>
+                <ds-button variant="primary" data-ux-fact-override-confirm="${esc(fact.id)}" data-opt-id="${esc(opt.id)}" ${String(draftReason || '').trim() ? '' : 'disabled'}>Confirm choice</ds-button>
               </div>
             </div>
           </div>
@@ -513,13 +536,18 @@ export function registerStep2Evidence(ctx) {
         ? Boolean(uiState.expandedOverrideByFact.get(factKey))
         : defaultExpanded;
 
+      // Source tag badge on single-source facts (Field report / Video)
+      const singleSourceBadge = !fact.hasConflict && fact.sourceTag && fact.sourceTag !== 'Both' && fact.sourceTag !== 'Manual'
+        ? `<ds-badge pill tone="default">${esc(fact.sourceTag)}</ds-badge>`
+        : '';
+
       return `
         <div class="ux-ev-item ux-fact-card" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
           <div class="ux-ev-item__head">
             <span class="ux-ev-item__main">
               <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
               <span class="ux-ev-item__title">${esc(fact.title)}</span>
-              ${fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : ''}
+              ${fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : singleSourceBadge}
             </span>
             <span class="ux-ev-item__actions">
               ${headerConfHtml}
@@ -542,7 +570,7 @@ export function registerStep2Evidence(ctx) {
 
     const renderCaseFactsListHtml = () => {
       if (facts.length === 0) {
-        return '<p class="ux-subtitle">No case facts extracted yet. Add party statements or add an observation manually.</p>';
+        return '<p class="ux-subtitle">No case facts extracted yet. Upload a field report, add a video clip, or add evidence manually.</p>';
       }
       return `
         <div class="ux-ev-list">
@@ -550,6 +578,70 @@ export function registerStep2Evidence(ctx) {
         </div>
       `;
     };
+
+    const refStatements = normalizePartyStatements(c.partyStatements);
+    const renderRefStmtFormHtml = (draft = null) => {
+      const party = draft?.party || 'insured';
+      const title = draft?.title || '';
+      const body = draft?.statement || '';
+      const formId = draft?.id || '__new__';
+      return `
+        <div class="ux-s2-ref-form" data-ux-s2-ref-form="${esc(formId)}">
+          <div class="ux-s2-ref-form__grid">
+            <div class="ux-field">
+              <label class="ux-label">Party</label>
+              <ds-select data-ux-s2-ref-party value="${esc(party)}" aria-label="Party"></ds-select>
+            </div>
+            <div class="ux-field">
+              <label class="ux-label">Title</label>
+              <ds-input type="text" data-ux-s2-ref-title value="${esc(title)}" placeholder="Short summary..." aria-label="Statement title"></ds-input>
+            </div>
+          </div>
+          <div class="ux-field">
+            <label class="ux-label">Statement</label>
+            <ds-textarea rows="2" autogrow data-ux-s2-ref-body value="${esc(body)}" placeholder="Enter party statement details..." aria-label="Statement details"></ds-textarea>
+          </div>
+          <div class="ux-s2-ref-form__actions">
+            <ds-button variant="secondary" data-ux-s2-ref-cancel>Cancel</ds-button>
+            <ds-button variant="primary" data-ux-s2-ref-save="${esc(formId)}">Save statement</ds-button>
+          </div>
+        </div>
+      `;
+    };
+
+    const renderReferenceTabHtml = () => `
+      <div class="ux-s2-ref-panel" data-ux-s2-ref-panel>
+        <div class="ux-s2-ev-toolbar">
+          <div class="ux-s2-stmt-head__actions">
+            ${!isReadOnly ? `<ds-button variant="secondary" data-ux-s2-add-ref-stmt>${ICON_PLUS}<span>Add statement</span></ds-button>` : ''}
+          </div>
+        </div>
+        ${uiState.refStmtSavedNotice ? `
+          <div class="ux-s2-ref-notice" role="status">
+            <span>${esc(uiState.refStmtSavedNotice)}</span>
+          </div>
+        ` : ''}
+        ${uiState.addingRefStmt ? renderRefStmtFormHtml(null) : ''}
+        ${refStatements.length === 0 && !uiState.addingRefStmt
+          ? '<p class="ux-subtitle">No reference party statements recorded yet.</p>'
+          : `<div class="ux-ref-stmt-list">${refStatements.map((stmt) => (
+              uiState.editingRefStmtId === stmt.id
+                ? renderRefStmtFormHtml(stmt)
+                : `
+                  <div class="ux-ref-stmt-card" data-party="${esc(stmt.party || 'insured')}">
+                    <div class="ux-ref-stmt-card__head">
+                      <div class="ux-ref-stmt-card__lead">
+                        <ds-badge pill tone="default">${esc(getPartyRoleLabel(stmt.party))}</ds-badge>
+                        <span class="ux-ref-stmt-card__title">${esc(stmt.title || 'Party statement')}</span>
+                      </div>
+                      ${!isReadOnly ? `<ds-button variant="secondary" data-ux-s2-edit-ref-stmt="${esc(stmt.id)}">Edit</ds-button>` : ''}
+                    </div>
+                    <p class="ux-ref-stmt-card__body">${esc(stmt.statement || '')}</p>
+                  </div>
+                `
+            )).join('')}</div>`}
+      </div>
+    `;
 
     if (chartChanged) {
       const toastKey = `${c.id}:${latest.chartCode}->${chart.code}:${nextVer}`;
@@ -603,20 +695,31 @@ export function registerStep2Evidence(ctx) {
           </div>
         </section>
 
-        <section class="ux-info-canvas" aria-label="Case facts">
-          <div id="ux-s2-panel-supporting" class="ux-s2-ev-section">
-            <div class="ux-s2-ev-toolbar">
-              <div class="ux-s2-facts-head">
-                <h3 class="ux-title">Case facts</h3>
-                <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge>
-                ${unmatchedCount > 0 ? `<ds-badge pill tone="yellow" class="ux-num" data-ux-s2-conflict-count>${unmatchedCount} unmatch</ds-badge>` : ''}
+        <section class="ux-info-canvas" aria-label="Evidence validation">
+          <ds-tabs id="ux-s2-tabs" class="ux-s2-tabs" value="${uiState.activeTab}">
+            <ds-tab slot="tab" value="facts">
+              <span>Case facts</span>
+              <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge>
+            </ds-tab>
+            <ds-tab slot="tab" value="statements">
+              <span>Party statements</span>
+              <ds-badge pill tone="default" class="ux-num" data-ux-s2-stmt-count>${refStatements.length}</ds-badge>
+            </ds-tab>
+            <ds-tab-panel value="facts">
+              <div id="ux-s2-panel-supporting" class="ux-s2-ev-section">
+                <div class="ux-s2-ev-toolbar">
+                  ${unmatchedCount > 0 ? `<div class="ux-s2-facts-head"><ds-badge pill tone="yellow" class="ux-num">${unmatchedCount} unmatch</ds-badge></div>` : ''}
+                  <div class="ux-s2-stmt-head__actions">
+                    <ds-button variant="secondary" data-ux-s2-add-evidence ${isReadOnly ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
+                  </div>
+                </div>
+                ${renderCaseFactsListHtml()}
               </div>
-              <div class="ux-s2-stmt-head__actions">
-                <ds-button variant="secondary" data-ux-s2-add-evidence ${isReadOnly ? 'disabled' : ''}>${ICON_PLUS}<span>Add evidence</span></ds-button>
-              </div>
-            </div>
-            ${renderCaseFactsListHtml()}
-          </div>
+            </ds-tab-panel>
+            <ds-tab-panel value="statements">
+              ${renderReferenceTabHtml()}
+            </ds-tab-panel>
+          </ds-tabs>
         </section>
       </div>
     `;
@@ -640,6 +743,77 @@ export function registerStep2Evidence(ctx) {
       ctx.fn.openEvidenceEditor(c, chart, null);
     });
 
+    const s2TabsEl = ctx.fn.step2BodyEl.querySelector('#ux-s2-tabs');
+    s2TabsEl?.addEventListener('ds-change', (e) => {
+      const nextTab = e.detail?.value;
+      if (nextTab === 'facts' || nextTab === 'statements') {
+        uiState.activeTab = nextTab;
+      }
+    });
+
+    const refPanelEl = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ref-panel]');
+    if (refPanelEl) {
+      refPanelEl.querySelector('[data-ux-s2-add-ref-stmt]')?.addEventListener('click', () => {
+        uiState.addingRefStmt = true;
+        uiState.editingRefStmtId = null;
+        uiState.refStmtSavedNotice = '';
+        renderStep2Body(c, chart, false);
+      });
+      refPanelEl.querySelectorAll('[data-ux-s2-edit-ref-stmt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          uiState.editingRefStmtId = btn.dataset.uxS2EditRefStmt || null;
+          uiState.addingRefStmt = false;
+          uiState.refStmtSavedNotice = '';
+          renderStep2Body(c, chart, false);
+        });
+      });
+      refPanelEl.querySelectorAll('[data-ux-s2-ref-form]').forEach((formEl) => {
+        const partySel = formEl.querySelector('[data-ux-s2-ref-party]');
+        if (partySel) {
+          partySel.options = PARTY_STATEMENT_ROLES.map((r) => ({ value: r.value, label: r.label }));
+          const curId = formEl.dataset.uxS2RefForm;
+          const existing = refStatements.find((x) => x.id === curId);
+          partySel.value = existing?.party || 'insured';
+        }
+        formEl.querySelector('[data-ux-s2-ref-cancel]')?.addEventListener('click', () => {
+          uiState.addingRefStmt = false;
+          uiState.editingRefStmtId = null;
+          renderStep2Body(c, chart, false);
+        });
+        formEl.querySelector('[data-ux-s2-ref-save]')?.addEventListener('click', (e) => {
+          const saveId = e.currentTarget.dataset.uxS2RefSave;
+          const party = formEl.querySelector('[data-ux-s2-ref-party]')?.value || 'insured';
+          const title = String(formEl.querySelector('[data-ux-s2-ref-title]')?.value || '').trim();
+          const statement = String(formEl.querySelector('[data-ux-s2-ref-body]')?.value || '').trim();
+          const finalTitle = title || 'Party statement';
+          const finalStatement = statement || title || 'Recorded during review.';
+          const nextList = normalizePartyStatements(c.partyStatements);
+          if (saveId === '__new__') {
+            nextList.push({
+              id: `stmt-${Date.now()}`,
+              party,
+              title: finalTitle,
+              statement: finalStatement,
+              status: 'unknown',
+              evidenceNote: 'Reference statement.',
+            });
+          } else {
+            const idx = nextList.findIndex((x) => x.id === saveId);
+            if (idx >= 0) nextList[idx] = { ...nextList[idx], party, title: finalTitle, statement: finalStatement };
+          }
+          c.partyStatements = nextList;
+          if (c.exportState?.reportStatus === 'draft') {
+            c.step4StatementsUpdated = true;
+          }
+          uiState.addingRefStmt = false;
+          uiState.editingRefStmtId = null;
+          uiState.refStmtSavedNotice = 'Saved for reference · Used on next Step 1 analysis.';
+          logActivity(c.id, 'OTHER', 'Updated reference party statement in Step 2', 'Adjuster');
+          renderStep2Body(c, chart, false);
+        });
+      });
+    }
+
     const clearFactVideoHighlight = (fact) => {
       if (!fact?.rawVideoEv) return;
       const evKey = `ev:${chart.code}:${fact.rawVideoEv.id}`;
@@ -661,12 +835,14 @@ export function registerStep2Evidence(ctx) {
       scopeEl.querySelectorAll('[data-ux-fact-override-reason]').forEach((taEl) => {
         const factId = taEl.dataset.uxFactOverrideReason;
         const factKey = `${chart.code}:${factId}`;
+        const confirmBtn = scopeEl.querySelector(`[data-ux-fact-override-confirm="${CSS.escape(factId)}"]`);
         const syncReason = (val) => {
+          const text = String(val ?? '');
           const entry = uiState.pendingOverrideByFact.get(factKey);
-          if (entry) entry.reason = String(val ?? '');
-          const confirmBtn = scopeEl.querySelector(`[data-ux-fact-override-confirm="${CSS.escape(factId)}"]`);
-          if (confirmBtn) confirmBtn.disabled = !String(val ?? '').trim();
+          if (entry) entry.reason = text;
+          if (confirmBtn) confirmBtn.disabled = !text.trim();
         };
+        if (confirmBtn) confirmBtn.disabled = !String(taEl.value ?? '').trim();
         taEl.addEventListener('input', () => syncReason(taEl.value));
         taEl.addEventListener('ds-input', (e) => syncReason(e.detail?.value ?? taEl.value));
       });
@@ -694,7 +870,8 @@ export function registerStep2Evidence(ctx) {
           const taEl = scopeEl.querySelector(`[data-ux-fact-override-reason="${CSS.escape(factId)}"]`);
           const reason = String(taEl?.value ?? uiState.pendingOverrideByFact.get(`${chart.code}:${factId}`)?.reason ?? '').trim();
           if (!reason) {
-            taEl?.focus?.();
+            btn.disabled = true;
+            taEl?.focus?.({ preventScroll: true });
             return;
           }
           resolveAndSelectFactOption(targetFact, opt, reason);
@@ -1059,6 +1236,19 @@ export function registerStep2Evidence(ctx) {
           ctx.fn.runningStepState[2] = false;
           c.evidenceAnalysedChart = chart.code;
           if (ctx.fn.step2AnalysingEl) ctx.fn.step2AnalysingEl.dataset.renderedKey = `${c.id}:${chart.code}:done`;
+          if (c.pendingSourceReanalyse) {
+            const stopAuto = Boolean(c.pendingSourceReanalyse.stopAuto);
+            c.pendingSourceReanalyse = null;
+            if (stopAuto) ctx.fn.stopAutoRun?.(c, { silent: true });
+            ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
+            c.analysisDone = false;
+            c.evidenceAnalysedChart = null;
+            c.step3AnalysedKey = null;
+            if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
+            showUxToast?.('Running Step 1 with updated field report.', 3200, 'info');
+            ctx.fn.selectStep?.(1);
+            return;
+          }
           renderStep2Body(c, chart, true);
           ctx.fn.renderVideoTimeline(c);
           ctx.fn.renderFloatBar(c);

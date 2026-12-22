@@ -2,7 +2,13 @@ import { clearCameraPreviews, syncCameraPreviews } from '../analysing/step1-medi
 import { ICON_FILE_VIDEO } from '../../data/icons.js';
 import { esc, formatSecMMSS, formatSecShort } from '../../shared/formatters.js';
 import { caseHasVideo } from '../../shared/case-facts.js';
-import { getPartyRoleLabel, normalizePartyStatements } from '../../shared/party-statements.js';
+import { ICON_FIELD_REPORT, ICON_FIELD_REPORT_LG } from '../../data/icons.js';
+import {
+  caseHasFieldReportError,
+  caseHasReadableFieldReport,
+  formatFieldReportMeta,
+  getFieldReportExcerpts,
+} from '../../shared/field-report.js';
 
 export function registerEvidenceTimeline(ctx) {
   const { bridge, getCase, store } = ctx;
@@ -530,47 +536,71 @@ export function registerEvidenceTimeline(ctx) {
     });
   };
 
-  const renderNoVideoStatementsPanel = (c) => {
+  const renderNoVideoFieldReportPanel = (c) => {
     if (!noVideoPanelEl) return;
-    const stmts = normalizePartyStatements(c?.partyStatements);
+    const report = c?.fieldReport || null;
+    const isReadable = caseHasReadableFieldReport(c);
+    const isError = caseHasFieldReportError(c);
+    const excerpts = getFieldReportExcerpts(c);
+    if (!report || !report.fileName) {
+      noVideoPanelEl.innerHTML = `
+        <div class="ux-novideo-panel__intro ux-novideo-empty" role="status">
+          <div class="ds-platform-empty">
+            <div class="ds-platform-empty__icon" aria-hidden="true">${ICON_FIELD_REPORT_LG}</div>
+            <strong>No video or field report attached</strong>
+            <p>Upload a PDF or Word field report or add a camera clip to continue.</p>
+            <ds-button variant="secondary" data-ux-nv-edit-case>Upload report</ds-button>
+          </div>
+        </div>
+      `;
+      noVideoPanelEl.querySelector('[data-ux-nv-edit-case]')?.addEventListener('click', () => {
+        ctx.state.openCaseEditModal?.(c.id);
+      });
+      return;
+    }
+
+    const badgeTone = isError ? 'red' : (isReadable ? 'green' : 'default');
+    const badgeText = isError ? 'Read failed' : (isReadable ? 'Ready' : 'Pending');
     noVideoPanelEl.innerHTML = `
-      <div class="ux-novideo-panel__intro ux-novideo-empty" role="status">
-        <div class="ds-platform-empty">
-          <div class="ds-platform-empty__icon" aria-hidden="true">${ICON_FILE_VIDEO}</div>
-          <strong>No video footage attached</strong>
-          <p>Scenario matching and Step 2 case facts use the submitted statements below.</p>
+      <div class="ux-novideo-report">
+        <div class="ux-report-card" data-status="${esc(report.status || 'ready')}">
+          <div class="ux-report-card__head">
+            <div class="ux-report-card__lead">
+              <span class="ux-report-card__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
+              <div class="ux-report-card__info">
+                <div class="ux-report-card__name">${esc(report.fileName)}</div>
+                <div class="ux-report-card__meta ux-num">${esc(formatFieldReportMeta(report))}</div>
+              </div>
+            </div>
+            <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
+          </div>
+          ${isError ? `<p class="ux-report-card__err">${esc(report.errorMessage || 'Unable to read this file.')}</p>` : ''}
+          <div class="ux-report-card__actions">
+            ${isReadable ? '<ds-button variant="secondary" data-ux-nv-open-report>Open file</ds-button>' : ''}
+            <ds-button variant="secondary" data-ux-nv-edit-case>${isError ? 'Replace report' : 'Manage'}</ds-button>
+          </div>
         </div>
       </div>
-      ${stmts.length === 0 ? '<p class="ux-stmt-empty">No party statements recorded yet.</p>' : `
-        <div class="ux-novideo-panel__list">
-          ${stmts.map((stmt) => `
-            <div class="ux-novideo-stmt" data-party="${esc(stmt.party || 'insured')}">
-              <div class="ux-novideo-stmt__head">
-                <span class="ux-fact-source__kicker">
-                  <span class="ux-fact-source__dot" data-party="${esc(stmt.party || 'insured')}" aria-hidden="true"></span>
-                  <span>${esc(getPartyRoleLabel(stmt.party))}</span>
-                </span>
-              </div>
-              <strong class="ux-novideo-stmt__title">${esc(stmt.title || 'Party statement')}</strong>
-              <p class="ux-novideo-stmt__body">${esc(stmt.statement || '')}</p>
-            </div>
-          `).join('')}
-        </div>
-      `}
     `;
+    noVideoPanelEl.querySelector('[data-ux-nv-open-report]')?.addEventListener('click', () => {
+      ctx.fn.openFieldReportPreview?.(report);
+    });
+    noVideoPanelEl.querySelector('[data-ux-nv-edit-case]')?.addEventListener('click', () => {
+      ctx.state.openCaseEditModal?.(c.id);
+    });
   };
 
   const renderVideoTimeline = (c) => {
     const hasVid = caseHasVideo(c);
     if (videoPlayerEl) videoPlayerEl.hidden = !hasVid;
     if (noVideoPanelEl) noVideoPanelEl.hidden = hasVid;
-    if (videoPanelTitleEl) videoPanelTitleEl.textContent = hasVid ? 'Videos' : 'Party statements';
+    if (videoPanelTitleEl) videoPanelTitleEl.textContent = hasVid ? 'Videos' : 'Field report';
     if (manageVideoBtnLabelEl) manageVideoBtnLabelEl.textContent = hasVid ? 'Manage' : 'Add video';
 
     if (!hasVid) {
       clearCameraPreviews(videoCanvasEl);
       if (videoJumpImpactBtn) videoJumpImpactBtn.hidden = true;
-      renderNoVideoStatementsPanel(c);
+      renderNoVideoFieldReportPanel(c);
       return;
     }
 

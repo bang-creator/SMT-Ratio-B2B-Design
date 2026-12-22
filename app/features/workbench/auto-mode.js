@@ -1,5 +1,6 @@
 import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
 import { buildCaseFacts, caseHasVideo } from '../../shared/case-facts.js';
+import { caseHasFieldReportError } from '../../shared/field-report.js';
 import { esc, isReducedMotionPreferred } from '../../shared/formatters.js';
 import { computeNegotiatedRatio, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
 
@@ -57,6 +58,15 @@ export function registerAutoMode(ctx) {
     clearAutoTimer();
 
     if (stepNum === 1) {
+      if (caseHasFieldReportError(c)) {
+        c.autoHaltReason = 'report_error';
+        stopAutoRun(c, {
+          error: 'Auto mode stopped: Field report could not be read. Replace the report or continue with video.',
+          tone: 'danger',
+        });
+        ctx.fn.renderBanners?.(c);
+        return;
+      }
       const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
       if (disabledRule) {
         stopAutoRun(c, {
@@ -74,6 +84,15 @@ export function registerAutoMode(ctx) {
       }
 
       const topCode = getTopConfidenceChartCode(c) || c.selectedChart || 'KNIA-205';
+      if (ctx.fn.areTopCandidateCriteriaAllUnknown?.(c, topCode)) {
+        c.autoHaltReason = 'all_unknown';
+        stopAutoRun(c, {
+          error: 'Auto mode stopped: All criteria for the top accident case are Unknown. Review and select manually.',
+          tone: 'warning',
+        });
+        ctx.fn.renderBanners?.(c);
+        return;
+      }
       const topDisabledRule = ctx.fn.getDisabledChartRuleForCase?.({ selectedChart: topCode });
       if (topDisabledRule) {
         stopAutoRun(c, {
@@ -124,8 +143,8 @@ export function registerAutoMode(ctx) {
         const needConfirm = !hasReport || Boolean(latest && latest.chartCode !== chart.code);
         if (needConfirm) {
           c.interpretation = c.interpretation || (caseHasVideo(c)
-            ? 'Corroborated synchronized video and statement proof bundle.'
-            : 'Corroborated statement-based case facts bundle.');
+            ? 'Corroborated synchronized video and field report proof bundle.'
+            : 'Corroborated field-report case facts bundle.');
           const hasNegoActivity = c.versions.length > 0 && (c.factors || []).length > 0;
           ctx.fn.commitNewReportVersion?.(c, hasNegoActivity);
         } else {
@@ -169,6 +188,13 @@ export function registerAutoMode(ctx) {
     }
     const curStep = store.activeStep || 1;
     if (curStep === 1 || !c.analysisDone) {
+      if (caseHasFieldReportError(c)) {
+        c.autoHaltReason = 'report_error';
+        syncAutoModeToggle(c);
+        ctx.fn.renderBanners?.(c);
+        showUxToast?.('Auto mode stopped: Field report could not be read. Replace the report or continue with video.', 4500, 'danger');
+        return;
+      }
       const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
       if (disabledRule) {
         syncAutoModeToggle(c);

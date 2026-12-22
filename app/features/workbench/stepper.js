@@ -6,7 +6,7 @@ import { STAGE_META } from '../../data/constants.js';
 export function registerStepper(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
-  const STEP_LABELS = ['Accident scenario', 'Validate evidence', 'Negotiation', 'Export'];
+  const STEP_LABELS = ['Accident case', 'Validate evidence', 'Negotiation', 'Export'];
 
   const stepperEl = document.querySelector('[data-ux-stepper]');
   const stepperControlEl = stepperEl?.querySelector('[data-ux-stepper-control]');
@@ -61,7 +61,7 @@ export function registerStepper(ctx) {
     if (!c) {
       return STEP_LABELS.map((_, idx) => ({
         locked: idx > 0,
-        reason: idx > 0 ? 'Select a scenario in Step 1 first' : '',
+        reason: idx > 0 ? 'Select an accident case in Step 1 first' : '',
       }));
     }
 
@@ -87,12 +87,12 @@ export function registerStepper(ctx) {
         ? 'Resolve paused analysis in Step 1 first'
         : isRunning1
           ? 'Wait for Step 1 analysis to finish'
-          : 'Select a scenario in Step 1 first';
+          : 'Select an accident case in Step 1 first';
 
     const step3Reason = disabledRule
       ? `Blocked by disabled rule ${disabledRule.code}`
       : step2ChartStale
-        ? 'Confirm updated scenario in Step 2 first'
+        ? 'Confirm updated accident case in Step 2 first'
         : !step1Confirmed
           ? step2Reason
           : 'Confirm evidence report in Step 2 first';
@@ -170,14 +170,45 @@ export function registerStepper(ctx) {
         </ds-callout>
       `);
     }
+    if (c.pendingSourceReanalyse) {
+      const stopNote = c.pendingSourceReanalyse.stopAuto
+        ? ' Auto mode will pause after this run so the updated field report can be processed.'
+        : ' Step 1 will re-analyse after the current run finishes.';
+      parts.push(`
+        <ds-callout tone="info" title="Field report update queued" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          ${esc(stopNote.trim())}
+        </ds-callout>
+      `);
+    }
+    if (c.autoHaltReason === 'report_error') {
+      const hasVid = Boolean(c.videos?.some((v) => v.present));
+      parts.push(`
+        <ds-callout tone="danger" title="Auto mode stopped · Field report unreadable" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
+          ${esc(c.fieldReport?.errorMessage || 'Replace the unreadable field report or continue with valid camera clips.')}
+          <div slot="action" class="ux-oos-callout__actions">
+            <ds-button variant="secondary" data-ux-halt-replace-report>Replace report</ds-button>
+            ${hasVid ? '<ds-button variant="primary" data-ux-halt-continue-video>Continue with video</ds-button>' : ''}
+          </div>
+        </ds-callout>
+      `);
+    } else if (c.autoHaltReason === 'all_unknown') {
+      parts.push(`
+        <ds-callout tone="warning" title="Auto mode stopped · All criteria Unknown" class="ux-callout">
+          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
+          Top-ranked accident case lacks readable evidence from field report or video. Review and select an accident case manually.
+        </ds-callout>
+      `);
+    }
     const disabledRule = ctx.fn.getDisabledChartRuleForCase?.(c);
     if (disabledRule) {
       parts.push(`
         <ds-callout tone="warning" title="Case outside current supported scope" class="ux-callout ux-oos-callout">
           <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
-          Chart ${esc(c.selectedChart)} belongs to disabled rule ${esc(disabledRule.code)}. Evidence review and fault calculation are locked.
+          Accident case ${esc(c.selectedChart)} belongs to disabled rule ${esc(disabledRule.code)}. Evidence review and fault calculation are locked.
           <div slot="action" class="ux-oos-callout__actions">
-            <ds-button variant="secondary" data-ux-oos-back-chart>Back to chart selection</ds-button>
+            <ds-button variant="secondary" data-ux-oos-back-chart>Back to accident case</ds-button>
             <ds-button variant="ghost" data-ux-oos-view-rules>View applied rules</ds-button>
           </div>
         </ds-callout>
@@ -186,6 +217,19 @@ export function registerStepper(ctx) {
     bannersEl.innerHTML = parts.join('');
     bannersEl.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => reopenCase(c));
     bannersEl.querySelector('[data-ux-go-step1]')?.addEventListener('click', () => selectStep(1));
+    bannersEl.querySelector('[data-ux-halt-replace-report]')?.addEventListener('click', () => {
+      ctx.state.openCaseEditModal?.(c.id);
+    });
+    bannersEl.querySelector('[data-ux-halt-continue-video]')?.addEventListener('click', () => {
+      c.autoHaltReason = null;
+      if (c.fieldReport?.status === 'error') {
+        c.fieldReport = { ...c.fieldReport, status: 'dismissed' };
+      }
+      if (c.stage === 'undetermined') c.stage = 'pending_chart';
+      renderBanners(c);
+      ctx.fn.renderVideoTimeline?.(c);
+      ctx.fn.startAutoRun?.(c);
+    });
     bannersEl.querySelector('[data-ux-oos-back-chart]')?.addEventListener('click', () => {
       if (store.activeStep !== 1) selectStep(1);
       step1ChartsEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

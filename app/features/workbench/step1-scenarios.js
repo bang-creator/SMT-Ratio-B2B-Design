@@ -6,8 +6,9 @@ import {
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
-import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS } from '../../data/icons.js';
-import { normalizePartyStatements, toStatementContextItems, getPartyRoleLabel } from '../../shared/party-statements.js';
+import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS, ICON_REFERENCE_STMT } from '../../data/icons.js';
+import { renderReferenceStatementsListHtml } from '../../shared/party-statements.js';
+import { caseHasReadableFieldReport, getFieldReportExcerpts, toFieldReportContextItems } from '../../shared/field-report.js';
 import { caseHasVideo } from '../../shared/case-facts.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
@@ -78,24 +79,24 @@ export function registerStep1Scenarios(ctx) {
     return score;
   };
 
-  const findMatchingStatementForCond = (c, cond, { allowFallback = false } = {}) => {
-    const allStmts = normalizePartyStatements(c?.partyStatements);
-    if (!allStmts.length) return null;
+  const findMatchingReportExcerptForCond = (c, cond, { allowFallback = false } = {}) => {
+    const allEx = getFieldReportExcerpts(c);
+    if (!allEx.length) return null;
     const hasAnyVideo = (c?.videos || []).some((v) => v.present);
-    const matchedOnly = allStmts.filter((s) => s.status === 'matched');
-    const pool = matchedOnly.length ? matchedOnly : (!hasAnyVideo ? allStmts : []);
+    const matchedOnly = allEx.filter((s) => s.status === 'matched');
+    const pool = matchedOnly.length ? matchedOnly : (!hasAnyVideo ? allEx : []);
     if (!pool.length) return null;
-    if (cond?.statementId) {
-      const exact = pool.find((s) => s.id === cond.statementId);
+    if (cond?.excerptId) {
+      const exact = pool.find((s) => s.id === cond.excerptId);
       if (exact) return exact;
     }
     let best = null;
     let bestScore = 0;
-    for (const stmt of pool) {
-      const score = scoreCondStatementOverlap(cond, stmt);
+    for (const ex of pool) {
+      const score = scoreCondStatementOverlap(cond, { title: ex.title, statement: ex.text });
       if (score > bestScore) {
         bestScore = score;
-        best = stmt;
+        best = ex;
       }
     }
     if (best && bestScore >= 1) return best;
@@ -103,31 +104,37 @@ export function registerStep1Scenarios(ctx) {
   };
 
   const buildCondTooltipPayload = (c, ch, cond, condIdx, total) => {
-    const status = resolveBasisCondStatus(c, ch, cond, condIdx, total);
+    const hasReadableReport = caseHasReadableFieldReport(c);
     const camObj = (c?.videos || []).find((v) => Number(v.slot ?? v.id) === Number(cond?.cam));
     const hasCamVideo = !c?.videos?.length ? true : Boolean(camObj && camObj.present !== false && !camObj.missing);
+    const hasAnyVideo = caseHasVideo(c);
+    const status = (!hasAnyVideo && !hasReadableReport)
+      ? 'unknown'
+      : resolveBasisCondStatus(c, ch, cond, condIdx, total);
     const cleanTime = String(cond?.time || '').replace(/^00:/, '');
     const camShort = ctx.fn.getCamShortName(cond?.cam);
 
     if (status === 'unmatch' || status === 'unknown') {
       let aiReason = String(cond?.aiReason || '').trim();
       if (!aiReason && status === 'unknown') {
-        aiReason = !hasCamVideo
-          ? `${camShort} camera feed is not attached to this case, so AI could not visually verify "${cond.highlight}".`
-          : `AI could not conclusively confirm "${cond.highlight}"${cond.hud ? ` (${cond.hud})` : ''} from ${camShort} due to limited visual clarity or brief occlusion.`;
+        aiReason = (!hasAnyVideo && !hasReadableReport)
+          ? `Neither camera footage nor a readable field report provides evidence for "${cond.highlight}".`
+          : (!hasCamVideo
+              ? `${camShort} camera feed is not attached to this case, so AI could not visually verify "${cond.highlight}".`
+              : `AI could not conclusively confirm "${cond.highlight}"${cond.hud ? ` (${cond.hud})` : ''} from ${camShort} due to limited visual clarity or brief occlusion.`);
       } else if (!aiReason) {
-        const unmatchedStmts = normalizePartyStatements(c?.partyStatements).filter((s) => s.status === 'unmatched');
+        const unmatchedEx = getFieldReportExcerpts(c).filter((s) => s.status === 'unmatched');
         let bestUnmatched = null;
         let bestScore = 0;
-        for (const s of unmatchedStmts) {
-          const score = scoreCondStatementOverlap(cond, s);
+        for (const s of unmatchedEx) {
+          const score = scoreCondStatementOverlap(cond, { title: s.title, statement: s.text });
           if (score > bestScore) {
             bestScore = score;
             bestUnmatched = s;
           }
         }
         aiReason = bestUnmatched?.evidenceNote
-          || `Observed vehicle trajectories and signal timing contradict "${cond.highlight}", so this scenario criterion does not match.`;
+          || `Observed field report and video evidence contradict "${cond.highlight}", so this criterion does not match.`;
       }
       return {
         status,
@@ -140,13 +147,13 @@ export function registerStep1Scenarios(ctx) {
       };
     }
 
-    const matchedStmt = findMatchingStatementForCond(c, cond, { allowFallback: !hasCamVideo });
+    const matchedEx = findMatchingReportExcerptForCond(c, cond, { allowFallback: !hasCamVideo });
     let matchSource = 'video';
     if (cond?.matchSource === 'video' || cond?.matchSource === 'statement' || cond?.matchSource === 'both') {
-      matchSource = (cond.matchSource !== 'video' && !matchedStmt) ? (hasCamVideo ? 'video' : 'statement') : cond.matchSource;
-    } else if (hasCamVideo && matchedStmt) {
+      matchSource = (cond.matchSource !== 'video' && !matchedEx) ? (hasCamVideo ? 'video' : 'statement') : cond.matchSource;
+    } else if (hasCamVideo && matchedEx) {
       matchSource = 'both';
-    } else if (!hasCamVideo && matchedStmt) {
+    } else if (!hasCamVideo && matchedEx) {
       matchSource = 'statement';
     }
 
@@ -157,14 +164,22 @@ export function registerStep1Scenarios(ctx) {
       cam: cond?.cam,
       time: cleanTime,
       aiReason: '',
-      statement: (matchSource === 'statement' || matchSource === 'both') && matchedStmt ? {
-        party: matchedStmt.party || 'insured',
-        roleLabel: getPartyRoleLabel(matchedStmt.party),
-        title: matchedStmt.title,
-        quote: matchedStmt.statement,
-        status: matchedStmt.status || 'matched',
+      statement: (matchSource === 'statement' || matchSource === 'both') && matchedEx ? {
+        party: 'adjuster',
+        roleLabel: matchedEx.section || 'Field report',
+        title: matchedEx.title,
+        quote: matchedEx.text,
+        status: matchedEx.status || 'matched',
       } : null,
     };
+  };
+
+  const areTopCandidateCriteriaAllUnknown = (c, chartCode) => {
+    const ch = KNIA_CHART_CATALOG.find((x) => x.code === (chartCode || c?.selectedChart));
+    if (!ch) return false;
+    const basis = ch.kniaBasis || [];
+    if (!basis.length) return false;
+    return basis.every((cond, idx) => buildCondTooltipPayload(c, ch, cond, idx, basis.length).status === 'unknown');
   };
 
   const renderBasisProseHtml = (ch, basis, activeCondKey, c = null) => {
@@ -196,9 +211,9 @@ export function registerStep1Scenarios(ctx) {
           const ariaLabel = status !== 'match'
             ? `${statusLabel} — ${payload.aiReason}`
             : payload.matchSource === 'both'
-              ? `Match (video & party statement) — jump to ${camShort} at 0:${cleanTime}`
+              ? `Match (video & field report) — jump to ${camShort} at 0:${cleanTime}`
               : payload.matchSource === 'statement'
-                ? `Match — corroborated by ${payload.statement?.roleLabel || 'party'} statement`
+                ? `Match — corroborated by field report (${payload.statement?.roleLabel || 'report'})`
                 : `Match — jump to ${camShort} at 0:${cleanTime}`;
           html += `<button type="button" class="ux-as-cond-hl" data-status="${esc(status)}" data-match-source="${esc(payload.matchSource)}" data-ux-cond-has-video="${payload.hasVideo}" data-ux-cond-key="${esc(condKey)}" data-ux-cond-chart="${esc(ch.code)}" data-ux-cond-id="${esc(cond.id)}" data-ux-cond-cam="${esc(cond.cam)}" data-ux-cond-time="${esc(cleanTime)}" data-active="${isActiveCond}" aria-label="${esc(ariaLabel)}">${esc(cond.highlight)}</button>`;
         }
@@ -451,18 +466,20 @@ export function registerStep1Scenarios(ctx) {
     }
 
     ctx.fn.step1ChartsEl.hidden = false;
+    const refStatements = Array.isArray(c.partyStatements) ? c.partyStatements : [];
+    const hasRefStatements = refStatements.length > 0;
     ctx.fn.step1ChartsEl.innerHTML = `
       <div class="ux-section ${animateReveal ? (candidates.length > 0 ? 'ux-reveal-cards' : 'ux-reveal') : ''}">
-        <section class="ux-info-canvas" aria-label="Matched accident scenarios">
+        <section class="ux-info-canvas" aria-label="Matched accident cases">
           ${candidates.length === 0 ? `
             <ds-callout tone="danger" title="No match &ge;20%" class="ux-callout">
           <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
-          <ds-button slot="action" variant="primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+          <ds-button slot="action" variant="primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add accident case</ds-button>
         </ds-callout>
           ` : `
             <div class="ux-canvas-head">
               <div class="ux-canvas-head__title-group">
-                <h3 class="ux-canvas-head__title">Matched scenarios</h3>
+                <h3 class="ux-canvas-head__title">Matched accident cases</h3>
                 <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
               </div>
               <div class="ux-toolbar-group">
@@ -471,7 +488,7 @@ export function registerStep1Scenarios(ctx) {
                 </ds-button>
                 <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
                   ${ICON_PLUS}
-                  <span>Add scenario</span>
+                  <span>Add accident case</span>
                 </ds-button>
               </div>
             </div>
@@ -642,14 +659,15 @@ export function registerStep1Scenarios(ctx) {
     if (ctx.fn.step1WrapEl) ctx.fn.step1WrapEl.hidden = false;
 
     const hasVid = caseHasVideo(c);
-    const manualContexts = Array.isArray(c.step1Contexts) ? c.step1Contexts : [];
-    const statementList = normalizePartyStatements(c.partyStatements);
-    const existingStmtIds = new Set(manualContexts.filter((x) => x.kind === 'statement').map((x) => x.id));
-    const extraStatements = toStatementContextItems(statementList).filter((ctxItem) => !existingStmtIds.has(ctxItem.id));
-    const ctxList = [...manualContexts, ...extraStatements];
+    const hasReadableReport = caseHasReadableFieldReport(c);
+    const reportExcerpts = getFieldReportExcerpts(c);
+    const manualContexts = (Array.isArray(c.step1Contexts) ? c.step1Contexts : []).filter((x) => x.kind !== 'statement');
+    const existingRepIds = new Set(manualContexts.filter((x) => x.kind === 'report').map((x) => x.id));
+    const extraReports = toFieldReportContextItems(c.fieldReport).filter((ctxItem) => !existingRepIds.has(ctxItem.id));
+    const ctxList = [...manualContexts, ...extraReports];
     const labelParts = hasVid ? ['4 keyframes'] : [];
-    if (statementList.length > 0) labelParts.push(`${statementList.length} statement${statementList.length === 1 ? '' : 's'}`);
-    const otherCtxCount = manualContexts.filter((x) => x.kind !== 'statement').length;
+    if (hasReadableReport) labelParts.push(c.fieldReport?.fileName || 'Field report');
+    const otherCtxCount = manualContexts.filter((x) => x.kind !== 'report').length;
     if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
     const step1DoneLabel = labelParts.join(' · ') || 'Case intake';
 
@@ -667,8 +685,9 @@ export function registerStep1Scenarios(ctx) {
       bridge.startCaseAnalysis(c.id, {
         instantCollapsed: false,
         hasVideo: hasVid,
-        statements: statementList,
-        statementCount: statementList.length,
+        fieldReportName: hasReadableReport ? c.fieldReport.fileName : '',
+        statements: reportExcerpts,
+        statementCount: reportExcerpts.length,
         doneGroupLabel: step1DoneLabel,
         guidance: c.rerunGuidance?.[1] || '',
         contexts: ctxList,
@@ -707,8 +726,9 @@ export function registerStep1Scenarios(ctx) {
         bridge.startCaseAnalysis(c.id, {
           instantCollapsed: true,
           hasVideo: hasVid,
-          statements: statementList,
-          statementCount: statementList.length,
+          fieldReportName: hasReadableReport ? c.fieldReport.fileName : '',
+          statements: reportExcerpts,
+          statementCount: reportExcerpts.length,
           doneGroupLabel: step1DoneLabel,
           guidance: c.rerunGuidance?.[1] || '',
           contexts: ctxList,
@@ -742,6 +762,7 @@ export function registerStep1Scenarios(ctx) {
     const isConfirming = Boolean(opts.goToStep2 || opts.confirmScenario);
     const chartChanged = !c.isClosed && c.selectedChart !== ch.code;
     if (chartChanged) {
+      c.autoHaltReason = null;
       ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1', { invalidateFromStep: 1 });
       c.selectedChart = ch.code;
       c.baseRatio = ch.baseRatio;
@@ -805,4 +826,5 @@ export function registerStep1Scenarios(ctx) {
   ctx.fn.renderScenarioDetailHtml = renderScenarioDetailHtml;
   ctx.fn.renderStep1 = renderStep1;
   ctx.fn.handleSelectChart = handleSelectChart;
+  ctx.fn.areTopCandidateCriteriaAllUnknown = areTopCandidateCriteriaAllUnknown;
 }

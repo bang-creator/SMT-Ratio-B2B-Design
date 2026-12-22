@@ -12,10 +12,11 @@ import { MODIFIER_CATALOG, getCatalogModifierById, renderModifierBadgesHtml } fr
 import { ICON_PLUS } from '../../data/icons.js';
 import { SLOT_PRESETS } from '../../data/constants.js';
 import {
-  evaluateStatementAgainstCase,
+  renderFieldReportPreviewHtml,
+  syncCaseFieldReportContexts,
+} from '../../shared/field-report.js';
+import {
   normalizeCaseVideosFromRows,
-  normalizePartyStatements,
-  syncCaseStatementContexts,
 } from '../../shared/party-statements.js';
 
 export function registerCaseDialogs(ctx) {
@@ -72,8 +73,8 @@ export function registerCaseDialogs(ctx) {
       closeDialogSmooth(stmtChangedDlg);
       const c = ctxInfo?.caseRef;
       if (!c) return;
-      logActivity(c.id, 'ANALYSIS', 'Party statements updated · Adjuster confirmed keeping current analysis result', 'Adjuster');
-      showUxToast('Current analysis result kept and logged.');
+      logActivity(c.id, 'ANALYSIS', 'Field report updated · Adjuster kept current analysis result', 'Adjuster');
+      showUxToast('Current analysis result kept.');
       ctxInfo?.onKeep?.();
       if (store.activeNav === 'case-detail' && store.activeCaseId === c.id) {
         if (store.activeStep === 2) {
@@ -92,8 +93,10 @@ export function registerCaseDialogs(ctx) {
       closeDialogSmooth(stmtChangedDlg);
       const c = ctxInfo?.caseRef;
       if (!c || c.isClosed) return;
-      c.partyStatements = normalizePartyStatements(c.partyStatements).map((s) => evaluateStatementAgainstCase(s, c));
-      syncCaseStatementContexts(c, c.partyStatements);
+      ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
+      syncCaseFieldReportContexts(c);
+      c.pendingSourceReanalyse = null;
+      c.autoHaltReason = null;
       c.analysisDone = false;
       c.lowMatchSimulation = false;
       if (c.stage === 'undetermined') c.stage = 'pending_chart';
@@ -109,8 +112,8 @@ export function registerCaseDialogs(ctx) {
       if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
       if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
       if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
-      logActivity(c.id, 'ANALYSIS', 'Re-analyzing from Step 1 after party statement update', 'Adjuster');
-      showUxToast('Re-analyzing from Step 1 with updated party statements.');
+      logActivity(c.id, 'ANALYSIS', 'Re-analysing Step 1 after field report update', 'Adjuster');
+      showUxToast('Re-analysing Step 1 with updated field report.');
       ctxInfo?.onReanalyze?.();
       ctx.fn.renderCaseQueueRows?.();
       ctx.fn.syncStepperUI?.(c);
@@ -208,7 +211,7 @@ export function registerCaseDialogs(ctx) {
               const usedSlots = getUsedSlots(row.rowId);
               const badgeTone = !row.file ? 'default' : 'green';
               const badgeText = !row.file ? 'Empty' : 'Active';
-              const canRemove = (!row.file && !row.isDefault) || (Boolean(row.file) && presentCount > 1);
+              const canRemove = !row.isDefault || Boolean(row.file);
               return `
                 <div class="ux-video-slot ux-video-slot--row" data-has-file="${Boolean(row.file)}" data-invalid="${Boolean(row.error)}">
                   <div class="ux-video-slot__head">
@@ -280,9 +283,15 @@ export function registerCaseDialogs(ctx) {
             const row = mvRows.find((x) => x.rowId === b.dataset.uxMvToggle);
             if (!row) return;
             if (!row.slot) {
-              row.error = 'Select a camera source first.';
-              renderManageVideosBody();
-              return;
+              const used = getUsedSlots(row.rowId);
+              let freeSlot = 1;
+              for (let s = 1; s <= 4; s += 1) {
+                if (!used.has(s)) {
+                  freeSlot = s;
+                  break;
+                }
+              }
+              row.slot = freeSlot;
             }
             const preset = SLOT_PRESETS.find((p) => p.slot === Number(row.slot));
             row.file = {
@@ -303,7 +312,6 @@ export function registerCaseDialogs(ctx) {
             const rowId = b.dataset.uxMvRemove;
             const row = mvRows.find((x) => x.rowId === rowId);
             if (!row) return;
-            if (row.file && presentCount <= 1) return;
             const removedSlot = row.slot;
             if (row.isDefault) {
               row.file = null;
@@ -441,7 +449,7 @@ export function registerCaseDialogs(ctx) {
       const wrap = dlg.querySelector('[data-ux-library-list]');
       if (!wrap) return;
       stopAllLibSims();
-      wrap.innerHTML = filtered.length === 0 ? '<p class="ux-lib-empty">No matching scenarios</p>' : `
+      wrap.innerHTML = filtered.length === 0 ? '<p class="ux-lib-empty">No matching accident cases</p>' : `
         <div class="ux-lib-list">
           ${filtered.map((ch) => {
             const isSelected = c.selectedChart === ch.code;
@@ -906,16 +914,23 @@ export function registerCaseDialogs(ctx) {
 
         let newFactor = null;
         if (modState.mode === 'empty') {
-          if (reasonErrorEl) {
-            reasonErrorEl.textContent = 'Select a modifier from the catalog or choose Custom reason.';
-            reasonErrorEl.hidden = false;
-          }
-          popover?.show?.();
-          requestAnimationFrame(() => searchInput?.focus({ preventScroll: true }));
-          return;
-        }
-
-        if (modState.mode === 'catalog') {
+          const parsedWeight = parseInt(String(deltaInput?.value ?? ''), 10);
+          const rawWeight = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 10;
+          newFactor = {
+            id: `f-${Date.now()}`,
+            catalogId: null,
+            side,
+            group: 'Mitigating',
+            title: modState.query.trim() || 'Custom fault adjustment',
+            category: 'Mitigating',
+            exclusive: false,
+            orGroup: null,
+            rationale: details,
+            delta: rawWeight,
+            status: 'negotiating',
+            note: details,
+          };
+        } else if (modState.mode === 'catalog') {
           const item = getCatalogModifierById(modState.catalogId);
           if (!item) return;
           newFactor = {
@@ -933,23 +948,8 @@ export function registerCaseDialogs(ctx) {
             note: details,
           };
         } else {
-          const title = (titleInput?.value || '').trim();
-          if (!title) {
-            if (reasonErrorEl) {
-              reasonErrorEl.textContent = 'Enter a modifier reason.';
-              reasonErrorEl.hidden = false;
-            }
-            titleInput?.focus();
-            return;
-          }
-          if (!modState.customCategory) {
-            if (catErrorEl) {
-              catErrorEl.textContent = 'Select a category tag.';
-              catErrorEl.hidden = false;
-            }
-            catBtns[0]?.focus();
-            return;
-          }
+          const title = (titleInput?.value || '').trim() || 'Custom fault adjustment';
+          const category = modState.customCategory || 'Mitigating';
           const parsedWeight = parseInt(String(deltaInput?.value ?? ''), 10);
           const rawWeight = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 10;
           newFactor = {
@@ -958,7 +958,7 @@ export function registerCaseDialogs(ctx) {
             side,
             group: 'Modifier',
             title,
-            category: modState.customCategory,
+            category,
             exclusive: false,
             orGroup: null,
             rationale: details,
@@ -1014,9 +1014,22 @@ export function registerCaseDialogs(ctx) {
     openDialogSmooth(dlg);
   };
 
+  const openFieldReportPreview = (report) => {
+    const dlg = dialogs.pdfPreview;
+    if (!dlg || !report) return;
+    dlg.classList.remove('ux-dialog--compact-info', 'ux-dialog--scenario', 'ux-dialog--evidence', 'ux-dialog--fixed-680', 'ux-dialog--pdf-viewer', 'ux-dialog--refs');
+    dlg.classList.add('ux-dialog--fit-content');
+    const titleEl = dlg.querySelector('[data-ux-pdf-title]');
+    const bodyEl = dlg.querySelector('[data-ux-pdf-body]');
+    if (titleEl) titleEl.textContent = report.fileName || 'Field report';
+    if (bodyEl) bodyEl.innerHTML = renderFieldReportPreviewHtml(report);
+    openDialogSmooth(dlg);
+  };
+
   ctx.fn.openKniaLibraryModal = openKniaLibraryModal;
   ctx.fn.openAddModifierModal = openAddModifierModal;
   ctx.fn.openPdfPreviewModal = openPdfPreviewModal;
+  ctx.fn.openFieldReportPreview = openFieldReportPreview;
   ctx.fn.openStatementChangedModal = openStatementChangedModal;
   ctx.fn.openRerunConfirmModal = openRerunConfirmModal;
 }

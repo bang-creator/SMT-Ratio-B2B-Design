@@ -251,6 +251,28 @@ export function registerAgentController(ctx) {
       return true;
     }
 
+    const reportUploadBtn = e.target.closest('[data-card-report-upload-btn]');
+    if (reportUploadBtn) {
+      reportUploadBtn.closest('[data-editable]')?.querySelector('[data-card-report-file-input]')?.click();
+      return true;
+    }
+
+    const reportRemoveBtn = e.target.closest('[data-card-report-remove-btn]');
+    if (reportRemoveBtn) {
+      const cardEl = reportRemoveBtn.closest('[data-agent-card]');
+      const card = cardEl ? ctx.fn.findAgentCardById(cardEl.dataset.agentCard) : null;
+      if (card && card.status === 'pending' && card.uc === 'uc50') {
+        card.payload.fieldReport = null;
+        const valEl = cardEl.querySelector('[data-card-dyn="fieldReport"]');
+        if (valEl) valEl.textContent = 'None attached';
+        const uploadBtn = cardEl.querySelector('[data-card-report-upload-btn]');
+        if (uploadBtn) uploadBtn.textContent = 'Upload report';
+        reportRemoveBtn.remove();
+        ctx.fn.updateAgentCardRowMeta(card, 'fieldReport', { value: 'None attached', provenance: 'Auto-filled' });
+      }
+      return true;
+    }
+
     const clipRemoveBtn = e.target.closest('[data-card-clip-remove]');
     if (clipRemoveBtn) {
       const cardEl = clipRemoveBtn.closest('[data-agent-card]');
