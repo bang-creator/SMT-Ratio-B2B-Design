@@ -1,4 +1,4 @@
-import { esc } from '../../shared/formatters.js';
+import { esc, formatSecMMSS } from '../../shared/formatters.js';
 
 export function registerFrameLightbox(ctx) {
   const { bridge, dialogs, isDialogOpen, openDialogSmooth, store } = ctx;
@@ -138,6 +138,7 @@ export function registerFrameLightbox(ctx) {
       }
     });
 
+    if (st.previewOnly) return;
     store.activeStep2EvidenceTag = { chartCode: st.chart.code, evId: st.ev.id, key: st.evKey };
     store.activeConditionTarget = {
       key: st.evKey,
@@ -186,10 +187,10 @@ export function registerFrameLightbox(ctx) {
                 ${LB_ARROW_RIGHT_SVG}
               </ds-button>
             </div>
-            <ds-segmented size="sm" class="ux-lb-view-toggle" data-ux-lb-view-seg value="${isGrid ? 'grid' : 'single'}" aria-label="Camera layout">
+            ${st.previewOnly ? '' : `<ds-segmented size="sm" class="ux-lb-view-toggle" data-ux-lb-view-seg value="${isGrid ? 'grid' : 'single'}" aria-label="Camera layout">
               <button value="single" data-icon="image">1 cam</button>
               <button value="grid" data-icon="grid-view">4 cams</button>
-            </ds-segmented>
+            </ds-segmented>`}
           </div>
         </div>
 
@@ -216,7 +217,7 @@ export function registerFrameLightbox(ctx) {
                   return `
                     <button type="button" class="ux-lb-cam-card" role="option" aria-selected="false" data-active="false" data-ux-lb-kf-idx="${mIdx}">
                       <div class="ux-lb-cam-card__media">
-                        <img class="ux-lb-cam-card__img" src="${kfFrame?.imgSrc || ''}" alt="" decoding="async" />
+                        <img class="ux-lb-cam-card__img" src="${esc(kfFrame?.imgSrc || '')}" alt="" decoding="async" />
                       </div>
                       <div class="ux-lb-cam-card__foot">
                         <span class="ux-lb-cam-card__name" data-ux-lb-cam-name></span>
@@ -240,7 +241,7 @@ export function registerFrameLightbox(ctx) {
           </div>
 
           <div class="ux-lb-grid-4" data-ux-lb-grid-pane role="group" aria-label="4 synchronized cameras" hidden>
-            ${baseFrames.map((fr) => `
+            ${st.previewOnly ? '' : baseFrames.map((fr) => `
               <button type="button" class="ux-lb-grid-cell" data-ux-lb-grid-cam="${fr.cam}" data-active="false" aria-label="">
                 <img class="ux-lb-stage__img" src="${fr.imgSrc}" alt="" decoding="async" />
                 <div class="ux-lb-stage__hud-top">
@@ -420,6 +421,8 @@ export function registerFrameLightbox(ctx) {
         ctx.state.activeLightboxState.momentIdx += 1;
         syncKeyframeModalInPlace();
       }
+    } else if (ctx.state.activeLightboxState.previewOnly) {
+      return;
     } else if (e.key >= '1' && e.key <= '4') {
       e.preventDefault();
       ctx.state.activeLightboxState.activeCam = Number(e.key);
@@ -431,6 +434,32 @@ export function registerFrameLightbox(ctx) {
     }
   });
 
+  const showGallery = (state) => {
+    const dlg = dialogs.frameLightbox;
+    if (!dlg || !state.moments.length) return;
+    ctx.state.activeLightboxState = state;
+    mountKeyframeModalSkeleton(dlg.querySelector('[data-ux-lightbox-body]'), state);
+    syncKeyframeModalInPlace();
+    if (!isDialogOpen(dlg)) openDialogSmooth(dlg);
+  };
+
+  ctx.fn.openFactFrames = (fact, momentIdx) => {
+    const { cam, camLabel } = fact.timeRange;
+    bridge.setVideoPlaying(false);
+    showGallery({
+      previewOnly: true,
+      ev: { type: 'range', title: fact.shortName },
+      moments: fact.keyframes.map(({ imgSrc, masterSec }) => ({
+        label: fact.shortName,
+        shortTime: formatSecMMSS(masterSec),
+        frames: [{ cam, camLabel, imgSrc }],
+      })),
+      momentIdx,
+      activeCam: cam,
+      viewMode: 'single',
+    });
+  };
+
   const openKeyframeEvidenceModal = (c, chart, ev, { momentIdx = null, cam = null, viewMode = 'single' } = {}) => {
     const dlg = dialogs.frameLightbox;
     if (!dlg || !c || !chart || !ev) return;
@@ -441,7 +470,7 @@ export function registerFrameLightbox(ctx) {
       : primaryMomentIdx;
     const activeCam = typeof cam === 'number' && cam >= 1 && cam <= 4 ? cam : primaryCam;
 
-    ctx.state.activeLightboxState = {
+    showGallery({
       c,
       chart,
       ev,
@@ -451,10 +480,7 @@ export function registerFrameLightbox(ctx) {
       momentIdx: clampedMoment,
       activeCam,
       viewMode: viewMode === 'grid' ? 'grid' : 'single',
-    };
-    mountKeyframeModalSkeleton(dlg.querySelector('[data-ux-lightbox-body]'), ctx.state.activeLightboxState);
-    syncKeyframeModalInPlace();
-    if (!isDialogOpen(dlg)) openDialogSmooth(dlg);
+    });
   };
 
   ctx.fn.openKeyframeEvidenceModal = openKeyframeEvidenceModal;

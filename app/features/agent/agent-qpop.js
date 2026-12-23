@@ -474,6 +474,30 @@ export function registerAgentQpop(ctx) {
       return { text: q.text, shortLabel: q.shortLabel || q.text, answerLabel: 'Skipped', value: '', omitFromPrompt: Boolean(q.omitFromPrompt), skipped: true };
     });
 
+    if (aq.prompt.step1CaseId) {
+      const target = getCase(aq.prompt.step1CaseId);
+      const answers = Object.fromEntries(qs.slice(0, -1).map((q, i) => [q.id, qaItems[i]?.value || '']).filter(([, value]) => value));
+      const confirmed = qaItems.at(-1)?.value === 'yes';
+      dismissAgentQuestion();
+      if (!sess) return;
+      const qaMsg = { id: ctx.fn.makeAgentMsgId(), role: 'qa-summary', questions: qaItems };
+      sess.messages.push(qaMsg);
+      const started = confirmed && target && !target.isClosed && !ctx.fn.runningStepState?.[1]
+        && ctx.fn.runStep1Clarifications?.(target, answers);
+      const echoMsg = { id: ctx.fn.makeAgentMsgId(), role: 'assistant', text: '', versions: [], activeVersionIdx: 0 };
+      sess.messages.push(echoMsg);
+      sess.updatedAt = Date.now();
+      if (bridge.agentMessages && !bridge.agentMessages.hidden) {
+        bridge.agentMessages.appendChild(ctx.fn.renderQaSummaryTurnEl(qaMsg, { enter: !ctx.fn.isAgentReducedMotion() }));
+      }
+      ctx.fn.startAgentStreamTurn({
+        sess, msg: echoMsg,
+        replyObj: { text: started ? 'Re-analysis started.' : confirmed ? 'Re-analysis is unavailable.' : 'Kept without re-analysis.' },
+        meta: ctx.fn.buildAgentStreamMeta('__confirm', store.activeNav || 'home', target, null, { fast: true, omitThought: true }),
+        fast: true, qaSummaryMsgId: qaMsg.id,
+      });
+      return;
+    }
     dismissAgentQuestion();
     const answered = qaItems.filter((x) => !x.skipped && (x.value || x.action));
     if (!answered.length || !sess) return;

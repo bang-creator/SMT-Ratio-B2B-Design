@@ -1,3 +1,4 @@
+import { createDemoStep1Result } from '../../data/step1-results.js';
 import { esc, nowStamp, renderMiniSplitSvg } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { computeStep3FactsSignature } from '../../shared/case-facts.js';
@@ -112,6 +113,7 @@ export function registerCaseVersioning(ctx) {
       rerunGuidance: clone(c.rerunGuidance || {}),
       guidanceBoostByStep: clone(c.guidanceBoostByStep || {}),
       step1Contexts: clone(c.step1Contexts || []),
+      step1Result: clone(c.step1Result),
       versions: clone(c.versions || []),
       step4AiGenerated: Boolean(c.step4AiGenerated || c.stage === 'agreed' || c.stage === 'closed'),
       kniaReconciliation: c.kniaReconciliation ? clone(c.kniaReconciliation) : null,
@@ -147,6 +149,7 @@ export function registerCaseVersioning(ctx) {
     c.rerunGuidance = clone(snap.rerunGuidance || {});
     c.guidanceBoostByStep = clone(snap.guidanceBoostByStep || {});
     c.step1Contexts = clone(snap.step1Contexts || []);
+    c.step1Result = clone(snap.step1Result);
     c.versions = clone(snap.versions || []);
     c.step4AiGenerated = Boolean(snap.step4AiGenerated);
     c.kniaReconciliation = snap.kniaReconciliation ? clone(snap.kniaReconciliation) : null;
@@ -176,6 +179,7 @@ export function registerCaseVersioning(ctx) {
       const v1Meta = vList[0];
       const v1Chart = KNIA_CHART_CATALOG.find((x) => x.code === v1Meta.chartCode) || KNIA_CHART_CATALOG[0];
       const v1Snap = clone(baseSnap);
+      v1Snap.step1Result = createDemoStep1Result(c);
       v1Snap.selectedChart = v1Meta.chartCode;
       v1Snap.chartLabel = scenarioLabel(v1Chart);
       v1Snap.baseRatio = v1Meta.baseRatio || v1Chart.baseRatio;
@@ -691,6 +695,7 @@ export function registerCaseVersioning(ctx) {
     const v = ensureCaseVersioning(c);
     if (v.activeNodeId === nodeId) return;
     syncActiveDraftFromCase(c);
+    if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
     const targetDraft = v.drafts.find((d) => d.id === nodeId) || null;
     const targetConf = v.confirmedVersions.find((x) => x.ver === nodeId) || null;
     if (!targetDraft && !targetConf) return;

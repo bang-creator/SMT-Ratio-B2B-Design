@@ -1,6 +1,9 @@
 /* ── Case Workbench Primary Shell & 4-Step Flow Stepper ── */
 .ux-primary-shell {
   --ux-step-max-w: 840px;
+  --ux-step-item-gap: var(--space-3);
+  --ux-step-panel-gap: var(--space-4);
+  --ux-step-group-gap: var(--space-8);
   --ux-step-pad-x: var(--space-6);
   display: flex;
   flex-direction: column;
@@ -77,7 +80,11 @@
 }
 
 .ux-step-panel--analysis {
-  gap: var(--space-5);
+  gap: var(--ux-step-item-gap);
+}
+
+.ux-step-panel--analysis > * > .ux-section {
+  gap: var(--ux-step-group-gap);
 }
 
 .ds-detail-workspace--primary .ux-step-panel--analysis .ds-tool-run-canvas {

@@ -39,12 +39,6 @@
   min-width: 0;
 }
 
-[data-ux-step1-charts] > .ux-section,
-[data-ux-step2-body] > .ux-section,
-[data-ux-step3-body] > .ux-section {
-  gap: var(--space-7);
-}
-
 /* ── Step 3: 2-Swimlane × 3-Column Modifiers Kanban Board ── */
 .ux-kb-dragging,
 .ux-kb-dragging * {
@@ -57,7 +51,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--ux-step-item-gap);
   overflow: visible;
 }
 

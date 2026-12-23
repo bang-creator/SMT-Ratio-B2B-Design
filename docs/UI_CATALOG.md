@@ -32,7 +32,7 @@ For input, textarea and select surfaces, set [field properties](COMPONENTS.md#cs
 | Switch | `<ds-switch>` | `src/components/switch/ds-switch.ts:164`; auto mode and settings | Native switch semantics; E08 auto-mode visual exception remains. |
 | Tab | `<ds-tab>` | `src/components/tabs/ds-tabs.ts:303`; standard tab sets | Underline/tab intent only; not Step 4 sequential pills. |
 | Tab panel | `<ds-tab-panel>` | `src/components/tabs/ds-tabs.ts:304`; standard tab sets | Panel child for `<ds-tabs>`. |
-| Tabs | `<ds-tabs>` | `src/components/tabs/ds-tabs.ts:305`; Step 2/rule/standard tab sets | Standard tab container; preserve approved intent boundaries. |
+| Tabs | `<ds-tabs>` | `src/components/tabs/ds-tabs.ts:305`; Step 2/rule/standard tab sets | Standard tab container. In Step 2, `.ux-s2-tabs::part(panels)` sets only the shared workspace tab-to-content gap for both panels. |
 | Textarea | `<ds-textarea>` | `src/components/textarea/ds-textarea.ts:188`; notes and forms | Shared field primitive; local `::part(control)` overrides need allowlist entry. |
 | Toast region | `<ds-toast-region>` | `src/components/toast/ds-toast.ts:241`; global shell | One top-layer toast stack; timer cleanup is component-owned. |
 | Tooltip | `<ds-tooltip>` | `src/components/tooltip/ds-tooltip.ts:170`; action and disabled affordances | Top-layer tooltip; use for disabled action explanation, not duplicate helper copy. |
@@ -47,6 +47,7 @@ For input, textarea and select surfaces, set [field properties](COMPONENTS.md#cs
 | Upload dropzone + media card | `.ux-upload-zone`, `<ds-file-uploader>`, `.ux-video-slot` | create case and Step 1 media; `app/shared/formatters.js:36-47` | Consolidate shared shell and file metadata; preserve E02 transport and media-specific geometry. |
 | Confirm/reason dialog | `createConfirmDialogController()`, `<ds-dialog>` | `app/shared/confirm-dialog.js:5-59`; create case `app/features/modals/create-case-modal.js:64`; versioning `app/features/workbench/case-versioning.js:72` | One destructive-confirm controller; Cancel secondary autofocus, danger-solid confirm, no silent delete. |
 | Floating action bar | `.ux-float-bar`, `app/features/workbench/float-bar.js` | Step 1-4 workbench surfaces | One anchored FAB/action-bar pattern; swap actions in place, preserve geometry and Stop state. |
+| Step 1 video facts | `renderStep1FactsHtml()`, `.ux-step1-fact` | `app/features/workbench/step1-facts.js` | Read-only observations share a callout and underline tabs with Matched accident cases. Reuse the Step 2 fact card, evidence tag and `renderFactConfidenceHtml()` from `app/shared/ui-patterns.js`. Only the time range seeks. Frame thumbnails open the lightbox in preview mode and preserve playback position. |
 | Evidence/fact card | `.ux-fact-card`, `.ux-fact-option`, `.ux-mcard`, evidence renderers | `app/features/workbench/step2-editor.js`, `step2-evidence.js`, `step3-negotiate.js`, `step4-export.js:1133-1143` | Merge shared card anatomy only; preserve selectable evidence vs modifier semantics. |
 | Status/meta chips | `<ds-badge>`, `.ux-ver-chip`, `.ux-ev-tag`, metadata rows | case versioning, evidence timeline, rules, quality | Prefer badge/chip primitives; quiet status uses neutral text + semantic dot. |
 | Empty state | `.ux-empty-card`, `.ux-case-grid-empty`, no-video panel | `app/shared/field-report.js:155`; home `smt-ratio-prototype.html:430`; evidence/video surfaces | One empty-state anatomy with contextual copy; no duplicate wrapper or filler text. |
@@ -74,7 +75,7 @@ For input, textarea and select surfaces, set [field properties](COMPONENTS.md#cs
 | Ring meter | `.ux-ring-meter`, `.ux-ring-meter__arc` | `app/features/workbench/step1-scenarios.js`; `workbench-step1.css:42` | Confidence/score visualization; no progress-bar substitution. |
 | Modifier picker | `.ux-mod-picker`, `.ux-mod-picker__opt` | `app/features/workbench/step3-negotiate.js`; `forms-slots.css:413-612` | One searchable modifier picker; preserve E09 category colors. |
 | Negotiation board | `.ux-kb-column`, `.ux-mcard` | `app/features/workbench/step3-negotiate.js`; `workbench-step3.css` | Kanban-like factor surface; modifier semantics are not evidence semantics. |
-| Reanalyse sheet | `.ux-reanalyse-sheet` | `app/features/workbench/step1-reanalyse.js`; `step2-editor.js:293-326` | Drawer/sheet extension of dialog geometry; preserve Step 2 gating. |
+| Reanalyse sheet | `.ux-reanalyse-sheet` | `app/features/workbench/step1-reanalyse.js`; `step2-editor.js:293-326` | Drawer/sheet extension of dialog geometry; Step 1 reuses sequential pill tabs for Clarify / Add context, toggleable single-choice button chips, inputs and the saved-context composer. Preserve Step 2 gating. |
 | Rule table | `.ux-rule-table`, `.ux-rule-workspace` | `app/features/rules/rule-management.js:898-944` | Workspace table specialization; use shared filter/pagination shell. |
 | Quality KPI | `.ux-qual-kpi`, `.ux-qual-table` | `app/features/rules/ai-quality.js`; `app/styles/ai-quality.css` | Governance-specific KPI/table; user sign-off before generic KPI merge. |
 | Agent history | `.ux-agent-history-menu`, `.ux-agent-history-item` | `smt-ratio-prototype.html:667`; `app/features/agent/agent-stream.js:421-448` | One history menu pattern; keep chat scope labels contextual. |
@@ -99,7 +100,7 @@ For input, textarea and select surfaces, set [field properties](COMPONENTS.md#cs
 | Name | Tag / Selector / Helper | Used In | Standard & Notes |
 |---|---|---|---|
 | Home / case queue shell | `.ds-shell > .ds-sidebar + .ds-main`, `data-view="cases"` | `smt-ratio-prototype.html`; `app/features/cases/case-queue.js` | Three-column shell contract: navigation, workspace header/filters, table/grid. |
-| Case detail / workbench shell | `data-view="case-detail"`, `.ds-detail-workspaces`, `.ux-primary-shell` | `smt-ratio-prototype.html`; `app/features/workbench/*` | Split video + primary workflow; 4-step flow and anchored dock are stable. |
+| Case detail / workbench shell | `data-view="case-detail"`, `.ds-detail-workspaces`, `.ux-primary-shell` | `smt-ratio-prototype.html`; `app/features/workbench/*` | Split video + primary workflow with anchored dock. Within `.ux-primary-shell`, use `--ux-step-item-gap` (12px) for related items, `--ux-step-panel-gap` (16px) after tabs and `--ux-step-group-gap` (32px) between groups. |
 | Governance / global views shell | `data-view="history|archived|rule-management"` | `smt-ratio-prototype.html`; `app/features/global-views/views.js`, `app/features/rules/*` | Use the shared workspace layout and pager. Rules and Quality support a split drawer. |
 
 ## Uncategorized / One-offs
@@ -108,7 +109,7 @@ For input, textarea and select surfaces, set [field properties](COMPONENTS.md#cs
 |---|---|---|---|
 | Step 4 report paper | `.ux-s4-report-*`, `renderReportPaperHtml()` | `app/features/workbench/step4-export.js:586-2140` | One-off template under E03; do not merge into generic card/dialog. |
 | 3D camera gizmo | `.ux-3d-gizmo-*`, `init3dGizmo()` | `app/features/video-timeline/gizmo-3d.js:1-29` | One-off interaction; keep camera-specific geometry and keyboard behavior. |
-| Sequential Step 4 pills | `.ux-s4-tabs` | `app/features/workbench/step4-export.js`; `app/styles/workbench-step4.css` | Do not merge with underline `<ds-tabs>`; sequential navigation is a distinct intent. |
+| Sequential workflow pills | `.ux-s4-tabs` | `app/features/workbench/step4-export.js`; `app/styles/workbench-step4.css` | Shared by Step 4 and Step 1 Re-analyse; sequential navigation is a distinct intent. |
 | PDF/phone preview | `.ux-pdf-*`, `.ux-phone-*` | `app/features/workbench/step4-export.js:1499-1519` | One-off preview templates; preserve E03 language and responsive behavior. |
 | Rule quality drawer | `.ux-qual-drawer` | `app/features/rules/rule-management.js:944`; `app/features/rules/ai-quality.js` | Promote only if a second drawer with the same interaction contract appears. |
 | Rule transition visualization | `.ux-rt-transition`, `.ux-rt-scope` | `app/styles/rule-management.css:984-1017` | Intent-specific explanation; do not generalize from one use. |

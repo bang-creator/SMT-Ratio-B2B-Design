@@ -197,6 +197,7 @@ const partAllowlist = new Set([
   "ds-tabs.ux-s4-tabs ds-tab[slot=\"tab\"]:not([active]):not([disabled]):hover::part(button)",
   "ds-tabs.ux-s4-tabs ds-tab[slot=\"tab\"][active]::part(button)",
   "ds-tabs.ux-s4-tabs ds-tab[slot=\"tab\"][disabled]::part(button)",
+  ".ux-s2-tabs::part(panels)",
   "ds-tabs.ux-s4-tabs::part(indicator)",
   "ds-tabs.ux-s4-tabs::part(panels)",
   "ds-tabs.ux-s4-tabs::part(tablist)",

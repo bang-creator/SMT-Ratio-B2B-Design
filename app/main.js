@@ -106,6 +106,7 @@ const workflowCtrl = initSmtWorkflows({
   setActiveCamera,
   setVideoFullView,
   setScrubberValue,
+  seekCamera: videoTimeline.seekCamera,
   startCaseAnalysis,
   stopCaseAnalysis,
   skipCaseAnalysis,

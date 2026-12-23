@@ -1,4 +1,9 @@
-import { esc } from './formatters.js';
+import { esc, renderRingMeterHtml } from './formatters.js';
+
+export const renderFactConfidenceHtml = (confidence) => {
+  const tone = confidence >= 90 ? 'success' : confidence >= 75 ? 'warning' : 'danger';
+  return `<span class="ux-metric-meter">${renderRingMeterHtml(confidence, { tone, size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(confidence)}%</span></span>`;
+};
 
 /** Shared empty-state anatomy. Callers own contextual copy and actions. */
 export const renderEmptyStateHtml = ({

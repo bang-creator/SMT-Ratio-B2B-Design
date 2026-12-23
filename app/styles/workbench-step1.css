@@ -773,3 +773,77 @@
 .ux-cond-thumb-tip__cam {
   color: var(--color-semantic-text-primary);
 }
+
+/* Results tabs start a new group after the analysis callout. */
+[data-step1-tabs] {
+  display: block;
+  margin-top: var(--ux-step-group-gap);
+}
+
+[data-ux-step1-charts] > .ux-section:has([data-ux-step1-facts]) {
+  gap: var(--ux-step-panel-gap);
+}
+
+[data-ux-step1-facts] + .ux-info-canvas .ux-canvas-head {
+  justify-content: flex-end;
+}
+
+#ux-step1-fact-list {
+  padding-top: var(--ux-step-panel-gap);
+}
+
+#ux-step1-fact-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ux-step1-fact.ux-fact-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ux-step-item-gap) var(--space-4);
+  padding: var(--space-4);
+}
+
+.ux-step1-fact > div:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ux-step1-fact .ux-fact-source__text {
+  padding-left: 0;
+}
+
+.ux-step1-fact .ux-metric-meter {
+  justify-self: end;
+}
+
+.ux-step1-fact [data-ux-fact-range] {
+  justify-self: start;
+  align-self: center;
+}
+
+.ux-step1-fact__frames {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.ux-step1-fact__frames .ux-lb-cam-card {
+  width: 52px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+[data-ux-fact-frame]:hover {
+  outline: 2px solid var(--color-semantic-text-info);
+}
+
+@container workbench (max-width: 460px) {
+  .ux-step1-fact :is([data-ux-fact-range], .ux-step1-fact__frames) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

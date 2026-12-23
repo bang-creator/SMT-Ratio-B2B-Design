@@ -1,3 +1,5 @@
+import { bindStep1Facts, renderStep1FactsHtml } from './step1-facts.js';
+import { createDemoStep1Result } from '../../data/step1-results.js';
 import { renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   clampRatioUnit,
@@ -472,10 +474,10 @@ export function registerStep1Scenarios(ctx) {
     }
 
     ctx.fn.step1ChartsEl.hidden = false;
-    const refStatements = Array.isArray(c.partyStatements) ? c.partyStatements : [];
-    const hasRefStatements = refStatements.length > 0;
+    const showFacts = c.analysisDone && caseHasVideo(c) && c.step1Result;
     ctx.fn.step1ChartsEl.innerHTML = `
       <div class="ux-section ${animateReveal ? (candidates.length > 0 ? 'ux-reveal-cards' : 'ux-reveal') : ''}">
+        ${showFacts ? renderStep1FactsHtml(c, candidates.length) : ''}
         <section class="ux-info-canvas" aria-label="Matched accident cases">
           ${candidates.length === 0 ? `
             <ds-callout tone="danger" title="No match &ge;20%" class="ux-callout">
@@ -484,10 +486,10 @@ export function registerStep1Scenarios(ctx) {
         </ds-callout>
           ` : `
             <div class="ux-canvas-head">
-              <div class="ux-canvas-head__title-group">
+              ${showFacts ? '' : `<div class="ux-canvas-head__title-group">
                 <h3 class="ux-canvas-head__title">Matched accident cases</h3>
                 <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
-              </div>
+              </div>`}
               <div class="ux-toolbar-group">
                 <ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">
                   <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
@@ -545,6 +547,7 @@ export function registerStep1Scenarios(ctx) {
       </div>
     `;
 
+    bindStep1Facts(ctx, c);
     ctx.fn.step1ChartsEl.querySelectorAll('.ux-scenario-item').forEach((itemEl) => {
       const card = itemEl.querySelector('.ux-chart-card');
       if (!card) return;
@@ -622,6 +625,10 @@ export function registerStep1Scenarios(ctx) {
     };
     const setCompareOpen = (open) => {
       store.compareOpenByCase[c.id] = open;
+      const chartList = ctx.fn.step1ChartsEl.querySelector('.ux-chart-list');
+      if (chartList) chartList.hidden = open;
+      const label = compareBtn?.querySelector('span');
+      if (label) label.textContent = open ? 'Back to list' : 'Compare';
       compareBtn?.setAttribute('aria-expanded', String(open));
       if (compareWrapEl) {
         compareWrapEl.dataset.open = String(open);
@@ -629,6 +636,7 @@ export function registerStep1Scenarios(ctx) {
       }
     };
     compareBtn?.addEventListener('click', () => setCompareOpen(!store.compareOpenByCase[c.id]));
+    setCompareOpen(Boolean(store.compareOpenByCase[c.id]));
     wireCompare();
     ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-open-library]').forEach((b) => b.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c)));
   };
@@ -660,7 +668,8 @@ export function registerStep1Scenarios(ctx) {
     const existingRepIds = new Set(manualContexts.filter((x) => x.kind === 'report').map((x) => x.id));
     const extraReports = toFieldReportContextItems(c.fieldReport).filter((ctxItem) => !existingRepIds.has(ctxItem.id));
     const ctxList = [...manualContexts, ...extraReports];
-    const labelParts = hasVid ? ['4 keyframes'] : [];
+    const frameCount = c.step1Result?.facts.reduce((sum, fact) => sum + fact.keyframes.length, 0);
+    const labelParts = hasVid && frameCount ? [`${frameCount} keyframes`] : [];
     if (hasReadableReport) labelParts.push(c.fieldReport?.fileName || 'Field report');
     const otherCtxCount = manualContexts.filter((x) => x.kind !== 'report').length;
     if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
@@ -689,12 +698,22 @@ export function registerStep1Scenarios(ctx) {
         overlayPlan: hasVid ? buildStep1OverlayPlan(c, getChartsForCase(c), ctxList) : null,
         onRerun: () => {
           if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
-          else ctx.fn.openStep1ReanalyseSheet(c);
+          else ctx.fn.openStep1ReanalyseSheet(c, 'context');
         },
         rerunDisabled: Boolean(c.isClosed),
         onComplete: () => {
           ctx.fn.runningStepState[1] = false;
           c.analysisDone = true;
+          if (hasVid) c.step1Result ??= createDemoStep1Result(c);
+          const pending = ctx.state.pendingStep1Answers;
+          if (pending?.caseId === c.id) {
+            c.step1Result = structuredClone(c.step1Result);
+            c.step1Result?.clarifications.forEach(q => {
+              if (pending.answers[q.id] && pending.answers[q.id] !== 'Unclear') q.answer = pending.answers[q.id];
+            });
+            delete ctx.state.pendingStep1Answers;
+            if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
+          }
           if (c.stage === 'analyzing' || c.stage === 'pending_analysis') {
             c.stage = 'pending_chart';
           }
@@ -729,7 +748,7 @@ export function registerStep1Scenarios(ctx) {
           contexts: ctxList,
           onRerun: () => {
             if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
-            else ctx.fn.openStep1ReanalyseSheet(c);
+            else ctx.fn.openStep1ReanalyseSheet(c, 'context');
           },
           rerunDisabled: Boolean(c.isClosed),
         });

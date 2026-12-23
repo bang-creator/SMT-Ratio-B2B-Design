@@ -3,8 +3,9 @@
   gap: var(--space-4);
 }
 
-.ux-s4-tabs {
-  display: block;
+[data-ux-s4-tabs] {
+  /* Half the tab-to-content gap sits inside the sticky bar below its pill. */
+  --ux-sequential-bar-height: calc(36px + var(--ux-step-panel-gap));
 }
 
 ds-tabs.ux-s4-tabs {
@@ -17,12 +18,12 @@ ds-tabs.ux-s4-tabs::part(tablist) {
   position: sticky;
   top: var(--ux-s4-sticky-top, 118px);
   z-index: 15;
-  height: 56px;
-  min-height: 56px;
+  height: var(--ux-sequential-bar-height, 56px);
+  min-height: var(--ux-sequential-bar-height, 56px);
   gap: var(--space-2);
   border-bottom: 0;
   align-items: center;
-  background: var(--color-semantic-background-canvas);
+  background: var(--ux-sequential-bar-bg, var(--color-semantic-background-canvas));
 }
 
 ds-tabs.ux-s4-tabs::part(indicator) {
@@ -82,7 +83,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 
 .ux-s4-tabs .ux-tabpanel,
 .ux-s4-tabs .ux-tabpanel:not([hidden]) {
-  padding-top: var(--space-8);
+  padding-top: calc(var(--ux-step-panel-gap) / 2);
   opacity: 1;
   transition: none;
 }
@@ -90,8 +91,12 @@ ds-tabs.ux-s4-tabs::part(panels) {
 .ux-s4-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-10);
+  gap: var(--ux-step-item-gap);
   min-width: 0;
+}
+
+.ux-s4-ratio-hero + .ux-s4-report-grid {
+  margin-top: calc(var(--ux-step-group-gap) - var(--ux-step-item-gap));
 }
 
 .ux-s4-callout [slot="icon"] svg {
@@ -352,12 +357,8 @@ ds-tabs.ux-s4-tabs::part(panels) {
   min-width: 0;
 }
 
-.ux-s4-report-grid > .ux-s4-col {
-  gap: var(--space-4);
-}
-
-.ux-s4-grid--notice > .ux-s4-col {
-  gap: var(--space-5);
+.ux-s4-grid > .ux-s4-col {
+  gap: var(--ux-step-panel-gap);
 }
 
 .ux-s4-card--preview-fill {

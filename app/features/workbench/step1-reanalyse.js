@@ -1,5 +1,16 @@
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
-import { ICON_CLOCK_SM, ICON_EDIT_SM, ICON_TRASH_SM } from '../../data/icons.js';
+import { ICON_CHECK, ICON_ARROW_RIGHT, ICON_CLOCK_SM, ICON_EDIT_SM, ICON_TRASH_SM } from '../../data/icons.js';
+
+export const step1Questions = {
+    approach: ['How did the vehicles approach?', ['Crossing', 'Same direction', 'Opposite directions']],
+    movement: ['How were the vehicles moving?', ['Straight', 'Turning', 'Changing lanes']],
+    entry: ['Which vehicle entered first?', ['Insured', 'Counterparty', 'Same time']],
+    speed: ['Estimated speed (km/h)', null],
+    signal: ['What was the traffic signal?', ['Red', 'Amber', 'Green', 'Unclear']],
+    markings: ['Were lane arrows visible?', ['Yes', 'No', 'Unclear']],
+    indicator: ['Was the other vehicle indicating?', ['Yes', 'No', 'Unclear']],
+    braking: ['Was braking visible?', ['Yes', 'No', 'Unclear']],
+  };
 
 export function registerStep1Reanalyse(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
@@ -253,24 +264,60 @@ export function registerStep1Reanalyse(ctx) {
     return true;
   };
 
+  const syncReanalyseSteps = (draft) => {
+    const step = draft.page || 'clarify';
+    reanalyseSheetEl.querySelectorAll('[data-reanalyse-page]').forEach((el) => {
+      el.hidden = el.dataset.reanalysePage !== step;
+    });
+    const nav = reanalyseSheetEl.querySelector('[data-reanalyse-nav]');
+    const completed = {
+      clarify: Object.values(draft.answers).some(value => value && value !== 'Unclear'),
+      context: Boolean(draft.items.length || draft.text?.trim()),
+    };
+    nav.querySelectorAll('[data-step-mark]').forEach(mark => {
+      const done = completed[mark.dataset.stepMark];
+      mark.dataset.complete = String(done);
+      mark.firstElementChild.hidden = done;
+      mark.lastElementChild.hidden = !done;
+    });
+  };
+
   const renderStep1ReanalyseSheet = (c) => {
     if (!reanalyseSheetEl || !c) return;
     const draft = store.step1ReanalyseDraft;
     if (!draft) return;
 
     const items = draft.items || [];
-    const hasDraftText = Boolean(draft.text?.trim());
-    const pendingCount = items.length + (draft.editingId ? 0 : (hasDraftText ? 1 : 0));
 
     reanalyseSheetEl.innerHTML = `
       <div class="ux-dialog__header">
         <div class="ux-dialog__title-wrap">
           <h3 class="ux-dialog__title">Re-analyse</h3>
-          <p class="ux-reanalyse-sheet__warn">Re-analysing will discard data from the previous analysis.</p>
+
         </div>
       </div>
 
+      <ds-tabs class="ux-s4-tabs" data-reanalyse-nav value="${draft.page}" label="Re-analysis steps">
+        <ds-tab slot="tab" value="clarify"><span class="ux-s4-tab-step ux-num" data-step-mark="clarify"><span>1</span><span hidden>${ICON_CHECK}</span></span>Clarify</ds-tab>
+        <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
+        <ds-tab slot="tab" value="context"><span class="ux-s4-tab-step ux-num" data-step-mark="context"><span>2</span><span hidden>${ICON_CHECK}</span></span>Add context</ds-tab>
+      </ds-tabs>
       <div class="ux-dialog__body ux-reanalyse-sheet__body ds-scrollbar" data-ux-reanalyse-body>
+        <div data-reanalyse-page="clarify" class="ux-reanalyse-questions">
+          ${(c.step1Result?.clarifications || []).filter(q => q.answer == null).map((q, index) => {
+            const [title, options] = step1Questions[q.id] || ['Additional details', null];
+            return `<div class="ux-reanalyse-question">
+              <label class="ds-label" id="clarify-label-${esc(q.id)}" for="clarify-${esc(q.id)}">${index + 1}. ${title}</label>
+              ${options ? `<div class="ux-toolbar-group" role="group" data-clarify="${esc(q.id)}" aria-labelledby="clarify-label-${esc(q.id)}">
+                ${options.map(option => {
+                  const selected = draft.answers[q.id] === option;
+                  return `<ds-button pill variant="${selected ? 'accent' : 'secondary'}" data-answer="${esc(option)}" aria-pressed="${selected}">${esc(option)}</ds-button>`;
+                }).join('')}
+              </div>` : `<ds-input id="clarify-${esc(q.id)}" data-clarify="${esc(q.id)}" type="number" placeholder="Enter speed" value="${esc(draft.answers[q.id] || '')}" aria-labelledby="clarify-label-${esc(q.id)}"></ds-input>`}
+            </div>`;
+          }).join('') || '<p class="ux-subtitle">All details clarified.</p>'}
+        </div>
+        <div data-reanalyse-page="context">
         <form class="ux-reanalyse-composer" data-ux-reanalyse-form>
           <label class="ds-label" for="ux-reanalyse-input">Context</label>
           <div class="ux-reanalyse-composer-card">
@@ -305,7 +352,7 @@ export function registerStep1Reanalyse(ctx) {
             <ds-badge pill tone="default" class="ux-num" data-ux-reanalyse-saved-count>${items.length}</ds-badge>
           </div>
           <div class="ux-reanalyse-added__list" data-ux-reanalyse-list>
-            ${items.length ? items.map((item) => {
+            ${items.map((item) => {
               const isEditing = draft.editingId === item.id;
               const isFocused = (draft.editingId || draft.focusedItemId) === item.id;
               return `
@@ -326,18 +373,56 @@ export function registerStep1Reanalyse(ctx) {
                   </div>
                 </div>
               `;
-            }).join('') : '<div class="ux-reanalyse-empty">No saved contexts</div>'}
+             }).join('')}
           </div>
+        </div>
         </div>
       </div>
 
       <div class="ux-dialog__footer">
         <ds-button variant="secondary" data-ux-reanalyse-close>Cancel</ds-button>
         <ds-button variant="primary" data-ux-reanalyse-run>
-          <span>${pendingCount > 0 ? `Re-analyse (${pendingCount})` : 'Re-analyse'}</span>
+          <span>Re-analyse</span>
         </ds-button>
       </div>
     `;
+
+    syncReanalyseSteps(draft);
+    const switchPage = (page) => {
+      draft.page = page;
+      reanalyseSheetEl.querySelector('[data-reanalyse-nav]').value = page;
+      syncReanalyseSteps(draft);
+      if (page === 'context') requestAnimationFrame(() => modeSeg?.syncThumb?.());
+      reanalyseSheetEl.querySelector('[data-ux-reanalyse-body]').scrollTop = 0;
+    };
+    reanalyseSheetEl.querySelector('[data-reanalyse-nav]').addEventListener('ds-change', e => switchPage(e.detail.value));
+    reanalyseSheetEl.querySelectorAll('[data-clarify]').forEach(control => {
+      if (control.matches('[role="group"]')) {
+        control.addEventListener('click', event => {
+          const chip = event.target.closest('[data-answer]');
+          if (!chip) return;
+          const id = control.dataset.clarify;
+          const value = draft.answers[id] === chip.dataset.answer ? '' : chip.dataset.answer;
+          draft.answers[id] = value;
+          control.querySelectorAll('[data-answer]').forEach(button => {
+            const selected = value === button.dataset.answer;
+            button.variant = selected ? 'accent' : 'secondary';
+            button.setAttribute('aria-pressed', String(selected));
+          });
+          syncReanalyseSteps(draft);
+        });
+        return;
+      }
+      const sync = e => {
+        draft.answers[control.dataset.clarify] = String(e.detail?.value ?? control.value ?? '').trim();
+        syncReanalyseSteps(draft);
+      };
+      control.addEventListener('ds-change', sync);
+      control.addEventListener('ds-input', sync);
+      control.addEventListener("focusin", () => {
+        control.closest(".ux-reanalyse-question").scrollIntoView({ block: "nearest" });
+      });
+    });
 
     const modeSeg = reanalyseSheetEl.querySelector('[data-ux-reanalyse-mode]');
     const textareaEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]');
@@ -369,12 +454,7 @@ export function registerStep1Reanalyse(ctx) {
 
     const syncDraftText = (nextVal) => {
       draft.text = String(nextVal ?? '');
-      const nonEmpty = Boolean(draft.text.trim());
-      if (runBtnEl) {
-        const countNow = draft.items.length + (draft.editingId ? 0 : (nonEmpty ? 1 : 0));
-        const span = runBtnEl.querySelector('span');
-        if (span) span.textContent = countNow > 0 ? `Re-analyse (${countNow})` : 'Re-analyse';
-      }
+      syncReanalyseSteps(draft);
     };
 
     textareaEl?.addEventListener('input', () => syncDraftText(textareaEl.value));
@@ -384,7 +464,6 @@ export function registerStep1Reanalyse(ctx) {
       if (textareaEl && typeof textareaEl.value === 'string') {
         draft.text = textareaEl.value;
       }
-      const wasEditing = Boolean(draft.editingId);
       if (!commitComposerContextToDraft(c, draft)) {
         textareaEl?.focus({ preventScroll: true });
         return;
@@ -392,10 +471,8 @@ export function registerStep1Reanalyse(ctx) {
       syncReanalyseDraftToTimeline(draft, { jumpVideo: false });
       renderStep1ReanalyseSheet(c);
       requestAnimationFrame(() => {
-        if (!wasEditing) {
-          reanalyseSheetEl.querySelector('[data-ux-reanalyse-body]')?.scrollTo?.({ top: 99999 });
-        }
-        reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]')?.focus({ preventScroll: true });
+        reanalyseSheetEl.querySelector('[data-ux-reanalyse-body]').scrollTop = 0;
+        reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]').focus({ preventScroll: true });
       });
     };
 
@@ -496,13 +573,24 @@ export function registerStep1Reanalyse(ctx) {
     runBtnEl?.addEventListener('click', () => {
       if (draft.text?.trim()) commitComposerContextToDraft(c, draft);
       const finalContexts = (draft.items || []).map((item) => normalizeContextItem(item, item.id));
-      closeStep1ReanalyseSheet({ discardDraft: true });
+      if (ctx.fn.runningStepState?.[1]) return;
+      ctx.state.pendingStep1Answers = { caseId: c.id, answers: { ...draft.answers } };
+      closeStep1ReanalyseSheet({ discardDraft: false });
       rerunStep1(c, finalContexts);
     });
   };
 
-  const openStep1ReanalyseSheet = (c) => {
-    if (!c || c.isClosed || !reanalyseLayerEl || !reanalyseSheetEl) return;
+  ctx.fn.runStep1Clarifications = (c, answers) => {
+    if (!c || c.isClosed || ctx.fn.runningStepState?.[1]) return false;
+    const draft = store.step1ReanalyseDraft?.caseId === c.id ? store.step1ReanalyseDraft : null;
+    if (draft?.text?.trim()) commitComposerContextToDraft(c, draft);
+    ctx.state.pendingStep1Answers = { caseId: c.id, answers: { ...(draft?.answers || {}), ...answers } };
+    rerunStep1(c, draft?.items || c.step1Contexts || []);
+    return true;
+  };
+
+  const openStep1ReanalyseSheet = (c, page = null) => {
+    if (!c || c.isClosed || ctx.fn.runningStepState?.[1] || !reanalyseLayerEl || !reanalyseSheetEl) return;
     clearTimeout(ctx.state.reanalyseCloseTimer);
     ctx.state.reanalyseCloseTimer = 0;
     store.evidenceDraft = null;
@@ -516,6 +604,8 @@ export function registerStep1Reanalyse(ctx) {
     if (!store.step1ReanalyseDraft || store.step1ReanalyseDraft.caseId !== c.id) {
       store.step1ReanalyseDraft = {
         caseId: c.id,
+        answers: {},
+        page: page || ((c.step1Result?.clarifications || []).some(q => q.answer == null) ? 'clarify' : 'context'),
         open: true,
         items: (c.step1Contexts || []).map((item) => normalizeContextItem(item, item.id)),
         editingId: null,
@@ -529,6 +619,7 @@ export function registerStep1Reanalyse(ctx) {
       };
     } else {
       store.step1ReanalyseDraft.open = true;
+      if (page) store.step1ReanalyseDraft.page = page;
     }
 
     const triggerBtn = getStep1RerunTriggerBtn();
@@ -544,7 +635,7 @@ export function registerStep1Reanalyse(ctx) {
       if (store.step1ReanalyseDraft?.open && reanalyseLayerEl) {
         syncReanalyseSheetPosition();
         reanalyseLayerEl.dataset.open = 'true';
-        reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]')?.focus({ preventScroll: true });
+        reanalyseSheetEl.focus({ preventScroll: true });
       }
     });
   };
@@ -641,6 +732,12 @@ export function registerStep1Reanalyse(ctx) {
     } else {
       if (c.rerunGuidance) delete c.rerunGuidance[1];
       if (c.guidanceBoostByStep) delete c.guidanceBoostByStep[1];
+    }
+    const pending = ctx.state.pendingStep1Answers;
+    if (pending?.caseId === c.id) {
+      const answers = Object.entries(pending.answers).filter(([, value]) => value)
+        .map(([id, value]) => `${step1Questions[id]?.[0] || id}: ${value}`).join(' | ');
+      if (answers) c.rerunGuidance = { ...c.rerunGuidance, 1: [c.rerunGuidance?.[1], answers].filter(Boolean).join(' | ') };
     }
     ctx.fn.hideCondThumbTip();
     c.analysisDone = false;

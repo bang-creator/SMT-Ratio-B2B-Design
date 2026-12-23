@@ -148,8 +148,7 @@ ds-button.ux-heading-block__replay:active::part(base) {
 }
 
 #ux-step-panel-1 .ux-info-canvas {
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  gap: var(--ux-step-item-gap);
 }
 
 .ux-canvas-head {
@@ -187,7 +186,7 @@ ds-button.ux-heading-block__replay:active::part(base) {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  margin-top: calc(var(--space-3) * -1);
+  margin-top: calc(var(--ux-step-item-gap) * -1);
   pointer-events: none;
   transition:
     grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -852,7 +851,7 @@ ds-button.ux-heading-block__replay:active::part(base) {
 .ux-ref-stmt-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--ux-step-item-gap, var(--space-3));
 }
 
 .ux-ref-stmt-card {

@@ -215,6 +215,15 @@
   background: var(--color-semantic-button-secondary-background-hover);
 }
 
+/* Inside a source card the default track and its parent share a surface. */
+.ux-fact-source--video :is(.ux-cue-track, .ux-ev-tag):not([data-active="true"]) {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 9%, transparent);
+}
+
+.ux-fact-source--video :is(.ux-cue-track, .ux-ev-tag):not([data-active="true"]):hover {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 14%, transparent);
+}
+
 .ux-ev-tag:active {
   transform: scale(0.98);
 }
@@ -543,10 +552,11 @@
 }
 
 /* ── Step 2: Unified Case Facts Cards & Inline Conflict Resolution ── */
-.ux-s2-ev-section {
+.ux-s2-ev-section,
+.ux-s2-ref-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--ux-step-item-gap);
   margin-top: 0;
   min-width: 0;
 }
@@ -1052,6 +1062,10 @@
   display: block;
 }
 
+.ux-s2-tabs::part(panels) {
+  padding-top: var(--ux-step-panel-gap);
+}
+
 .ux-s2-tabs ds-tab[slot="tab"] {
   display: inline-flex;
   align-items: center;
@@ -1066,11 +1080,8 @@
   background: var(--color-semantic-accent-control);
 }
 
-.ux-s2-ref-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
+.ux-s2-ev-toolbar:not(:has(ds-button, ds-badge)) {
+  display: none;
 }
 
 .ux-s2-ref-notice {

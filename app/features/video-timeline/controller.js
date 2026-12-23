@@ -368,7 +368,7 @@ export function initVideoTimeline({ detailView } = {}) {
         if (!playing && !clip.paused) clip.pause();
         if (visible) {
           const target = Math.min(localTime, Math.max(0, clip.duration - 0.04));
-          if (!clip.seeking && Math.abs(clip.currentTime - target) > (playing ? 0.18 : 0.025)) {
+          if ((!playing || !clip.seeking) && Math.abs(clip.currentTime - target) > (playing ? 0.18 : 0.025)) {
             clip.currentTime = target;
           }
           if (playing && clip.paused && !clip.error) clip.play().catch(() => {});
@@ -406,12 +406,8 @@ export function initVideoTimeline({ detailView } = {}) {
   const requestSingleModeForCamera = (camId) => {
     if (camId) setActiveCamera(camId);
     if (state.viewMode !== 'single') {
-      const singleTabBtn = videoViewTabs?.querySelector('button[data-value="single"]');
-      if (singleTabBtn) {
-        singleTabBtn.click();
-      } else {
-        setVideoViewMode('single');
-      }
+      setVideoViewMode('single');
+      if (videoViewTabs) videoViewTabs.value = 'single';
     }
   };
 
@@ -1085,6 +1081,11 @@ export function initVideoTimeline({ detailView } = {}) {
     setVideoFullView,
     isVideoFullView: () => isVideoFullView,
     setScrubberValue,
+    seekCamera(camId, masterSec) {
+      setVideoPlaying(false);
+      setMasterTime(masterSec);
+      requestSingleModeForCamera(String(camId));
+    },
     setTimelineFocusRange,
     setTimelineDraftMode,
     setTimelineContextMarkers,

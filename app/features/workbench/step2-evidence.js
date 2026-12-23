@@ -3,7 +3,6 @@ import {
   clampRatioUnit,
   esc,
   nowStamp,
-  renderRingMeterHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import {
@@ -15,6 +14,7 @@ import {
   ICON_REFERENCE_STMT,
   ICON_TRASH_SM,
 } from '../../data/icons.js';
+import { renderFactConfidenceHtml } from '../../shared/ui-patterns.js';
 import { PARTY_STATEMENT_ROLES } from '../../data/constants.js';
 import { getPartyRoleLabel, normalizePartyStatements } from '../../shared/party-statements.js';
 import {
@@ -480,9 +480,7 @@ export function registerStep2Evidence(ctx) {
         ? (typeof fact.conf === 'number' ? fact.conf : (typeof activeOption?.conf === 'number' ? activeOption.conf : null))
         : null;
       const showHeaderConf = typeof headerConf === 'number';
-      const headerConfHtml = showHeaderConf
-        ? `<span class="ux-metric-meter">${renderRingMeterHtml(headerConf, { tone: headerConf >= 90 ? 'success' : headerConf >= 75 ? 'warning' : 'danger', size: 'sm' })}<span class="ux-metric-meter__val ux-num">${esc(headerConf)}%</span></span>`
-        : '';
+      const headerConfHtml = showHeaderConf ? renderFactConfidenceHtml(headerConf) : '';
 
       let bodyHtml = '';
       if (fact.hasConflict) {
@@ -707,7 +705,7 @@ export function registerStep2Evidence(ctx) {
         <section class="ux-info-canvas" aria-label="Evidence validation">
           <ds-tabs id="ux-s2-tabs" class="ux-s2-tabs" value="${uiState.activeTab}">
             <ds-tab slot="tab" value="facts">
-              <span>Case facts</span>
+              <span>Accident</span>
               <ds-badge pill tone="default" class="ux-num" data-ux-s2-ev-count>${selectedFacts.length}</ds-badge>
             </ds-tab>
             <ds-tab slot="tab" value="statements">

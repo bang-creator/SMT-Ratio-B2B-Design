@@ -1,3 +1,4 @@
+import { createDemoStep1Result } from './step1-results.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from './knia-catalog.js';
 import { computeStep3FactsSignature } from '../shared/case-facts.js';
 
@@ -544,6 +545,8 @@ export const buildInitialCases = () => {
         note: f.note || f.rationale || 'Verified from synchronized multi-cam telemetry.',
       })),
     };
+    const unresolved = { 'CASE-2026-0148': 8, 'CASE-2026-0142': 0 }[id];
+    caseObj.step1Result = createDemoStep1Result(caseObj, unresolved);
     if (meta.stage === 'agreed' || meta.stage === 'closed') {
       const ch = KNIA_CHART_CATALOG.find((x) => x.code === (caseObj.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
       caseObj.step3AnalysedKey = computeStep3FactsSignature(caseObj, ch);

@@ -262,13 +262,7 @@
   pointer-events: none;
 }
 
-.ux-reanalyse-sheet__warn {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  line-height: 1.4;
-  color: var(--color-semantic-text-warning);
-}
+
 
 .ux-reanalyse-sheet .ux-reanalyse-sheet__body {
   display: flex;
@@ -276,7 +270,8 @@
   gap: var(--space-4);
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 4px 2px 1px;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-5));
+  padding: var(--space-1) var(--space-5);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -332,11 +327,17 @@
   line-height: 20px;
 }
 
+ds-segmented.ux-reanalyse-mode {
+  --color-semantic-background-segmented: color-mix(in srgb, var(--color-semantic-text-primary) 9%, transparent);
+  --color-semantic-background-segmented-thumb: var(--ux-reanalyse-thumb);
+}
+
 .ux-reanalyse-composer-card__foot {
+  --ux-reanalyse-thumb: color-mix(in srgb, var(--color-semantic-background-segmented-thumb) 92%, var(--color-semantic-text-primary));
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-4);
+  padding: var(--space-4);
   border-top: 1px solid var(--color-semantic-border-subtle);
 }
 
@@ -407,19 +408,6 @@
   flex: 0 0 auto;
   overflow: visible;
   padding: 0;
-}
-
-.ux-reanalyse-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1 1 auto;
-  min-height: 84px;
-  border-radius: var(--radius-xl);
-  background: var(--ux-reanalyse-card-bg);
-  color: var(--color-semantic-text-tertiary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
 }
 
 .ux-reanalyse-card {
@@ -813,4 +801,50 @@
   to {
     opacity: 1;
   }
+}
+
+.ux-reanalyse-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.ux-reanalyse-question {
+  scroll-margin-block: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ux-reanalyse-question .ux-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-start;
+}
+[data-reanalyse-nav] {
+  flex-shrink: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-semantic-border-subtle);
+  --ux-sequential-bar-height: 36px;
+  --ux-sequential-bar-bg: transparent;
+  --ux-s4-tab-active-bg: color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent);
+  --ux-s4-sticky-top: 0;
+}
+[data-step-mark][data-complete="true"] {
+  background: transparent;
+  color: var(--color-semantic-text-success);
+}
+[data-step-mark] svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+[data-reanalyse-page="context"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ux-reanalyse-question [data-answer] {
+  --color-semantic-button-secondary-background: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
+  --color-semantic-button-secondary-background-hover: color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent);
 }

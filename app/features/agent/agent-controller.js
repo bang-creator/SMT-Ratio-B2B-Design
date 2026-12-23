@@ -1,3 +1,4 @@
+import { step1Questions } from '../workbench/step1-reanalyse.js';
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
 import { scenarioLabel } from '../../data/knia-catalog.js';
 import { ICON_CHECK, ICON_COPY_SM } from '../../data/icons.js';
@@ -10,6 +11,25 @@ export function registerAgentController(ctx) {
 
   const handleCopilotTurn = (trimmed, lower, activeView, c, activeSess) => {
     const draft = store.agentDraftBySession[activeSess.id] || null;
+    if (activeView === 'case-detail' && c && /\b(clarify|clarification|uncertain|uncertainty)\b/i.test(trimmed)) {
+      if (c.isClosed || ctx.fn.runningStepState?.[1]) return { text: 'Re-analysis is unavailable for this case.' };
+      const remaining = (c.step1Result?.clarifications || []).filter(q => q.answer == null && step1Questions[q.id]);
+      if (!remaining.length) return { text: 'All details are clarified.' };
+      return {
+        text: 'Answer any details you know, then confirm re-analysis.',
+        questionPrompt: {
+          step1CaseId: c.id,
+          questions: [
+            ...remaining.map(q => {
+              const [text, options] = step1Questions[q.id];
+              return { id: q.id, text, optional: true, ...(options ? { mode: 'options', options: options.map(label => ({ label, value: label })) } : { mode: 'input', placeholder: 'Enter speed' }) };
+            }),
+            { id: 'confirm', text: 'Run re-analysis?', mode: 'options', options: [{ label: 'Re-analyse', value: 'yes' }, { label: 'Not now', value: 'no' }] },
+          ],
+        },
+      };
+    }
+
 
     const isCancelCmd = /^(cancel|abort|nevermind|hủy|huỷ|thôi|discard)\b/i.test(trimmed);
 
