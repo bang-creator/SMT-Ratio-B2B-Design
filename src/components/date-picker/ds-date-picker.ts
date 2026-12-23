@@ -664,14 +664,22 @@ export class DsDatePicker extends DsFormControl {
             @click=${() => { if (!this.disabled) this.open = !this.open; }}
           >
             ${this.time
-              ? html`
-                  <span class="trigger-main">
-                    <span>${formatShortDate(committedDt.date)}</span>
-                    <span class="trigger-sep" aria-hidden="true">&middot;</span>
-                    <span>${committedDt.hour}:${committedDt.minute}</span>
-                  </span>
-                  <ds-icon class="trigger-icon" name="calendar" size="14"></ds-icon>
-                `
+              ? (this.value
+                ? html`
+                    <span class="trigger-main">
+                      <span>${formatShortDate(committedDt.date)}</span>
+                      <span class="trigger-sep" aria-hidden="true">&middot;</span>
+                      <span>${committedDt.hour}:${committedDt.minute}</span>
+                    </span>
+                    <ds-icon class="trigger-icon" name="calendar" size="14"></ds-icon>
+                  `
+                : html`
+                    <span class="trigger-main">
+                      <ds-icon class="trigger-icon" name="calendar" size="14"></ds-icon>
+                      <span class="val" data-empty="true">${this.placeholder}</span>
+                    </span>
+                    <ds-icon name="chevron-down" size="14"></ds-icon>
+                  `)
               : html`
                   <span class="trigger-main">
                     <ds-icon class="trigger-icon" name="calendar" size="14"></ds-icon>

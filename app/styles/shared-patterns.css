@@ -1,0 +1,5 @@
+/* Shared anatomy for product-side composite patterns. Intent-specific state stays local. */
+.ux-pattern-card-base {
+  min-width: 0;
+}
+

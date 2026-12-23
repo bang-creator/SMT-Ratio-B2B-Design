@@ -66,7 +66,7 @@ export const INITIAL_AGENT_SESSIONS = [
     lastActiveOffsetMs: 2 * DAY_MS,
     title: 'CASE-2026-0148 · Pillar sightline note',
     messages: [
-      { role: 'user', text: 'How should we address the pillar occlusion claim?' },
+      { role: 'user', text: 'How should we address the pillar occlusion case?' },
       { role: 'assistant', text: 'Reference Cam 1 green corridor continuity at 00:09.8 and Cam 4 timestamp proving late red entry by counterparty.' },
     ],
   },
@@ -100,7 +100,7 @@ export const INITIAL_AGENT_SESSIONS = [
     title: 'CASE-2026-0147 · Merge taper clearance',
     messages: [
       { role: 'user', text: 'Check insured blind-spot gap allegations' },
-      { role: 'assistant', text: 'IMU acceleration trace remains flat (-0.02G) prior to contact, refuting any intentional blocking claim.' },
+      { role: 'assistant', text: 'IMU acceleration trace remains flat (-0.02G) prior to contact, refuting any intentional blocking case.' },
     ],
   },
   {

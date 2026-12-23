@@ -63,6 +63,7 @@ export const KNIA_SIM_SPECS = (() => {
 
     return {
       tbone_green: {
+        viewBox: '50 -20 220 220',
         lutA: createSimPathLut([['line', 42, 108, 304, 108, 16]]),
         lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 68.5,
@@ -82,6 +83,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       tbone_red: {
+        viewBox: '50 -20 220 220',
         lutA: createSimPathLut([['line', 58, 108, 304, 108, 16]]),
         lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 84,
@@ -101,6 +103,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       lane_cutin: {
+        viewBox: '54 -20 220 220',
         lutA: createSimPathLut([['line', 40, 123, 304, 123, 16]]),
         lutB: createSimPathLut([
           ['line', 34, 57, 94, 57, 12],
@@ -115,10 +118,11 @@ export const KNIA_SIM_SPECS = (() => {
         impact: [169, 115],
         envHtml: `
           <use href="#ux-knia-highway-grid" />
-          ${arrowE(62, 57)}${arrowE(62, 123)}${arrowE(264, 123)}
+          ${arrowE(74, 57)}${arrowE(74, 123)}${arrowE(254, 123)}
         `,
       },
       rear_end: {
+        viewBox: '74 -20 220 220',
         lutA: createSimPathLut([['line', 220, 123, 286, 123, 4]]),
         lutB: createSimPathLut([['line', 46, 123, 276, 123, 16]]),
         stopA: 0,
@@ -140,10 +144,11 @@ export const KNIA_SIM_SPECS = (() => {
             <rect x="264" y="144" width="12" height="5" rx="1" />
           </g>
           <rect x="256" y="94" width="2" height="58" rx="1" fill="var(--ux-sim-stopbar)" />
-          ${arrowE(86, 123)}
+          ${arrowE(96, 123)}
         `,
       },
       left_turn: {
+        viewBox: '56 -20 220 220',
         lutA: createSimPathLut([['line', 34, 108, 304, 108, 16]]),
         lutB: createSimPathLut([
           ['line', 286, 72, 210, 72, 16],
@@ -171,6 +176,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       roundabout: {
+        viewBox: '34 -20 220 220',
         lutA: createSimPathLut([['arc', 122, 90, 68, 96, -46, 48]]),
         lutB: createSimPathLut([
           ['line', 290, 70, 214, 70, 14],
@@ -198,10 +204,11 @@ export const KNIA_SIM_SPECS = (() => {
               <rect x="208" y="76" width="2" height="6" rx="1" />
             </g>
           </g>
-          <path d="M 260 69.3 H 248.8 L 251.4 66.6 L 250.4 65.7 L 244.5 70 L 250.4 74.3 L 251.4 73.4 L 248.8 70.7 H 260 Z" fill="var(--ux-sim-arrow)" />
+          <path d="M 250 69.3 H 238.8 L 241.4 66.6 L 240.4 65.7 L 234.5 70 L 240.4 74.3 L 241.4 73.4 L 238.8 70.7 H 250 Z" fill="var(--ux-sim-arrow)" />
         `,
       },
       uturn: {
+        viewBox: '48 -20 220 220',
         lutA: createSimPathLut([['line', 34, 148, 304, 148, 16]]),
         lutB: createSimPathLut([
           ['line', 284, 76, 168, 76, 16],
@@ -243,6 +250,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       parking_back: {
+        viewBox: '58 -15 220 220',
         lutA: createSimPathLut([['line', 190, 138, 190, 34, 16]]),
         lutB: createSimPathLut([['line', 40, 52, 300, 52, 16]]),
         stopA: 64,
@@ -273,6 +281,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       crosswalk: {
+        viewBox: '50 -14 220 220',
         lutA: createSimPathLut([
           ['line', 34, 108, 104, 108, 14],
           ['quad', 104, 108, 142, 108, 142, 174, 36],
@@ -306,6 +315,7 @@ export const KNIA_SIM_SPECS = (() => {
         `,
       },
       uncontrolled: {
+        viewBox: '50 -20 220 220',
         lutA: createSimPathLut([['line', 42, 108, 304, 108, 16]]),
         lutB: createSimPathLut([['line', 142, -32, 142, 244, 24]]),
         stopA: 68.5,

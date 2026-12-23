@@ -7,11 +7,25 @@ import {
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { STAGE_META } from '../../data/constants.js';
+import { getConfirmedKniaBadge } from '../../shared/ratio-math.js';
 import { ICON_ARCHIVE_CASE, ICON_EDIT_CASE } from '../../data/icons.js';
 import { createTablePagination } from '../../shared/table-pagination.js';
 
 export function registerCaseQueue(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
+
+  const hydrateStaticRatioBars = () => {
+    document.querySelectorAll('[data-ux-static-ratio]').forEach((barEl) => {
+      const pct = Number(barEl.dataset.uxStaticRatio);
+      const max = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+      barEl.outerHTML = renderSplitBarHtml({
+        cls: 'ds-progress-bar ux-ratio-bar--sm ux-ratio-bar--neutral',
+        role: 'progressbar',
+        ariaLabel: `Base ratio ${max} to ${100 - max}`,
+        valuenow: max,
+      });
+    });
+  };
 
   const tableBody = document.querySelector('#accident-case-table tbody');
 
@@ -56,7 +70,9 @@ export function registerCaseQueue(ctx) {
     return `<div class="ux-case-grid-card__mosaic" data-clip-count="${clips.length}">${tiles.join('')}</div>`;
   };
 
-  const renderCaseGridCardHtml = ({ c, thumbSrc, stageInfo, actionBtnHtml, cardAttr = 'data-case-card', includeFilters = true }) => `
+  const renderCaseGridCardHtml = ({ c, thumbSrc, stageInfo, actionBtnHtml, cardAttr = 'data-case-card', includeFilters = true }) => {
+    const kniaBadge = getConfirmedKniaBadge(c);
+    return `
     <article class="ux-case-grid-card" tabindex="0" ${cardAttr} data-case-id="${esc(c.id)}"${includeFilters ? ` data-stage="${esc(c.stage)}" data-state="${esc(stageInfo.step)}" data-chart-code="${esc(c.selectedChart || 'pending')}" data-fault-bias="${esc(getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct))}"` : ''}${c.archived ? ' data-archived="true"' : ''}>
       <div class="ux-case-grid-card__media">
         ${renderCaseGridMediaHtml(c, thumbSrc)}
@@ -72,6 +88,7 @@ export function registerCaseQueue(ctx) {
           <span class="ux-num">${esc(c.plate)}</span>
           <span aria-hidden="true">·</span>
           <span>${esc(formatKniaScenarioPill(c))}</span>
+          ${kniaBadge ? `<ds-badge pill tone="${kniaBadge.tone}">${esc(kniaBadge.label)}</ds-badge>` : ''}
         </div>
         <div class="ux-case-grid-card__foot">
           <div class="ds-ratio-cell">
@@ -87,6 +104,7 @@ export function registerCaseQueue(ctx) {
       </div>
     </article>
   `;
+  };
 
   const setFilterSelectOptions = (selectEl, items, selectedVal = 'all') => {
     if (!selectEl) return;
@@ -190,6 +208,7 @@ export function registerCaseQueue(ctx) {
       const scenarioTitle = getCaseScenarioTitle(c);
       const chartCode = c.selectedChart || 'pending';
       const faultBias = getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct);
+      const kniaBadge = getConfirmedKniaBadge(c);
       const rowActionsHtml = `
         <div class="ux-case-row-actions">
           <ds-button variant="ghost" size="sm" icon-only data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
@@ -238,6 +257,7 @@ export function registerCaseQueue(ctx) {
             <ds-tooltip class="ux-case-scenario-title-tooltip" when-truncated text="${esc(scenarioTitle)}" tabindex="0" aria-label="${esc(scenarioTitle)}">
               <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
             </ds-tooltip>
+            ${kniaBadge ? `<ds-badge class="ux-case-knia-status-badge" pill tone="${kniaBadge.tone}">${esc(kniaBadge.label)}</ds-badge>` : ''}
           </div>
         </td>
         <td>
@@ -422,4 +442,5 @@ export function registerCaseQueue(ctx) {
   ctx.fn.renderCaseGridCardHtml = renderCaseGridCardHtml;
   ctx.fn.setFilterSelectOptions = setFilterSelectOptions;
   ctx.fn.renderCaseQueueRows = renderCaseQueueRows;
+  hydrateStaticRatioBars();
 }

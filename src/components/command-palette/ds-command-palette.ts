@@ -99,9 +99,26 @@ export class DsCommandPalette extends DsElement {
         user-select: none;
       }
 
+      ds-listbox {
+        display: block;
+        width: 100%;
+        min-width: 0;
+      }
+
+      ds-listbox::part(base),
+      ds-listbox::part(list) {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
       ds-listbox::part(list) {
         max-height: min(360px, 52vh);
         padding: var(--space-1) var(--space-2) var(--space-2);
+      }
+
+      ds-listbox::part(option) {
+        box-sizing: border-box;
       }
     `,
   ];

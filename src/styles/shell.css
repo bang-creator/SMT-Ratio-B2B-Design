@@ -79,7 +79,7 @@ button { cursor: pointer; }
   outline-offset: 0;
 }
 
-.ds-label { display:block; font-size:var(--font-size-sm); font-weight:var(--font-weight-medium); margin-bottom:var(--space-2); }
+.ds-label { display:block; font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); margin-bottom:var(--space-2); }
 /* ── Data Table ── */
 .ds-table-wrap { width:100%; overflow-x:auto; border:0; background:transparent; }
 .ds-table-wrap::-webkit-scrollbar { height:4px; width:4px; }
@@ -99,7 +99,7 @@ button { cursor: pointer; }
 .ds-table__info-icon { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; color:var(--color-semantic-text-tertiary); cursor:help; vertical-align:middle; }
 .ds-table__info-icon:hover { color:var(--color-semantic-text-secondary); }
 .ds-table td { height:45px; min-height:45px; padding:0 var(--space-3); border-bottom:1px solid var(--color-semantic-table-divider); color:var(--color-semantic-text-secondary); font-weight:var(--font-weight-normal); white-space:nowrap; font-size:var(--font-size-sm); }
-.ds-table td code { font-family:var(--font-family-mono); font-size:var(--font-size-xs); color:var(--color-semantic-text-secondary); }
+.ds-table td code { font-family:var(--font-family-mono); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); color:var(--color-semantic-text-secondary); }
 .ds-table tbody tr { transition:background-color var(--motion-duration-basic) ease; }
 .ds-table tbody tr:hover { background:var(--color-semantic-table-row-hover-background); }
 .ds-table tbody tr[data-selected="true"] { background:var(--color-semantic-table-row-selected-background); }
@@ -149,7 +149,7 @@ button { cursor: pointer; }
   *,*::before,*::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
   .ds-sidebar, .ds-sidebar__brand, .ds-sidebar__brand::before, .ds-sidebar__collapse::before, .ds-nav a::before, .ds-nav__item::before, .ds-sidebar__account::before { transition:none; }
 }
-[data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+:root[data-reduced-motion="true"] *, :root[data-reduced-motion="true"] *::before, :root[data-reduced-motion="true"] *::after { animation:none; transition:none; }
 [data-reduced-motion="true"] .ds-sidebar,
 [data-reduced-motion="true"] .ds-sidebar__brand,
 [data-reduced-motion="true"] .ds-sidebar__brand::before,

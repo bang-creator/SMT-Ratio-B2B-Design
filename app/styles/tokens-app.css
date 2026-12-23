@@ -154,7 +154,7 @@
   --color-semantic-text-info: var(--color-primitive-blue-500);
   --color-semantic-text-danger: var(--color-primitive-red-600);
   --color-semantic-text-success: var(--color-primitive-green-600);
-  --color-semantic-text-warning: var(--color-primitive-yellow-700);
+  --color-semantic-text-warning: var(--color-primitive-yellow-800);
   --color-semantic-text-sidebar: var(--color-primitive-gray-800);
   --color-semantic-text-sidebar-secondary: var(--color-primitive-gray-550);
   --color-semantic-border-subtle: color-mix(in srgb, var(--color-primitive-gray-800) 6%, transparent);
@@ -237,10 +237,10 @@
   --color-semantic-badge-cyan-text: color-mix(in srgb, var(--color-primitive-blue-600) 70%, var(--color-primitive-green-600));
   --color-semantic-badge-cyan-dot: color-mix(in srgb, var(--color-primitive-blue-400) 65%, var(--color-primitive-green-400));
   --color-semantic-badge-green-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
-  --color-semantic-badge-green-text: var(--color-primitive-green-600);
+  --color-semantic-badge-green-text: var(--color-primitive-green-700);
   --color-semantic-badge-green-dot: var(--color-primitive-green-500);
   --color-semantic-badge-yellow-background: var(--color-primitive-yellow-50);
-  --color-semantic-badge-yellow-text: var(--color-primitive-yellow-700);
+  --color-semantic-badge-yellow-text: var(--color-primitive-yellow-800);
   --color-semantic-badge-yellow-dot: var(--color-primitive-yellow-500);
   --color-semantic-badge-orange-background: color-mix(in srgb, var(--color-primitive-orange-50) 68%, var(--color-primitive-orange-25));
   --color-semantic-badge-orange-text: var(--color-primitive-orange-600);
@@ -252,11 +252,11 @@
   --color-semantic-badge-red-text: var(--color-primitive-red-600);
   --color-semantic-badge-red-dot: var(--color-primitive-red-500);
   --color-semantic-badge-success-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
-  --color-semantic-badge-success-text: var(--color-primitive-green-600);
+  --color-semantic-badge-success-text: var(--color-primitive-green-700);
   --color-semantic-badge-danger-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
   --color-semantic-badge-danger-text: var(--color-primitive-red-600);
   --color-semantic-badge-warning-background: var(--color-primitive-yellow-50);
-  --color-semantic-badge-warning-text: var(--color-primitive-yellow-700);
+  --color-semantic-badge-warning-text: var(--color-primitive-yellow-800);
   --color-semantic-badge-info-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
   --color-semantic-badge-info-text: var(--color-primitive-blue-500);
 }
@@ -290,10 +290,10 @@
     --color-semantic-badge-cyan-text: color-mix(in srgb, var(--color-primitive-blue-600) 70%, var(--color-primitive-green-600));
     --color-semantic-badge-cyan-dot: color-mix(in srgb, var(--color-primitive-blue-400) 65%, var(--color-primitive-green-400));
     --color-semantic-badge-green-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
-    --color-semantic-badge-green-text: var(--color-primitive-green-600);
+    --color-semantic-badge-green-text: var(--color-primitive-green-700);
     --color-semantic-badge-green-dot: var(--color-primitive-green-500);
     --color-semantic-badge-yellow-background: var(--color-primitive-yellow-50);
-    --color-semantic-badge-yellow-text: var(--color-primitive-yellow-700);
+    --color-semantic-badge-yellow-text: var(--color-primitive-yellow-800);
     --color-semantic-badge-yellow-dot: var(--color-primitive-yellow-500);
     --color-semantic-badge-orange-background: color-mix(in srgb, var(--color-primitive-orange-50) 68%, var(--color-primitive-orange-25));
     --color-semantic-badge-orange-text: var(--color-primitive-orange-600);
@@ -305,11 +305,11 @@
     --color-semantic-badge-red-text: var(--color-primitive-red-600);
     --color-semantic-badge-red-dot: var(--color-primitive-red-500);
     --color-semantic-badge-success-background: color-mix(in srgb, var(--color-primitive-green-50) 68%, var(--color-primitive-green-25));
-    --color-semantic-badge-success-text: var(--color-primitive-green-600);
+    --color-semantic-badge-success-text: var(--color-primitive-green-700);
     --color-semantic-badge-danger-background: color-mix(in srgb, var(--color-primitive-red-50) 62%, var(--color-primitive-red-25));
     --color-semantic-badge-danger-text: var(--color-primitive-red-600);
     --color-semantic-badge-warning-background: var(--color-primitive-yellow-50);
-    --color-semantic-badge-warning-text: var(--color-primitive-yellow-700);
+    --color-semantic-badge-warning-text: var(--color-primitive-yellow-800);
     --color-semantic-badge-info-background: color-mix(in srgb, var(--color-primitive-blue-50) 72%, var(--color-primitive-blue-25));
     --color-semantic-badge-info-text: var(--color-primitive-blue-500);
   }
@@ -433,8 +433,8 @@
   --color-semantic-background-surface-elevated: var(--color-primitive-gray-300);
   --color-semantic-background-menu: var(--color-primitive-gray-300);
   --color-semantic-background-menu-hover: var(--color-primitive-gray-350);
-  --color-semantic-background-segmented: var(--color-primitive-gray-0);
-  --color-semantic-background-segmented-thumb: var(--color-primitive-gray-300);
+  --color-semantic-background-segmented: var(--color-primitive-gray-250);
+  --color-semantic-background-segmented-thumb: var(--color-primitive-gray-350);
   --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
   --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
   --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);
@@ -621,8 +621,8 @@
     --color-semantic-background-surface-elevated: var(--color-primitive-gray-300);
     --color-semantic-background-menu: var(--color-primitive-gray-300);
     --color-semantic-background-menu-hover: var(--color-primitive-gray-350);
-    --color-semantic-background-segmented: var(--color-primitive-gray-0);
-    --color-semantic-background-segmented-thumb: var(--color-primitive-gray-300);
+    --color-semantic-background-segmented: var(--color-primitive-gray-250);
+    --color-semantic-background-segmented-thumb: var(--color-primitive-gray-350);
     --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
     --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
     --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);

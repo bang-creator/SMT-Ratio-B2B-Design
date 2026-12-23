@@ -6,6 +6,7 @@ import {
 } from '../../data/constants.js';
 import { ICON_FIELD_REPORT, ICON_FILE_VIDEO, ICON_TRASH_SM } from '../../data/icons.js';
 import { esc, nowStamp, renderVideoSlotMetaHtml } from '../../shared/formatters.js';
+import { renderUploadZoneHtml } from '../../shared/ui-patterns.js';
 import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
 import {
   buildDefaultExcerptsFromReport,
@@ -426,8 +427,9 @@ export function registerCreateCaseModal(ctx) {
     const ccTimeHiddenEl = createDlg?.querySelector('#ux-cc-time');
 
     const syncCreateDateTimeUI = () => {
-      const timeStr = `${newCaseState.accidentHour}:${newCaseState.accidentMinute}`;
-      const val = `${newCaseState.accidentDate} ${timeStr}`;
+      const hasDateTime = Boolean(newCaseState.accidentDate && newCaseState.accidentHour && newCaseState.accidentMinute);
+      const timeStr = hasDateTime ? `${newCaseState.accidentHour}:${newCaseState.accidentMinute}` : '';
+      const val = hasDateTime ? `${newCaseState.accidentDate} ${timeStr}` : '';
       if (ccTimeHiddenEl) ccTimeHiddenEl.value = val;
       if (ccPicker) ccPicker.value = val;
     };
@@ -512,18 +514,136 @@ export function registerCreateCaseModal(ctx) {
       triggerCreateSummaryAnalysis(null);
     };
 
+    const renderSlotHtml = (row) => {
+      const badgeTone = !row.file ? 'default' : (row.valid ? 'green' : 'red');
+      const badgeText = !row.file ? 'Empty' : (row.valid ? 'Ready' : 'Invalid');
+      const usedByOthers = getUsedSlotsExcluding(row.rowId);
+      return `
+        <div class="ux-video-slot ux-video-slot--row" data-ux-video-row="${esc(row.rowId)}" data-has-file="${Boolean(row.file)}" data-invalid="${!row.valid}">
+          <div class="ux-video-slot__head">
+            <ds-select class="ux-video-slot__source-select" size="sm" placeholder="Select camera source" data-ux-slot-source="${esc(row.rowId)}" value="${row.slot ? esc(String(row.slot)) : ''}" aria-label="Select camera source">
+              ${SLOT_PRESETS.map((p) => `<option value="${p.slot}"${Number(row.slot) === p.slot ? ' selected' : ''}${usedByOthers.has(p.slot) ? ' disabled' : ''}>${esc(p.label)}</option>`).join('')}
+            </ds-select>
+            <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
+          </div>
+          <div data-ux-slot-meta>${renderVideoSlotMetaHtml({
+            hasFile: Boolean(row.file),
+            error: row.error,
+            name: row.file?.name || '',
+            durationSec: row.file?.durationSec || 0,
+            sizeMb: row.file?.sizeMb || 0,
+            showSize: false,
+          })}</div>
+          <div class="ux-video-slot__actions">
+            <ds-button variant="secondary" size="sm" data-ux-row-upload="${esc(row.rowId)}">Replace</ds-button>
+            <ds-button variant="danger" size="sm" data-ux-row-remove="${esc(row.rowId)}">Remove</ds-button>
+          </div>
+        </div>
+      `;
+    };
+
+    const syncSlotRow = (rowId) => {
+      const row = newCaseState.videoRows.find((x) => x.rowId === rowId);
+      const slotEl = createDlg?.querySelector(`[data-ux-video-row="${CSS.escape(String(rowId))}"]`);
+      if (!row || !slotEl) return;
+      slotEl.dataset.hasFile = String(Boolean(row.file));
+      slotEl.dataset.invalid = String(!row.valid);
+      const badgeEl = slotEl.querySelector('ds-badge');
+      if (badgeEl) {
+        badgeEl.setAttribute('tone', !row.file ? 'default' : (row.valid ? 'green' : 'red'));
+        badgeEl.textContent = !row.file ? 'Empty' : (row.valid ? 'Ready' : 'Invalid');
+      }
+      const metaEl = slotEl.querySelector('[data-ux-slot-meta]');
+      if (metaEl) {
+        metaEl.innerHTML = renderVideoSlotMetaHtml({
+          hasFile: Boolean(row.file),
+          error: row.error,
+          name: row.file?.name || '',
+          durationSec: row.file?.durationSec || 0,
+          sizeMb: row.file?.sizeMb || 0,
+          showSize: false,
+        });
+      }
+      const sel = slotEl.querySelector('[data-ux-slot-source]');
+      if (sel) {
+        const selectedValue = row.slot ? String(row.slot) : '';
+        sel.options = SLOT_PRESETS.map((p) => ({
+          value: String(p.slot),
+          label: p.label,
+          disabled: getUsedSlotsExcluding(rowId).has(p.slot),
+        }));
+        sel.value = selectedValue;
+      }
+    };
+
+    const bindSlotRow = (slotEl) => {
+      if (!slotEl || slotEl.dataset.bound === 'true') return;
+      slotEl.dataset.bound = 'true';
+      const rowId = slotEl.dataset.uxVideoRow;
+      const sel = slotEl.querySelector('[data-ux-slot-source]');
+      sel?.addEventListener('ds-change', (e) => {
+        const target = newCaseState.videoRows.find((x) => x.rowId === rowId);
+        if (!target) return;
+        const nextSlot = Number(e.detail?.value || sel.value || 0);
+        target.slot = nextSlot > 0 ? nextSlot : '';
+        const check = validateFileMeta(target.file);
+        target.valid = check.valid;
+        target.error = check.error;
+        const errBox = createDlg?.querySelector('[data-ux-create-error]');
+        if (errBox) errBox.textContent = '';
+        newCaseState.videoRows.forEach((row) => syncSlotRow(row.rowId));
+        if (target.file && target.valid && target.slot) triggerCreateSummaryAnalysis(target.slot);
+      });
+      slotEl.querySelector('[data-ux-row-upload]')?.addEventListener('click', () => {
+        replacingRowId = rowId;
+        replaceFileInput.value = '';
+        replaceFileInput.click();
+      });
+      slotEl.querySelector('[data-ux-row-remove]')?.addEventListener('click', () => {
+        newCaseState.videoRows = newCaseState.videoRows.filter((x) => x.rowId !== rowId);
+        slotEl.remove();
+        syncAddVideoBtn();
+        if (newCaseState.videoRows.length === 0) renderCreateSlots();
+        else newCaseState.videoRows.forEach((row) => syncSlotRow(row.rowId));
+        triggerCreateSummaryAnalysis(null);
+      });
+      slotEl.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        slotEl.dataset.dragover = 'true';
+      });
+      slotEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slotEl.dataset.dragover = 'true';
+      });
+      slotEl.addEventListener('dragleave', (e) => {
+        if (!slotEl.contains(e.relatedTarget)) delete slotEl.dataset.dragover;
+      });
+      slotEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        delete slotEl.dataset.dragover;
+        const dropped = e.dataTransfer?.files?.[0];
+        if (dropped) applyRowFile(rowId, {
+          localFile: dropped,
+          name: dropped.name,
+          durationSec: 24,
+          sizeMb: Math.max(1, Math.round(dropped.size / (1024 * 1024))),
+        });
+      });
+    };
+
     const renderCreateSlots = () => {
       const container = createDlg?.querySelector('[data-ux-create-slots]');
       if (!container) return;
       syncAddVideoBtn();
 
       if (newCaseState.videoRows.length === 0) {
-        container.innerHTML = `
-          <button type="button" class="ux-upload-zone" data-ux-cc-empty-upload aria-label="Upload camera clips">
-            <span class="ux-upload-zone__title">${ICON_FILE_VIDEO}<span>Upload camera clips</span></span>
-            <span class="ux-upload-zone__sub">.mp4, .mov, .avi, .mkv &middot; max 200MB &middot; up to 4 sources</span>
-          </button>
-        `;
+        container.innerHTML = renderUploadZoneHtml({
+          action: 'camera-clips',
+          ariaLabel: 'Upload camera clips',
+          icon: ICON_FILE_VIDEO,
+          title: 'Upload camera clips',
+          subtitle: '.mp4, .mov, .avi, .mkv · max 200MB · up to 4 sources',
+        }).replace('data-ux-upload-action="camera-clips"', 'data-ux-cc-empty-upload');
         const emptyBtn = container.querySelector('[data-ux-cc-empty-upload]');
         emptyBtn?.addEventListener('click', () => {
           if (newCaseState.videoRows.length >= 4) return;
@@ -549,61 +669,6 @@ export function registerCreateCaseModal(ctx) {
         return;
       }
 
-      container.innerHTML = newCaseState.videoRows.map((row) => {
-        const badgeTone = !row.file ? 'default' : (row.valid ? 'green' : 'red');
-        const badgeText = !row.file ? 'Empty' : (row.valid ? 'Ready' : 'Invalid');
-        const usedByOthers = getUsedSlotsExcluding(row.rowId);
-        return `
-          <div class="ux-video-slot ux-video-slot--row" data-ux-video-row="${esc(row.rowId)}" data-has-file="${Boolean(row.file)}" data-invalid="${!row.valid}">
-            <div class="ux-video-slot__head">
-              <ds-select class="ux-video-slot__source-select" size="sm" placeholder="Select camera source" data-ux-slot-source="${esc(row.rowId)}" value="${row.slot ? esc(String(row.slot)) : ''}" aria-label="Select camera source">
-                ${SLOT_PRESETS.map((p) => `<option value="${p.slot}"${Number(row.slot) === p.slot ? ' selected' : ''}${usedByOthers.has(p.slot) ? ' disabled' : ''}>${esc(p.label)}</option>`).join('')}
-              </ds-select>
-              <ds-badge pill tone="${badgeTone}">${badgeText}</ds-badge>
-            </div>
-            ${renderVideoSlotMetaHtml({
-              hasFile: Boolean(row.file),
-              error: row.error,
-              name: row.file?.name || '',
-              durationSec: row.file?.durationSec || 0,
-              sizeMb: row.file?.sizeMb || 0,
-              showSize: false,
-            })}
-            <div class="ux-video-slot__actions">
-              <ds-button variant="secondary" size="sm" data-ux-row-upload="${esc(row.rowId)}">Replace</ds-button>
-              <ds-button variant="danger" size="sm" data-ux-row-remove="${esc(row.rowId)}">Remove</ds-button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      container.querySelectorAll('[data-ux-slot-source]').forEach((sel) => {
-        const rowId = sel.dataset.uxSlotSource;
-        const usedByOthers = getUsedSlotsExcluding(rowId);
-        sel.options = SLOT_PRESETS.map((p) => ({
-          value: String(p.slot),
-          label: p.label,
-          disabled: usedByOthers.has(p.slot),
-        }));
-        const row = newCaseState.videoRows.find((x) => x.rowId === rowId);
-        sel.value = row?.slot ? String(row.slot) : '';
-        sel.addEventListener('ds-change', (e) => {
-          const target = newCaseState.videoRows.find((x) => x.rowId === rowId);
-          if (!target) return;
-          const nextSlot = Number(e.detail?.value || sel.value || 0);
-          target.slot = nextSlot > 0 ? nextSlot : '';
-          const check = validateFileMeta(target.file);
-          target.valid = check.valid;
-          target.error = check.error;
-          const errBox = createDlg?.querySelector('[data-ux-create-error]');
-          if (errBox) errBox.textContent = '';
-          renderCreateSlots();
-          if (target.file && target.valid && target.slot) {
-            triggerCreateSummaryAnalysis(target.slot);
-          }
-        });
-      });
-
       const applyRowFile = (rowId, fileObj) => {
         const target = newCaseState.videoRows.find((x) => x.rowId === rowId);
         if (!target) return;
@@ -613,53 +678,23 @@ export function registerCreateCaseModal(ctx) {
         target.error = check.error;
         const errBox = createDlg?.querySelector('[data-ux-create-error]');
         if (errBox) errBox.textContent = '';
-        renderCreateSlots();
+        syncSlotRow(rowId);
         triggerCreateSummaryAnalysis(target.slot || null);
       };
 
-      container.querySelectorAll('[data-ux-row-upload]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          replacingRowId = btn.dataset.uxRowUpload || null;
-          replaceFileInput.value = '';
-          replaceFileInput.click();
-        });
+      container.querySelector('[data-ux-cc-empty-upload]')?.remove();
+      const currentIds = new Set(newCaseState.videoRows.map((row) => row.rowId));
+      container.querySelectorAll('[data-ux-video-row]').forEach((slotEl) => {
+        if (!currentIds.has(slotEl.dataset.uxVideoRow)) slotEl.remove();
       });
-
-      container.querySelectorAll('[data-ux-row-remove]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const rowId = btn.dataset.uxRowRemove;
-          newCaseState.videoRows = newCaseState.videoRows.filter((x) => x.rowId !== rowId);
-          renderCreateSlots();
-          triggerCreateSummaryAnalysis(null);
-        });
-      });
-
-      container.querySelectorAll('.ux-video-slot[data-ux-video-row]').forEach((slotEl) => {
-        const rowId = slotEl.dataset.uxVideoRow;
-        slotEl.addEventListener('dragenter', (e) => {
-          e.preventDefault();
-          slotEl.dataset.dragover = 'true';
-        });
-        slotEl.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          slotEl.dataset.dragover = 'true';
-        });
-        slotEl.addEventListener('dragleave', (e) => {
-          if (!slotEl.contains(e.relatedTarget)) delete slotEl.dataset.dragover;
-        });
-        slotEl.addEventListener('drop', (e) => {
-          e.preventDefault();
-          delete slotEl.dataset.dragover;
-          const dropped = e.dataTransfer?.files?.[0];
-          if (dropped) {
-            applyRowFile(rowId, {
-              localFile: dropped,
-              name: dropped.name,
-              durationSec: 24,
-              sizeMb: Math.max(1, Math.round(dropped.size / (1024 * 1024))),
-            });
-          }
-        });
+      newCaseState.videoRows.forEach((row) => {
+        let slotEl = container.querySelector(`[data-ux-video-row="${CSS.escape(String(row.rowId))}"]`);
+        if (!slotEl) {
+          container.insertAdjacentHTML('beforeend', renderSlotHtml(row));
+          slotEl = container.querySelector(`[data-ux-video-row="${CSS.escape(String(row.rowId))}"]`);
+          bindSlotRow(slotEl);
+        }
+        syncSlotRow(row.rowId);
       });
     };
 
@@ -795,12 +830,13 @@ export function registerCreateCaseModal(ctx) {
       const hasValidVideo = newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
 
       if (!report) {
-        reportContainerEl.innerHTML = `
-          <button type="button" class="ux-upload-zone" data-ux-cc-report-upload aria-label="Upload field report">
-            <span class="ux-upload-zone__title">${ICON_FIELD_REPORT}<span>Upload field report</span></span>
-            <span class="ux-upload-zone__sub">.pdf, .docx &middot; max 25MB</span>
-          </button>
-        `;
+        reportContainerEl.innerHTML = renderUploadZoneHtml({
+          action: 'field-report',
+          ariaLabel: 'Upload field report',
+          icon: ICON_FIELD_REPORT,
+          title: 'Upload field report',
+          subtitle: '.pdf, .docx · max 25MB',
+        }).replace('data-ux-upload-action="field-report"', 'data-ux-cc-report-upload');
         const dz = reportContainerEl.querySelector('[data-ux-cc-report-upload]');
         dz?.addEventListener('click', pickFieldReportFile);
         dz?.addEventListener('dragenter', (e) => { e.preventDefault(); dz.dataset.dragover = 'true'; });
@@ -902,108 +938,119 @@ export function registerCreateCaseModal(ctx) {
       && String(s?.statement || '').trim()
     );
 
-    const syncStatementCardStatus = (idx) => {
-      const s = newCaseState.statements[idx];
-      const badgeEl = stmtContainerEl?.querySelector(`[data-ux-stmt-status="${idx}"]`);
+    const syncStatementCardStatus = (statementId) => {
+      const s = newCaseState.statements.find((item) => item.id === statementId);
+      const badgeEl = stmtContainerEl?.querySelector(`[data-ux-stmt-status="${CSS.escape(String(statementId))}"]`);
       if (!s || !badgeEl) return;
       const ready = isStatementReady(s);
       badgeEl.setAttribute('tone', ready ? 'green' : 'default');
       badgeEl.textContent = ready ? 'Ready' : 'Not ready';
     };
 
-    const renderCreateStatements = ({ focusIdx = -1 } = {}) => {
-      if (!stmtContainerEl) return;
-      if (newCaseState.statements.length === 0) {
-        stmtContainerEl.innerHTML = `
-          <div class="ux-stmt-empty ux-stmt-empty--icon" role="status" aria-label="No party statements added yet">
-            <svg class="ux-stmt-empty__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 6.5C4 5.11929 5.11929 4 6.5 4H17.5C18.8807 4 20 5.11929 20 6.5V14.5C20 15.8807 18.8807 17 17.5 17H9.5L5.5 20V17H6.5C5.11929 17 4 15.8807 4 14.5V6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              <path d="M8.5 9.25H15.5M8.5 12.25H12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-        `;
-        return;
-      }
-
-      stmtContainerEl.innerHTML = newCaseState.statements.map((s, idx) => {
-        const ready = isStatementReady(s);
-        return `
-        <div class="ux-stmt-card" data-ux-stmt-idx="${idx}">
+    const renderStatementCardHtml = (s) => {
+      const statementId = String(s.id);
+      const ready = isStatementReady(s);
+      return `
+        <div class="ux-stmt-card" data-ux-stmt-id="${esc(statementId)}">
           <div class="ux-stmt-card__top">
             <div class="ux-stmt-card__party-field">
-              <ds-select data-ux-stmt-party="${idx}" value="${esc(s.party || 'insured')}" aria-label="Party"></ds-select>
+              <ds-select data-ux-stmt-party="${esc(statementId)}" value="${esc(s.party || 'insured')}" aria-label="Party"></ds-select>
             </div>
             <div class="ux-stmt-card__top-actions">
-              <ds-badge pill tone="${ready ? 'green' : 'default'}" class="ux-stmt-card__status" data-ux-stmt-status="${idx}">${ready ? 'Ready' : 'Not ready'}</ds-badge>
-              <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-stmt-remove="${idx}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
+              <ds-badge pill tone="${ready ? 'green' : 'default'}" class="ux-stmt-card__status" data-ux-stmt-status="${esc(statementId)}">${ready ? 'Ready' : 'Not ready'}</ds-badge>
+              <ds-button variant="ghost" icon-only class="ux-stmt-card__remove" data-ux-stmt-remove="${esc(statementId)}" aria-label="Remove statement" title="Remove">${ICON_TRASH_SM}</ds-button>
             </div>
           </div>
           <div class="ux-field">
-            <label class="ux-label" for="ux-cc-stmt-title-${idx}">Title</label>
-            <ds-input id="ux-cc-stmt-title-${idx}" type="text" data-ux-stmt-title="${idx}" placeholder="Short summary (e.g. Signal phase at entry)" aria-label="Statement title"></ds-input>
+            <label class="ux-label" for="ux-cc-stmt-title-${esc(statementId)}">Title</label>
+            <ds-input id="ux-cc-stmt-title-${esc(statementId)}" type="text" data-ux-stmt-title="${esc(statementId)}" placeholder="Short summary (e.g. Signal phase at entry)" aria-label="Statement title"></ds-input>
           </div>
           <div class="ux-field">
-            <label class="ux-label" for="ux-cc-stmt-body-${idx}">Statement</label>
-            <ds-textarea id="ux-cc-stmt-body-${idx}" rows="2" autogrow data-ux-stmt-body="${idx}" placeholder="Enter party statement details..." aria-label="Party statement details"></ds-textarea>
+            <label class="ux-label" for="ux-cc-stmt-body-${esc(statementId)}">Statement</label>
+            <ds-textarea id="ux-cc-stmt-body-${esc(statementId)}" rows="2" autogrow data-ux-stmt-body="${esc(statementId)}" placeholder="Enter party statement details..." aria-label="Party statement details"></ds-textarea>
           </div>
         </div>
       `;
-      }).join('');
+    };
 
-      newCaseState.statements.forEach((s, idx) => {
-        const partySel = stmtContainerEl.querySelector(`[data-ux-stmt-party="${idx}"]`);
-        const titleEl = stmtContainerEl.querySelector(`[data-ux-stmt-title="${idx}"]`);
-        const bodyEl = stmtContainerEl.querySelector(`[data-ux-stmt-body="${idx}"]`);
+    const bindStatementCard = (cardEl) => {
+      if (!cardEl || cardEl.dataset.bound === 'true') return;
+      cardEl.dataset.bound = 'true';
+      const statementId = cardEl.dataset.uxStmtId;
+      const statement = newCaseState.statements.find((item) => item.id === statementId);
+      if (!statement) return;
+      const partySel = cardEl.querySelector('[data-ux-stmt-party]');
+      const titleEl = cardEl.querySelector('[data-ux-stmt-title]');
+      const bodyEl = cardEl.querySelector('[data-ux-stmt-body]');
 
-        if (partySel) {
-          partySel.options = PARTY_STATEMENT_ROLES.map((r) => ({ value: r.value, label: r.label }));
-          partySel.value = s.party || 'insured';
-          partySel.addEventListener('ds-change', (e) => {
-            s.party = e.detail?.value || partySel.value || 'insured';
-            syncStatementCardStatus(idx);
-          });
-        }
-        if (titleEl) {
-          titleEl.value = s.title || '';
-          titleEl.addEventListener('input', () => {
-            s.title = titleEl.value;
-            syncStatementCardStatus(idx);
-            const errBox = createDlg?.querySelector('[data-ux-create-error]');
-            if (errBox) errBox.textContent = '';
-          });
-        }
-        if (bodyEl) {
-          bodyEl.value = s.statement || '';
-          bodyEl.addEventListener('input', () => {
-            s.statement = bodyEl.value;
-            syncStatementCardStatus(idx);
-            const errBox = createDlg?.querySelector('[data-ux-create-error]');
-            if (errBox) errBox.textContent = '';
-          });
-          bodyEl.addEventListener('blur', () => {
-            const errBox = createDlg?.querySelector('[data-ux-create-error]');
-            if (errBox && isStatementReady(s)) errBox.textContent = '';
-          });
-        }
-      });
-
-      stmtContainerEl.querySelectorAll('[data-ux-stmt-remove]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.uxStmtRemove);
-          if (!Number.isFinite(idx)) return;
-          newCaseState.statements.splice(idx, 1);
-          renderCreateStatements();
+      partySel?.setAttribute('value', statement.party || 'insured');
+      if (partySel) {
+        partySel.options = PARTY_STATEMENT_ROLES.map((r) => ({ value: r.value, label: r.label }));
+        partySel.value = statement.party || 'insured';
+        partySel.addEventListener('ds-change', (e) => {
+          statement.party = e.detail?.value || partySel.value || 'insured';
+          syncStatementCardStatus(statementId);
         });
+      }
+      if (titleEl) {
+        titleEl.value = statement.title || '';
+        titleEl.addEventListener('input', () => {
+          statement.title = titleEl.value;
+          syncStatementCardStatus(statementId);
+          const errBox = createDlg?.querySelector('[data-ux-create-error]');
+          if (errBox) errBox.textContent = '';
+        });
+      }
+      if (bodyEl) {
+        bodyEl.value = statement.statement || '';
+        bodyEl.addEventListener('input', () => {
+          statement.statement = bodyEl.value;
+          syncStatementCardStatus(statementId);
+          const errBox = createDlg?.querySelector('[data-ux-create-error]');
+          if (errBox) errBox.textContent = '';
+        });
+        bodyEl.addEventListener('blur', () => {
+          const errBox = createDlg?.querySelector('[data-ux-create-error]');
+          if (errBox && isStatementReady(statement)) errBox.textContent = '';
+        });
+      }
+      cardEl.querySelector('[data-ux-stmt-remove]')?.addEventListener('click', () => {
+        newCaseState.statements = newCaseState.statements.filter((item) => item.id !== statementId);
+        cardEl.remove();
+      });
+    };
+
+    const renderCreateStatements = ({ focusIdx = -1 } = {}) => {
+      if (!stmtContainerEl) return;
+      if (addStmtBtn) addStmtBtn.hidden = false;
+      if (newCaseState.statements.length === 0) {
+        stmtContainerEl.replaceChildren();
+        return;
+      }
+
+      const currentIds = new Set(newCaseState.statements.map((statement) => statement.id));
+      stmtContainerEl.querySelectorAll('[data-ux-stmt-id]').forEach((cardEl) => {
+        if (!currentIds.has(cardEl.dataset.uxStmtId)) cardEl.remove();
+      });
+      newCaseState.statements.forEach((statement) => {
+        let cardEl = stmtContainerEl.querySelector(`[data-ux-stmt-id="${CSS.escape(String(statement.id))}"]`);
+        if (!cardEl) {
+          stmtContainerEl.insertAdjacentHTML('beforeend', renderStatementCardHtml(statement));
+          cardEl = stmtContainerEl.querySelector(`[data-ux-stmt-id="${CSS.escape(String(statement.id))}"]`);
+          bindStatementCard(cardEl);
+        }
+        syncStatementCardStatus(statement.id);
       });
 
       if (focusIdx >= 0) {
+        const focusId = newCaseState.statements[focusIdx]?.id;
         requestAnimationFrame(() => {
-          stmtContainerEl.querySelector(`[data-ux-stmt-title="${focusIdx}"]`)?.focus?.();
+          stmtContainerEl.querySelector(`[data-ux-stmt-title="${CSS.escape(String(focusId || ''))}"]`)?.focus?.();
         });
       }
     };
 
-    addStmtBtn?.addEventListener('click', () => {
+    const addPartyStatement = () => {
       newCaseState.statements.push({
         id: `stmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         party: 'insured',
@@ -1014,7 +1061,9 @@ export function registerCreateCaseModal(ctx) {
         signature: '',
       });
       renderCreateStatements({ focusIdx: newCaseState.statements.length - 1 });
-    });
+    };
+
+    addStmtBtn?.addEventListener('click', addPartyStatement);
 
     createDlg?.addEventListener('ux-dialog-closed', () => {
       closeCcDateTimePicker();
@@ -1115,15 +1164,15 @@ export function registerCreateCaseModal(ctx) {
       if (policyEl) policyEl.value = '';
       if (customerEl) customerEl.value = '';
       if (plateEl) plateEl.value = '';
-      if (locationEl) locationEl.value = 'Gangnam-daero 310 Junction, Seoul';
+      if (locationEl) locationEl.value = '';
       newCaseState.policyVerified = false;
       resetPolicyVerify({ immediate: true });
-      newCaseState.accidentDate = '2026-11-18';
-      newCaseState.accidentHour = '09';
-      newCaseState.accidentMinute = '30';
-      newCaseState.draftAccidentDate = '2026-11-18';
-      newCaseState.draftAccidentHour = '09';
-      newCaseState.draftAccidentMinute = '30';
+      newCaseState.accidentDate = '';
+      newCaseState.accidentHour = '';
+      newCaseState.accidentMinute = '';
+      newCaseState.draftAccidentDate = '';
+      newCaseState.draftAccidentHour = '';
+      newCaseState.draftAccidentMinute = '';
       syncCreateDateTimeUI();
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';

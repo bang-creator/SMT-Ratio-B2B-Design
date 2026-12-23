@@ -5,7 +5,12 @@ import {
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
-import { fitTier, getChartsForCase, getTopConfidenceChartCode } from '../../shared/ratio-math.js';
+import {
+  createDefaultKniaReconciliation,
+  fitTier,
+  getChartsForCase,
+  getTopConfidenceChartCode,
+} from '../../shared/ratio-math.js';
 import { ICON_ALERT_CIRCLE, ICON_CHEVRON_DOWN_SM, ICON_PLUS, ICON_REFERENCE_STMT } from '../../data/icons.js';
 import { renderReferenceStatementsListHtml } from '../../shared/party-statements.js';
 import { caseHasReadableFieldReport, getFieldReportExcerpts, toFieldReportContextItems } from '../../shared/field-report.js';
@@ -768,6 +773,7 @@ export function registerStep1Scenarios(ctx) {
       c.baseRatio = ch.baseRatio;
       c.baseInsuredPct = ch.insuredFault;
       c.baseOpponentPct = ch.counterpartyFault;
+      c.kniaReconciliation = createDefaultKniaReconciliation(c);
       c.evidenceAnalysedChart = null;
       c.step3AnalysedKey = null;
       c.finalOverrideInsuredPct = null;

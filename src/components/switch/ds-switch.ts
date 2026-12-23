@@ -38,14 +38,19 @@ export class DsSwitch extends DsFormControl {
         position: relative;
         display: inline-flex;
         align-items: center;
-        width: 34px;
+        width: 36px;
+        flex: 0 0 36px;
         height: 20px;
-        padding: 2px;
+        padding: 0;
         border: 0;
         border-radius: var(--radius-full);
-        background: var(--color-primitive-gray-250);
+        background: var(--color-semantic-switch-track-inactive);
         cursor: inherit;
-        transition: background-color var(--motion-duration-basic) ease;
+        transition: background-color var(--motion-duration-basic) var(--motion-easing-enter);
+      }
+
+      .track:hover:not(:disabled) {
+        filter: brightness(1.08);
       }
 
       .track:focus-visible {
@@ -54,21 +59,31 @@ export class DsSwitch extends DsFormControl {
       }
 
       :host([checked]) .track {
-        background: var(--color-semantic-text-primary);
+        background: var(--color-semantic-switch-track-active);
       }
 
       .thumb {
+        position: absolute;
+        top: 2px;
+        left: 0;
         width: 16px;
         height: 16px;
         border-radius: var(--radius-full);
-        background: var(--color-semantic-background-canvas);
+        background: var(--color-semantic-switch-thumb);
         box-shadow: var(--shadow-thumb);
-        transform: translateX(0);
-        transition: transform var(--motion-duration-basic) var(--motion-easing-enter);
+        transform: translateX(2px);
+        transition:
+          transform var(--motion-duration-basic) var(--motion-easing-enter),
+          width 100ms ease;
+        will-change: transform;
       }
 
       :host([checked]) .thumb {
-        transform: translateX(14px);
+        transform: translateX(18px);
+      }
+
+      .track:active:not(:disabled) .thumb {
+        width: 18px;
       }
     `,
   ];

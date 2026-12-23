@@ -64,11 +64,17 @@ export function registerGlobalViews(ctx) {
         (!historySearchQ || `${l.caseId} ${l.action} ${l.actor} ${l.type}`.toLowerCase().includes(historySearchQ))
       );
       const { pageItems } = historyPager.paginate(filtered, sec.querySelector('[data-ux-hist-pagination]'));
+      const isFiltered = Boolean(
+        historyFilterType !== 'all'
+        || historyActorFilter !== 'all'
+        || historyCaseFilter !== 'all'
+        || historySearchQ,
+      );
       tbodyEl.innerHTML = filtered.length === 0
         ? `<tr class="ds-table__empty-row"><td colspan="5" class="ds-table__empty-cell">${store.activityLog.length === 0 ? 'No activity logs yet' : 'No matching activity logs'}</td></tr>`
         : pageItems.map((l) => `
           <tr>
-            <td class="ux-mono">${esc(l.time)}</td>
+            <td class="ux-mono ux-case-history__time">${esc(l.time)}</td>
             <td><ds-button variant="ghost" size="sm" class="ux-mono ux-hist-case-link" data-ux-open-case="${esc(l.caseId)}">${esc(l.caseId)}</ds-button></td>
             <td><ds-badge pill tone="${getActivityCategoryBadge(l.type)}">${esc(l.type)}</ds-badge></td>
             <td>${esc(l.actor)}</td>

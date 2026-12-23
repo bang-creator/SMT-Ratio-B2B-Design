@@ -40,13 +40,14 @@ export function syncCameraPreviews(stage, cameras, analysing) {
       if (camera?.present && sources.get(old) === file) continue;
       dispose(old);
     }
-    if (!camera?.present || (!file && !analysing) || tile.querySelector('video, img, canvas')) continue;
+    if (!camera?.present || tile.querySelector('video, img, canvas')) continue;
     const demo = !file && slot === '1';
     const media = document.createElement(file || demo ? 'video' : 'img');
     media.className = 'ux-ai-camera-preview';
     media.draggable = false;
     media.setAttribute('aria-hidden', 'true');
     if (file || demo) {
+      media.poster = `./assets/video-thumbs/cam-0${slot}.jpg`;
       media.muted = true;
       media.playsInline = true;
       media.disablePictureInPicture = true;

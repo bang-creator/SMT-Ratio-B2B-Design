@@ -7,6 +7,7 @@ import {
   modifierPartyLabel,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
+import { renderModifierCardHtml } from '../../shared/ui-patterns.js';
 import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
 import { ICON_CHEVRON_DOWN_SM, ICON_DETAILS, ICON_KB_AGREED, ICON_KB_EXCLUDED, ICON_KB_PENDING, ICON_PLUS, ICON_REFERENCE_STMT } from '../../data/icons.js';
 import { getStatementStatusMeta, renderReferenceStatementsListHtml } from '../../shared/party-statements.js';
@@ -509,29 +510,17 @@ export function registerStep3Negotiate(ctx) {
       const weight = Math.abs(Number(f.delta) || 0);
       const signedLabel = weight === 0 ? '0%' : (isOppAdd ? `-${weight}%` : `+${weight}%`);
       const detailText = f.note ?? f.rationale ?? '';
-      return `
-        <div class="ux-mcard" role="listitem" tabindex="${c.isClosed ? '-1' : '0'}" data-ux-factor="${esc(f.id)}" data-status="${esc(f.status)}" data-nature="all" data-side="${sideKey}">
-          <div class="ux-mcard__top">
-            <div class="ux-mcard__meta">
-              <span class="ux-mcard__dot ux-mcard__dot--${sideKey}" aria-hidden="true"></span>
-              <span class="ux-mcard__party">${isOppAdd ? 'Counterparty' : 'Insured'}</span>
-            </div>
-            <span class="ux-mcard__weight ux-num" data-ux-fdelta="${esc(f.id)}">${esc(signedLabel)}</span>
-          </div>
-          <div class="ux-mcard__title">${esc(f.title)}</div>
-          <div class="ux-mcard__badges">${renderModifierBadgesHtml(f)}</div>
-          <div class="ux-mcard__foot">
-            <ds-button variant="ghost" size="sm" class="ux-mcard__note-btn" data-ux-toggle-note="${esc(f.id)}" aria-expanded="${noteOpen}">${ICON_DETAILS}<span class="ux-mcard__note-label">Details</span></ds-button>
-          </div>
-          <div class="ux-collapse ux-mcard__note-wrap" data-open="${noteOpen}" ${noteOpen ? '' : 'inert'}>
-            <div class="ux-collapse__inner">
-              <div class="ux-mcard__note-inner">
-                <ds-textarea class="ux-mcard__note-input" autogrow rows="1" placeholder="Enter modifier details..." aria-label="Modifier details" data-ux-factor-note="${esc(f.id)}" value="${esc(detailText)}" ${c.isClosed ? 'disabled' : ''}></ds-textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+      return renderModifierCardHtml({
+        factor: f,
+        sideKey,
+        partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
+        signedLabel,
+        badgesHtml: renderModifierBadgesHtml(f),
+        detailText,
+        noteOpen,
+        isClosed: c.isClosed,
+        detailsIcon: ICON_DETAILS,
+      });
     };
 
     const renderKanbanColHtml = (items, status) => {

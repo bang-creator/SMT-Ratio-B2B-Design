@@ -278,18 +278,24 @@ export function registerFloatBar(ctx) {
       const totalInputs = facts.length;
       const selectedInputs = selectedFacts.length;
       const unresolvedCount = facts.filter((f) => f.hasConflict && !isFactResolved(c, activeChart.code, f)).length;
+      const hasPendingOverride = Boolean(ctx.fn.hasStep2PendingOverride?.(c, activeChart.code));
+      const conflictBlocked = !c.isClosed && (unresolvedCount > 0 || hasPendingOverride);
       const hasReport = c.versions.length > 0;
       const latest = hasReport ? c.versions[c.versions.length - 1] : null;
       const needConfirm = !hasReport || Boolean(latest && latest.chartCode !== activeChart.code);
       const noEvidenceSelected = totalInputs > 0 && selectedInputs === 0;
-      const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected;
+      const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected || conflictBlocked;
+      const showWarnDot = noEvidenceSelected || conflictBlocked;
+      const ctxText = conflictBlocked
+        ? (hasPendingOverride ? 'Confirm choice first' : 'Resolve conflict first')
+        : (noEvidenceSelected ? (unresolvedCount > 0 ? 'Resolve & select ≥1' : 'Select ≥1 fact') : 'Case facts');
       return {
         phase: 'idle',
-        leadKey: noEvidenceSelected ? 'dot' : '',
-        leadTone: noEvidenceSelected ? 'warning' : '',
+        leadKey: showWarnDot ? 'dot' : '',
+        leadTone: showWarnDot ? 'warning' : '',
         leadOur: 0,
-        leadHtml: noEvidenceSelected ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : '',
-        ctxText: noEvidenceSelected ? (unresolvedCount > 0 ? 'Resolve & select ≥1' : 'Select ≥1 fact') : 'Case facts',
+        leadHtml: showWarnDot ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : '',
+        ctxText,
         contextTitle: '',
         pips: totalInputs ? { total: totalInputs, active: selectedInputs } : null,
         ctxSuffix: `${selectedInputs}/${totalInputs}`,
@@ -351,7 +357,11 @@ export function registerFloatBar(ctx) {
 
     const calc = computeNegotiatedRatio(c);
     const vInfo = ctx.fn.getActiveVersionNode?.(c);
-    const reportStatus = vInfo?.isConfirmed ? 'confirmed' : (c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft'));
+    const reportStatus = vInfo
+      ? (vInfo.isConfirmed
+        ? (c.exportState?.reportStatus === 'stale' ? 'stale' : (c.exportState?.reportStatus === 'draft' ? 'draft' : 'confirmed'))
+        : (c.exportState?.reportStatus === 'stale' ? 'stale' : 'draft'))
+      : (c.exportState?.reportStatus || (c.isClosed ? 'confirmed' : 'draft'));
     const activeTab = c.exportState?.activeTab || 'report';
     const noticeStatus = c.exportState?.notice?.status || 'draft';
     const noticeAction = noticeStatus === 'failed'

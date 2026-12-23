@@ -27,6 +27,7 @@ export class DsSegmented extends DsFormControl {
     pill: { type: Boolean, reflect: true },
     ghost: { type: Boolean, reflect: true },
     block: { type: Boolean, reflect: true },
+    allowEmpty: { type: Boolean, reflect: true, attribute: 'allow-empty' },
   };
 
   static override styles = [
@@ -48,7 +49,7 @@ export class DsSegmented extends DsFormControl {
         gap: 2px;
         width: 100%;
         padding: 2px;
-        border-radius: var(--radius-lg);
+        border-radius: var(--radius-md);
         background: var(--color-semantic-background-segmented);
       }
 
@@ -67,7 +68,7 @@ export class DsSegmented extends DsFormControl {
         left: 0;
         width: var(--ds-thumb-w, 0px);
         transform: translateX(var(--ds-thumb-x, 0px));
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-sm);
         background: var(--color-semantic-background-segmented-thumb);
         box-shadow: var(--shadow-thumb);
         pointer-events: none;
@@ -83,7 +84,7 @@ export class DsSegmented extends DsFormControl {
       .seg-btn {
         position: relative;
         z-index: 1;
-        flex: 1 1 0;
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -92,31 +93,38 @@ export class DsSegmented extends DsFormControl {
         min-height: 28px;
         padding: 0 var(--space-3);
         border: 0;
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-sm);
         background: transparent;
         color: var(--color-semantic-text-secondary);
         font-family: inherit;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-normal);
         white-space: nowrap;
         cursor: pointer;
         transition: color var(--motion-duration-basic) ease;
       }
 
+      :host([block]) .seg-btn { flex: 1 1 0; }
+      .seg-btn::before { content: ''; position: absolute; inset: 1px; border-radius: inherit; background: var(--color-semantic-background-segmented-hover); opacity: 0; pointer-events: none; z-index: -1; transition: opacity var(--motion-duration-basic) ease, transform var(--motion-duration-basic) ease; }
+      .seg-btn:not([aria-pressed='true']):not(:disabled):hover::before { opacity: 0.5; }
+      .seg-btn:not([aria-pressed='true']):not(:disabled):active::before { opacity: 0.5; transform: scale(0.97); }
+      :host([pill]) .seg-btn { border-radius: var(--radius-full); }
+
       :host([size='sm']) .thumb,
       :host([size='sm']) .seg-btn {
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius-xs);
       }
 
       :host([size='sm']) .seg-btn {
         height: 24px;
         min-height: 24px;
         padding: 0 var(--space-2);
+        font-size: var(--font-size-xs);
       }
 
       .seg-btn[data-icon-only='true'] {
         flex: 0 0 auto;
-        width: 32px;
+        width: 28px;
         padding: 0;
       }
 
@@ -142,6 +150,7 @@ export class DsSegmented extends DsFormControl {
   declare pill: boolean;
   declare ghost: boolean;
   declare block: boolean;
+  declare allowEmpty: boolean;
 
   private slottedOptions: SegmentedOption[] = [];
   private defaultCaptured = false;
@@ -155,6 +164,7 @@ export class DsSegmented extends DsFormControl {
     this.pill = false;
     this.ghost = false;
     this.block = false;
+    this.allowEmpty = false;
   }
 
   override connectedCallback(): void {
@@ -180,7 +190,7 @@ export class DsSegmented extends DsFormControl {
       title: el.getAttribute('title') || undefined,
       disabled: el.hasAttribute('disabled'),
     }));
-    if (!this.value && this.slottedOptions.length > 0) {
+    if (!this.allowEmpty && !this.value && this.slottedOptions.length > 0) {
       const preselected = els.find(
         (el) =>
           el.getAttribute('aria-pressed') === 'true' ||
@@ -220,20 +230,23 @@ export class DsSegmented extends DsFormControl {
   }
 
   private updateThumb(): void {
+    if (!this.isConnected) return;
     const track = this.shadowRoot?.querySelector<HTMLElement>('.track');
     const activeBtn = this.shadowRoot?.querySelector<HTMLElement>('.seg-btn[aria-pressed="true"]');
-    if (!track || !activeBtn) return;
-    if (activeBtn.offsetWidth === 0) {
-      requestAnimationFrame(() => this.updateThumb());
+    if (!track) return;
+    if (!activeBtn) {
+      track.style.setProperty('--ds-thumb-x', '0px');
+      track.style.setProperty('--ds-thumb-w', '0px');
       return;
     }
+    if (activeBtn.offsetWidth === 0) return;
     track.style.setProperty('--ds-thumb-x', `${activeBtn.offsetLeft}px`);
     track.style.setProperty('--ds-thumb-w', `${activeBtn.offsetWidth}px`);
   }
 
   override updated(): void {
     const opts = this.getResolvedOptions();
-    if (!this.value && opts.length > 0) {
+    if (!this.allowEmpty && !this.value && opts.length > 0) {
       const first = opts.find((o) => !o.disabled) ?? opts[0];
       this.value = first.value;
     }

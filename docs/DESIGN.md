@@ -13,6 +13,7 @@ Single source of truth for visual tokens: `tokens/tokens.json` -> compiled to
 
 ## 2. UX Decision Principles
 
+- **Subtract before adding**: For every new feature or UI addition, run a read-only element-by-element critique with Codex CLI (`gpt-6.1-sol`, `model_reasoning_effort="max"`) asking *"what can be removed?"* rather than *"what can be added?"*. Strip unnecessary text and redundant chrome, keep only essential elements, polish every surviving element to full DS fidelity (never raw), and get user sign-off on a concise Keep/Cut brief before building.
 - Extend the existing flow before inventing a new mode, tab, or screen. Only introduce a new mode when user goals, permissions, or data lifecycles genuinely diverge.
 - Keep state count minimal:
   - **Auto mode** is an auto-selection path through the normal 4-step workflow (not a parallel UI flow); while running, the FAB shows a red `Stop` action, and returning to prior steps preserves normal UI.
@@ -65,6 +66,7 @@ Single source of truth for visual tokens: `tokens/tokens.json` -> compiled to
 
 ## 6. Pre-Flight Self-Check
 
+- For any new feature/UI addition, did I run the subtract-first audit with Codex CLI (`gpt-6.1-sol`, `max`), cut every non-essential text/element, and get user sign-off on the concise brief before implementing?
 - Did I reuse an existing flow/pattern/helper instead of inventing a new mode or component?
 - Is copy concise (zero `"Claim"`, zero helper paragraphs, `Insured`/`Counterparty` over `A`/`B`)?
 - Are ~95% of controls at default size (`32px` buttons, `22px` badges), with compact sizes only in dense micro-chrome?

@@ -33,6 +33,17 @@
   margin: 0 auto;
 }
 
+@container workbench (max-width: 600px) {
+  .ux-stepper ds-stepper::part(label) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: normal;
+    line-height: 1.25;
+  }
+}
+
 .ux-banners-slot {
   display: flex;
   flex-direction: column;

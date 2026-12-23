@@ -1,7 +1,6 @@
 import { css, html } from 'lit';
 import { DsFormControl, defineElement } from '../../core/index.js';
 import { dsSharedStyles } from '../../styles/shared.js';
-import '../../icons/ds-icon.js';
 
 /** Form-associated checkbox supporting checked, indeterminate, and FormData reset. */
 export class DsCheckbox extends DsFormControl {
@@ -50,49 +49,34 @@ export class DsCheckbox extends DsFormControl {
       }
 
       .control {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         width: 18px;
         height: 18px;
         flex-shrink: 0;
-        border-radius: var(--radius-sm);
-        border: 1px solid var(--color-semantic-border-strong);
+        border: 0;
+        border-radius: var(--radius-xs);
+        box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
         background: transparent;
         color: var(--color-semantic-background-canvas);
-        transition:
-          background-color var(--motion-duration-basic) ease,
-          border-color var(--motion-duration-basic) ease,
-          transform var(--motion-duration-basic) var(--motion-easing-enter);
+        transition: box-shadow var(--motion-duration-moderate) cubic-bezier(0.16, 1, 0.3, 1), background-color var(--motion-duration-moderate) cubic-bezier(0.16, 1, 0.3, 1), transform 0.1s ease;
       }
-
-      .wrap:active:not([data-disabled='true']) .control {
-        transform: scale(0.95);
-      }
-
-      input:focus-visible + .control {
-        outline: 2px solid var(--color-semantic-ring-focus);
-        outline-offset: 2px;
-      }
-
-      :host([checked]) .control,
-      :host([indeterminate]) .control {
-        border-color: var(--color-semantic-text-primary);
+      .wrap:hover:not([data-disabled='true']) .control { box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset; }
+      .wrap:active:not([data-disabled='true']) .control { transform: scale(0.94); }
+      input:focus-visible + .control { outline: 2px solid var(--color-semantic-ring-focus); outline-offset: 2px; }
+      :host([checked]) .wrap .control, :host([indeterminate]) .wrap .control {
         background: var(--color-semantic-text-primary);
+        box-shadow: 0 0 0 1px var(--color-semantic-text-primary) inset;
       }
-
-      ds-icon {
-        opacity: 0;
-        transform: scale(0.75);
-        transition:
-          opacity var(--motion-duration-basic) ease,
-          transform var(--motion-duration-basic) var(--motion-easing-enter);
-      }
-
-      :host([checked]) ds-icon,
-      :host([indeterminate]) ds-icon {
-        opacity: 1;
-        transform: scale(1);
+      .mark { position: absolute; width: 12px; height: 12px; opacity: 0; transition: opacity 240ms ease; }
+      .check path { stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms; }
+      .dash path { stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset 400ms cubic-bezier(0.16, 1, 0.3, 1) 80ms; }
+      :host([checked]:not([indeterminate])) .check, :host([indeterminate]) .dash { opacity: 1; }
+      :host([checked]:not([indeterminate])) .check path, :host([indeterminate]) .dash path { stroke-dashoffset: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        .mark path { transition-delay: 0s; }
       }
     `,
   ];
@@ -171,7 +155,6 @@ export class DsCheckbox extends DsFormControl {
   }
 
   override render() {
-    const iconName = this.indeterminate ? 'minus' : 'check';
     const hasLabel = Boolean(this.label) || this.hasSlottedLabel;
     return html`
       <label part="base" class="wrap" data-disabled=${this.disabled ? 'true' : 'false'}>
@@ -185,7 +168,8 @@ export class DsCheckbox extends DsFormControl {
           @change=${this.onChange}
         />
         <span part="control" class="control" aria-hidden="true">
-          <ds-icon name=${iconName} size="12"></ds-icon>
+          <svg class="mark check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.2 3.2L13 4.5"></path></svg>
+          <svg class="mark dash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"></path></svg>
         </span>
         <span part="label" ?hidden=${!hasLabel}><slot @slotchange=${this.onSlotChange}>${this.label}</slot></span>
       </label>

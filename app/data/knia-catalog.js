@@ -111,7 +111,7 @@ export const KNIA_CHART_CATALOG = [
           'Cross-traffic entered against solid red signal without warning',
         ],
         summary: 'Drivers entering on solid green have no duty to anticipate late red-light violations absent visible hazard.',
-        relevance: 'Supports rejecting counterparty claim of late evasive steering.',
+        relevance: 'Supports rejecting counterparty case of late evasive steering.',
       },
       {
         id: 'District Court 2021Ga-904',
@@ -314,7 +314,7 @@ export const KNIA_CHART_CATALOG = [
           'Straight-lane driver held constant arterial velocity without blocking',
         ],
         summary: 'Straight-lane driver retains priority unless deliberately accelerating to block merge.',
-        relevance: 'Counters counterparty claim of sudden acceleration inside lane 2.',
+        relevance: 'Counters counterparty case of sudden acceleration inside lane 2.',
       },
     ],
   },

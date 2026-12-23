@@ -1,6 +1,7 @@
 import { clearCameraPreviews, syncCameraPreviews } from '../analysing/step1-media.js';
 import { ICON_FILE_VIDEO } from '../../data/icons.js';
 import { esc, formatSecMMSS, formatSecShort } from '../../shared/formatters.js';
+import { renderEmptyStateHtml } from '../../shared/ui-patterns.js';
 import { caseHasVideo } from '../../shared/case-facts.js';
 import { ICON_FIELD_REPORT, ICON_FIELD_REPORT_LG } from '../../data/icons.js';
 import {
@@ -543,16 +544,13 @@ export function registerEvidenceTimeline(ctx) {
     const isError = caseHasFieldReportError(c);
     const excerpts = getFieldReportExcerpts(c);
     if (!report || !report.fileName) {
-      noVideoPanelEl.innerHTML = `
-        <div class="ux-novideo-panel__intro ux-novideo-empty" role="status">
-          <div class="ds-platform-empty">
-            <div class="ds-platform-empty__icon" aria-hidden="true">${ICON_FIELD_REPORT_LG}</div>
-            <strong>No video or field report attached</strong>
-            <p>Upload a PDF or Word field report or add a camera clip to continue.</p>
-            <ds-button variant="secondary" data-ux-nv-edit-case>Upload report</ds-button>
-          </div>
-        </div>
-      `;
+      noVideoPanelEl.innerHTML = renderEmptyStateHtml({
+        className: 'ux-novideo-panel__intro ux-novideo-empty',
+        icon: ICON_FIELD_REPORT_LG,
+        title: 'No video or field report attached',
+        body: 'Upload a PDF or Word field report or add a camera clip to continue.',
+        action: '<ds-button variant="secondary" data-ux-nv-edit-case>Upload report</ds-button>',
+      });
       noVideoPanelEl.querySelector('[data-ux-nv-edit-case]')?.addEventListener('click', () => {
         ctx.state.openCaseEditModal?.(c.id);
       });

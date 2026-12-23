@@ -2,6 +2,7 @@ import { esc } from '../../shared/formatters.js';
 import { ICON_ALERT_CIRCLE, ICON_ALERT_TRIANGLE } from '../../data/icons.js';
 import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
 import { STAGE_META } from '../../data/constants.js';
+import { buildCaseFacts, isFactResolved } from '../../shared/case-facts.js';
 
 export function registerStepper(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
@@ -78,7 +79,23 @@ export function registerStepper(ctx) {
     );
     const latestVer = c.versions?.length ? c.versions[c.versions.length - 1] : null;
     const step2ChartStale = Boolean(step1Confirmed && latestVer && c.selectedChart && latestVer.chartCode !== c.selectedChart && !c.isClosed);
-    const step2Confirmed = Boolean(step1Confirmed && ((c.versions?.length > 0 && !step2ChartStale) || c.isClosed));
+    const activeChart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
+    const hasUnresolvedConflict = Boolean(
+      step1Confirmed
+      && !c.isClosed
+      && buildCaseFacts(c, activeChart).some((f) => f.hasConflict && !isFactResolved(c, activeChart.code, f)),
+    );
+    const hasPendingOverride = Boolean(
+      step1Confirmed
+      && !c.isClosed
+      && ctx.fn.hasStep2PendingOverride?.(c, activeChart.code),
+    );
+    const step2Confirmed = Boolean(
+      step1Confirmed
+      && !hasUnresolvedConflict
+      && !hasPendingOverride
+      && ((c.versions?.length > 0 && !step2ChartStale) || c.isClosed),
+    );
     const step3Settled = Boolean(step2Confirmed && (c.stage === 'agreed' || c.isClosed));
 
     const step2Reason = disabledRule
@@ -95,7 +112,11 @@ export function registerStepper(ctx) {
         ? 'Confirm updated accident case in Step 2 first'
         : !step1Confirmed
           ? step2Reason
-          : 'Confirm evidence report in Step 2 first';
+          : hasPendingOverride
+            ? 'Confirm your basis choice in Step 2 first'
+            : hasUnresolvedConflict
+              ? 'Resolve conflicting evidence in Step 2 first'
+              : 'Confirm evidence report in Step 2 first';
 
     const step4Reason = disabledRule
       ? `Blocked by disabled rule ${disabledRule.code}`

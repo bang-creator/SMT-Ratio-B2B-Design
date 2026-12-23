@@ -386,6 +386,17 @@ export const SEED_CASE_META = {
         evidenceNote: 'Optional reference statement.',
       },
     ],
+    selectedFactMap: {
+      'KNIA-246:e246-2': true,
+    },
+    factResolutionMap: {
+      'KNIA-246:e246-2': {
+        optionId: 'opt-video-agree',
+        reason: '',
+        overridesVideo: false,
+        resolvedAt: '2 days ago 14:40:10',
+      },
+    },
   },
   'CASE-2026-0141': {
     policyNo: 'POL-2026-6620',

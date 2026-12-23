@@ -75,9 +75,9 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-knia-library::part(dialog) {
-  width: min(980px, calc(100vw - var(--space-8)));
-  height: min(640px, 86vh);
-  height: min(640px, 86dvh);
+  width: min(1040px, calc(100vw - var(--space-8)));
+  height: min(736px, 90vh);
+  height: min(736px, 90dvh);
 }
 
 #modal-knia-library::part(header) {
@@ -109,7 +109,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-pdf-preview.ux-dialog--scenario::part(dialog) {
-  width: min(820px, calc(100vw - var(--space-8)));
+  width: min(680px, calc(100vw - var(--space-8)));
 }
 
 #modal-pdf-preview.ux-dialog--refs::part(dialog) {
@@ -291,13 +291,6 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   overflow-x: auto;
 }
 
-.ux-dialog .ux-meta-strip {
-  background: transparent;
-  padding: 0 0 var(--space-3);
-  border-radius: 0;
-  border-bottom: 0;
-}
-
 .ux-dialog .ds-table-wrap .ds-table {
   min-width: 480px;
   border-collapse: collapse;
@@ -432,7 +425,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   min-height: 40px;
   padding-block: var(--space-2);
   white-space: normal;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .ux-dialog .ds-table tbody tr:last-child td,
@@ -446,6 +439,24 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
+}
+
+#modal-case-history .ds-table td.ux-case-history__time,
+.ds-workspace-table[data-ux-hist-stage] .ds-table td.ux-case-history__time {
+  font-size: var(--font-size-xs);
+}
+
+.ux-hist-case-link {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.ux-rule-detail__head-meta code.ux-mono,
+.ux-rule-detail__cases .ux-mono,
+.ux-rule-effect__code,
+.ux-qual-rule-chip code.ux-mono {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
 }
 
 /* ── Add Accident Scenario Catalog (Gallery Grid) ── */
@@ -473,7 +484,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 
 .ux-lib-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
   gap: var(--space-3);
   flex: 1 1 0;
@@ -523,8 +534,8 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   justify-content: center;
   width: 100%;
   height: auto;
-  flex: 0 0 auto;
   aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
   border-radius: var(--radius-lg);
   border: 0;
   background: linear-gradient(180deg, var(--ux-sim-stage-top) 0%, var(--ux-sim-stage-bg) 100%);
@@ -573,12 +584,13 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   margin-top: auto;
   padding-top: var(--space-2);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .ux-lib-item__end .ux-ratio-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .ux-lib-list .ux-mini-split__a {
@@ -589,6 +601,120 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   fill: var(--ux-party-b-color);
 }
 
+.ux-lib-knia-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 2px 4px var(--space-2) 0;
+}
+
+.ux-lib-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ux-lib-group--suggested {
+  padding: var(--space-3);
+  border-radius: var(--radius-2xl);
+  gap: var(--space-3);
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 7%, var(--ux-surface-modal-item));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-semantic-accent-control) 28%, transparent);
+}
+
+.ux-lib-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ux-lib-group__ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 14%, transparent);
+  color: var(--color-semantic-accent-control);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+}
+
+.ux-lib-group__ai-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ux-lib-group__hint {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-lib-group--suggested .ux-lib-item {
+  background: var(--ux-surface-modal-thumb);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ux-lib-group--suggested .ux-lib-item:not([data-selected="true"]):hover {
+    background: color-mix(in srgb, var(--ux-surface-modal-thumb) 85%, var(--ux-surface-modal-control));
+  }
+}
+
+.ux-lib-group__label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-secondary);
+}
+
+#modal-knia-library[data-ux-lib-mode="knia"] .ux-lib-list {
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
+  scrollbar-gutter: auto;
+  padding: 0;
+}
+
+#modal-knia-library[data-ux-lib-mode="knia"] .ux-lib-item__end {
+  justify-content: flex-end;
+}
+
+.ux-lib-empty--inline {
+  min-height: 160px;
+}
+
+.ux-lib-nomatch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  border: 0;
+  background: var(--ux-surface-modal-item);
+  transition: background-color 150ms ease;
+}
+
+.ux-lib-nomatch[data-selected="true"] {
+  background: var(--ux-surface-modal-control);
+}
+
+.ux-lib-nomatch__title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-semantic-text-primary);
+}
+
 @container workbench (max-width: 680px) {
   .ux-stepper,
   .ux-banners-slot,
@@ -596,9 +722,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
     --ux-step-pad-x: var(--space-4);
   }
 
-  .ux-grid-2,
-  .ux-meta-strip,
-  .ux-meta-strip--3 {
+  .ux-grid-2 {
     grid-template-columns: 1fr;
   }
 }
@@ -621,14 +745,18 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 
 @media (max-width: 768px) {
   .ux-grid-2,
-  .ux-meta-strip,
-  .ux-meta-strip--3,
   .ux-slot-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
+  .ux-lib-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
   .ux-lib-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -692,7 +820,9 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
     flex-wrap: wrap;
     gap: var(--space-3);
   }
+}
 
+@media (max-width: 520px) {
   .ux-lib-list {
     grid-template-columns: 1fr;
   }

@@ -440,7 +440,7 @@ export function registerScenarioSim(ctx) {
     if (!svgEl) return;
     const prev = kniaSimStates.get(svgEl);
     if (prev?.rafId) cancelAnimationFrame(prev.rafId);
-    if (!force && isSimReducedMotion()) {
+    if (!force && (isSimReducedMotion() || svgEl.closest('[hidden]'))) {
       stopScenarioSimulation(svgEl);
       return;
     }
@@ -450,7 +450,8 @@ export function registerScenarioSim(ctx) {
     applyScenarioSimFrame(svgEl, 0.0, state.lastTs);
     const shouldLoop = () => svgEl.dataset.uxSimLoop === 'true' && !isSimReducedMotion();
     const tick = (now) => {
-      if (!svgEl.isConnected) {
+      if (!svgEl.isConnected || svgEl.closest('[hidden]')) {
+        svgEl.dataset.uxSimPlaying = 'false';
         state.rafId = 0;
         return;
       }
@@ -512,11 +513,12 @@ export function registerScenarioSim(ctx) {
     const rbStartB = Math.min(spec.lutB.total - 6, poseB.dist + (spec.pedB ? 6 : 15));
     const rbPathB = buildRibbonPolyOnLut(spec.lutB, rbStartB, spec.lutB.total, spec.pedB ? 5.5 : 10);
     const [impX, impY] = spec.impact;
+    const viewBox = spec.viewBox || '50 -20 220 220';
     const blinkCyA = spec.blinkA === 'right' ? 7.6 : -7.6;
     const blinkRCyA = spec.blinkA === 'right' ? 7.2 : -7.2;
 
     return `
-      <svg viewBox="0 -70 320 320" preserveAspectRatio="xMidYMid meet" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" data-ux-sim-loop="${loop ? 'true' : 'false'}" fill="none" aria-hidden="true">
+      <svg viewBox="${esc(viewBox)}" preserveAspectRatio="xMidYMid meet" class="ux-as-sim__svg" data-ux-sim-type="${esc(sim)}" data-ux-sim-auto="${animated ? 'true' : 'false'}" data-ux-sim-loop="${loop ? 'true' : 'false'}" fill="none" aria-hidden="true">
         ${spec.envHtml}
         <g data-sim-dyn>
           <path data-sim-rb-a d="${rbPathA}" fill="${spec.gradA}" />

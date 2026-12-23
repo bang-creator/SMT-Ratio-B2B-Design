@@ -423,14 +423,17 @@ export function registerAiQuality(ctx) {
         const formEl = dlg.querySelector('#ux-qrr-form');
         const reasonEl = dlg.querySelector('[data-ux-qrr-reason]');
         const errorEl = dlg.querySelector('[data-ux-qrr-error]');
+        const confirmBtn = dlg.querySelector('[data-ux-qrr-confirm]');
 
-        const syncValidation = () => {
-          if (reasonEl) reasonEl.invalid = false;
+        const syncValidation = ({ showIfMissing = false } = {}) => {
+          const hasReason = Boolean(String(reasonEl?.value || '').trim());
+          if (confirmBtn) confirmBtn.disabled = !hasReason;
+          if (reasonEl) reasonEl.invalid = showIfMissing && !hasReason;
           if (errorEl) {
-            errorEl.textContent = '';
-            errorEl.hidden = true;
+            errorEl.textContent = !hasReason && showIfMissing ? 'Enter a reason before moving this case.' : '';
+            errorEl.hidden = !(showIfMissing && !hasReason);
           }
-          return true;
+          return hasReason;
         };
 
         const resetModal = () => {
@@ -443,6 +446,7 @@ export function registerAiQuality(ctx) {
             errorEl.textContent = '';
             errorEl.hidden = true;
           }
+          if (confirmBtn) confirmBtn.disabled = true;
         };
 
         const onInput = () => syncValidation({ showIfMissing: false });
@@ -767,6 +771,7 @@ export function registerAiQuality(ctx) {
           const subEl = dlg.querySelector('[data-ux-qrr-sub]');
           const reasonEl = dlg.querySelector('[data-ux-qrr-reason]');
           const errorEl = dlg.querySelector('[data-ux-qrr-error]');
+          const confirmBtn = dlg.querySelector('[data-ux-qrr-confirm]');
           if (subEl) subEl.textContent = `${item.id} · Provide a short reason so the review queue knows what to inspect next.`;
           if (reasonEl) {
             reasonEl.invalid = false;
@@ -776,6 +781,7 @@ export function registerAiQuality(ctx) {
             errorEl.textContent = '';
             errorEl.hidden = true;
           }
+          if (confirmBtn) confirmBtn.disabled = true;
           openDialogSmooth?.(dlg);
           window.setTimeout(() => reasonEl?.focus?.(), 40);
         });

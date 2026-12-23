@@ -1073,13 +1073,6 @@
   padding-top: var(--space-2);
 }
 
-.ux-s2-ref-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-semantic-text-secondary);
-}
-
 .ux-s2-ref-notice {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);

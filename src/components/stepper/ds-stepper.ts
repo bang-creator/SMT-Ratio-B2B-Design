@@ -203,7 +203,11 @@ export class DsStepper extends DsElement {
         grid-template-columns: repeat(var(--_step-segs, 3), minmax(0, 1fr)) 28px;
         align-items: start;
         justify-content: initial;
-        gap: 0;
+        column-gap: var(--space-3);
+      }
+
+      :host([variant='workflow']) {
+        container-type: inline-size;
       }
 
       :host([variant='workflow']) .step {
@@ -328,7 +332,7 @@ export class DsStepper extends DsElement {
         position: absolute;
         top: 12px;
         left: 27px;
-        right: -1px;
+        right: calc(-1 * var(--space-3) - 1px);
         height: 4px;
         min-width: 0;
         margin: 0;
@@ -379,14 +383,29 @@ export class DsStepper extends DsElement {
       }
 
       :host([variant='workflow']) .label-wrap {
-        width: max-content;
-        max-width: none;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         overflow: visible;
+      }
+
+      :host([variant='workflow']) .step:last-child .label-wrap {
+        width: fit-content;
+        max-width: none;
       }
 
       :host([variant='workflow']) .step:not(:first-child):not(:last-child) .label-wrap {
         transform: translateX(calc(-50% + 14px));
         text-align: center;
+      }
+
+      @container (max-width: 520px) {
+        :host([variant='workflow']) .step:not(:first-child):not(:last-child) .label-wrap {
+          transform: none;
+          text-align: left;
+          width: 100%;
+          max-width: 100%;
+        }
       }
 
       :host([variant='workflow']) .label {
@@ -395,6 +414,9 @@ export class DsStepper extends DsElement {
         font-weight: var(--font-weight-normal);
         color: var(--color-semantic-text-tertiary);
         opacity: 0.85;
+        white-space: normal;
+        overflow-wrap: normal;
+        line-height: 1.25;
         transition:
           color 240ms cubic-bezier(0.16, 1, 0.3, 1),
           opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);

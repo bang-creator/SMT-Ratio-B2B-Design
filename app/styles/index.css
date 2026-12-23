@@ -2,6 +2,7 @@
 @import "./analysing.css";
 @import "./video-ai-overlay.css";
 @import "./tokens-app.css";
+@import "./shared-patterns.css";
 @import "./cases-queue.css";
 @import "./video-timeline.css";
 @import "./workbench-stepper.css";

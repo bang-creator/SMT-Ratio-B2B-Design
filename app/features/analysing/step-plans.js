@@ -193,7 +193,7 @@ export const createShimmer = (text, active, className) => {
 
   const tick = (now) => {
     state.rafId = 0;
-    if (!wrapper.isConnected) return;
+    if (!wrapper.isConnected || wrapper.closest('[hidden]')) return;
     if (isReducedMotion()) {
       state.pos = 0;
       state.fade = 1;
@@ -249,7 +249,7 @@ export const createShimmer = (text, active, className) => {
   };
 
   const ensureLoop = () => {
-    if (!state.rafId && wrapper.isConnected && !isReducedMotion()) {
+    if (!state.rafId && wrapper.isConnected && !wrapper.closest('[hidden]') && !isReducedMotion()) {
       state.rafId = requestAnimationFrame(tick);
     }
   };

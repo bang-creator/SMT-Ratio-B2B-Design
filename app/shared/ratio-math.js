@@ -181,3 +181,44 @@ export const computeNegotiatedRatio = (c) => {
       text: `${finalOur} : ${finalOpp}`,
     };
   };
+
+export const getTopAiSuggestedCharts = (c, limit = 3) => {
+  if (!c) return [];
+  return getChartsForCase(c).filter((ch) => !ch.manual).slice(0, Math.max(0, limit));
+};
+
+export const isSelectedChartInTopAi = (c) => {
+  if (!c?.selectedChart) return false;
+  return getTopAiSuggestedCharts(c, 3).some((ch) => ch.code === c.selectedChart);
+};
+
+export const createDefaultKniaReconciliation = (c) => {
+  const inTopAi = isSelectedChartInTopAi(c);
+  return {
+    match: inTopAi ? 'yes' : 'unknown',
+    kniaChart: inTopAi ? c.selectedChart : null,
+    undetermined: false,
+    reason: '',
+    draftKniaChart: null,
+    draftUndetermined: false,
+    draftReason: '',
+  };
+};
+
+export const getConfirmedKniaBadge = (c) => {
+  if (!c) return null;
+  const confList = Array.isArray(c.versioning?.confirmedVersions) ? c.versioning.confirmedVersions : null;
+  let rec = null;
+  let appliedCode = c.selectedChart || null;
+  if (confList && confList.length > 0) {
+    const latest = confList[confList.length - 1];
+    rec = latest?.snapshot?.kniaReconciliation || null;
+    appliedCode = latest?.snapshot?.selectedChart || appliedCode;
+  } else if (!confList && (c.stage === 'agreed' || c.stage === 'closed') && c.kniaReconciliation) {
+    rec = c.kniaReconciliation;
+  }
+  if (!rec || rec.match !== 'no') return null;
+  if (rec.undetermined) return { label: 'No KNIA', tone: 'default' };
+  if (rec.kniaChart && rec.kniaChart !== appliedCode) return { label: 'KNIA mismatch', tone: 'warning' };
+  return null;
+};

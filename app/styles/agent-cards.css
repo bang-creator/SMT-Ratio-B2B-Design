@@ -262,7 +262,6 @@
   word-break: break-word;
 }
 
-.ux-agent-card__row[hidden],
 .ux-agent-card__field[hidden],
 .ux-agent-card__warn[hidden] {
   display: none !important;
@@ -284,7 +283,7 @@
 .ux-agent-card__field .ds-label {
   margin: 0;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 16px;
   color: var(--color-semantic-text-secondary);
@@ -447,7 +446,6 @@
   display: none;
 }
 
-.ux-agent-clip-list,
 .ux-agent-card__file-list {
   display: flex;
   flex-direction: column;

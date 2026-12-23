@@ -144,13 +144,14 @@
   },
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev-server.mjs",
     "typecheck": "tsc --noEmit",
     "build:wc": "vite build && vite build --config vite.standalone.config.ts && tsc -p tsconfig.build.json",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "build:shell": "node scripts/build_shell.mjs",
     "tokens:build": "node scripts/build_tokens.mjs",
     "tokens:check": "node scripts/check_tokens.mjs",
-    "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs && node scripts/check-no-legacy-ds.mjs && node scripts/check-product-ui.mjs",
+    "ds:check": "node scripts/check-literals.mjs && node scripts/check-css-hygiene.mjs && node scripts/check-lifecycle.mjs && node scripts/check-ui-contract.mjs && node scripts/check-no-legacy-ds.mjs && node scripts/check-product-ui.mjs && node scripts/check-ui-catalog.mjs",
     "ds:audit": "node scripts/audit-computed-ui.mjs",
     "ds:verify": "npm run tokens:check && npm run ds:check && npm run typecheck && npm run build:wc && npm run check:bundle && npm run build:shell"
   },

@@ -1,4 +1,5 @@
 import { esc, nowStamp } from './formatters.js';
+import { renderEmptyStateHtml } from './ui-patterns.js';
 import { ICON_FIELD_REPORT } from '../data/icons.js';
 
 /** Validates a field report file object (prototype accepts any extension/size except deliberate error keywords). */
@@ -152,13 +153,11 @@ export const renderFieldReportPreviewHtml = (report) => {
       ` : (mediaUrl && isPdf ? `
         <iframe class="ux-report-preview__frame" src="${esc(mediaUrl)}" title="${esc(report.fileName)}"></iframe>
       ` : `
-        <div class="ux-empty-card">
-          <div class="ds-platform-empty">
-            <div class="ds-platform-empty__icon" aria-hidden="true">${ICON_FIELD_REPORT}</div>
-            <strong>${esc(report.fileName)}</strong>
-            <p>Original document preview appears here when the source file is loaded.</p>
-          </div>
-        </div>
+        ${renderEmptyStateHtml({
+          icon: ICON_FIELD_REPORT,
+          title: report.fileName,
+          body: 'Original document preview appears here when the source file is loaded.',
+        })}
       `)}
     </div>
   `;

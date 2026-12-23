@@ -85,28 +85,6 @@
   white-space: nowrap;
 }
 
-ds-segmented.ux-case-view-tabs::part(base) {
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  border-radius: var(--radius-lg);
-  box-sizing: border-box;
-}
-
-ds-segmented.ux-case-view-tabs::part(thumb) {
-  top: 0;
-  bottom: 0;
-  border-radius: var(--radius-lg);
-}
-
-ds-segmented.ux-case-view-tabs::part(option) {
-  height: 32px;
-  min-height: 32px;
-  min-width: 34px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-lg);
-}
-
 .ds-workspace-table {
   width: 100%;
   flex: 1;
@@ -285,7 +263,7 @@ ds-segmented.ux-case-view-tabs::part(option) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   color: var(--color-semantic-text-secondary);
 }
@@ -426,7 +404,7 @@ ds-segmented.ux-case-view-tabs::part(option) {
 
 .ds-ratio-cell__value {
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
   color: var(--color-semantic-text-secondary);

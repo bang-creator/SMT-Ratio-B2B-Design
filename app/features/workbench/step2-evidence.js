@@ -64,6 +64,15 @@ export function registerStep2Evidence(ctx) {
     }
   };
 
+  const hasStep2PendingOverride = (c, chartCode) => {
+    if (!c || uiState.caseId !== c.id || !chartCode) return false;
+    const prefix = `${chartCode}:`;
+    for (const key of uiState.pendingOverrideByFact.keys()) {
+      if (key.startsWith(prefix)) return true;
+    }
+    return false;
+  };
+
   const formatEvidenceCue = (ev) => {
     if (!ev) return '0:12.4';
     if (ev.type === 'range') {
@@ -536,13 +545,13 @@ export function registerStep2Evidence(ctx) {
         ? Boolean(uiState.expandedOverrideByFact.get(factKey))
         : defaultExpanded;
 
-      // Source tag badge on single-source facts (Field report / Video)
-      const singleSourceBadge = !fact.hasConflict && fact.sourceTag && fact.sourceTag !== 'Both' && fact.sourceTag !== 'Manual'
+      // Source tag badge on single-source facts (Field report only; Video is redundant with the title context)
+      const singleSourceBadge = !fact.hasConflict && fact.sourceTag && fact.sourceTag !== 'Both' && fact.sourceTag !== 'Manual' && fact.sourceTag !== 'Video'
         ? `<ds-badge pill tone="default">${esc(fact.sourceTag)}</ds-badge>`
         : '';
 
       return `
-        <div class="ux-ev-item ux-fact-card" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
+        <div class="ux-ev-item ux-fact-card ux-pattern-card-base" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
           <div class="ux-ev-item__head">
             <span class="ux-ev-item__main">
               <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
@@ -550,8 +559,8 @@ export function registerStep2Evidence(ctx) {
               ${fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : singleSourceBadge}
             </span>
             <span class="ux-ev-item__actions">
-              ${headerConfHtml}
               ${statusBadgeHtml}
+              ${headerConfHtml}
               <button type="button" class="ux-fact-card__chevron-btn" data-ux-fact-expand="${esc(fact.id)}" aria-expanded="${isExpanded}" aria-label="Toggle details for ${esc(fact.title)}">
                 <svg class="ux-fact-card__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M6 8.99993L12 14.9999L18 8.99988" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/>
@@ -950,6 +959,7 @@ export function registerStep2Evidence(ctx) {
 
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
+      ctx.fn.syncStepperUI?.(c);
 
       if (focusOverride) {
         requestAnimationFrame(() => {
@@ -968,6 +978,8 @@ export function registerStep2Evidence(ctx) {
         overridesVideo: Boolean(opt.overridesVideo),
         resolvedAt: nowStamp(),
       });
+      if (!c.selectedFactMap) c.selectedFactMap = {};
+      c.selectedFactMap[factKey] = true;
       uiState.pendingOverrideByFact.delete(factKey);
       c.step3AnalysedKey = null;
       if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
@@ -1315,6 +1327,7 @@ export function registerStep2Evidence(ctx) {
   };
 
   ctx.fn.formatEvidenceCue = formatEvidenceCue;
+  ctx.fn.hasStep2PendingOverride = hasStep2PendingOverride;
   ctx.fn.getCaseFacts = getCaseFacts;
   ctx.fn.getSelectedFacts = getSelectedFactsList;
   ctx.fn.getEvidenceList = getEvidenceList;

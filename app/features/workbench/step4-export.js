@@ -35,7 +35,8 @@ import {
   renderRingMeterHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
-import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
+import { renderModifierCardHtml } from '../../shared/ui-patterns.js';
+import { computeNegotiatedRatio, createDefaultKniaReconciliation } from '../../shared/ratio-math.js';
 import { renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
 import { caseHasReadableFieldReport, formatFieldReportMeta } from '../../shared/field-report.js';
 import {
@@ -140,6 +141,105 @@ export function registerStep4Export(ctx) {
     return rawInterp ? `${baseText} ${rawInterp}` : baseText;
   };
 
+  const ensureKniaReconciliation = (c) => {
+    if (!c) return null;
+    if (!c.kniaReconciliation) {
+      c.kniaReconciliation = createDefaultKniaReconciliation(c);
+    }
+    if (!['yes', 'no', 'unknown'].includes(c.kniaReconciliation.match)) {
+      c.kniaReconciliation.match = 'unknown';
+    }
+    if (c.kniaReconciliation.match === 'no' && c.kniaReconciliation.kniaChart === c.selectedChart) {
+      c.kniaReconciliation.kniaChart = null;
+    }
+    return c.kniaReconciliation;
+  };
+
+  const renderKniaBodyHtml = (c, canEdit) => {
+    const rec = ensureKniaReconciliation(c);
+    if (!rec || rec.match !== 'no') return '';
+    const kniaChartObj = (!rec.undetermined && rec.kniaChart && rec.kniaChart !== c.selectedChart)
+      ? KNIA_CHART_CATALOG.find((x) => x.code === rec.kniaChart) || null
+      : null;
+    const kniaThumbSvg = (kniaChartObj && ctx.fn.buildScenarioSimulationSvg)
+      ? ctx.fn.buildScenarioSimulationSvg(kniaChartObj, { animated: false })
+      : '';
+
+    let pickInnerHtml = '';
+    if (kniaChartObj) {
+      pickInnerHtml = `
+        <div class="ux-s4-knia__picked">
+          ${kniaThumbSvg ? `<div class="ux-s4-knia__thumb" aria-hidden="true">${kniaThumbSvg}</div>` : ''}
+          <div class="ux-s4-knia__pick-info">
+            <span class="ux-s4-knia__pick-title">${esc(kniaChartObj.title)}</span>
+            <span class="ux-s4-row__meta ux-num">${esc(scenarioLabel(kniaChartObj))}</span>
+          </div>
+        </div>
+        ${canEdit ? '<ds-button variant="secondary" data-ux-s4-knia-pick>Change</ds-button>' : ''}
+      `;
+    } else if (rec.undetermined) {
+      pickInnerHtml = `
+        <div class="ux-s4-knia__pick-info ux-s4-knia__pick-info--row">
+          <span class="ux-s4-knia__pick-title">No matching KNIA scenario</span>
+          <ds-badge pill tone="default">No KNIA</ds-badge>
+        </div>
+        ${canEdit ? '<ds-button variant="secondary" data-ux-s4-knia-pick>Change</ds-button>' : ''}
+      `;
+    } else {
+      pickInnerHtml = `
+        <span class="ux-s4-knia__pick-placeholder">KNIA scenario</span>
+        ${canEdit ? '<ds-button variant="secondary" data-ux-s4-knia-pick>Select scenario</ds-button>' : ''}
+      `;
+    }
+
+    return `
+      <div class="ux-s4-knia__pick">${pickInnerHtml}</div>
+      ${canEdit ? `
+        <div class="ux-field ux-s4-knia__reason">
+          <label class="ux-label" for="ux-s4-knia-reason">Reason</label>
+          <ds-input id="ux-s4-knia-reason" type="text" data-ux-s4-knia-reason placeholder="Explain why this differs from KNIA..."></ds-input>
+        </div>
+      ` : (String(rec.reason || '').trim() ? `
+        <div class="ux-field ux-s4-knia__reason">
+          <span class="ux-label">Reason</span>
+          <p class="ux-s4-row__desc">${esc(String(rec.reason || '').trim())}</p>
+        </div>
+      ` : '')}
+    `;
+  };
+
+  const renderKniaReconciliationHtml = (c, canEdit) => {
+    const rec = ensureKniaReconciliation(c);
+    if (!rec) return '';
+    const matchVal = (rec.match === 'yes' || rec.match === 'no' || rec.match === 'unknown') ? rec.match : 'unknown';
+    const showNoBody = matchVal === 'no';
+
+    return `
+      <div class="ux-s4-knia" data-ux-s4-knia>
+        <div class="ux-s4-knia__head">
+          <div class="ux-s4-knia__title-group">
+            <span class="ux-s4-knia__label">KNIA standard</span>
+            <span class="ux-s4-knia__sub">Aligns with official KNIA scenario</span>
+          </div>
+          <ds-segmented class="ux-s4-knia__seg" data-ux-s4-knia-match value="${esc(matchVal)}" ${canEdit ? '' : 'disabled'} aria-label="KNIA standard alignment">
+            <button value="yes">Yes</button>
+            <button value="no">No</button>
+            <button value="unknown">Unknown</button>
+          </ds-segmented>
+        </div>
+        ${showNoBody ? `
+          <div class="ux-s4-knia__body">${renderKniaBodyHtml(c, canEdit)}</div>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  const isReportConfirmed = (c, st) => {
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    if (vInfo) return Boolean(vInfo.isConfirmed) && st?.reportStatus === 'confirmed';
+    return st?.reportStatus === 'confirmed';
+  };
+
   const ensureExportState = (c) => {
     if (!c) return null;
     if (c.exportState) return c.exportState;
@@ -147,7 +247,9 @@ export function registerStep4Export(ctx) {
     const snap = computeSourceSnapshot(c);
     const chart = getChartForCase(c);
     const profile = CASE_SCENARIO_PROFILES[c.scenario] || CASE_SCENARIO_PROFILES['Intersection T-bone'];
-    const initialConfirmed = Boolean(c.isClosed);
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    const initialConfirmed = Boolean(c.isClosed || vInfo?.isConfirmed);
+    const activeNodeId = vInfo?.isConfirmed ? vInfo.node?.ver : vInfo?.node?.id;
     const stamp = nowStamp();
     const basisSourceText = snap.hasVideo
       ? `verified camera feeds (${profile.signalState.toLowerCase()})`
@@ -170,7 +272,7 @@ export function registerStep4Export(ctx) {
           : 'All 4 synced camera channels present.');
 
     const versions = [];
-    if (c.versions && c.versions.length > 0) {
+    if (!initialConfirmed && c.versions && c.versions.length > 0) {
       versions.push({
         ver: 'v0',
         status: 'superseded',
@@ -187,7 +289,7 @@ export function registerStep4Export(ctx) {
       });
     }
 
-    const curVer = `v${versions.length + 1}`;
+    const curVer = (vInfo?.isConfirmed && vInfo.node?.ver) ? vInfo.node.ver : `v${versions.length + 1}`;
     versions.unshift({
       ver: curVer,
       status: initialConfirmed ? 'confirmed' : 'draft',
@@ -209,6 +311,7 @@ export function registerStep4Export(ctx) {
     c.exportState = {
       activeTab: 'report',
       reportStatus: initialConfirmed ? 'confirmed' : 'draft',
+      _syncedNodeId: activeNodeId || null,
       currentVer: curVer,
       updatedAt: stamp,
       fields: {
@@ -318,6 +421,41 @@ export function registerStep4Export(ctx) {
     const st = ensureExportState(c);
     if (!st) return st;
     const liveSnap = computeSourceSnapshot(c);
+    const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    const activeNodeId = vInfo?.isConfirmed ? vInfo.node?.ver : vInfo?.node?.id;
+
+    if (vInfo && activeNodeId && st._syncedNodeId !== activeNodeId) {
+      st._syncedNodeId = activeNodeId;
+      if (vInfo.isConfirmed) {
+        const targetVer = vInfo.node.ver;
+        st.reportStatus = 'confirmed';
+        st.currentVer = targetVer;
+        st.selectedVer = targetVer;
+        const existing = st.reportVersions.find((v) => v.ver === targetVer);
+        if (existing) {
+          existing.status = 'confirmed';
+          existing.confirmedAt = existing.confirmedAt || vInfo.node?.time || nowStamp();
+          existing.sourceFingerprint = liveSnap.fingerprint;
+          existing.snapshot = { ...liveSnap };
+        } else {
+          st.reportVersions.unshift({
+            ver: targetVer,
+            status: 'confirmed',
+            createdAt: vInfo.node?.time || nowStamp(),
+            confirmedAt: vInfo.node?.time || nowStamp(),
+            sourceFingerprint: liveSnap.fingerprint,
+            snapshot: { ...liveSnap },
+            fields: { ...st.fields },
+            exportedPdf: Boolean(c.isClosed || vInfo.node?.pdfExportedAt),
+          });
+        }
+        st.sourceChanges = [];
+      } else {
+        st.reportStatus = 'draft';
+        st.sourceChanges = [];
+      }
+    }
+
     const activeVer = st.reportVersions.find((v) => v.ver === st.currentVer);
 
     if (st.reportStatus === 'confirmed' && activeVer && activeVer.sourceFingerprint !== liveSnap.fingerprint) {
@@ -549,7 +687,7 @@ export function registerStep4Export(ctx) {
         showUxToast('Create a new report version before editing.');
         return;
       }
-      if (scope === 'notice' && (caseRef.isClosed || st.reportStatus !== 'confirmed' || st.notice.status !== 'draft')) {
+      if (scope === 'notice' && (caseRef.isClosed || !isReportConfirmed(caseRef, st) || st.notice.status !== 'draft')) {
         activeEditTarget = null;
         closeDialogSmooth(dlg);
         showUxToast('Open an editable notice draft before changing its wording.');
@@ -992,21 +1130,16 @@ export function registerStep4Export(ctx) {
               const signedLabel = weight === 0 ? '0%' : (isOppAdd ? `-${weight}%` : `+${weight}%`);
               const detailText = String(f.note ?? f.rationale ?? '').trim();
               const badge = statusBadgeMap[f.status] || statusBadgeMap.negotiating;
-              return `
-                <div class="ux-mcard" role="listitem" data-readonly="true" data-ux-factor="${esc(f.id)}" data-status="${esc(f.status || 'negotiating')}" data-side="${sideKey}">
-                  <div class="ux-mcard__top">
-                    <div class="ux-mcard__meta">
-                      <span class="ux-mcard__dot ux-mcard__dot--${sideKey}" aria-hidden="true"></span>
-                      <span class="ux-mcard__party">${isOppAdd ? 'Counterparty' : 'Insured'}</span>
-                      <ds-badge pill tone="${badge.tone}">${badge.label}</ds-badge>
-                    </div>
-                    <span class="ux-mcard__weight ux-num">${esc(signedLabel)}</span>
-                  </div>
-                  <div class="ux-mcard__title">${esc(f.title)}</div>
-                  <div class="ux-mcard__badges">${renderModifierBadgesHtml(f)}</div>
-                  ${detailText ? `<p class="ux-s4-mcard-note">${esc(detailText)}</p>` : ''}
-                </div>
-              `;
+              return renderModifierCardHtml({
+                factor: f,
+                sideKey,
+                partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
+                signedLabel,
+                badgesHtml: renderModifierBadgesHtml(f),
+                detailText,
+                readonly: true,
+                statusBadge: `<ds-badge pill tone="${badge.tone}">${esc(badge.label)}</ds-badge>`,
+              });
             }).join('')}
           </div>
         `;
@@ -1359,56 +1492,58 @@ export function registerStep4Export(ctx) {
     });
   };
 
-  const renderPhonePreviewHtml = (c, st) => {
+  const renderPhonePreviewBodyHtml = (c, st) => {
     const n = st.notice;
     const link = getActiveLink(st);
     const linkBad = link && (link.status === 'revoked' || link.status === 'expired');
     return `
-      <div class="ux-s4-phone" role="region" aria-label="Mobile customer notice preview">
-        <span class="ux-s4-phone__hw ux-s4-phone__hw--mute" aria-hidden="true"></span>
-        <span class="ux-s4-phone__hw ux-s4-phone__hw--vol-up" aria-hidden="true"></span>
-        <span class="ux-s4-phone__hw ux-s4-phone__hw--vol-dn" aria-hidden="true"></span>
-        <span class="ux-s4-phone__hw ux-s4-phone__hw--power" aria-hidden="true"></span>
-        <div class="ux-s4-phone__bezel">
-          <div class="ux-s4-phone__screen">
-            <div class="ux-s4-phone__status" aria-hidden="true">
-              <span class="ux-s4-phone__time ux-num">9:41</span>
-              <span class="ux-s4-phone__island"><span class="ux-s4-phone__lens"></span></span>
-              <span class="ux-s4-phone__indicators">
-                <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><rect x="0.5" y="6" width="2" height="3.5" rx="0.6" fill="currentColor"/><rect x="4" y="4.2" width="2" height="5.3" rx="0.6" fill="currentColor"/><rect x="7.5" y="2.4" width="2" height="7.1" rx="0.6" fill="currentColor"/><rect x="11" y="0.5" width="2" height="9" rx="0.6" fill="currentColor"/></svg>
-                <svg width="18" height="10" viewBox="0 0 18 10" fill="none"><rect x="0.75" y="1.25" width="13.5" height="7.5" rx="2" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="3" width="9.5" height="4" rx="0.8" fill="currentColor"/><rect x="15.5" y="3.2" width="1.6" height="3.6" rx="0.6" fill="currentColor"/></svg>
-              </span>
+      <div class="ux-s4-customer-paper__head">
+        <strong>Accident case result</strong>
+        <span class="ux-s4-customer-paper__meta">${esc(c.id)} · ${esc(c.customerName || 'Insured')}</span>
+      </div>
+      ${n.blocks.result ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Processing result &amp; conclusion</span><p>${esc(n.customText.result)}</p></div>` : ''}
+      ${n.blocks.ratio ? `<div class="ux-s4-customer-paper__ratio"><span class="ux-s4-customer-paper__lbl">Final fault ratio</span><strong>${esc(n.customText.ratio)}</strong></div>` : ''}
+      ${n.blocks.nextAction ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Next action</span><p>${esc(n.confirmedNextAction)}</p></div>` : ''}
+      ${n.blocks.resultLink ? `<div class="ux-s4-customer-paper__link">${linkBad ? 'New result link required before sharing' : 'View result online'}</div>` : ''}
+      <div class="ux-s4-phone__footer-note">
+        <span>Policy ${esc(c.policyNo || 'POL-2026')}${c.plate ? ` · ${esc(c.plate)}` : ''}</span>
+        <span>Official automated notice · View-only portal</span>
+      </div>
+    `;
+  };
+
+  const renderPhonePreviewHtml = (c, st) => `
+    <div class="ux-s4-phone" role="region" aria-label="Mobile customer notice preview">
+      <span class="ux-s4-phone__hw ux-s4-phone__hw--mute" aria-hidden="true"></span>
+      <span class="ux-s4-phone__hw ux-s4-phone__hw--vol-up" aria-hidden="true"></span>
+      <span class="ux-s4-phone__hw ux-s4-phone__hw--vol-dn" aria-hidden="true"></span>
+      <span class="ux-s4-phone__hw ux-s4-phone__hw--power" aria-hidden="true"></span>
+      <div class="ux-s4-phone__bezel">
+        <div class="ux-s4-phone__screen">
+          <div class="ux-s4-phone__status" aria-hidden="true">
+            <span class="ux-s4-phone__time ux-num">9:41</span>
+            <span class="ux-s4-phone__island"><span class="ux-s4-phone__lens"></span></span>
+            <span class="ux-s4-phone__indicators">
+              <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><rect x="0.5" y="6" width="2" height="3.5" rx="0.6" fill="currentColor"/><rect x="4" y="4.2" width="2" height="5.3" rx="0.6" fill="currentColor"/><rect x="7.5" y="2.4" width="2" height="7.1" rx="0.6" fill="currentColor"/><rect x="11" y="0.5" width="2" height="9" rx="0.6" fill="currentColor"/></svg>
+              <svg width="18" height="10" viewBox="0 0 18 10" fill="none"><rect x="0.75" y="1.25" width="13.5" height="7.5" rx="2" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="3" width="9.5" height="4" rx="0.8" fill="currentColor"/><rect x="15.5" y="3.2" width="1.6" height="3.6" rx="0.6" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="ux-s4-phone__scroll-wrap" data-ux-phone-scroll-wrap>
+            <div class="ux-s4-phone__viewport" tabindex="0" aria-label="Scrollable mobile notice content">
+              <div class="ux-s4-phone__appbar">
+                <span class="ux-s4-phone__brand">SMT Ratio</span>
+                <span class="ux-s4-phone__url-pill">result.smtratio.app</span>
+              </div>
+              <div class="ux-s4-phone__body" data-ux-s4-phone-preview-body>${renderPhonePreviewBodyHtml(c, st)}</div>
             </div>
-            <div class="ux-s4-phone__scroll-wrap" data-ux-phone-scroll-wrap>
-              <div class="ux-s4-phone__viewport" tabindex="0" aria-label="Scrollable mobile notice content">
-                <div class="ux-s4-phone__appbar">
-                  <span class="ux-s4-phone__brand">SMT Ratio</span>
-                  <span class="ux-s4-phone__url-pill">result.smtratio.app</span>
-                </div>
-                <div class="ux-s4-phone__body">
-                  <div class="ux-s4-customer-paper__head">
-                    <strong>Accident case result</strong>
-                    <span class="ux-s4-customer-paper__meta">${esc(c.id)} · ${esc(c.customerName || 'Insured')}</span>
-                  </div>
-                  ${n.blocks.result ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Processing result &amp; conclusion</span><p>${esc(n.customText.result)}</p></div>` : ''}
-                  ${n.blocks.ratio ? `<div class="ux-s4-customer-paper__ratio"><span class="ux-s4-customer-paper__lbl">Final fault ratio</span><strong>${esc(n.customText.ratio)}</strong></div>` : ''}
-                  ${n.blocks.nextAction ? `<div class="ux-s4-customer-paper__sec"><span class="ux-s4-customer-paper__lbl">Next action</span><p>${esc(n.confirmedNextAction)}</p></div>` : ''}
-                  ${n.blocks.resultLink ? `<div class="ux-s4-customer-paper__link">${linkBad ? 'New result link required before sharing' : 'View result online'}</div>` : ''}
-                  <div class="ux-s4-phone__footer-note">
-                    <span>Policy ${esc(c.policyNo || 'POL-2026')}${c.plate ? ` · ${esc(c.plate)}` : ''}</span>
-                    <span>Official automated notice · View-only portal</span>
-                  </div>
-                </div>
-              </div>
-              <div class="ux-s4-phone__scrollbar" data-ux-phone-scrollbar data-overflow="false" aria-hidden="true">
-                <span class="ux-s4-phone__scrollthumb" data-ux-phone-scrollthumb></span>
-              </div>
+            <div class="ux-s4-phone__scrollbar" data-ux-phone-scrollbar data-overflow="false" aria-hidden="true">
+              <span class="ux-s4-phone__scrollthumb" data-ux-phone-scrollthumb></span>
             </div>
           </div>
         </div>
       </div>
-    `;
-  };
+    </div>
+  `;
 
   const confirmStep4Report = (c) => {
     if (!c || c.isClosed) return;
@@ -1455,7 +1590,7 @@ export function registerStep4Export(ctx) {
   const confirmStep4Notice = (c) => {
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
-    if (st.reportStatus !== 'confirmed' || !dialogs.exportConfirm) return;
+    if (!isReportConfirmed(c, st) || !dialogs.exportConfirm) return;
     const n = st.notice;
     if (!validateStep4NoticeReady(c, st)) {
       renderStep4(c);
@@ -1503,7 +1638,7 @@ export function registerStep4Export(ctx) {
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
     if (pending.type === 'notice') {
-      if (st.reportStatus !== 'confirmed') return;
+      if (!isReportConfirmed(c, st)) return;
       sendStep4Notice(c, false);
       return;
     }
@@ -1548,8 +1683,38 @@ export function registerStep4Export(ctx) {
       st.notice.customText.result = buildAiNoticeSummary(c, liveChart, liveSnap, st.fields);
     }
     c.step4StatementsUpdated = false;
+    const rec = ensureKniaReconciliation(c);
+    if (rec) {
+      if (rec.match === 'yes') {
+        c.kniaReconciliation = {
+          match: 'yes',
+          kniaChart: c.selectedChart || null,
+          undetermined: false,
+          reason: '',
+        };
+      } else if (rec.match === 'no') {
+        c.kniaReconciliation = {
+          match: 'no',
+          kniaChart: rec.undetermined ? null : (rec.kniaChart || null),
+          undetermined: Boolean(rec.undetermined),
+          reason: String(rec.reason || '').trim(),
+        };
+      } else {
+        c.kniaReconciliation = {
+          match: 'unknown',
+          kniaChart: null,
+          undetermined: false,
+          reason: '',
+        };
+      }
+    }
     logActivity(c.id, 'REPORT', `Confirmed internal report ${st.currentVer} (${liveSnap.chartLabel} · ${liveSnap.finalRatio})`, 'Adjuster');
     ctx.fn.promoteActiveDraftToConfirmed?.(c);
+    ctx.fn.renderCaseQueueRows?.();
+    const promotedInfo = ctx.fn.getActiveVersionNode?.(c);
+    if (promotedInfo?.isConfirmed && promotedInfo.node?.ver) {
+      st._syncedNodeId = promotedInfo.node.ver;
+    }
     showUxToast(`Report ${st.currentVer} confirmed. Customer notice is now unlocked.`);
     renderStep4(c);
   };
@@ -1615,8 +1780,7 @@ export function registerStep4Export(ctx) {
   };
 
   const renderReportTabHtml = (c, st, snap) => {
-    const vInfo = ctx.fn.getActiveVersionNode?.(c);
-    const isConfirmed = vInfo ? Boolean(vInfo.isConfirmed) : st.reportStatus === 'confirmed';
+    const isConfirmed = isReportConfirmed(c, st);
     const isStale = !isConfirmed && st.reportStatus === 'stale';
     const isDraft = !isConfirmed && !isStale;
     const canEdit = isDraft && !c.isClosed;
@@ -1754,6 +1918,7 @@ export function registerStep4Export(ctx) {
                       <span class="ux-s4-row__meta ux-num">Base ratio ${esc(snap.baseRatio)}</span>
                     </div>
                   </div>
+                  ${renderKniaReconciliationHtml(c, canEdit)}
                 </div>
               </div>
             </section>
@@ -1826,7 +1991,7 @@ export function registerStep4Export(ctx) {
                     <div class="ux-s4-report-link">
                       <span class="ux-s4-report-link__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
                       <span class="ux-s4-report-link__name">${esc(activeFieldReport.fileName)}</span>
-                      ${activeFieldReport.status === 'ready' ? '<ds-button variant="ghost" data-ux-s4-act="open-field-report">Open</ds-button>' : ''}
+                      ${activeFieldReport.status === 'ready' ? '<ds-button variant="secondary" data-ux-s4-act="open-field-report">Open</ds-button>' : ''}
                     </div>
                   ` : ''}
                   <div class="ux-s4-status-actions">
@@ -1843,45 +2008,18 @@ export function registerStep4Export(ctx) {
   };
 
   const renderNoticeTabHtml = (c, st) => {
-    const isLocked = st.reportStatus !== 'confirmed';
-    const isStale = st.reportStatus === 'stale';
     const n = st.notice;
     const link = getActiveLink(st);
     const linkBad = link && (link.status === 'revoked' || link.status === 'expired');
-    const lockAttr = isLocked || c.isClosed ? 'disabled' : '';
-    const editAttr = isLocked || c.isClosed || n.status !== 'draft' ? 'disabled' : '';
-
-    const topBannerHtml = isStale
-      ? `
-        <ds-callout tone="warning" title="Customer notice locked · Source report ${esc(st.currentVer)} needs review" class="ux-s4-callout">
-          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
-          <p class="ux-s4-callout-text">Chart, evidence, ratio, or analysis data changed. Confirm a new report version before editing, linking, or sending.</p>
-          <div slot="action" class="ux-s4-callout-actions">
-            <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
-            <ds-button variant="primary" data-ux-s4-act="new-version">Create new report version</ds-button>
-          </div>
-        </ds-callout>
-      `
-      : isLocked
-        ? `
-          <ds-callout tone="warning" title="Customer notice locked · Report ${esc(st.currentVer)} is still a draft" class="ux-s4-callout">
-            <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
-            <p class="ux-s4-callout-text">Confirm the Internal report first so customer-facing conclusion and next action match an approved snapshot.</p>
-            <div slot="action">
-              <ds-button variant="primary" data-ux-s4-act="go-report">Go to Internal report</ds-button>
-            </div>
-          </ds-callout>
-        `
-        : '';
+    const closedAttr = c.isClosed ? 'disabled' : '';
+    const editAttr = c.isClosed || n.status !== 'draft' ? 'disabled' : '';
 
     const linkTone = link?.status === 'active' ? 'green' : (link?.status === 'revoked' ? 'red' : 'yellow');
     const linkLabel = link?.status === 'active' ? 'Active' : (link?.status === 'revoked' ? 'Revoked' : 'Expired');
 
     return `
       <div class="ux-s4-stack">
-        ${topBannerHtml}
-
-        <div class="ux-s4-grid ux-s4-grid--notice" data-locked="${isLocked}">
+        <div class="ux-s4-grid ux-s4-grid--notice">
           <div class="ux-s4-col">
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Compose notice content">
               <div class="ux-s4-card__head">
@@ -1926,12 +2064,12 @@ export function registerStep4Export(ctx) {
               </div>
               <div class="ux-s4-link-box" data-state="${esc(link?.status || 'active')}">
                 <div class="ux-s4-link-box__url" title="${esc(link?.url || '')}">${esc(link?.url || '')}</div>
-                <ds-button variant="ghost" icon-only class="ux-s4-link-copy" data-ux-s4-act="copy-link" aria-label="Copy result view link" title="Copy link" ${isLocked || linkBad ? 'disabled' : ''}>${ICON_COPY_SM}</ds-button>
+                <ds-button variant="ghost" icon-only class="ux-s4-link-copy" data-ux-s4-act="copy-link" aria-label="Copy result view link" title="Copy link" ${linkBad ? 'disabled' : ''}>${ICON_COPY_SM}</ds-button>
               </div>
               <div class="ux-s4-link-foot">
                 <div class="ux-s4-link-foot__left">
                   ${linkBad
-                    ? (!c.isClosed && n.status === 'draft' && !isLocked
+                    ? (!c.isClosed && n.status === 'draft'
                       ? `<ds-button variant="secondary" data-ux-s4-act="regen-link">Create new link</ds-button>`
                       : '')
                     : `<ds-button variant="ghost" class="ux-s4-link-revoke" data-ux-s4-act="revoke-link" ${editAttr ? 'disabled' : ''}>Revoke access</ds-button>`}
@@ -1967,9 +2105,9 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-card__head">
                 <h4 class="ux-s4-card__title">Notice history</h4>
               </div>
-              ${(!isLocked && (n.status === 'draft' || n.status === 'approved')) || n.history.length ? `
+              ${(n.status === 'draft' || n.status === 'approved') || n.history.length ? `
                 <div class="ux-s4-history-list">
-                  ${!isLocked && (n.status === 'draft' || n.status === 'approved') ? `
+                  ${(n.status === 'draft' || n.status === 'approved') ? `
                     <div class="ux-s4-history-row ux-s4-history-row--draft">
                       <div class="ux-s4-history-row__info">
                         <strong>Notice v${n.versionNum}</strong>
@@ -1983,7 +2121,7 @@ export function registerStep4Export(ctx) {
                         <strong>Notice v${h.ver}</strong>
                         <span class="ux-s4-history-date ux-num">${esc(h.sentAt)}</span>
                       </div>
-                      ${h.hasFailedChannel ? `<ds-button variant="ghost" size="xs" data-ux-s4-act="retry-send" ${lockAttr}>Retry</ds-button>` : ''}
+                      ${h.hasFailedChannel ? `<ds-button variant="ghost" size="xs" data-ux-s4-act="retry-send" ${closedAttr}>Retry</ds-button>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -2006,12 +2144,12 @@ export function registerStep4Export(ctx) {
     const snap = computeSourceSnapshot(c);
     const closeDisposition = c.closeReason || 'Mutual settlement';
     const vInfo = ctx.fn.getActiveVersionNode?.(c);
-    const reportTabBadge = vInfo?.isConfirmed ? vInfo.node.ver : (vInfo?.node?.label || st.currentVer);
-    const reportTabTone = vInfo?.isConfirmed ? 'green' : (st.reportStatus === 'stale' ? 'yellow' : 'blue');
-    const isLocked = vInfo ? !vInfo.isConfirmed : st.reportStatus !== 'confirmed';
-    if (isLocked && st.activeTab === 'notice') st.activeTab = 'report';
-    const noticeLabel = isLocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
-    const noticeTone = isLocked || c.isClosed
+    const reportTabBadge = vInfo?.isConfirmed && st.reportStatus === 'confirmed' ? vInfo.node.ver : (st.reportStatus === 'stale' ? st.currentVer : (vInfo?.node?.label || st.currentVer));
+    const noticeUnlocked = isReportConfirmed(c, st);
+    const reportTabTone = noticeUnlocked ? 'green' : (st.reportStatus === 'stale' ? 'yellow' : 'blue');
+    if (!noticeUnlocked && st.activeTab === 'notice') st.activeTab = 'report';
+    const noticeLabel = !noticeUnlocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
+    const noticeTone = !noticeUnlocked || c.isClosed
       ? 'default'
       : (st.notice.status === 'draft' || st.notice.status === 'failed')
         ? 'yellow'
@@ -2032,13 +2170,13 @@ export function registerStep4Export(ctx) {
           <ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
             <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${reportTabTone}">${esc(reportTabBadge)}</ds-badge></ds-tab>
             <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
-            <ds-tab slot="tab" value="notice" ${isLocked ? 'disabled' : ''}><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
+            <ds-tab slot="tab" value="notice" ${noticeUnlocked ? '' : 'disabled'}><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
 
             <ds-tab-panel class="ux-tabpanel" value="report">
               ${renderReportTabHtml(c, st, snap)}
             </ds-tab-panel>
             <ds-tab-panel class="ux-tabpanel" value="notice">
-              ${renderNoticeTabHtml(c, st)}
+              ${noticeUnlocked ? renderNoticeTabHtml(c, st) : ''}
             </ds-tab-panel>
           </ds-tabs>
         </section>
@@ -2101,7 +2239,7 @@ export function registerStep4Export(ctx) {
     s4TabsEl?.addEventListener('ds-change', (e) => {
       if (e.target !== s4TabsEl) return;
       const next = e.detail?.value;
-      if (next === 'notice' && st.reportStatus !== 'confirmed') {
+      if (next === 'notice' && !isReportConfirmed(c, st)) {
         s4TabsEl.value = 'report';
         return;
       }
@@ -2114,6 +2252,96 @@ export function registerStep4Export(ctx) {
     panel.querySelectorAll('[data-ux-s4-view-section]').forEach((btn) => {
       btn.addEventListener('click', () => openReadOnlySectionModal(c, btn.dataset.uxS4ViewSection));
     });
+
+    const canEdit = !c.isClosed && st.reportStatus === 'draft';
+    const syncKniaBody = () => {
+      const kniaRoot = panel.querySelector('[data-ux-s4-knia]');
+      if (!kniaRoot) return;
+      const rec = ensureKniaReconciliation(c);
+      let bodyEl = kniaRoot.querySelector('.ux-s4-knia__body');
+      if (rec?.match === 'no') {
+        if (!bodyEl) {
+          kniaRoot.querySelector('.ux-s4-knia__head')?.insertAdjacentHTML(
+            'afterend',
+            `<div class="ux-s4-knia__body">${renderKniaBodyHtml(c, canEdit)}</div>`,
+          );
+          bodyEl = kniaRoot.querySelector('.ux-s4-knia__body');
+        } else {
+          bodyEl.innerHTML = renderKniaBodyHtml(c, canEdit);
+        }
+      } else {
+        bodyEl?.remove();
+        return;
+      }
+
+      bodyEl?.querySelector('[data-ux-s4-knia-pick]')?.addEventListener('click', () => {
+        if (!canEdit) return;
+        const currentRec = ensureKniaReconciliation(c);
+        if (!currentRec) return;
+        ctx.fn.openKniaLibraryModal?.(c, {
+          mode: 'knia',
+          selectedKniaChart: currentRec.kniaChart,
+          undetermined: Boolean(currentRec.undetermined),
+          onSelect: ({ kniaChart, undetermined }) => {
+            currentRec.match = 'no';
+            currentRec.kniaChart = undetermined ? null : (kniaChart || null);
+            currentRec.undetermined = Boolean(undetermined);
+            currentRec.draftKniaChart = currentRec.kniaChart;
+            currentRec.draftUndetermined = currentRec.undetermined;
+            syncKniaBody();
+          },
+        });
+      });
+
+      const reasonEl = bodyEl?.querySelector('[data-ux-s4-knia-reason]');
+      if (reasonEl) {
+        reasonEl.value = rec?.reason || '';
+        const syncReason = (e) => {
+          const currentRec = ensureKniaReconciliation(c);
+          if (!currentRec || !canEdit) return;
+          const val = typeof e?.detail?.value === 'string' ? e.detail.value : (reasonEl.value || '');
+          currentRec.reason = val;
+          currentRec.draftReason = val;
+        };
+        reasonEl.addEventListener('ds-input', syncReason);
+        reasonEl.addEventListener('input', syncReason);
+        reasonEl.addEventListener('ds-change', syncReason);
+      }
+    };
+
+    const kniaSegEl = panel.querySelector('[data-ux-s4-knia-match]');
+    if (kniaSegEl) {
+      kniaSegEl.addEventListener('ds-change', (e) => {
+        if (e.target !== kniaSegEl || !canEdit) return;
+        const nextVal = e.detail?.value;
+        if (nextVal !== 'yes' && nextVal !== 'no' && nextVal !== 'unknown') return;
+        const rec = ensureKniaReconciliation(c);
+        if (!rec || rec.match === nextVal) return;
+        const savedScroll = primaryScrollEl ? primaryScrollEl.scrollTop : null;
+        if (nextVal === 'yes' || nextVal === 'unknown') {
+          if (rec.match === 'no') {
+            rec.draftKniaChart = rec.kniaChart;
+            rec.draftUndetermined = Boolean(rec.undetermined);
+            rec.draftReason = rec.reason || '';
+          }
+          rec.match = nextVal;
+        } else {
+          rec.kniaChart = rec.kniaChart ?? rec.draftKniaChart ?? null;
+          rec.undetermined = Boolean(rec.undetermined || rec.draftUndetermined);
+          rec.reason = rec.reason || rec.draftReason || '';
+          rec.match = 'no';
+        }
+        syncKniaBody();
+        if (savedScroll != null && primaryScrollEl) {
+          primaryScrollEl.scrollTop = savedScroll;
+          requestAnimationFrame(() => {
+            if (primaryScrollEl) primaryScrollEl.scrollTop = savedScroll;
+          });
+        }
+      });
+    }
+
+    syncKniaBody();
 
     panel.querySelectorAll('[data-ux-s4-jump]').forEach((btn) => {
       btn.addEventListener('click', () => ctx.fn.selectStep(Number(btn.dataset.uxS4Jump) || 1));
@@ -2191,7 +2419,7 @@ export function registerStep4Export(ctx) {
 
     panel.querySelectorAll('[data-ux-s4-edit-notice]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (c.isClosed || st.reportStatus !== 'confirmed' || st.notice.status !== 'draft') return;
+        if (c.isClosed || !isReportConfirmed(c, st) || st.notice.status !== 'draft') return;
         const key = btn.dataset.uxS4EditNotice;
         const labels = {
           result: 'Processing result & conclusion wording',
@@ -2227,18 +2455,22 @@ export function registerStep4Export(ctx) {
     panel.querySelectorAll('[data-ux-s4-nblock]').forEach((chk) => {
       chk.addEventListener('ds-change', (e) => {
         e.stopPropagation();
-        if (c.isClosed || st.reportStatus !== 'confirmed' || st.notice.status !== 'draft') return;
+        if (c.isClosed || !isReportConfirmed(c, st) || st.notice.status !== 'draft') return;
         const key = chk.dataset.uxS4Nblock;
         st.notice.blocks[key] = Boolean(e.detail?.checked);
         st.notice.validationError = '';
-        renderStep4(c);
+        panel.querySelector('[data-ux-s4-notice-validation]')?.remove();
+        panel.querySelectorAll('[data-ux-s4-phone-preview-body]').forEach((previewBodyEl) => {
+          previewBodyEl.innerHTML = renderPhonePreviewBodyHtml(c, st);
+        });
+        ctx.fn.renderFloatBar(c);
       });
     });
 
     panel.querySelectorAll('[data-ux-s4-channel]').forEach((chk) => {
       chk.addEventListener('ds-change', (e) => {
         e.stopPropagation();
-        if (c.isClosed || st.reportStatus !== 'confirmed' || st.notice.status !== 'draft') return;
+        if (c.isClosed || !isReportConfirmed(c, st) || st.notice.status !== 'draft') return;
         const ch = chk.dataset.uxS4Channel;
         st.notice.channels[ch] = Boolean(e.detail?.checked);
         st.notice.validationError = '';
@@ -2249,7 +2481,7 @@ export function registerStep4Export(ctx) {
 
     const handleLinkAction = (val) => {
       const linkObj = getActiveLink(st);
-      const canMutateLink = !c.isClosed && st.reportStatus === 'confirmed' && st.notice.status === 'draft';
+      const canMutateLink = !c.isClosed && isReportConfirmed(c, st) && st.notice.status === 'draft';
       if (val === 'revoke-link' && linkObj && canMutateLink && linkObj.status !== 'revoked') {
         linkObj.status = 'revoked';
         logActivity(c.id, 'REPORT', `Revoked customer result link ${linkObj.id}`, 'Adjuster');
@@ -2309,6 +2541,7 @@ export function registerStep4Export(ctx) {
         }
         else if (act === 'download-archive') exportStep4Pdf(c, true);
         else if (act === 'go-notice') {
+          if (!isReportConfirmed(c, st)) return;
           st.activeTab = 'notice';
           if (s4TabsEl) s4TabsEl.value = 'notice';
           else renderStep4(c);
@@ -2361,7 +2594,7 @@ export function registerStep4Export(ctx) {
   const approveStep4Notice = (c) => {
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
-    if (st.reportStatus !== 'confirmed') return;
+    if (!isReportConfirmed(c, st)) return;
     const n = st.notice;
     const linkObj = getActiveLink(st);
     const missingRequired = ['result', 'ratio', 'nextAction'].some((k) => !n.blocks[k]);
@@ -2385,7 +2618,7 @@ export function registerStep4Export(ctx) {
   const sendStep4Notice = (c, allowPartialFail = false) => {
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
-    if (st.reportStatus !== 'confirmed') return;
+    if (!isReportConfirmed(c, st)) return;
     const n = st.notice;
     const isPartialFail = Boolean(allowPartialFail && n.channels.kakao);
     const chList = [n.channels.email ? 'Email' : '', n.channels.kakao ? 'Kakao' : ''].filter(Boolean).join(' + ');
@@ -2449,8 +2682,8 @@ export function registerStep4Export(ctx) {
   ctx.fn.retryStep4Notice = retryStep4Notice;
   ctx.fn.createStep4NoticeUpdate = createStep4NoticeUpdate;
   ctx.fn.goToStep4Notice = (c) => {
-    const st = ensureExportState(c);
-    if (!st) return;
+    const st = syncExportStaleness(c);
+    if (!st || !isReportConfirmed(c, st)) return;
     st.activeTab = 'notice';
     renderStep4(c);
   };

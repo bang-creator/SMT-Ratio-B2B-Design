@@ -181,6 +181,7 @@ export class DsTabs extends DsElement {
   declare label: string;
   declare hasPanels: boolean;
   private indicatorReady = false;
+  private readyRaf = 0;
 
   constructor() {
     super();
@@ -202,6 +203,14 @@ export class DsTabs extends DsElement {
     this.observeResize(this, () => this.updateIndicator());
   }
 
+  override disconnectedCallback(): void {
+    if (this.readyRaf) {
+      cancelAnimationFrame(this.readyRaf);
+      this.readyRaf = 0;
+    }
+    super.disconnectedCallback();
+  }
+
   private syncState(): void {
     const tabs = this.getTabs();
     const panels = this.getPanels();
@@ -221,20 +230,20 @@ export class DsTabs extends DsElement {
   }
 
   private updateIndicator(): void {
+    if (!this.isConnected) return;
     const tablist = this.shadowRoot?.querySelector<HTMLElement>('.tablist');
     const activeTab = this.getTabs().find((t) => t.value === this.value);
     if (!tablist || !activeTab) return;
     const listRect = tablist.getBoundingClientRect();
     const tabRect = activeTab.getBoundingClientRect();
-    if (tabRect.width === 0) {
-      requestAnimationFrame(() => this.updateIndicator());
-      return;
-    }
+    if (tabRect.width === 0) return;
     tablist.style.setProperty('--ds-ind-x', `${Math.round(tabRect.left - listRect.left)}px`);
     tablist.style.setProperty('--ds-ind-w', `${Math.round(tabRect.width)}px`);
     if (!this.indicatorReady) {
       this.indicatorReady = true;
-      requestAnimationFrame(() => {
+      if (this.readyRaf) cancelAnimationFrame(this.readyRaf);
+      this.readyRaf = requestAnimationFrame(() => {
+        this.readyRaf = 0;
         if (this.isConnected) tablist.setAttribute('data-ready', 'true');
       });
     }

@@ -114,6 +114,7 @@ export function registerCaseVersioning(ctx) {
       step1Contexts: clone(c.step1Contexts || []),
       versions: clone(c.versions || []),
       step4AiGenerated: Boolean(c.step4AiGenerated || c.stage === 'agreed' || c.stage === 'closed'),
+      kniaReconciliation: c.kniaReconciliation ? clone(c.kniaReconciliation) : null,
       exportFields: c.exportState?.fields ? clone(c.exportState.fields) : null,
     };
   };
@@ -148,6 +149,7 @@ export function registerCaseVersioning(ctx) {
     c.step1Contexts = clone(snap.step1Contexts || []);
     c.versions = clone(snap.versions || []);
     c.step4AiGenerated = Boolean(snap.step4AiGenerated);
+    c.kniaReconciliation = snap.kniaReconciliation ? clone(snap.kniaReconciliation) : null;
 
     if (c.exportState) {
       if (snap.exportFields) c.exportState.fields = clone(snap.exportFields);

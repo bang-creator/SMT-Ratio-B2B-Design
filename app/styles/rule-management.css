@@ -19,25 +19,6 @@
   background: var(--color-semantic-text-sidebar);
 }
 
-.ux-rule-tabs-bar__notice {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: var(--space-2);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-semantic-text-tertiary);
-  white-space: nowrap;
-}
-
-.ux-rule-scope-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-semantic-text-warning);
-  flex-shrink: 0;
-}
-
 [data-ux-rule-reload][data-reloading="true"] svg {
   animation: ds-spin 600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -53,13 +34,6 @@
 
 .ux-rule-toolbar.ds-workspace-toolbar {
   padding: var(--space-4) var(--space-6);
-}
-
-.ux-rule-count {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-semantic-text-tertiary);
-  white-space: nowrap;
 }
 
 .ux-rule-workspace {
@@ -226,7 +200,8 @@
 
 .ux-rule-primary-cell__code {
   flex-shrink: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
   color: var(--color-semantic-text-tertiary);
 }
 
@@ -257,7 +232,8 @@
 }
 
 .ux-rule-effect__code {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
   color: var(--color-semantic-text-secondary);
   flex-shrink: 0;
 }
@@ -756,13 +732,12 @@
   gap: var(--space-2);
 }
 
-.ux-rule-cond-chip {
+.ux-rule-cond-label {
   display: inline-flex;
   align-items: center;
-  padding: 6px var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--rule-panel-item);
-  color: var(--color-semantic-text-primary);
+  min-height: 24px;
+  padding: 0 var(--space-1);
+  color: var(--color-semantic-text-secondary);
   font-size: var(--font-size-xs);
   line-height: 1.35;
 }
@@ -819,9 +794,19 @@
   height: 32px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--rule-panel-item);
-  color: var(--color-semantic-text-secondary);
+  background: var(--rule-panel-control);
+  color: var(--color-semantic-text-primary);
   font-size: var(--font-size-xs);
+}
+
+.ux-rule-case-link::part(base) {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--rule-panel-control);
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
 }
 
 /* ── Lightweight Timeline ── */
@@ -988,7 +973,7 @@
 
 .ux-rt-transition__label {
   font-size: var(--font-size-xs);
-  color: var(--color-semantic-text-tertiary);
+  color: var(--color-semantic-text-secondary);
 }
 
 .ux-rt-transition__arrow {
@@ -1045,9 +1030,6 @@
 }
 
 @media (max-width: 1080px) {
-  .ux-rule-tabs-bar__notice {
-    display: none;
-  }
   .ux-rule-table th:nth-child(3),
   .ux-rule-table td:nth-child(3) {
     display: none;

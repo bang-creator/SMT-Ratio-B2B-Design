@@ -16,7 +16,9 @@ export function registerStep2Editor(ctx) {
     const facts = buildCaseFacts(c, chart);
     const selectedFacts = ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : [];
     if (facts.length > 0 && selectedFacts.length === 0) return;
-    if (selectedFacts.some((f) => f.hasConflict && !isFactResolved(c, chart.code, f))) return;
+    const hasUnresolvedConflict = facts.some((f) => f.hasConflict && !isFactResolved(c, chart.code, f));
+    const hasPendingOverride = Boolean(ctx.fn.hasStep2PendingOverride?.(c, chart.code));
+    if (!c.isClosed && (hasUnresolvedConflict || hasPendingOverride)) return;
 
     ctx.fn.forkBranchOnStepForward?.(c, 2);
 

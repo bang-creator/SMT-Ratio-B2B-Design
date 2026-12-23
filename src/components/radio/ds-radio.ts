@@ -45,14 +45,15 @@ export class DsRadio extends DsElement {
         height: 16px;
         flex-shrink: 0;
         border-radius: var(--radius-full);
-        border: 1px solid var(--color-semantic-border-strong);
+        border: 0;
+        box-shadow: 0 0 0 1px var(--color-semantic-border-default) inset;
         background: transparent;
-        transition: border-color var(--motion-duration-basic) ease;
+        transition: box-shadow var(--motion-duration-basic) ease, transform 0.1s var(--motion-easing-enter);
       }
 
-      :host([checked]) .control {
-        border-color: var(--color-semantic-text-primary);
-      }
+      .item:hover:not([aria-disabled='true']) .control { box-shadow: 0 0 0 1px var(--color-semantic-border-strong) inset; }
+      .item:active:not([aria-disabled='true']) .control { transform: scale(0.94); }
+      :host([checked]) .control { box-shadow: 0 0 0 1px var(--color-semantic-text-primary) inset; }
 
       .item:focus-visible .control {
         outline: 2px solid var(--color-semantic-ring-focus);
@@ -64,11 +65,13 @@ export class DsRadio extends DsElement {
         height: 8px;
         border-radius: var(--radius-full);
         background: var(--color-semantic-text-primary);
-        transform: scale(0);
-        transition: transform var(--motion-duration-basic) var(--motion-easing-enter);
+        opacity: 0;
+        transform: scale(0.4);
+        transition: opacity var(--motion-duration-basic) var(--motion-easing-enter), transform var(--motion-duration-basic) var(--motion-easing-enter);
       }
 
       :host([checked]) .dot {
+        opacity: 1;
         transform: scale(1);
       }
     `,

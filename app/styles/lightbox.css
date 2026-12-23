@@ -121,10 +121,6 @@
   color: var(--color-semantic-text-secondary);
 }
 
-ds-segmented.ux-lb-view-toggle::part(base) {
-  background: var(--ux-surface-modal-item);
-}
-
 .ux-lb-viewport {
   flex: 1 1 0;
   min-height: 0;
@@ -142,8 +138,7 @@ ds-segmented.ux-lb-view-toggle::part(base) {
 
 .ux-lb-single-pane[hidden],
 .ux-lb-grid-4[hidden],
-.ux-lb-pill[hidden],
-.ux-lb-cam-card__primary[hidden] {
+.ux-lb-pill[hidden] {
   display: none;
 }
 
@@ -169,6 +164,36 @@ ds-segmented.ux-lb-view-toggle::part(base) {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.ux-lb-stage__nav {
+  position: absolute;
+  top: 50%;
+  z-index: var(--z-sticky);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.ux-lb-stage:hover .ux-lb-stage__nav,
+.ux-lb-stage:focus-within .ux-lb-stage__nav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ux-lb-stage__nav::part(base) {
+  background: var(--ux-video-badge-bg);
+  color: var(--ux-video-badge-fg);
+  box-shadow: var(--ux-video-badge-ring);
+}
+
+.ux-lb-stage__nav:hover::part(base) {
+  background: var(--ux-video-badge-bg-hover);
+}
+
+.ux-lb-stage__nav[disabled] {
+  opacity: 0.35;
 }
 
 .ux-lb-stage__nav--prev {

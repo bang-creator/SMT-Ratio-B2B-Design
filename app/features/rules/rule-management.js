@@ -286,8 +286,8 @@ export function registerRuleManagement(ctx) {
         return `
           <div class="ux-rule-detail__group">
             <span class="ux-rule-detail__kicker">Match conditions</span>
-            <div class="ux-rule-cond-chips">
-              ${conds.map((c) => `<span class="ux-rule-cond-chip">${esc(c)}</span>`).join('')}
+              <div class="ux-rule-cond-chips">
+              ${conds.map((c) => `<span class="ux-rule-cond-label">${esc(c)}</span>`).join('')}
             </div>
           </div>
         `;
