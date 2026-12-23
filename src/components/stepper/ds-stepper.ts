@@ -30,11 +30,11 @@ export class DsStepper extends DsElement {
       :host {
         display: block;
         width: 100%;
-        --_brand: var(--ux-active-brand, var(--color-semantic-accent-control));
-        --_brand-ink: var(--ux-active-brand-ink, var(--color-semantic-text-inverse));
-        --_halo: var(--ux-stepper-halo, color-mix(in srgb, var(--color-semantic-accent-control) 18%, transparent));
-        --_idle: var(--ux-stepper-idle-marker, var(--color-semantic-background-surface-secondary));
-        --_line-bg: var(--ux-stepper-line-bg, var(--color-semantic-border-subtle));
+        --_brand: var(--ds-stepper-active-bg, var(--color-semantic-accent-control));
+        --_brand-ink: var(--ds-stepper-active-ink, var(--color-semantic-text-inverse));
+        --_halo: var(--ds-stepper-halo, color-mix(in srgb, var(--color-semantic-accent-control) 18%, transparent));
+        --_idle: var(--ds-stepper-idle-marker, var(--color-semantic-background-surface-secondary));
+        --_line-bg: var(--ds-stepper-line-bg, var(--color-semantic-border-subtle));
       }
 
       .rail {

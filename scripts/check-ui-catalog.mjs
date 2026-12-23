@@ -95,17 +95,10 @@ const partAllowlist = new Set([
   "#modal-quality-review-reason::part(dialog)",
   "#modal-rule-toggle::part(dialog)",
   "#ux-export-edit-textarea::part(control)",
-  ".ds-filter-bar :is(ds-input::part(control), ds-select::part(trigger))",
   ".ux-agent-card ds-input.ux-agent-card__ratio-input::part(input)",
   ".ux-agent-card ds-input:not([size=\"sm\"])::part(control)",
-  ".ux-agent-card ds-input:not([size=\"sm\"])::part(control):focus-within",
-  ".ux-agent-card ds-input:not([size=\"sm\"])::part(control):hover",
   ".ux-agent-card ds-select:not([size=\"sm\"])::part(trigger)",
-  ".ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):focus-visible",
-  ".ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):hover",
   ".ux-agent-card ds-textarea::part(control)",
-  ".ux-agent-card ds-textarea::part(control):focus",
-  ".ux-agent-card ds-textarea::part(control):hover",
   ".ux-agent-qpop__opt--multi ds-checkbox::part(base)",
   ".ux-agent-qpop__opt--multi ds-checkbox::part(control)",
   ".ux-case-grid-card__action::part(base)",
@@ -136,9 +129,6 @@ const partAllowlist = new Set([
   ".ux-reanalyse-sheet ds-button[data-ux-reanalyse-add]::part(base)",
   ".ux-reanalyse-sheet ds-input.ux-ev-sheet-title::part(control)",
   ".ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control)",
-  ".ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus",
-  ".ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover",
-  ".ux-recovery-card ds-input::part(control)",
   ".ux-rule-case-link::part(base)",
   ".ux-rule-detail ds-button.ux-heading-block__replay::part(base)",
   ".ux-rule-error-callout::part(base)",
@@ -154,32 +144,10 @@ const partAllowlist = new Set([
   ":is(#modal-create-case, #modal-manage-videos) ds-button[variant=\"secondary\"]::part(base)",
   ":is(#modal-create-case, #modal-manage-videos) ds-button[variant=\"secondary\"]:not([disabled]):not([data-disabled]):hover::part(base)",
   ":is(#modal-create-case, #modal-manage-videos)::part(dialog)",
-  ":is(.ux-rule-detail, .ux-qual-drawer) :is(ds-input, ds-textarea)::part(control)",
-  ":is(.ux-rule-detail, .ux-qual-drawer) :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover",
   ":is(.ux-rule-detail, .ux-qual-drawer) ds-button[variant=\"ghost\"]:not([disabled]):not([data-disabled]):hover::part(base)",
   ":is(.ux-rule-detail, .ux-qual-drawer) ds-button[variant=\"secondary\"]::part(base)",
   ":is(.ux-rule-detail, .ux-qual-drawer) ds-button[variant=\"secondary\"]:not([disabled]):not([data-disabled]):hover::part(base)",
-  ":is(.ux-rule-detail, .ux-qual-drawer) ds-select::part(trigger)",
-  ":is(.ux-rule-detail, .ux-qual-drawer) ds-select:not([disabled])::part(trigger):hover",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-input:not([size=\"sm\"])::part(control)",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-input:not([size=\"sm\"])::part(control):focus-within",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-input:not([size=\"sm\"])::part(control):hover",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger)",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):focus-visible",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):hover",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-textarea::part(control)",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-textarea::part(control):focus",
-  ":root:not([data-theme=\"light\"]) .ux-agent-card ds-textarea::part(control):hover",
   ":root:not([data-theme=\"light\"]) ds-button.ux-agent-jump-bottom::part(base)",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-input:not([size=\"sm\"])::part(control)",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-input:not([size=\"sm\"])::part(control):focus-within",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-input:not([size=\"sm\"])::part(control):hover",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger)",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):focus-visible",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-select:not([size=\"sm\"])::part(trigger):hover",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-textarea::part(control)",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-textarea::part(control):focus",
-  ":root[data-theme=\"dark\"] .ux-agent-card ds-textarea::part(control):hover",
   ":root[data-theme=\"dark\"] ds-button.ux-agent-jump-bottom::part(base)",
   "[data-reduced-motion=\"true\"] ds-dialog.ux-dialog::part(dialog)",
   "ds-button.ds-agent-panel__icon-btn::part(base)",
@@ -208,20 +176,12 @@ const partAllowlist = new Set([
   "ds-button.ux-heading-block__replay:active::part(base)",
   "ds-button.ux-heading-block__replay:hover::part(base)",
   "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea)::part(control)",
-  "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea):focus-within::part(control)",
-  "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover",
   "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select::part(trigger)",
-  "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select:focus-within::part(trigger)",
-  "ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select:not([disabled])::part(trigger):hover",
-  "ds-dialog.ux-dialog :is(ds-input, ds-textarea)::part(control)",
-  "ds-dialog.ux-dialog :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover",
   "ds-dialog.ux-dialog ds-button.ux-cc-summary-done::part(base)",
   "ds-dialog.ux-dialog ds-button.ux-cc-summary-done:not([disabled]):not([data-disabled]):hover::part(base)",
   "ds-dialog.ux-dialog ds-button.ux-cc-summary-done[aria-pressed=\"true\"]::part(base)",
   "ds-dialog.ux-dialog ds-button[variant=\"secondary\"]::part(base)",
   "ds-dialog.ux-dialog ds-button[variant=\"secondary\"]:not([disabled]):not([data-disabled]):hover::part(base)",
-  "ds-dialog.ux-dialog ds-select::part(trigger)",
-  "ds-dialog.ux-dialog ds-select:not([disabled])::part(trigger):hover",
   "ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea::part(control)",
   "ds-dialog.ux-dialog.ux-dialog--compact::part(body)",
   "ds-dialog.ux-dialog::part(dialog)",
@@ -232,9 +192,6 @@ const partAllowlist = new Set([
   "ds-dialog.ux-dialog[size=\"sm\"]::part(dialog)",
   "ds-input.ux-agent-qpop__input::part(control)",
   "ds-input.ux-agent-qpop__input::part(input)",
-  "ds-input.ux-agent-qpop__input::part(input)::placeholder",
-  "ds-input.ux-agent-qpop__input:focus-within::part(control)",
-  "ds-input.ux-agent-qpop__input:hover::part(control)",
   "ds-menu:is([data-ux-theme-menu], [data-ds-language-menu], [data-ux-account-menu])::part(menu)",
   "ds-tabs.ux-s4-tabs ds-tab[slot=\"tab\"]::part(button)",
   "ds-tabs.ux-s4-tabs ds-tab[slot=\"tab\"]:not([active]):not([disabled]):hover::part(button)",
@@ -243,20 +200,31 @@ const partAllowlist = new Set([
   "ds-tabs.ux-s4-tabs::part(indicator)",
   "ds-tabs.ux-s4-tabs::part(panels)",
   "ds-tabs.ux-s4-tabs::part(tablist)",
-  "ds-textarea.ux-agent-edit-box__input::part(control)",
-  "ds-textarea.ux-agent-edit-box__input::part(control):focus",
-  "ds-textarea.ux-agent-edit-box__input::part(control):hover"
+  "ds-textarea.ux-agent-edit-box__input::part(control)"
 ]);
+const observedParts = new Set();
 for (const file of rootFiles.filter((name) => name.startsWith('app/styles/') || name.endsWith('.html'))) {
   const source = read(file);
   for (const entry of selectorEntries(file, source)) {
+    observedParts.add(entry.selector);
     if (!partAllowlist.has(entry.selector)) {
-      errors.push(`${entry.file}:${entry.line}: undocumented ::part override "${entry.selector}" (add an audited selector to scripts/ui-catalog-part-allowlist.json and docs/UI_CATALOG.md)`);
+      errors.push(`${entry.file}:${entry.line}: undocumented ::part override "${entry.selector}" (add an audited selector to partAllowlist in scripts/check-ui-catalog.mjs and docs/UI_CATALOG.md)`);
     }
   }
 }
 
-// Every Lit custom element must have exactly one row in the Atoms table.
+for (const selector of partAllowlist) {
+  if (!observedParts.has(selector)) errors.push('unused ::part allowance: ' + selector);
+}
+
+for (const file of walkFiles('src', /\.(?:[cm]?[jt]sx?|css|html)$/)) {
+  for (const [index, line] of read(file).split('\n').entries()) {
+    const names = line.match(/\bux-[\w-]+/gi);
+    if (names) errors.push(file + ':' + (index + 1) + ': product dependency in DS: ' + names.join(', '));
+  }
+}
+
+// The Atoms table covers src/components; primitives are documented separately.
 const definedTags = new Map();
 for (const file of walkFiles('src/components', /\.ts$/)) {
   const source = read(file);
@@ -341,21 +309,28 @@ for (const file of productMarkup) {
   }
 }
 
-// Orphan tokens are ratcheted against the checked-in baseline. Existing exceptions remain documented.
-const orphanBaseline = new Set([
-  "ux-page-container"
-]);
-const productSources = productMarkup.concat(walkFiles('app', /\.css$/));
-const sourceText = productSources.map(read);
-const cssSources = productSources.filter((file) => file.startsWith('app/styles/')).map(read);
-const cssTokens = new Set();
-for (const css of cssSources) for (const match of css.matchAll(/\.(ux-[a-z0-9_-]+)/gi)) cssTokens.add(match[1]);
-for (const token of cssTokens) {
-  const tokenRe = new RegExp(`\\b${token}\\b`, 'g');
-  const total = sourceText.reduce((sum, text) => sum + (text.match(tokenRe) || []).length, 0);
-  const inCss = cssSources.reduce((sum, text) => sum + (text.match(tokenRe) || []).length, 0);
-  if (total <= inCss && !orphanBaseline.has(token)) {
-    errors.push(`app/styles: newly introduced orphan CSS token .${token} has no HTML/JS reference`);
+// Exact class tokens: a longer BEM name is not a reference to its prefix.
+const markup = productMarkup.map(read).join('\n');
+const referenced = new Set(markup.match(/(?<![\w-])ux-[\w-]+/gi));
+const styles = walkFiles('app/styles', /\.css$/).map(read).join('\n');
+for (const token of new Set(styles.match(/(?<=\.)ux-[\w-]+/gi))) {
+  if (!referenced.has(token)) errors.push('app/styles: orphan CSS class .' + token);
+}
+
+// Static inventory only. Dynamic references and external callers require review.
+if (process.argv.includes('--inventory')) {
+  const properties = new Set(styles.match(/--ux-[\w-]+(?=\s*:)/g));
+  const uses = new Set((styles.replace(/--ux-[\w-]+\s*:/g, '') + markup
+    + walkFiles('src', /\.(ts|css)$/).map(read).join('\n')).match(/--ux-[\w-]+/g));
+  for (const name of properties) {
+    if (!uses.has(name)) console.warn('Review unreferenced CSS property: ' + name);
+  }
+  const counts = new Map();
+  for (const name of markup.match(/\b\w+\b/g)) counts.set(name, (counts.get(name) || 0) + 1);
+  for (const file of walkFiles('app/shared', /\.js$/)) {
+    for (const [, name] of read(file).matchAll(/export\s+(?:const|function|class)\s+(\w+)/g)) {
+      if (counts.get(name) === 1) console.warn(file + ': review unreferenced export ' + name);
+    }
   }
 }
 
@@ -364,6 +339,6 @@ if (errors.length) {
   for (const error of errors) console.error(` - ${error}`);
   process.exitCode = 1;
 } else {
-  console.log(`ui-catalog:ok (custom-elements: ${definedTags.size}, part-allowlist: ${partAllowlist.size}, orphan-baseline: ${orphanBaseline.size})`);
+  console.log(`ui-catalog:ok (custom-elements: ${definedTags.size}, part-allowlist: ${partAllowlist.size}, orphan-classes: 0)`);
 }
 

@@ -312,51 +312,26 @@
 .ux-agent-card ds-input:not([size="sm"])::part(control) {
   height: 36px;
   border-radius: var(--radius-lg);
-  background: var(--color-primitive-gray-0);
 }
 
 .ux-agent-card ds-textarea::part(control) {
   border-radius: var(--radius-lg);
-  background: var(--color-primitive-gray-0);
 }
 
-.ux-agent-card ds-select:not([size="sm"])::part(trigger):hover,
-.ux-agent-card ds-select:not([size="sm"])::part(trigger):focus-visible,
-.ux-agent-card ds-input:not([size="sm"])::part(control):hover,
-.ux-agent-card ds-input:not([size="sm"])::part(control):focus-within,
-.ux-agent-card ds-textarea::part(control):hover,
-.ux-agent-card ds-textarea::part(control):focus {
-  background: var(--color-primitive-gray-100);
+.ux-agent-card :is(ds-select:not([size="sm"]), ds-input:not([size="sm"]), ds-textarea) {
+  --ds-field-bg: var(--color-primitive-gray-0);
+  --ds-field-hover-bg: var(--color-primitive-gray-100);
 }
 
-:root[data-theme="dark"] .ux-agent-card ds-select:not([size="sm"])::part(trigger),
-:root[data-theme="dark"] .ux-agent-card ds-input:not([size="sm"])::part(control),
-:root[data-theme="dark"] .ux-agent-card ds-textarea::part(control) {
-  background: var(--color-primitive-gray-350);
-}
-
-:root[data-theme="dark"] .ux-agent-card ds-select:not([size="sm"])::part(trigger):hover,
-:root[data-theme="dark"] .ux-agent-card ds-select:not([size="sm"])::part(trigger):focus-visible,
-:root[data-theme="dark"] .ux-agent-card ds-input:not([size="sm"])::part(control):hover,
-:root[data-theme="dark"] .ux-agent-card ds-input:not([size="sm"])::part(control):focus-within,
-:root[data-theme="dark"] .ux-agent-card ds-textarea::part(control):hover,
-:root[data-theme="dark"] .ux-agent-card ds-textarea::part(control):focus {
-  background: var(--color-primitive-gray-400);
+:root[data-theme="dark"] .ux-agent-card :is(ds-select:not([size="sm"]), ds-input:not([size="sm"]), ds-textarea) {
+  --ds-field-bg: var(--color-primitive-gray-350);
+  --ds-field-hover-bg: var(--color-primitive-gray-400);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ux-agent-card ds-select:not([size="sm"])::part(trigger),
-  :root:not([data-theme="light"]) .ux-agent-card ds-input:not([size="sm"])::part(control),
-  :root:not([data-theme="light"]) .ux-agent-card ds-textarea::part(control) {
-    background: var(--color-primitive-gray-350);
-  }
-  :root:not([data-theme="light"]) .ux-agent-card ds-select:not([size="sm"])::part(trigger):hover,
-  :root:not([data-theme="light"]) .ux-agent-card ds-select:not([size="sm"])::part(trigger):focus-visible,
-  :root:not([data-theme="light"]) .ux-agent-card ds-input:not([size="sm"])::part(control):hover,
-  :root:not([data-theme="light"]) .ux-agent-card ds-input:not([size="sm"])::part(control):focus-within,
-  :root:not([data-theme="light"]) .ux-agent-card ds-textarea::part(control):hover,
-  :root:not([data-theme="light"]) .ux-agent-card ds-textarea::part(control):focus {
-    background: var(--color-primitive-gray-400);
+  :root:not([data-theme="light"]) .ux-agent-card :is(ds-select:not([size="sm"]), ds-input:not([size="sm"]), ds-textarea) {
+    --ds-field-bg: var(--color-primitive-gray-350);
+    --ds-field-hover-bg: var(--color-primitive-gray-400);
   }
 }
 

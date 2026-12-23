@@ -1,6 +1,6 @@
 import { css, html } from 'lit';
 import { DsFormControl, defineElement } from '../../core/index.js';
-import { dsSharedStyles } from '../../styles/shared.js';
+import { dsFieldStyles, dsSharedStyles } from '../../styles/shared.js';
 
 /** Form-associated multiline textarea control using tonal elevation and zero-border styling. */
 export class DsTextarea extends DsFormControl {
@@ -16,6 +16,7 @@ export class DsTextarea extends DsFormControl {
 
   static override styles = [
     dsSharedStyles,
+    dsFieldStyles,
     css`
       :host {
         display: block;
@@ -39,9 +40,7 @@ export class DsTextarea extends DsFormControl {
         min-height: 72px;
         padding: var(--space-2) var(--space-3);
         border: 0;
-        outline: 0;
         border-radius: var(--radius-xl);
-        background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         font-family: inherit;
         font-size: var(--font-size-sm);
@@ -61,21 +60,6 @@ export class DsTextarea extends DsFormControl {
         field-sizing: content;
         overflow-x: hidden;
         overflow-y: auto;
-      }
-
-      textarea::placeholder {
-        color: var(--color-semantic-text-tertiary);
-      }
-
-      textarea:hover:not(:disabled),
-      textarea:focus,
-      textarea:focus-visible {
-        background: var(--_ds-tonal-hover);
-        outline: 0;
-      }
-
-      :host([invalid]) textarea {
-        background: var(--_ds-tonal-danger);
       }
 
       textarea:disabled {

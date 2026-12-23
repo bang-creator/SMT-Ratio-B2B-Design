@@ -542,8 +542,9 @@
   gap: var(--space-3);
 }
 
-.ux-recovery-card ds-input::part(control) {
-  background: var(--color-semantic-background-surface);
+.ux-recovery-card ds-input {
+  --ds-field-bg: var(--color-semantic-background-surface);
+  --ds-field-hover-bg: var(--color-semantic-background-surface);
 }
 
 .ux-s2-ev-toolbar {

@@ -943,6 +943,8 @@
 }
 
 .ux-fact-override-box ds-textarea {
+  --ds-field-bg: var(--ux-fact-field-bg);
+  --ds-field-hover-bg: var(--ux-fact-field-bg);
   display: block;
   width: 100%;
   min-width: 0;
@@ -969,9 +971,7 @@
   box-sizing: border-box;
   border: 0;
   border-radius: var(--radius-xl);
-  background: var(--ux-fact-field-bg);
   box-shadow: none;
-  outline: 0;
 }
 
 .ux-fact-override-box__foot {
@@ -1096,7 +1096,7 @@
 .ux-s2-ref-form ds-select,
 .ux-s2-ref-form ds-input,
 .ux-s2-ref-form ds-textarea {
-  --color-semantic-background-surface-secondary: var(--ux-surface-modal-control);
+  --ds-field-bg: var(--ux-surface-modal-control);
 }
 
 .ux-s2-ref-form__grid {

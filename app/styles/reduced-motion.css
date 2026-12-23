@@ -1,4 +1,9 @@
 @media (prefers-reduced-motion: reduce) {
+  .ux-verify-btn .ux-action-spinner {
+    animation: none;
+    transition: none;
+  }
+
   .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark,
   .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark::before,
   .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark::after,
@@ -48,7 +53,6 @@
   .ux-video-slot,
   .ds-workspace-table [data-ux-arch-table] tbody tr[data-arch-row] td,
   .ux-dialog .ds-table tbody tr td,
-  .ux-page-container .ds-table tbody tr td,
   .ux-cam-tile,
   .ux-nle-head__dur,
   .ux-nle-lane-row,
@@ -191,6 +195,7 @@
   }
 }
 
+[data-reduced-motion="true"] .ux-action-spinner,
 [data-reduced-motion="true"] .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark,
 [data-reduced-motion="true"] .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark::before,
 [data-reduced-motion="true"] .ds-detail-workspace--primary .ds-tool-run__head > .ds-tool-run__mark::after,
@@ -224,7 +229,6 @@
 [data-reduced-motion="true"] .ux-ref-card__chevron,
 [data-reduced-motion="true"] .ds-workspace-table [data-ux-arch-table] tbody tr[data-arch-row] td,
 [data-reduced-motion="true"] .ux-dialog .ds-table tbody tr td,
-[data-reduced-motion="true"] .ux-page-container .ds-table tbody tr td,
 [data-reduced-motion="true"] .ux-cam-tile,
 [data-reduced-motion="true"] .ux-nle-head__dur,
 [data-reduced-motion="true"] .ux-nle-lane-row,

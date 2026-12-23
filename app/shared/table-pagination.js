@@ -1,29 +1,5 @@
 import { esc } from './formatters.js';
 
-export const renderTableCountBadgeHtml = ({
-  attr = '',
-  label = 'Matching items',
-} = {}) => `<ds-badge pill tone="default" class="ux-table-count-badge ux-num" ${attr} aria-label="${esc(label)}">0</ds-badge>`;
-
-export const syncTableCountBadge = (
-  badgeEl,
-  {
-    filteredCount = 0,
-    totalCount = filteredCount,
-    singular = 'item',
-    plural = `${singular}s`,
-    isFiltered = false,
-  } = {},
-) => {
-  if (!badgeEl) return;
-  const filtered = Math.max(0, Number(filteredCount) || 0);
-  const total = Math.max(0, Number(totalCount) || 0);
-  const showRatio = Boolean(isFiltered) || filtered !== total;
-  const unit = (showRatio ? total : filtered) === 1 ? singular : plural;
-  badgeEl.textContent = showRatio ? `${filtered} / ${total} ${unit}` : `${filtered} ${unit}`;
-  badgeEl.tone = !showRatio ? 'default' : (filtered === 0 ? 'warning' : 'blue');
-};
-
 export const renderWorkspacePaginationHtml = ({
   attr = 'data-ds-pagination',
   label = 'Table pagination',

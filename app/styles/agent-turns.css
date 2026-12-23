@@ -248,13 +248,13 @@ ds-button.ux-agent-jump-bottom:focus-visible::part(base) {
 }
 
 ds-textarea.ux-agent-edit-box__input {
+  --ds-field-bg: transparent;
+  --ds-field-hover-bg: transparent;
   width: 100%;
   display: block;
 }
 
-ds-textarea.ux-agent-edit-box__input::part(control),
-ds-textarea.ux-agent-edit-box__input::part(control):hover,
-ds-textarea.ux-agent-edit-box__input::part(control):focus {
+ds-textarea.ux-agent-edit-box__input::part(control) {
   width: 100%;
   min-height: 44px;
   max-height: 140px;
@@ -263,13 +263,11 @@ ds-textarea.ux-agent-edit-box__input::part(control):focus {
   border-radius: 0;
   box-shadow: none;
   resize: vertical;
-  background: transparent;
   color: var(--color-semantic-text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 20px;
-  outline: none;
 }
 
 .ux-agent-edit-box__foot {

@@ -63,3 +63,35 @@ export const dsSharedStyles = css`
     }
   }
 `;
+
+/** Field surfaces and focus indicators for input, textarea, and select. */
+export const dsFieldStyles = css`
+  :is(.control, textarea, .trigger) {
+    --_ds-field-bg: var(--ds-field-bg, var(--color-semantic-background-surface-secondary));
+    --_ds-field-hover: var(--ds-field-hover-bg, color-mix(in srgb, var(--color-semantic-text-primary) 6%, var(--_ds-field-bg)));
+    background-color: var(--_ds-field-bg);
+    outline: 0;
+  }
+
+  @media (hover: hover) {
+    :host(:not([disabled], [readonly], [invalid])) :is(.control, textarea, .trigger):where(:hover:not(:focus-within, :disabled)) {
+      background-color: var(--_ds-field-hover);
+    }
+  }
+
+  :host([invalid]) :is(.control, textarea, .trigger) {
+    background-color: color-mix(in srgb, var(--color-semantic-text-danger) 10%, var(--_ds-field-bg));
+  }
+
+  :is(input, textarea)::placeholder,
+  .value-text[data-placeholder='true'] {
+    color: var(--color-semantic-text-secondary);
+    opacity: 1;
+  }
+
+  .control:has(> input:focus-visible),
+  :is(textarea, .trigger, .clear-btn, .step-btn):focus-visible {
+    outline: 2px solid var(--color-semantic-ring-focus);
+    outline-offset: 2px;
+  }
+`;

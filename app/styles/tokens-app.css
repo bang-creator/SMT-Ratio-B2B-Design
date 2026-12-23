@@ -55,14 +55,12 @@
   --ux-mcard-shadow: 0 1px 3px 0 color-mix(in srgb, var(--color-primitive-gray-900) 5%, transparent);
   --ux-card-hover-shadow: 0 6px 18px -4px color-mix(in srgb, var(--color-primitive-gray-900) 8%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--color-primitive-gray-900) 4%, transparent);
   --ux-surface-drawer: var(--color-primitive-gray-0);
-  --ux-rule-panel-bg: var(--ds-dialog-bg);
   --ux-surface-composer: var(--color-primitive-gray-75);
   --ds-dialog-bg: var(--color-primitive-gray-0);
   --ux-surface-modal-item: var(--color-primitive-gray-75);
   --ux-surface-modal-control: var(--color-primitive-gray-100);
   --ux-surface-modal-control-hover: var(--color-primitive-gray-150);
   --ux-surface-modal-thumb: var(--color-primitive-gray-0);
-  --ux-surface-modal-menu: var(--color-primitive-gray-0);
   --ux-toolbar-field-bg: var(--color-primitive-gray-0);
   --ux-modal-nested-field-bg: var(--color-primitive-gray-0);
   --ux-modal-nested-field-hover: var(--color-primitive-gray-50);
@@ -74,7 +72,6 @@
   --ux-lb-pill-bg: color-mix(in srgb, var(--color-primitive-gray-950) 58%, transparent);
   --ux-lb-pill-fg: var(--color-semantic-button-ultra-text);
   --ux-lb-pill-ring: none;
-  --ux-surface-header: var(--color-semantic-background-canvas);
   --ux-surface-media: var(--color-primitive-gray-150);
   --ux-surface-media-hover: var(--color-primitive-gray-200);
   --ux-media-ring: none;
@@ -143,8 +140,6 @@
   --color-semantic-background-segmented-hover: var(--color-primitive-gray-200);
   --color-semantic-button-secondary-background: var(--color-primitive-gray-0);
   --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-50);
-  --ux-card-secondary-btn-bg: var(--color-primitive-gray-100);
-  --ux-card-secondary-btn-hover: var(--color-primitive-gray-150);
   --color-semantic-table-header-background: transparent;
   --color-semantic-table-row-hover-background: color-mix(in srgb, var(--color-primitive-gray-0) 78%, var(--color-semantic-background-canvas));
   --color-semantic-table-row-selected-background: var(--color-primitive-gray-100);
@@ -222,7 +217,6 @@
   --ux-ai-hud-warning: var(--color-primitive-yellow-800);
   --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
   --ux-ai-hud-danger: var(--color-primitive-red-700);
-  --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
   --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-1000) 28%, transparent);
 }
 
@@ -351,14 +345,12 @@
   --ux-mcard-shadow: var(--shadow-sm);
   --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
   --ux-surface-drawer: var(--color-primitive-gray-250);
-  --ux-rule-panel-bg: var(--ds-dialog-bg);
   --ux-surface-composer: var(--color-primitive-gray-300);
   --ds-dialog-bg: var(--color-primitive-gray-150);
   --ux-surface-modal-item: var(--color-primitive-gray-250);
   --ux-surface-modal-control: var(--color-primitive-gray-350);
   --ux-surface-modal-control-hover: var(--color-primitive-gray-400);
   --ux-surface-modal-thumb: var(--color-primitive-gray-300);
-  --ux-surface-modal-menu: var(--color-primitive-gray-300);
   --ux-toolbar-field-bg: var(--color-semantic-background-surface-secondary);
   --ux-modal-nested-field-bg: var(--ux-surface-modal-control);
   --ux-modal-nested-field-hover: var(--ux-surface-modal-control-hover);
@@ -370,7 +362,6 @@
   --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
   --ux-lb-pill-fg: var(--color-semantic-text-primary);
   --ux-lb-pill-ring: none;
-  --ux-surface-header: var(--color-semantic-background-canvas);
   --ux-surface-media: var(--color-semantic-background-surface);
   --ux-surface-media-hover: var(--color-semantic-background-surface-secondary);
   --ux-media-ring: none;
@@ -438,8 +429,6 @@
   --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
   --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
   --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);
-  --ux-card-secondary-btn-bg: var(--color-semantic-background-surface-secondary);
-  --ux-card-secondary-btn-hover: var(--color-semantic-button-secondary-background-hover);
   --color-semantic-table-header-background: transparent;
   --color-semantic-table-row-hover-background: var(--color-primitive-gray-200);
   --color-semantic-table-row-selected-background: var(--color-primitive-gray-250);
@@ -517,7 +506,6 @@
   --ux-ai-hud-warning: var(--color-primitive-yellow-300);
   --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
   --ux-ai-hud-danger: var(--color-primitive-red-300);
-  --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
   --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
 }
 
@@ -539,14 +527,12 @@
     --ux-mcard-shadow: var(--shadow-sm);
     --ux-card-hover-shadow: var(--shadow-md), 0 0 0 1px var(--color-semantic-border-subtle);
     --ux-surface-drawer: var(--color-primitive-gray-250);
-    --ux-rule-panel-bg: var(--ds-dialog-bg);
     --ux-surface-composer: var(--color-primitive-gray-300);
     --ds-dialog-bg: var(--color-primitive-gray-150);
     --ux-surface-modal-item: var(--color-primitive-gray-250);
     --ux-surface-modal-control: var(--color-primitive-gray-350);
     --ux-surface-modal-control-hover: var(--color-primitive-gray-400);
     --ux-surface-modal-thumb: var(--color-primitive-gray-300);
-    --ux-surface-modal-menu: var(--color-primitive-gray-300);
     --ux-toolbar-field-bg: var(--color-semantic-background-surface-secondary);
     --ux-modal-nested-field-bg: var(--ux-surface-modal-control);
     --ux-modal-nested-field-hover: var(--ux-surface-modal-control-hover);
@@ -558,7 +544,6 @@
     --ux-lb-pill-bg: color-mix(in srgb, var(--color-semantic-background-surface-secondary) 84%, transparent);
     --ux-lb-pill-fg: var(--color-semantic-text-primary);
     --ux-lb-pill-ring: none;
-    --ux-surface-header: var(--color-semantic-background-canvas);
     --ux-surface-media: var(--color-semantic-background-surface);
     --ux-surface-media-hover: var(--color-semantic-background-surface-secondary);
     --ux-media-ring: none;
@@ -626,8 +611,6 @@
     --color-semantic-background-segmented-hover: var(--color-primitive-gray-300);
     --color-semantic-button-secondary-background: var(--color-primitive-gray-250);
     --color-semantic-button-secondary-background-hover: var(--color-primitive-gray-300);
-    --ux-card-secondary-btn-bg: var(--color-semantic-background-surface-secondary);
-    --ux-card-secondary-btn-hover: var(--color-semantic-button-secondary-background-hover);
     --color-semantic-table-header-background: transparent;
     --color-semantic-table-row-hover-background: var(--color-primitive-gray-200);
     --color-semantic-table-row-selected-background: var(--color-primitive-gray-250);
@@ -705,9 +688,28 @@
     --ux-ai-hud-warning: var(--color-primitive-yellow-300);
     --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
     --ux-ai-hud-danger: var(--color-primitive-red-300);
-    --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
     --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-0) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-1000) 7%, transparent);
   }
+}
+
+/* Bind product surfaces on each host so nested themes resolve locally. */
+ds-dialog {
+  --ds-dialog-shadow: var(--ux-dialog-shadow);
+  --ds-dialog-backdrop-bg: var(--ux-backdrop-bg);
+}
+
+ds-command-palette {
+  --ds-command-palette-shadow: var(--ux-float-shadow);
+  --ds-command-palette-key-bg: var(--ux-surface-modal-control);
+  --ds-command-palette-key-hover-bg: var(--ux-surface-modal-control-hover);
+}
+
+ds-stepper {
+  --ds-stepper-active-bg: var(--ux-active-brand);
+  --ds-stepper-active-ink: var(--ux-active-brand-ink);
+  --ds-stepper-halo: var(--ux-stepper-halo);
+  --ds-stepper-idle-marker: var(--ux-stepper-idle-marker);
+  --ds-stepper-line-bg: var(--ux-stepper-line-bg);
 }
 
 /* ── Prototype-Scoped Borderless DS Primitive Overrides (Tonal Separation & 400 Weight) ── */
@@ -882,14 +884,6 @@
   overflow-anchor: none;
   padding: var(--space-6);
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.ux-page-container {
-  width: 100%;
-  max-width: 1440px;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);

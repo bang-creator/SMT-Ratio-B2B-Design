@@ -216,8 +216,7 @@ button { cursor: pointer; }
   transition: color 760ms cubic-bezier(0.22, 1, 0.36, 1), opacity 640ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ds-streaming-token,
-  .ux-action-spinner {
+  .ds-streaming-token {
     animation: none;
     transition: none;
   }
@@ -228,8 +227,7 @@ button { cursor: pointer; }
     transform: none;
   }
 }
-[data-reduced-motion="true"] .ds-streaming-token,
-[data-reduced-motion="true"] .ux-action-spinner {
+[data-reduced-motion="true"] .ds-streaming-token {
   animation: none;
   transition: none;
 }

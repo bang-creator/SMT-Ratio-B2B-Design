@@ -1,8 +1,10 @@
 # UI Catalog
 
-Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.js`, `app/styles/*.css`, and `src/components/**`. Evidence is from the current working tree on 2026-12-23. `src/components/**` defines 28 custom tags; all are listed below. Product-specific `ux-*` markup remains in `app/`; `src/` stays product-agnostic.
+Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.js`, `app/styles/*.css`, and `src/`. Evidence is from the current working tree on 2026-12-23. The `23` component modules define `28` tags listed below; `ds-icon`, `ds-popover`, and `ds-listbox` are the three shared primitives. Keep product-specific `ux-*` names in `app/`. [Catalog checks](../scripts/check-ui-catalog.mjs) require an exact match between audited `::part` selectors and the current app styles, and reject product dependencies in `src/`.
 
 ## Atoms
+
+For input, textarea and select surfaces, set [field properties](COMPONENTS.md#css-customization) on the host. Keep `::part` for audited geometry, typography, static shadows and focus placement. The component owns the placeholder color and invalid background.
 
 | Name | Tag / Selector / Helper | Used In | Standard & Notes |
 |---|---|---|---|
@@ -15,7 +17,7 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 | Date picker | `<ds-date-picker>` | `src/components/date-picker/ds-date-picker.ts:797`; rule forms | Top-layer calendar; 400-weight date cells. |
 | Dialog | `<ds-dialog>` | `src/components/dialog/ds-dialog.ts:328`; modals and drawers | One overlay geometry; prefer `createConfirmDialogController()` for destructive confirms. |
 | File uploader | `<ds-file-uploader>` | `src/components/file-uploader/ds-file-uploader.ts:267`; create case and agent upload | Shared validation/drag-drop atom; product-specific dropzone copy belongs in pattern markup. |
-| Input | `<ds-input>` | `src/components/input/ds-input.ts:497`; search and forms | 32px/default control; use `::part(control)` only through audited selectors. |
+| Input | `<ds-input>` | `src/components/input/ds-input.ts:483`; search and forms | 32px/default control; use `::part(control)` only through audited selectors. |
 | List | `<ds-list>` | `src/components/list/ds-list.ts:122`; listbox-like surfaces | Contained/structured list primitive. |
 | List item | `<ds-list-item>` | `src/components/list/ds-list.ts:121`; lists and menus | Child atom for `<ds-list>`. |
 | Menu | `<ds-menu>` | `src/components/menu/ds-menu.ts:290`; shell menus | Top-layer menu; no hand-rolled menu clones. |
@@ -25,13 +27,13 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 | Radio | `<ds-radio>` | `src/components/radio/ds-radio.ts:314`; forms | Product-agnostic radio atom. |
 | Radio group | `<ds-radio-group>` | `src/components/radio/ds-radio.ts:315`; forms | Roving keyboard group; no native radio clones. |
 | Segmented | `<ds-segmented>` | `src/components/segmented/ds-segmented.ts:318`; home, video, library, reanalyse | Default 32px; preserve Step 4 sequential pill tabs as a separate intent. |
-| Select | `<ds-select>` | `src/components/select/ds-select.ts:422`; filters and forms | Default control; `variant="filter"` is the shared filter affordance. |
+| Select | `<ds-select>` | `src/components/select/ds-select.ts:415`; filters and forms | Default control; `variant="filter"` is the shared filter affordance. |
 | Stepper | `<ds-stepper>` | `src/components/stepper/ds-stepper.ts:600`; workflow navigation | Workflow progress only; do not merge with tabs or segmented controls. |
 | Switch | `<ds-switch>` | `src/components/switch/ds-switch.ts:164`; auto mode and settings | Native switch semantics; E08 auto-mode visual exception remains. |
 | Tab | `<ds-tab>` | `src/components/tabs/ds-tabs.ts:303`; standard tab sets | Underline/tab intent only; not Step 4 sequential pills. |
 | Tab panel | `<ds-tab-panel>` | `src/components/tabs/ds-tabs.ts:304`; standard tab sets | Panel child for `<ds-tabs>`. |
 | Tabs | `<ds-tabs>` | `src/components/tabs/ds-tabs.ts:305`; Step 2/rule/standard tab sets | Standard tab container; preserve approved intent boundaries. |
-| Textarea | `<ds-textarea>` | `src/components/textarea/ds-textarea.ts:204`; notes and forms | Shared field primitive; local `::part(control)` overrides need allowlist entry. |
+| Textarea | `<ds-textarea>` | `src/components/textarea/ds-textarea.ts:188`; notes and forms | Shared field primitive; local `::part(control)` overrides need allowlist entry. |
 | Toast region | `<ds-toast-region>` | `src/components/toast/ds-toast.ts:241`; global shell | One top-layer toast stack; timer cleanup is component-owned. |
 | Tooltip | `<ds-tooltip>` | `src/components/tooltip/ds-tooltip.ts:170`; action and disabled affordances | Top-layer tooltip; use for disabled action explanation, not duplicate helper copy. |
 
@@ -39,10 +41,9 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 
 | Name | Tag / Selector / Helper | Used In | Standard & Notes |
 |---|---|---|---|
-| Workspace table + filter + pagination | `.ds-filter-bar`, `.ds-workspace-table`, `.ds-workspace-pagination`, `renderWorkspacePaginationHtml()` | Home `smt-ratio-prototype.html:187-214,433`; rules `app/features/rules/rule-management.js:898-937`; quality `app/features/rules/ai-quality.js:828-867`; history/archive `app/features/global-views/views.js:93-246` | One table template; filters above, count beside filters, fixed header/body scroll, shared pagination helper. |
-| Table count badge | `renderTableCountBadgeHtml()`, `syncTableCountBadge()` | `app/shared/table-pagination.js:3-24`; rules/quality/history/archive | One count treatment; no local count badge markup. |
+| Workspace table + filter + pagination | `.ds-filter-bar`, `.ds-workspace-table`, `createTablePagination()` | Home, History, Archived, Rules, Quality | Shared layout and paging behavior. Home uses static pagination markup. The other four views use `renderWorkspacePaginationHtml()` from `app/shared/table-pagination.js`. Each view owns its columns and filters. |
 | Split-view drawer | `.ux-qual-drawer`, detail workspace pair | `app/features/rules/rule-management.js:922-944`; case detail `smt-ratio-prototype.html:487-631` | Shared split/drawer geometry; preserve primary/secondary roles and anchored resize. |
-| Ratio split bar + legend | `renderRatioBarHtml()`, `.ux-ratio-bar`, `.ux-split-bar__*` | `app/shared/formatters.js:149-166`; home rows and rules/quality charts | One renderer; preserve Purple/Yellow catalog vs Blue/Gray mapped semantics. |
+| Ratio split bar | `renderSplitBarHtml()`, `.ux-ratio-bar`, `.ux-split-bar__*` | `app/shared/formatters.js`; case queue, rules, global views, agent and workbench | Shared split-bar markup. Purple/Yellow represents raw catalog data; Blue/Gray represents mapped Insured/Counterparty values. |
 | Upload dropzone + media card | `.ux-upload-zone`, `<ds-file-uploader>`, `.ux-video-slot` | create case and Step 1 media; `app/shared/formatters.js:36-47` | Consolidate shared shell and file metadata; preserve E02 transport and media-specific geometry. |
 | Confirm/reason dialog | `createConfirmDialogController()`, `<ds-dialog>` | `app/shared/confirm-dialog.js:5-59`; create case `app/features/modals/create-case-modal.js:64`; versioning `app/features/workbench/case-versioning.js:72` | One destructive-confirm controller; Cancel secondary autofocus, danger-solid confirm, no silent delete. |
 | Floating action bar | `.ux-float-bar`, `app/features/workbench/float-bar.js` | Step 1-4 workbench surfaces | One anchored FAB/action-bar pattern; swap actions in place, preserve geometry and Stop state. |
@@ -97,9 +98,9 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 
 | Name | Tag / Selector / Helper | Used In | Standard & Notes |
 |---|---|---|---|
-| Home / case queue shell | `.ds-shell > .ds-sidebar + .ds-main`, `data-view="cases"` | `smt-ratio-prototype.html:12-438`; `app/features/cases/case-queue.js` | Three-column shell contract: navigation, workspace header/filters, table/grid. |
-| Case detail / workbench shell | `data-view="case-detail"`, `.ds-detail-workspaces`, `.ux-primary-shell` | `smt-ratio-prototype.html:438-631`; `app/features/workbench/*` | Split video + primary workflow; 4-step flow and anchored dock are stable. |
-| Governance / global views shell | `data-view="history|archived|rule-management"` | `smt-ratio-prototype.html:634-636`; `app/features/global-views/views.js`, `rules/*` | Reuse workspace table template; rule quality drawer is the only intentional extension. |
+| Home / case queue shell | `.ds-shell > .ds-sidebar + .ds-main`, `data-view="cases"` | `smt-ratio-prototype.html`; `app/features/cases/case-queue.js` | Three-column shell contract: navigation, workspace header/filters, table/grid. |
+| Case detail / workbench shell | `data-view="case-detail"`, `.ds-detail-workspaces`, `.ux-primary-shell` | `smt-ratio-prototype.html`; `app/features/workbench/*` | Split video + primary workflow; 4-step flow and anchored dock are stable. |
+| Governance / global views shell | `data-view="history|archived|rule-management"` | `smt-ratio-prototype.html`; `app/features/global-views/views.js`, `app/features/rules/*` | Use the shared workspace layout and pager. Rules and Quality support a split drawer. |
 
 ## Uncategorized / One-offs
 
@@ -140,4 +141,3 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 | Case view switch | `.ux-case-view-tabs`, `<ds-segmented>` | `smt-ratio-prototype.html:207-210` | Workspace view switch; default size and keyboard behavior are shared. |
 | Field report context | `.ux-field-report-*` | `app/shared/field-report.js:108-160` | Shared context serialization and preview; no feature-local schema. |
 | Party statement context | `.ux-stmt-*`, `party-statements.js` | `app/shared/party-statements.js:42-170` | Shared statement normalization and readonly rendering. |
-| Ratio formatter | `renderSplitBarHtml()` | `app/shared/formatters.js:149-166` | Rule of 2 promotion already satisfied; all dynamic local copies call it while catalog Purple/Yellow and mapped Blue/Gray semantics remain distinct. |

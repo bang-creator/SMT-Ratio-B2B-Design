@@ -230,12 +230,17 @@
   gap: var(--space-2);
 }
 
+.ux-reanalyse-sheet ds-input.ux-ev-sheet-title {
+  --ds-field-bg: var(--ux-reanalyse-card-bg);
+  --ds-field-hover-bg: var(--ux-reanalyse-card-bg);
+}
+
 .ux-reanalyse-sheet ds-input.ux-ev-sheet-title::part(control) {
   height: 36px;
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--ux-reanalyse-card-bg);
+  outline-offset: -2px;
 }
 
 .ux-reanalyse-layer[data-open="true"] .ux-reanalyse-sheet {
@@ -303,9 +308,17 @@
   overflow: hidden;
 }
 
-.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control),
-.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):hover,
-.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control):focus {
+.ux-reanalyse-composer-card:has(> .ux-reanalyse-input:focus-within) {
+  outline: 2px solid var(--color-semantic-ring-focus);
+  outline-offset: -2px;
+}
+
+.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input {
+  --ds-field-bg: transparent;
+  --ds-field-hover-bg: transparent;
+}
+
+.ux-reanalyse-sheet ds-textarea.ux-reanalyse-input::part(control) {
   height: 80px;
   min-height: 80px;
   max-height: 80px;
@@ -313,7 +326,6 @@
   resize: none;
   border: 0;
   border-radius: 0;
-  background: transparent;
   box-shadow: none;
   outline: 0;
   font-size: var(--font-size-sm);

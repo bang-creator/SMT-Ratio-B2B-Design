@@ -673,8 +673,19 @@ ds-tabs.ux-s4-tabs::part(panels) {
   color: var(--color-semantic-text-tertiary);
 }
 
-.ux-s4-knia__reason ds-input {
-  --color-semantic-background-surface-secondary: var(--ux-surface-modal-thumb);
+.ux-s4-knia__reason {
+  --ds-field-bg: var(--ux-surface-modal-thumb);
+  --ds-field-hover-bg: initial;
+}
+
+:root[data-theme="light"] .ux-s4-knia__reason {
+  --ds-field-hover-bg: var(--color-primitive-gray-50);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .ux-s4-knia__reason {
+    --ds-field-hover-bg: var(--color-primitive-gray-50);
+  }
 }
 
 /* ── Embedded Stale Box ── */

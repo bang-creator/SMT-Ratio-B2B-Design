@@ -531,22 +531,20 @@ ds-button.ux-agent-qpop__hbtn svg {
 }
 
 ds-input.ux-agent-qpop__input {
+  --ds-field-bg: transparent;
+  --ds-field-hover-bg: transparent;
   flex: 1;
   min-width: 0;
   width: 100%;
 }
 
-ds-input.ux-agent-qpop__input::part(control),
-ds-input.ux-agent-qpop__input:hover::part(control),
-ds-input.ux-agent-qpop__input:focus-within::part(control) {
+ds-input.ux-agent-qpop__input::part(control) {
   min-height: 20px;
   height: auto;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
   box-shadow: none;
-  outline: 0;
 }
 
 ds-input.ux-agent-qpop__input::part(input) {
@@ -556,10 +554,6 @@ ds-input.ux-agent-qpop__input::part(input) {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 20px;
-}
-
-ds-input.ux-agent-qpop__input::part(input)::placeholder {
-  color: var(--color-semantic-text-tertiary);
 }
 
 .ux-agent-qpop__foot {

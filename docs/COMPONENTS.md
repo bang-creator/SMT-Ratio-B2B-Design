@@ -2,18 +2,32 @@
 
 ## Boundary Architecture
 
-- **Web Components Package (`src/`, `dist/`)**: `23` Lit component modules (`31` registered `<ds-*>` tags) built as tree-shakable per-component ESM chunks (`<= 2.8 KB` gzip each) plus standalone browser bundle (`./wc/standalone`, `~34.7 KB` gzip) and DTCG tokens (`./tokens.css`, `./tokens.dark.css` inside `@layer ds.tokens` for `:root, :host`).
+- **Web Components Package (`src/`, `dist/`)**: `23` Lit component modules (28 tags) and `3` shared primitives (`<ds-icon>`, `<ds-popover>`, `<ds-listbox>`) define `31` registered `<ds-*>` tags. The package also exports CSS generated from DTCG tokens (`./tokens.css`, `./tokens.dark.css`) inside `@layer ds.tokens` for `:root, :host`.
+- **Bundle limits**: [check-bundle-size.mjs](../scripts/check-bundle-size.mjs) enforces 6,144 bytes gzip per component chunk and 46,080 bytes gzip for the standalone build.
 - **Playground**: [`playground.html`](../playground.html) — zero-bundler live review page for all `<ds-*>` components in Dark & Light mode.
-- **SMT Ratio Prototype & Legacy Static Core (`smt-ratio-*`, `vanilla/`)**: Live prototype (`vanilla/base.css` trimmed to `2,665` lines with `<= 5` `!important`, `vanilla/design-system.js` `1,599` lines).
+- **SMT Ratio Prototype**: Product UI lives in `smt-ratio-prototype.html` and `app/`; `src/` must stay product-agnostic. [check-ui-catalog.mjs](../scripts/check-ui-catalog.mjs) rejects product-specific `ux-*` references throughout `src/`.
 
-## Complete Lit Web Components (`23` modules)
+## CSS customization
+
+Set these properties on the component host. The [app mappings](../app/styles/tokens-app.css#L696) resolve product variables at the host. Standalone components retain semantic defaults.
+
+| Host | Public properties |
+|---|---|
+| `ds-input`, `ds-textarea`, `ds-select` trigger | `--ds-field-bg`, `--ds-field-hover-bg` |
+| `ds-dialog` | `--ds-dialog-bg`, `--ds-dialog-shadow`, `--ds-dialog-backdrop-bg` |
+| `ds-command-palette` | `--ds-command-palette-shadow`, `--ds-command-palette-key-bg`, `--ds-command-palette-key-hover-bg` |
+| `ds-stepper` | `--ds-stepper-active-bg`, `--ds-stepper-active-ink`, `--ds-stepper-halo`, `--ds-stepper-idle-marker`, `--ds-stepper-line-bg` |
+
+Input, textarea and select share the secondary text color for placeholders at full opacity. Check contrast against the rendered field background, including the invalid state (minimum 4.5:1). Fields keep their resting background while focused. Invalid takes precedence over active and hover. When changing the background inside a surface with an inherited hover color, set the hover property to `initial` to restore the local calculation. The select panel resets both properties. Keep a single visible focus indicator when a composer clips the control.
+
+## Complete Lit Web Components (`23` component modules + `3` primitives)
 
 | Subpath | Tags | Key Capabilities |
 | :--- | :--- | :--- |
 | `./wc/core` | `DsElement`, `DsFormControl`, `attachFloating` | `AbortController` + `ResizeObserver` cleanup, `ElementInternals` base |
-| `./wc/icon` | `<ds-icon>` | Stroke SVG icon (`currentColor`, `chevron-down`, `check`, `minus`, `close`, `search`) |
-| `./wc/popover` | `<ds-popover>` | Native Popover API + `@floating-ui/dom` (`flip`, `shift`, `autoUpdate`) |
-| `./wc/listbox` | `<ds-listbox>` | Searchable single/multi-select listbox with roving keyboard navigation |
+| `./wc/icon` primitive | `<ds-icon>` | Stroke icon (`currentColor`); names are defined in `src/icons/ds-icon.ts` |
+| `./wc/popover` primitive | `<ds-popover>` | Native Popover API + `@floating-ui/dom` (`flip`, `shift`, `autoUpdate`) |
+| `./wc/listbox` primitive | `<ds-listbox>` | Searchable single/multi-select listbox with roving keyboard navigation |
 | `./wc/button` | `<ds-button>` | 7 variants (`primary`..`ultra`), `sm`/`pill`/`loading`, `<form>` submit/reset |
 | `./wc/input` | `<ds-input>` | `DsFormControl`, `type="search"` icon, `stepper` (`min`/`max`/`step`), `clearable` |
 | `./wc/textarea` | `<ds-textarea>` | `DsFormControl`, tonal surface, fixed/vertical resize |

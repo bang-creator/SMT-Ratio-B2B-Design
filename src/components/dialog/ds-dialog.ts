@@ -31,7 +31,7 @@ export class DsDialog extends DsElement {
         border-radius: var(--radius-2xl);
         background: var(--ds-dialog-bg, var(--color-semantic-background-surface-elevated));
         color: var(--color-semantic-text-primary);
-        box-shadow: var(--ux-dialog-shadow, var(--shadow-lg));
+        box-shadow: var(--ds-dialog-shadow, var(--shadow-lg));
         width: min(460px, calc(100vw - var(--space-8)));
         max-height: 88dvh;
         overflow: hidden;
@@ -54,7 +54,7 @@ export class DsDialog extends DsElement {
       }
 
       dialog::backdrop {
-        background: var(--ux-backdrop-bg, color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent));
+        background: var(--ds-dialog-backdrop-bg, color-mix(in srgb, var(--color-semantic-background-canvas) 72%, transparent));
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
       }

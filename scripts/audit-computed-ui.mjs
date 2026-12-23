@@ -148,7 +148,7 @@ async function runAuditHelpers(page) {
       return { fg: composite(fg, bg), bg };
     };
     const getInnerBtn = (el) => el?.shadowRoot?.querySelector('button') || el;
-    window.__dsAudit = { parseColor, lum, contrast, resolveBg, resolveTextColor, getInnerBtn };
+    window.__dsAudit = { parseColor, composite, lum, contrast, resolveBg, resolveTextColor, getInnerBtn };
   });
 }
 
@@ -208,6 +208,43 @@ async function auditTheme(browser, baseUrl, theme) {
       check(Math.abs(homeStats.primaryBtnH - 32) <= 1, '#view-cases primary btn height', `${homeStats.primaryBtnH}px`, '32px ±1');
       check(homeStats.primaryBtnContrast >= 4.5, '#view-cases primary btn contrast', homeStats.primaryBtnContrast, '>= 4.5');
     }
+
+    // Sample empty controls on the toolbar, modal and nested statement surfaces.
+    const checkPlaceholder = async (selector) => {
+      const scores = await page.locator(selector).first().evaluate(async (host) => {
+        const { parseColor, composite, contrast, resolveBg } = window.__dsAudit;
+        const text = host.shadowRoot.querySelector('input, textarea, .value-text[data-placeholder="true"]');
+        if (!text || !text.matches(':placeholder-shown, [data-placeholder="true"]')) {
+          throw new Error('Expected an empty field with a visible placeholder');
+        }
+        const control = text.closest('.control, .trigger, textarea');
+        const sample = async () => {
+          await host.updateComplete;
+          // Force style resolution before collecting background transitions.
+          void getComputedStyle(control).backgroundColor;
+          await Promise.allSettled(control.getAnimations().map((a) => a.finished));
+          const style = getComputedStyle(text, text.matches('input, textarea') ? '::placeholder' : null);
+          const fg = parseColor(style.color);
+          fg.a *= Number(style.opacity);
+          const bg = resolveBg(text);
+          return contrast(composite(fg, bg), bg);
+        };
+        const rest = await sample();
+        host.invalid = true;
+        const invalid = await sample();
+        host.invalid = false;
+        return { rest, invalid };
+      });
+      for (const [state, score] of Object.entries(scores)) {
+        check(score >= 4.5, selector + ' placeholder ' + state, score.toFixed(3), '>= 4.5');
+      }
+    };
+    await checkPlaceholder('[data-case-state-filter]');
+    await page.locator('[data-action="create-case"]').first().click();
+    await page.locator('[data-ux-cc-add-stmt]').first().click();
+    await checkPlaceholder('#ux-cc-customer');
+    await checkPlaceholder('[data-ux-stmt-body]');
+    await page.locator('#modal-create-case [data-ux-dialog-close]').first().click();
 
     // 2. Open CASE-2026-0142 workbench
     await page.locator('[data-case-id="CASE-2026-0142"]').first().click();

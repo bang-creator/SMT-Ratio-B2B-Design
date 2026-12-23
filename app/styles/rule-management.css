@@ -347,19 +347,9 @@
   }
 }
 
-:is(.ux-rule-detail, .ux-qual-drawer) :is(ds-input, ds-textarea)::part(control),
-:is(.ux-rule-detail, .ux-qual-drawer) ds-select::part(trigger) {
-  border: 0;
-  background: var(--rule-panel-item);
-  color: var(--color-semantic-text-primary);
-  box-shadow: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(.ux-rule-detail, .ux-qual-drawer) :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover,
-  :is(.ux-rule-detail, .ux-qual-drawer) ds-select:not([disabled])::part(trigger):hover {
-    background: color-mix(in srgb, var(--rule-panel-item) 60%, var(--rule-panel-control));
-  }
+:is(.ux-rule-detail, .ux-qual-drawer) :is(ds-input, ds-select, ds-textarea) {
+  --ds-field-bg: var(--rule-panel-item);
+  --ds-field-hover-bg: color-mix(in srgb, var(--rule-panel-item) 60%, var(--rule-panel-control));
 }
 
 :is(.ux-rule-detail, .ux-qual-drawer) ds-button[variant="secondary"]::part(base) {

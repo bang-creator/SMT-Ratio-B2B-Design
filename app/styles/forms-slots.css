@@ -925,23 +925,14 @@ ds-dialog.ux-dialog ds-textarea.ux-cc-summary-textarea[data-just-generated="true
   max-width: 240px;
 }
 
+ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-select, ds-textarea) {
+  --ds-field-bg: var(--ux-modal-nested-field-bg);
+  --ds-field-hover-bg: var(--ux-modal-nested-field-hover);
+}
+
 ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select::part(trigger),
 ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea)::part(control) {
-  border: 0;
-  background: var(--ux-modal-nested-field-bg);
   box-shadow: var(--ux-surface-ring);
-}
-
-ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select:focus-within::part(trigger),
-ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea):focus-within::part(control) {
-  background: var(--ux-modal-nested-field-hover);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) ds-select:not([disabled])::part(trigger):hover,
-  ds-dialog.ux-dialog :is(.ux-video-slot, .ux-stmt-card) :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover {
-    background: var(--ux-modal-nested-field-hover);
-  }
 }
 
 .ux-stmt-list {

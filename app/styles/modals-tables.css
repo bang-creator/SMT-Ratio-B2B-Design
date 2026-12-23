@@ -9,18 +9,9 @@ ds-dialog.ux-dialog::part(dialog) {
   box-shadow: var(--ux-reanalyse-shadow, var(--ux-dialog-shadow));
 }
 
-ds-dialog.ux-dialog :is(ds-input, ds-textarea)::part(control),
-ds-dialog.ux-dialog ds-select::part(trigger) {
-  border: 0;
-  background: var(--ux-surface-modal-item);
-  box-shadow: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  ds-dialog.ux-dialog :is(ds-input, ds-textarea):not([disabled]):not([readonly])::part(control):hover,
-  ds-dialog.ux-dialog ds-select:not([disabled])::part(trigger):hover {
-    background: color-mix(in srgb, var(--ux-surface-modal-item) 60%, var(--ux-surface-modal-control));
-  }
+ds-dialog.ux-dialog :is(ds-input, ds-select, ds-textarea) {
+  --ds-field-bg: var(--ux-surface-modal-item);
+  --ds-field-hover-bg: color-mix(in srgb, var(--ux-surface-modal-item) 60%, var(--ux-surface-modal-control));
 }
 
 ds-dialog.ux-dialog ds-button[variant="secondary"]::part(base) {
@@ -275,14 +266,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   text-overflow: ellipsis;
 }
 
-/* ── Tables (Global Views & Modals using canonical .ds-table) ── */
-.ux-page-container .ds-table-wrap {
-  border: 0;
-  border-radius: var(--radius-2xl);
-  background: var(--color-semantic-background-surface);
-  padding: var(--space-2) var(--space-3);
-}
-
+/* ── Tables (Modals using canonical .ds-table) ── */
 .ux-dialog .ds-table-wrap {
   border: 0;
   background: transparent;
@@ -296,29 +280,17 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border-collapse: collapse;
 }
 
-.ux-page-container .ds-table-wrap .ds-table {
-  min-width: 0;
-  border-collapse: collapse;
-}
-
-.ux-page-container .ds-table th {
-  height: 40px;
-  min-height: 40px;
-}
-
 .ux-dialog .ds-table th,
 .ux-dialog .ds-table td {
   border: 0;
   border-bottom: 0;
 }
 
-.ux-dialog .ds-table tbody tr,
-.ux-page-container .ds-table tbody tr {
+.ux-dialog .ds-table tbody tr {
   background: transparent;
 }
 
-.ux-dialog .ds-table tbody tr:hover,
-.ux-page-container .ds-table tbody tr:hover {
+.ux-dialog .ds-table tbody tr:hover {
   background: transparent;
 }
 
@@ -410,17 +382,11 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
-.ux-page-container .ds-table tbody tr:hover td {
-  background: var(--color-semantic-background-surface-secondary);
-}
-
-.ux-dialog .ds-table tbody tr td,
-.ux-page-container .ds-table tbody tr td {
+.ux-dialog .ds-table tbody tr td {
   transition: background-color var(--motion-duration-basic) ease;
 }
 
-.ux-dialog .ds-table td,
-.ux-page-container .ds-table td {
+.ux-dialog .ds-table td {
   height: auto;
   min-height: 40px;
   padding-block: var(--space-2);
@@ -428,8 +394,7 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   font-size: var(--font-size-sm);
 }
 
-.ux-dialog .ds-table tbody tr:last-child td,
-.ux-page-container .ds-table tbody tr:last-child td {
+.ux-dialog .ds-table tbody tr:last-child td {
   border-bottom: 0;
 }
 

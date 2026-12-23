@@ -4,8 +4,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const PLAYGROUND_URL = 'http://127.0.0.1:4175/playground.html';
-const PROTO_URL = 'http://127.0.0.1:4175/smt-ratio-prototype.html';
+const BASE_URL = (process.env.SMT_BASE_URL ?? 'http://127.0.0.1:4173').replace(/\/+$/, '');
+const PLAYGROUND_URL = `${BASE_URL}/playground.html`;
+const PROTO_URL = `${BASE_URL}/smt-ratio-prototype.html`;
 
 async function launchBrowser() {
   try {
@@ -388,14 +389,17 @@ const stillOpenAfterEsc = await page.evaluate(() => Boolean(document.querySelect
 assert.equal(stillOpenAfterEsc, true, '#modal-create-case has closedby="none" and must stay open on Escape');
 const ccPicker = page.locator('#ux-cc-datetime-picker');
 await ccPicker.locator('button.trigger').click();
-await ccPicker.locator('button.day[data-date="2026-11-22"]').click();
+const day = ccPicker.locator('button.day[data-outside="false"][data-date$="-22"]');
+const selectedDate = await day.getAttribute('data-date');
+await day.click();
 await ccPicker.locator('.time-col[data-col="hours"] button.time-opt[data-val="14"]').click();
+await ccPicker.locator('.time-col[data-col="minutes"] button.time-opt[data-val="30"]').click();
 await ccPicker.locator('button.footer-btn--primary').click();
-await page.waitForFunction(() => {
+await page.waitForFunction((expected) => {
   const dp = document.querySelector('#ux-cc-datetime-picker');
   const hiddenVal = document.querySelector('#ux-cc-time')?.value;
-  return dp && !dp.open && dp.value === '2026-11-22 14:30' && hiddenVal === '2026-11-22 14:30';
-});
+  return dp && !dp.open && dp.value === expected && hiddenVal === expected;
+}, `${selectedDate} 14:30`);
 await page.locator('#modal-create-case [data-ux-dialog-close]').first().click();
 await page.waitForFunction(() => !document.querySelector('#modal-create-case')?.open);
 
@@ -405,6 +409,13 @@ await page.waitForFunction(() => document.querySelector('[data-ux-step-panel="4"
 await page.locator('#case-video-panel').waitFor({ state: 'hidden', timeout: 1500 });
 assert.equal(await page.locator('[data-ux-s4-video-toggle]').count(), 0);
 
+// The seed now opens on confirmed v1. Branch through Versions before editing.
+async function branchReport(version) {
+  await page.locator('[data-ux-version-chip]').click();
+  await page.locator(`[data-ux-ch-fork="${version}"]`).click();
+  await page.locator('[data-ux-ch-toggle="close"]').click();
+}
+await branchReport('v1');
 await page.locator('.ux-float-bar [data-fab-action="confirm-report"]').click();
 await page.waitForFunction(() => document.querySelector('#modal-export-confirm')?.open);
 assert.equal(await page.locator('[data-ux-s4-edit-report]').count(), 3);
@@ -423,22 +434,39 @@ await page.locator('[data-ux-export-confirm-submit]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
 assert.equal(await page.locator('[data-ux-s4-nblock="result"] input').isDisabled(), true);
 await page.getByRole('tab', { name: /Internal report/ }).click();
-await page.locator('[data-ux-s4-act="new-version"]').click();
+const explanation = page.locator('[data-ux-s4-field-row="explanation"] .ux-s4-row__desc');
+const originalExplanation = await explanation.innerText();
+assert.ok(originalExplanation.trim());
+await branchReport('v2');
 await page.locator('[data-ux-s4-edit-report="explanation"]').click();
 await page.locator('[data-ux-s4-inline-input="explanation"] textarea').fill('Updated explanation for the new draft.');
 await page.locator('[data-ux-s4-inline-save="explanation"]').click();
 assert.equal(await page.locator('[data-ux-s4-toggle="versionHistoryOpen"]').count(), 0);
-await page.locator('[data-ux-s4-open-ver="1"]').click();
-assert.match(await page.locator('[data-ux-pdf-body]').innerText(), /Scenario 221 applies a baseline of Insured 40% and Counterparty 60%/);
+assert.equal(await explanation.innerText(), 'Updated explanation for the new draft.');
+await page.locator('[data-ux-version-chip]').click();
+const draftId = await page.locator('[data-ux-ch-card][data-state="active"]').getAttribute('data-ux-ch-card');
+await page.locator('[data-ux-ch-card="v2"] .ux-ch-card__foot').click();
+await page.locator('[data-ux-ch-toggle="close"]').click();
+assert.equal(await explanation.innerText(), originalExplanation);
+await page.locator('[data-ux-s4-act="preview-report"]').click();
+await page.locator('[data-ux-pdf-body]').waitFor({ state: 'visible' });
+assert.ok((await page.locator('[data-ux-pdf-body]').innerText()).includes(originalExplanation));
 assert.doesNotMatch(await page.locator('[data-ux-pdf-body]').innerText(), /Updated explanation for the new draft/);
 await page.locator('#modal-pdf-preview [data-ux-pdfv-close]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-pdf-preview')?.open);
+await page.locator('[data-ux-version-chip]').click();
+await page.locator(`[data-ux-ch-card="${draftId}"] .ux-ch-card__foot`).click();
+await page.locator('[data-ux-ch-toggle="close"]').click();
+assert.equal(await explanation.innerText(), 'Updated explanation for the new draft.');
 
 await page.locator('.ux-float-bar [data-fab-action="confirm-report"]').click();
 await page.locator('[data-ux-export-confirm-submit]').click();
 await page.waitForFunction(() => !document.querySelector('#modal-export-confirm')?.open);
 await page.getByRole('tab', { name: /Customer notice/ }).click();
-assert.equal(await page.locator('.ux-float-bar [data-fab-action="send-notice"]').isVisible(), true);
+// A branch from a sent version retains the sent notice until Create update.
+await page.locator('.ux-float-bar [data-fab-action="create-notice-update"]').click();
+await page.locator('.ux-float-bar [data-fab-action="send-notice"]').waitFor({ state: 'visible' });
+assert.equal(await page.locator('[data-ux-s4-nblock="result"] input').isDisabled(), false);
 assert.equal(await page.locator('[data-ux-s4-toggle="noticeHistoryOpen"]').count(), 0);
 
 await page.setViewportSize({ width: 320, height: 800 });

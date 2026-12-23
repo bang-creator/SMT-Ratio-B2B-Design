@@ -1,6 +1,6 @@
 import { css, html } from 'lit';
 import { DsFormControl, defineElement } from '../../core/index.js';
-import { dsSharedStyles } from '../../styles/shared.js';
+import { dsFieldStyles, dsSharedStyles } from '../../styles/shared.js';
 import '../../icons/ds-icon.js';
 import '../../primitives/ds-popover.js';
 import '../../primitives/ds-listbox.js';
@@ -32,6 +32,7 @@ export class DsSelect extends DsFormControl {
 
   static override styles = [
     dsSharedStyles,
+    dsFieldStyles,
     css`
       :host {
         display: block;
@@ -55,6 +56,11 @@ export class DsSelect extends DsFormControl {
         width: 100%;
       }
 
+      ds-popover::part(panel) {
+        --ds-field-bg: initial;
+        --ds-field-hover-bg: initial;
+      }
+
       .trigger {
         display: flex;
         align-items: center;
@@ -64,9 +70,7 @@ export class DsSelect extends DsFormControl {
         height: 32px;
         padding: 0 var(--space-3);
         border: 0;
-        outline: 0;
         border-radius: var(--radius-lg);
-        background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         font-family: inherit;
         font-size: var(--font-size-sm);
@@ -83,19 +87,9 @@ export class DsSelect extends DsFormControl {
         font-size: var(--font-size-xs);
       }
 
-      .trigger:hover:not(:disabled),
-      .trigger:focus-visible {
-        background: var(--_ds-tonal-hover);
-        outline: 0;
-      }
-
       .trigger:disabled {
         opacity: 0.5;
         cursor: not-allowed;
-      }
-
-      :host([invalid]) .trigger {
-        background: var(--_ds-tonal-danger);
       }
 
       .value-text {
@@ -104,10 +98,6 @@ export class DsSelect extends DsFormControl {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-
-      .value-text[data-placeholder='true'] {
-        color: var(--color-semantic-text-tertiary);
       }
 
       .chevron {
@@ -128,18 +118,21 @@ export class DsSelect extends DsFormControl {
       :host([variant='filter']) .trigger {
         width: auto;
         border-radius: var(--radius-full);
-        background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-secondary);
       }
 
-      :host([variant='filter']) .trigger:hover:not(:disabled),
+      @media (hover: hover) {
+        :host([variant='filter']:not([disabled], [readonly], [invalid])) .trigger:where(:hover:not(:focus-within, :disabled)) {
+          color: var(--color-semantic-text-primary);
+        }
+      }
+
       :host([variant='filter']) .trigger:focus-visible {
-        background: var(--_ds-tonal-hover);
         color: var(--color-semantic-text-primary);
       }
 
-      :host([variant='filter']) .trigger[data-active='true'] {
-        background: color-mix(in srgb, var(--color-semantic-accent-control) 14%, var(--color-semantic-background-surface-secondary));
+      :host([variant='filter']:not([invalid])) .trigger[data-active='true'] {
+        background-color: color-mix(in srgb, var(--color-semantic-accent-control) 14%, var(--_ds-field-bg));
         color: var(--color-semantic-text-primary);
       }
 

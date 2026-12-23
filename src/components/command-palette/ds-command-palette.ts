@@ -32,7 +32,7 @@ export class DsCommandPalette extends DsElement {
         margin: clamp(56px, 14vh, 136px) auto auto;
         border-radius: var(--radius-3xl);
         background: var(--color-semantic-background-menu);
-        box-shadow: var(--ux-float-shadow, var(--shadow-lg));
+        box-shadow: var(--ds-command-palette-shadow, var(--shadow-lg));
       }
 
       .cmd-header {
@@ -77,7 +77,7 @@ export class DsCommandPalette extends DsElement {
         border: 0;
         border-radius: var(--radius-md);
         padding: 0 var(--space-2);
-        background: var(--ux-surface-modal-control, var(--color-semantic-background-surface-secondary));
+        background: var(--ds-command-palette-key-bg, var(--color-semantic-background-surface-secondary));
         color: var(--color-semantic-text-secondary);
         font-family: var(--font-family-mono);
         font-size: var(--font-size-xs);
@@ -88,7 +88,7 @@ export class DsCommandPalette extends DsElement {
 
       .esc-key:hover {
         color: var(--color-semantic-text-primary);
-        background: var(--ux-surface-modal-control-hover, var(--color-semantic-background-menu-hover));
+        background: var(--ds-command-palette-key-hover-bg, var(--color-semantic-background-menu-hover));
       }
 
       .cmd-group {

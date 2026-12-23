@@ -52,12 +52,8 @@
   flex-shrink: 0;
 }
 
-.ds-filter-bar {
-  --color-semantic-background-surface-secondary: var(--ux-toolbar-field-bg);
-}
-
-.ds-filter-bar :is(ds-input::part(control), ds-select::part(trigger)) {
-  box-shadow: var(--ux-surface-ring);
+.ds-filter-bar :is(ds-input, ds-select, ds-textarea) {
+  --ds-field-bg: var(--ux-toolbar-field-bg);
 }
 
 @media (min-width: 901px) {
@@ -78,11 +74,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.ux-table-count-badge {
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 .ds-workspace-table {

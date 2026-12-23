@@ -1,6 +1,6 @@
 import { css, html } from 'lit';
 import { DsFormControl, defineElement } from '../../core/index.js';
-import { dsSharedStyles } from '../../styles/shared.js';
+import { dsFieldStyles, dsSharedStyles } from '../../styles/shared.js';
 import '../../icons/ds-icon.js';
 
 /** Form-associated single-line input control with tonal elevation and clear support. */
@@ -25,6 +25,7 @@ export class DsInput extends DsFormControl {
 
   static override styles = [
     dsSharedStyles,
+    dsFieldStyles,
     css`
       :host {
         display: block;
@@ -51,9 +52,7 @@ export class DsInput extends DsFormControl {
         height: 32px;
         padding: 0 var(--space-3);
         border: 0;
-        outline: 0;
         border-radius: var(--radius-lg);
-        background: var(--color-semantic-background-surface-secondary);
         color: var(--color-semantic-text-primary);
         transition: background-color var(--motion-duration-basic) ease;
       }
@@ -66,15 +65,6 @@ export class DsInput extends DsFormControl {
 
       :host([pill]) .control {
         border-radius: var(--radius-full);
-      }
-
-      .control:hover:not(:has(input:disabled)),
-      .control:focus-within {
-        background: var(--_ds-tonal-hover);
-      }
-
-      :host([invalid]) .control {
-        background: var(--_ds-tonal-danger);
       }
 
       :host([disabled]) .control {
@@ -145,10 +135,6 @@ export class DsInput extends DsFormControl {
         width: 100%;
         text-align: left;
         font-variant-numeric: tabular-nums;
-      }
-
-      input::placeholder {
-        color: var(--color-semantic-text-tertiary);
       }
 
       input:disabled {
