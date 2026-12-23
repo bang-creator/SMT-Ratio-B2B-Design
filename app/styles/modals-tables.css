@@ -79,7 +79,8 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-knia-library::part(body) {
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: var(--space-1);
   min-height: 0;
   padding: 2px 0;
 }

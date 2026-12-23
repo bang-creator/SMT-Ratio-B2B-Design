@@ -57,7 +57,7 @@ export const renderModifierCardHtml = ({
       <div ${common} data-readonly="true">
         <div class="ux-mcard__top">
           <div class="ux-mcard__meta">
-            <span class="ux-mcard__dot ux-mcard__dot--${esc(sideKey || '')}" aria-hidden="true"></span>
+            <span class="ux-mcard__dot" aria-hidden="true"></span>
             <span class="ux-mcard__party">${esc(partyLabel || '')}</span>
             ${statusBadge}
           </div>
@@ -73,7 +73,7 @@ export const renderModifierCardHtml = ({
     <div ${common} tabindex="${isClosed ? '-1' : '0'}" data-nature="all">
       <div class="ux-mcard__top">
         <div class="ux-mcard__meta">
-          <span class="ux-mcard__dot ux-mcard__dot--${esc(sideKey || '')}" aria-hidden="true"></span>
+          <span class="ux-mcard__dot" aria-hidden="true"></span>
           <span class="ux-mcard__party">${esc(partyLabel || '')}</span>
         </div>
         <span class="ux-mcard__weight ux-num" data-ux-fdelta="${id}">${esc(signedLabel || '')}</span>

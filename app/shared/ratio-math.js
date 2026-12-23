@@ -197,10 +197,8 @@ export const createDefaultKniaReconciliation = (c) => {
   return {
     match: inTopAi ? 'yes' : 'unknown',
     kniaChart: inTopAi ? c.selectedChart : null,
-    undetermined: false,
     reason: '',
     draftKniaChart: null,
-    draftUndetermined: false,
     draftReason: '',
   };
 };

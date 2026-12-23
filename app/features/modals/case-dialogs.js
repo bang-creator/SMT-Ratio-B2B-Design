@@ -468,7 +468,7 @@ export function registerCaseDialogs(ctx) {
           </div>
           <div class="ux-lib-item__end">
             <span class="ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ch.baseRatio, ch.insuredFault))}<span class="ux-metric-pair__val ux-num">${esc(ch.baseRatio)}</span></span>
-            <ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : isKniaMode ? 'Select' : 'Use scenario'}</ds-button>
+            <ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>
           </div>
         </div>
       `;
@@ -485,9 +485,14 @@ export function registerCaseDialogs(ctx) {
 
       if (isKniaMode) {
         const appliedCode = c.selectedChart || null;
-        const aiSuggested = getTopAiSuggestedCharts(c, 3).filter((ch) => ch.code !== appliedCode && matchesSearch(ch));
-        const aiCodeSet = new Set(aiSuggested.map((ch) => ch.code));
-        const otherCatalog = KNIA_CHART_CATALOG.filter((ch) => ch.code !== appliedCode && !aiCodeSet.has(ch.code) && matchesSearch(ch));
+        // Fill the prototype's three slots before search so filtering never promotes other cards.
+        const ranked = getTopAiSuggestedCharts(c, 4).filter((ch) => ch.code !== appliedCode);
+        const rankedCodes = new Set(ranked.map((ch) => ch.code));
+        const available = KNIA_CHART_CATALOG.filter((ch) => ch.code !== appliedCode);
+        const suggested = [...ranked, ...available.filter((ch) => !rankedCodes.has(ch.code))].slice(0, 3);
+        const suggestedCodes = new Set(suggested.map((ch) => ch.code));
+        const aiSuggested = suggested.filter(matchesSearch);
+        const otherCatalog = available.filter((ch) => !suggestedCodes.has(ch.code) && matchesSearch(ch));
         if (!aiSuggested.length && !otherCatalog.length) {
           wrap.innerHTML = '<p class="ux-lib-empty ux-lib-empty--inline">No matching KNIA scenarios</p>';
         } else {
@@ -500,7 +505,7 @@ export function registerCaseDialogs(ctx) {
               `) : ''}
               ${otherCatalog.length ? `
                 <div class="ux-lib-group">
-                  <div class="ux-lib-group__label">All KNIA scenarios</div>
+                  <div class="ux-lib-group__label">All accident scenarios</div>
                   <div class="ux-lib-list">${otherCatalog.map(renderLibCardHtml).join('')}</div>
                 </div>
               ` : ''}

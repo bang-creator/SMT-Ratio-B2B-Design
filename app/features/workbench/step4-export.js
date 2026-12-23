@@ -169,7 +169,7 @@ export function registerStep4Export(ctx) {
     if (kniaChartObj) {
       pickInnerHtml = `
         <div class="ux-s4-knia__picked">
-          ${kniaThumbSvg ? `<div class="ux-s4-knia__thumb" aria-hidden="true">${kniaThumbSvg}</div>` : ''}
+          ${kniaThumbSvg ? `<div class="ux-s4-row-sim" aria-hidden="true">${kniaThumbSvg}</div>` : ''}
           <div class="ux-s4-knia__pick-info">
             <span class="ux-s4-knia__pick-title">${esc(kniaChartObj.title)}</span>
             <span class="ux-s4-row__meta ux-num">${esc(scenarioLabel(kniaChartObj))}</span>
@@ -177,13 +177,12 @@ export function registerStep4Export(ctx) {
         </div>
         ${canEdit ? '<ds-button variant="secondary" data-ux-s4-knia-pick>Change</ds-button>' : ''}
       `;
-    } else if (rec.undetermined) {
+    } else if (!canEdit && rec.undetermined) {
       pickInnerHtml = `
         <div class="ux-s4-knia__pick-info ux-s4-knia__pick-info--row">
           <span class="ux-s4-knia__pick-title">No matching KNIA scenario</span>
           <ds-badge pill tone="default">No KNIA</ds-badge>
         </div>
-        ${canEdit ? '<ds-button variant="secondary" data-ux-s4-knia-pick>Change</ds-button>' : ''}
       `;
     } else {
       pickInnerHtml = `
@@ -1686,21 +1685,18 @@ export function registerStep4Export(ctx) {
         c.kniaReconciliation = {
           match: 'yes',
           kniaChart: c.selectedChart || null,
-          undetermined: false,
           reason: '',
         };
       } else if (rec.match === 'no') {
         c.kniaReconciliation = {
           match: 'no',
-          kniaChart: rec.undetermined ? null : (rec.kniaChart || null),
-          undetermined: Boolean(rec.undetermined),
+          kniaChart: rec.kniaChart || null,
           reason: String(rec.reason || '').trim(),
         };
       } else {
         c.kniaReconciliation = {
           match: 'unknown',
           kniaChart: null,
-          undetermined: false,
           reason: '',
         };
       }
@@ -2283,7 +2279,6 @@ export function registerStep4Export(ctx) {
             currentRec.kniaChart = kniaChart;
             currentRec.undetermined = false;
             currentRec.draftKniaChart = currentRec.kniaChart;
-            currentRec.draftUndetermined = currentRec.undetermined;
             syncKniaBody();
           },
         });
@@ -2317,13 +2312,11 @@ export function registerStep4Export(ctx) {
         if (nextVal === 'yes' || nextVal === 'unknown') {
           if (rec.match === 'no') {
             rec.draftKniaChart = rec.kniaChart;
-            rec.draftUndetermined = Boolean(rec.undetermined);
             rec.draftReason = rec.reason || '';
           }
           rec.match = nextVal;
         } else {
           rec.kniaChart = rec.kniaChart ?? rec.draftKniaChart ?? null;
-          rec.undetermined = Boolean(rec.undetermined || rec.draftUndetermined);
           rec.reason = rec.reason || rec.draftReason || '';
           rec.match = 'no';
         }

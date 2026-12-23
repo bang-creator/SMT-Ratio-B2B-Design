@@ -337,6 +337,14 @@
   flex-shrink: 0;
 }
 
+.ux-mcard[data-side="insured"] .ux-mcard__dot {
+  background: var(--ux-insured-fill);
+}
+
+.ux-mcard[data-side="counterparty"] .ux-mcard__dot {
+  background: var(--ux-counterparty-dot);
+}
+
 .ux-mcard[data-status="excluded"] .ux-mcard__dot {
   background: var(--color-semantic-text-tertiary);
 }
