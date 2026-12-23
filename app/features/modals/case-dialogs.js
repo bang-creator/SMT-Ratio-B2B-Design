@@ -1,3 +1,4 @@
+import { renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   esc,
   getActivityCategoryBadge,
@@ -402,11 +403,9 @@ export function registerCaseDialogs(ctx) {
 
     const isKniaMode = options.mode === 'knia';
     const selectedKniaChart = options.selectedKniaChart || null;
-    const isUndetermined = Boolean(options.undetermined);
     const titleEl = dlg.querySelector('#dlg-lib-title');
     const typeSeg = dlg.querySelector('[data-ux-lib-type-filter]');
     const search = dlg.querySelector('#ux-lib-search');
-    const paneEl = dlg.querySelector('[data-ux-lib-pane="catalog"]');
     let activeLibType = 'all';
 
     dlg.dataset.uxLibMode = isKniaMode ? 'knia' : 'step1';
@@ -417,36 +416,10 @@ export function registerCaseDialogs(ctx) {
       search.setAttribute('placeholder', isKniaMode ? 'Search KNIA scenario...' : 'Search accident case or reference...');
     }
 
-    const syncNoMatchPin = () => {
-      const existingPin = paneEl?.querySelector('[data-ux-lib-nomatch-pin]');
-      if (!isKniaMode) {
-        existingPin?.remove();
-        return;
-      }
-      if (!paneEl) return;
-      let pin = existingPin;
-      if (!pin) {
-        pin = document.createElement('div');
-        pin.className = 'ux-lib-nomatch';
-        pin.dataset.uxLibNomatchPin = 'true';
-        paneEl.appendChild(pin);
-      }
-      pin.dataset.selected = String(isUndetermined);
-      pin.innerHTML = `
-        <span class="ux-lib-nomatch__title">No matching KNIA scenario</span>
-        <ds-button variant="${isUndetermined ? 'ghost' : 'secondary'}" data-ux-lib-nomatch ${c.isClosed ? 'disabled' : ''}>${isUndetermined ? 'Selected' : 'Select'}</ds-button>
-      `;
-      pin.querySelector('[data-ux-lib-nomatch]')?.addEventListener('click', () => {
-        if (c.isClosed) return;
-        options.onSelect?.({ kniaChart: null, undetermined: true });
-        closeDialogSmooth(dlg);
-      });
-    };
-
     const applyManualChartSelection = (code) => {
       if (c.isClosed || !code) return;
       if (isKniaMode) {
-        options.onSelect?.({ kniaChart: code, undetermined: false });
+        options.onSelect?.({ kniaChart: code });
         closeDialogSmooth(dlg);
         return;
       }
@@ -485,7 +458,7 @@ export function registerCaseDialogs(ctx) {
     };
 
     const renderLibCardHtml = (ch) => {
-      const isSelected = isKniaMode ? (!isUndetermined && selectedKniaChart === ch.code) : (c.selectedChart === ch.code);
+      const isSelected = isKniaMode ? selectedKniaChart === ch.code : (c.selectedChart === ch.code);
       return `
         <div class="ux-lib-item" data-selected="${isSelected}">
           <div class="ux-lib-thumb" aria-hidden="true">${ctx.fn.buildScenarioSimulationSvg(ch, { animated: false })}</div>
@@ -494,10 +467,8 @@ export function registerCaseDialogs(ctx) {
             <span class="ux-lib-item__sub ux-num">${esc(scenarioLabel(ch))} · ${esc(ch.category)}</span>
           </div>
           <div class="ux-lib-item__end">
-            ${isKniaMode ? '' : `<span class="ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ch.baseRatio, ch.insuredFault))}<span class="ux-metric-pair__val ux-num">${esc(ch.baseRatio)}</span></span>`}
-            ${isKniaMode
-              ? `<ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Select'}</ds-button>`
-              : `<ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>`}
+            <span class="ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ch.baseRatio, ch.insuredFault))}<span class="ux-metric-pair__val ux-num">${esc(ch.baseRatio)}</span></span>
+            <ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : isKniaMode ? 'Select' : 'Use scenario'}</ds-button>
           </div>
         </div>
       `;
@@ -522,18 +493,11 @@ export function registerCaseDialogs(ctx) {
         } else {
           wrap.innerHTML = `
             <div class="ux-lib-knia-scroll ds-scrollbar">
-              ${aiSuggested.length ? `
+              ${aiSuggested.length ? renderSuggestedScenariosHtml(`
                 <div class="ux-lib-group ux-lib-group--suggested">
-                  <div class="ux-lib-group__head">
-                    <span class="ux-lib-group__ai-badge">
-                      <svg class="ux-lib-group__ai-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 2l.539 2.392a5.39 5.39 0 0 0 4.07 4.07L22 9l-2.392.539a5.39 5.39 0 0 0-4.07 4.07L15 16l-.539-2.392a5.39 5.39 0 0 0-4.07-4.07L8 9l2.392-.539a5.39 5.39 0 0 0 4.07-4.07zM7 12l.385 1.708a3.85 3.85 0 0 0 2.907 2.907L12 17l-1.708.385a3.85 3.85 0 0 0-2.907 2.907L7 22l-.385-1.708a3.85 3.85 0 0 0-2.907-2.907L2 17l1.708-.385a3.85 3.85 0 0 0 2.907-2.907z" fill="currentColor"/></svg>
-                      <span>AI suggested</span>
-                    </span>
-                    <span class="ux-lib-group__hint">Closest matches for this case</span>
-                  </div>
                   <div class="ux-lib-list">${aiSuggested.map(renderLibCardHtml).join('')}</div>
                 </div>
-              ` : ''}
+              `) : ''}
               ${otherCatalog.length ? `
                 <div class="ux-lib-group">
                   <div class="ux-lib-group__label">All KNIA scenarios</div>
@@ -634,7 +598,6 @@ export function registerCaseDialogs(ctx) {
       search.oninput = () => renderLib(search.value);
     }
 
-    syncNoMatchPin();
     resetTypeTabs('all');
     renderLib('');
     openDialogSmooth(dlg);

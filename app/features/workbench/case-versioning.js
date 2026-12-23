@@ -1019,7 +1019,7 @@ export function registerCaseVersioning(ctx) {
                 <div class="ux-ch-card" data-ux-ch-card="${esc(root.ver)}" data-kind="confirmed" data-col-ver="${esc(root.ver)}" data-state="${cardState}" role="button" tabindex="0">
                   <div class="ux-ch-card__top">
                     <ds-badge pill tone="green">${esc(root.ver)} · Confirmed</ds-badge>
-                    <ds-button variant="secondary" class="ux-ch-card__top-act" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
+                    <ds-button variant="primary" class="ux-ch-card__top-act" data-ux-ch-fork="${esc(root.ver)}" ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Draft</span></ds-button>
                   </div>
                   <div class="ux-ch-card__foot">
                     <span class="ux-ch-card__meta">${esc(`${shortTime(root.time)}${root.pdfExportedAt ? ' · PDF' : ''}`)}</span>

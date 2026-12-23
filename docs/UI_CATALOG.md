@@ -60,6 +60,7 @@ Audit scope: `smt-ratio-prototype.html`, `app/features/**/*.js`, `app/shared/*.j
 | Detail header | `.ds-detail-header`, `.ds-breadcrumb` | `smt-ratio-prototype.html:438-487`; case detail | Shared back/breadcrumb contract; preserve Case ID hierarchy. |
 | Filter group | `.ds-filter-bar__group`, `.ds-filter-bar__actions` | `smt-ratio-prototype.html:187-212`; rules and quality views | One filter alignment pattern; reset action stays trailing. |
 | Case grid card | `.ux-case-grid-card` | `app/features/cases/case-queue.js`; `app/features/global-views/views.js:373-384` | Reuse card anatomy for alternate table view; ratio bar remains semantic. |
+| Suggested scenarios | `renderSuggestedScenariosHtml()`, `.ux-scenario-featured` | Step 1 and Step 4 KNIA | Shared top-right tab and outline. Both library modes use `renderLibCardHtml()` with the catalog ratio on the left. |
 | Scenario item | `.ux-scenario-item` | `app/features/workbench/step1-scenarios.js`; `app/styles/workbench-step1.css` | Shared scenario selection row; do not duplicate selection state CSS. |
 | Scenario simulation | `.ux-sim-*`, `scenario-sim.js` | `app/features/workbench/scenario-sim.js`; `app/styles/workbench-step1.css` | Intent-specific Step 1 simulation pattern; preserve gating. |
 | Step workflow panel | `.ux-step-panel`, `.ux-stepper` | `app/features/workbench/stepper.js`; `app/styles/workbench-stepper.css` | Shared step surface; stepper is workflow navigation, not tabs. |

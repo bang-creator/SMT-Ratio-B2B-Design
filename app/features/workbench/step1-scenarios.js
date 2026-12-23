@@ -1,3 +1,4 @@
+import { renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   clampRatioUnit,
   esc,
@@ -536,18 +537,7 @@ export function registerStep1Scenarios(ctx) {
                     </div>
                   </div>
                 `;
-                if (!isFeatured) return itemHtml;
-                return `
-                  <div class="ux-scenario-featured" data-ux-scenario-featured="true">
-                    <div class="ux-scenario-featured__bar">
-                      <span class="ux-scenario-featured__label">
-                        <svg class="ux-scenario-featured__icon" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 2l.539 2.392a5.39 5.39 0 0 0 4.07 4.07L22 9l-2.392.539a5.39 5.39 0 0 0-4.07 4.07L15 16l-.539-2.392a5.39 5.39 0 0 0-4.07-4.07L8 9l2.392-.539a5.39 5.39 0 0 0 4.07-4.07zM7 12l.385 1.708a3.85 3.85 0 0 0 2.907 2.907L12 17l-1.708.385a3.85 3.85 0 0 0-2.907 2.907L7 22l-.385-1.708a3.85 3.85 0 0 0-2.907-2.907L2 17l1.708-.385a3.85 3.85 0 0 0 2.907-2.907z" fill="currentColor"/></svg>
-                        <span>Suggested</span>
-                      </span>
-                    </div>
-                    ${itemHtml}
-                  </div>
-                `;
+                return isFeatured ? renderSuggestedScenariosHtml(itemHtml) : itemHtml;
               }).join('')}
             </div>
           `}

@@ -169,7 +169,7 @@
   display: block;
 }
 
-.ux-scenario-featured > .ux-scenario-item {
+.ux-scenario-featured > :is(.ux-scenario-item, .ux-lib-group--suggested) {
   position: relative;
   z-index: 1;
   border: 2px solid var(--color-semantic-accent-control);

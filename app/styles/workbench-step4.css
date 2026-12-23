@@ -581,25 +581,11 @@ ds-tabs.ux-s4-tabs::part(panels) {
   gap: var(--space-3);
 }
 
-.ux-s4-knia__title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .ux-s4-knia__label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   line-height: 1.3;
   color: var(--color-semantic-text-primary);
-}
-
-.ux-s4-knia__sub {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  line-height: 1.35;
-  color: var(--color-semantic-text-secondary);
 }
 
 .ux-s4-knia__seg {
@@ -682,7 +668,7 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 .ux-s4-knia__pick-placeholder {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   color: var(--color-semantic-text-tertiary);
 }

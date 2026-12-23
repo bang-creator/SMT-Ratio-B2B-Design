@@ -205,25 +205,25 @@
   --ux-sim-sheen: var(--color-primitive-gray-0);
   --ux-sim-mask-white: var(--color-semantic-button-ultra-text);
   --ux-ai-hud-scrim: color-mix(in srgb, var(--color-primitive-gray-975) 34%, transparent);
-  --ux-ai-hud-card-bg: color-mix(in srgb, var(--color-primitive-gray-975) 72%, transparent);
-  --ux-ai-hud-text-primary: var(--color-primitive-gray-25);
-  --ux-ai-hud-text-secondary: color-mix(in srgb, var(--color-primitive-gray-0) 76%, transparent);
-  --ux-ai-hud-text-muted: color-mix(in srgb, var(--color-primitive-gray-0) 48%, transparent);
-  --ux-ai-hud-row-active-bg: color-mix(in srgb, var(--color-primitive-gray-0) 9%, transparent);
-  --ux-ai-hud-surface-subtle: color-mix(in srgb, var(--color-primitive-gray-0) 6%, transparent);
-  --ux-ai-hud-divider: color-mix(in srgb, var(--color-primitive-gray-0) 7%, transparent);
-  --ux-ai-hud-track-bg: color-mix(in srgb, var(--color-primitive-gray-0) 14%, transparent);
-  --ux-ai-hud-accent: var(--color-semantic-button-ai-ring-teal);
+  --ux-ai-hud-card-bg: color-mix(in srgb, var(--color-semantic-background-surface) 95%, transparent);
+  --ux-ai-hud-text-primary: var(--color-semantic-text-primary);
+  --ux-ai-hud-text-secondary: var(--color-primitive-gray-700);
+  --ux-ai-hud-text-muted: var(--color-primitive-gray-600);
+  --ux-ai-hud-row-active-bg: color-mix(in srgb, var(--ux-ai-hud-accent-blue) 8%, transparent);
+  --ux-ai-hud-surface-subtle: color-mix(in srgb, var(--ux-ai-hud-text-primary) 6%, transparent);
+  --ux-ai-hud-divider: color-mix(in srgb, var(--ux-ai-hud-text-primary) 12%, transparent);
+  --ux-ai-hud-track-bg: color-mix(in srgb, var(--ux-ai-hud-text-primary) 14%, transparent);
+  --ux-ai-hud-accent: color-mix(in srgb, var(--color-semantic-button-ai-ring-teal) 36%, var(--color-primitive-gray-1000));
   --ux-ai-hud-accent-soft: color-mix(in srgb, var(--color-semantic-button-ai-ring-teal) 16%, transparent);
-  --ux-ai-hud-accent-blue: var(--color-primitive-blue-300);
+  --ux-ai-hud-accent-blue: var(--color-primitive-blue-700);
   --ux-ai-hud-blue-soft: color-mix(in srgb, var(--color-primitive-blue-300) 16%, transparent);
-  --ux-ai-hud-success: var(--color-primitive-green-300);
+  --ux-ai-hud-success: var(--color-primitive-green-800);
   --ux-ai-hud-success-soft: color-mix(in srgb, var(--color-primitive-green-300) 16%, transparent);
-  --ux-ai-hud-warning: var(--color-primitive-yellow-300);
+  --ux-ai-hud-warning: var(--color-primitive-yellow-800);
   --ux-ai-hud-warning-soft: color-mix(in srgb, var(--color-primitive-yellow-300) 16%, transparent);
-  --ux-ai-hud-danger: var(--color-primitive-red-300);
+  --ux-ai-hud-danger: var(--color-primitive-red-700);
   --ux-ai-hud-danger-soft: color-mix(in srgb, var(--color-primitive-red-300) 16%, transparent);
-  --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-1000) 52%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-primitive-gray-0) 7%, transparent);
+  --ux-ai-hud-shadow: 0 20px 44px -12px color-mix(in srgb, var(--color-primitive-gray-1000) 28%, transparent);
 }
 
 :root[data-theme="light"] {

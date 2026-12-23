@@ -482,6 +482,11 @@
   box-shadow: var(--ux-control-ring);
 }
 
+.ux-reanalyse-sheet .ux-reanalyse-anchor-box__live .ux-ev-tag[data-active="true"] {
+  background: color-mix(in srgb, var(--color-semantic-accent-control) 18%, var(--ux-reanalyse-card-bg));
+  cursor: default;
+}
+
 .ux-reanalyse-sheet .ux-cue-track[data-active="true"] .ux-cue-track__seg {
   fill: var(--ux-ctx-marker-color);
 }

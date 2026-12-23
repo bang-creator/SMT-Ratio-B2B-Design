@@ -175,7 +175,7 @@
   min-height: 52px;
   flex: 0 0 52px;
   padding: 0 var(--space-5);
-  background: transparent;
+  background: var(--color-semantic-background-surface);
   border-bottom: 1px solid color-mix(in srgb, var(--color-semantic-border-subtle) 65%, transparent);
   box-sizing: border-box;
 }

@@ -217,11 +217,8 @@ export function registerStep4Export(ctx) {
     return `
       <div class="ux-s4-knia" data-ux-s4-knia>
         <div class="ux-s4-knia__head">
-          <div class="ux-s4-knia__title-group">
-            <span class="ux-s4-knia__label">KNIA standard</span>
-            <span class="ux-s4-knia__sub">Aligns with official KNIA scenario</span>
-          </div>
-          <ds-segmented class="ux-s4-knia__seg" data-ux-s4-knia-match value="${esc(matchVal)}" ${canEdit ? '' : 'disabled'} aria-label="KNIA standard alignment">
+          <span class="ux-s4-knia__label">Aligns with official KNIA scenario</span>
+          <ds-segmented class="ux-s4-knia__seg" data-ux-s4-knia-match value="${esc(matchVal)}" ${canEdit ? '' : 'disabled'} aria-label="Aligns with official KNIA scenario">
             <button value="yes">Yes</button>
             <button value="no">No</button>
             <button value="unknown">Unknown</button>
@@ -2281,11 +2278,10 @@ export function registerStep4Export(ctx) {
         ctx.fn.openKniaLibraryModal?.(c, {
           mode: 'knia',
           selectedKniaChart: currentRec.kniaChart,
-          undetermined: Boolean(currentRec.undetermined),
-          onSelect: ({ kniaChart, undetermined }) => {
+          onSelect: ({ kniaChart }) => {
             currentRec.match = 'no';
-            currentRec.kniaChart = undetermined ? null : (kniaChart || null);
-            currentRec.undetermined = Boolean(undetermined);
+            currentRec.kniaChart = kniaChart;
+            currentRec.undetermined = false;
             currentRec.draftKniaChart = currentRec.kniaChart;
             currentRec.draftUndetermined = currentRec.undetermined;
             syncKniaBody();
