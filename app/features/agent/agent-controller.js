@@ -38,7 +38,7 @@ export function registerAgentController(ctx) {
       if (/\b(edit\s+case|update\s+(?:case|location|policy|time|summary)|change\s+(?:policy|location)|replace\s+video|change\s+(?:customer|plate)|sửa\s+(?:thông\s*tin|tóm\s*tắt)|đổi\s+(?:hợp\s*đồng|địa\s*điểm|biển\s*số)|thay\s+video)\b/i.test(trimmed)) return 'uc51';
       if (/\b(switch\s+(?:to\s+)?(?:scenario|chart)|select\s+(?:scenario|chart)|add\s+scenario|change\s+chart|đổi\s+chart|chọn\s+chart)\b/i.test(trimmed) || (/\b(?:knia-?\d{3}|scenario\s+\d{3})\b/i.test(trimmed) && !/compare|why|explain/i.test(trimmed))) return 'uc52';
       if (/\b(add\s+evidence|edit\s+evidence|exclude\s+.*evidence|restore\s+.*evidence|manage\s+evidence|thêm\s+evidence|sửa\s+evidence|loại\s*trừ\s+evidence|khôi\s*phục\s+evidence)\b/i.test(trimmed)) return 'uc53';
-      if (/\b(agree\s+all|add\s+modifier|exclude\s+modifier|restore\s+modifier|agree\s+modifier|manage\s+modifier|đồng\s*thuận\s+tất\s*cả|thêm\s+yếu\s*tố|đồng\s*thuận\s+yếu\s*tố|loại\s*trừ\s+yếu\s*tố)\b/i.test(trimmed)) return 'uc54';
+      if (/\b(agree\s+all|add\s+(?:modifier|adjustment)|exclude\s+(?:modifier|adjustment)|restore\s+(?:modifier|adjustment)|agree\s+(?:modifier|adjustment)|manage\s+(?:modifier|adjustment)|đồng\s*thuận\s+tất\s*cả|thêm\s+yếu\s*tố|đồng\s*thuận\s+yếu\s*tố|loại\s*trừ\s+yếu\s*tố)\b/i.test(trimmed)) return 'uc54';
       return null;
     })();
 
@@ -86,7 +86,7 @@ export function registerAgentController(ctx) {
         : `No KNIA scenario selected on ${c.id}.`;
     } else if (lower.includes('final settled') || lower.includes('final fault ratio')) {
       const calc = computeNegotiatedRatio(c);
-      replyText = `${c.id}: ${calc.text} (Base ${c.baseRatio}, ${calc.agreedCount} agreed modifier${calc.agreedCount === 1 ? '' : 's'}).`;
+      replyText = `${c.id}: ${calc.text} (Base ${c.baseRatio}, ${calc.agreedCount} applied adjustment${calc.agreedCount === 1 ? '' : 's'}).`;
     } else if (lower.includes('audit trail')) {
       const entries = (store.activityLog || []).filter((l) => l.caseId === c.id).slice(0, 3);
       replyText = entries.length ? entries.map((l) => `${l.time} ${l.action}`).join(' · ') : `No audit logs for ${c.id}.`;
@@ -99,7 +99,7 @@ export function registerAgentController(ctx) {
         ? archivedCases.map((x) => `${x.id} (${x.baseRatio})`).join(', ')
         : 'No archived cases.';
     } else if (lower.includes('speed excess')) {
-      replyText = '+20 km/h speed excess applies a +10% contributory fault modifier.';
+      replyText = '+20 km/h speed excess applies a +10% contributory fault adjustment.';
     } else if (lower.includes('ai halt') || lower.includes('simulate halt')) {
       if (c.isClosed) replyText = 'Case is closed. Reopen to edit.';
       else {

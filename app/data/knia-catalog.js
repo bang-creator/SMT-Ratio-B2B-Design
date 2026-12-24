@@ -92,7 +92,7 @@ export const KNIA_CHART_CATALOG = [
           'Straight-moving vehicle exceeded posted limit by 26 km/h',
         ],
         summary: 'Split adjusted only when straight vehicle exceeded posted limit by more than 20 km/h.',
-        relevance: 'Confirms no upward fault modifier applies when approach speed stays within limit.',
+        relevance: 'Confirms no upward fault adjustment applies when approach speed stays within limit.',
       },
     ],
     precedents: [
@@ -295,7 +295,7 @@ export const KNIA_CHART_CATALOG = [
           'No turn indicator active during 30m approach prior to merge',
         ],
         summary: 'Added 10% fault to merging vehicle when 30m signal prior to lane change was absent.',
-        relevance: 'Supports insured -10% modifier if inactive blinker frame holds.',
+        relevance: 'Supports insured -10% adjustment if inactive blinker frame holds.',
       },
     ],
     precedents: [
@@ -481,7 +481,7 @@ export const KNIA_CHART_CATALOG = [
           'Oncoming straight vehicle operated under posted speed ceiling',
         ],
         summary: 'Maintained 60:40 split unless oncoming speed exceeded 20 km/h above corridor limit.',
-        relevance: 'Indicates straight speed verification protects against adverse modifier.',
+        relevance: 'Indicates straight speed verification protects against adverse adjustment.',
       },
     ],
     precedents: [
@@ -782,7 +782,7 @@ export const KNIA_CHART_CATALOG = [
           'Structural pillars obstructed reverse-bay mirror sightlines',
         ],
         summary: 'Excessive aisle speed shifts 10% comparative fault onto straight-moving garage driver.',
-        relevance: 'Supports modifier argument if aisle speed exceeded garage safety limit.',
+        relevance: 'Supports adjustment argument if aisle speed exceeded garage safety limit.',
       },
     ],
   },
@@ -1011,7 +1011,7 @@ export const SIMILAR_RESOLVED_CASES = {
       baseRatio: '20 : 80',
       settledRatio: '25 : 75',
       summary: 'Small upward insured adjustment accepted where parked delivery van delayed cross-traffic detection.',
-      assessment: 'Cautions that right-side sightline occlusion can invite a minor insured lookout modifier.',
+      assessment: 'Cautions that right-side sightline occlusion can invite a minor insured lookout adjustment.',
       source: 'CASE-2025-0741 · Scenario 205',
       basisFacts: [
         'Parked delivery van occluded cross-lane sightline near stop line',
@@ -1074,12 +1074,12 @@ export const SIMILAR_RESOLVED_CASES = {
       favorability: 'neutral',
       baseRatio: '30 : 70',
       settledRatio: '30 : 70',
-      summary: 'Both parties accepted standard 30:70 lane-change cut-in allocation without speed modifiers.',
+      summary: 'Both parties accepted standard 30:70 lane-change cut-in allocation without speed adjustments.',
       assessment: 'Establishes 30:70 baseline equilibrium when merge taper geometry affects both drivers equally.',
       source: 'CASE-2026-0073 · Scenario 252',
       basisFacts: [
         'Narrow merge taper pocket compressed lateral clearance',
-        'No speed or turn-signal modifier proved by telemetry',
+        'No speed or turn-signal adjustment proved by telemetry',
       ],
     },
   ],
@@ -1124,7 +1124,7 @@ export const SIMILAR_RESOLVED_CASES = {
       baseRatio: '40 : 60',
       settledRatio: '35 : 65',
       summary: 'Oncoming straight maintained green lane while left-turner crossed without gap clearance.',
-      assessment: 'Reinforces straight-corridor right-of-way and supports counterparty crossing-gap modifier.',
+      assessment: 'Reinforces straight-corridor right-of-way and supports counterparty crossing-gap adjustment.',
       source: 'CASE-2026-0095 · Scenario 221',
       basisFacts: [
         'Insured proceeded straight under steady green signal',
@@ -1283,7 +1283,7 @@ export const getSimilarResolvedCases = (chart) => {
       baseRatio: base,
       settledRatio: base,
       summary: 'Committee preserved standard baseline where no disqualifying speed or signal violation existed.',
-      assessment: 'Baseline reference when neither party exhibits aggravating conduct modifiers.',
+      assessment: 'Baseline reference when neither party exhibits aggravating conduct adjustments.',
       source: `CASE-2025-0835 · ${refScenario}`,
       basisFacts: [
         'Speed telemetry remained within posted limit',

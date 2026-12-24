@@ -39,7 +39,17 @@ export const renderUploadZoneHtml = ({
   </button>
 `;
 
-/** Shared modifier-card shell with explicit interactive/read-only variants. */
+export const renderApplicabilityCriteriaHtml = (contentHtml, legendHtml = '') => `
+  <div class="ux-as-basis">
+    <div class="ux-as-basis__head">
+      <span class="ux-as-detail__kicker">Applicability criteria</span>
+      ${legendHtml}
+    </div>
+    <p class="ux-as-basis__prose">${contentHtml}</p>
+  </div>
+`;
+
+/** Shared adjustment-card shell with explicit interactive/read-only variants. */
 export const renderModifierCardHtml = ({
   factor,
   sideKey,
@@ -80,6 +90,7 @@ export const renderModifierCardHtml = ({
         <div class="ux-mcard__meta">
           <span class="ux-mcard__dot" aria-hidden="true"></span>
           <span class="ux-mcard__party">${esc(partyLabel || '')}</span>
+          ${statusBadge}
         </div>
         <span class="ux-mcard__weight ux-num" data-ux-fdelta="${id}">${esc(signedLabel || '')}</span>
       </div>
@@ -91,7 +102,7 @@ export const renderModifierCardHtml = ({
       <div class="ux-collapse ux-mcard__note-wrap" data-open="${Boolean(noteOpen)}" ${noteOpen ? '' : 'inert'}>
         <div class="ux-collapse__inner">
           <div class="ux-mcard__note-inner">
-            <ds-textarea class="ux-mcard__note-input" autogrow rows="1" placeholder="Enter modifier details..." aria-label="Modifier details" data-ux-factor-note="${id}" value="${esc(detailText)}" ${isClosed ? 'disabled' : ''}></ds-textarea>
+            <ds-textarea class="ux-mcard__note-input" autogrow rows="1" placeholder="Enter adjustment details..." aria-label="Adjustment details" data-ux-factor-note="${id}" value="${esc(detailText)}" ${isClosed ? 'disabled' : ''}></ds-textarea>
           </div>
         </div>
       </div>
@@ -111,3 +122,36 @@ export const renderSuggestedScenariosHtml = (contentHtml) => `
     ${contentHtml}
   </div>
 `;
+
+/** Shared single-choice control for Step 3 and Ratio Config. */
+export const mountAdjustmentTypes = (group, { value = '', otherLabel = 'Other', onSelect } = {}) => {
+  if (!group.childElementCount) group.innerHTML = `
+    <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="substantial"><span class="ux-mod-cat-dot ux-mod-cat-dot--substantial" aria-hidden="true"></span><span>Substantial</span></button>
+    <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="severe"><span class="ux-mod-cat-dot ux-mod-cat-dot--severe" aria-hidden="true"></span><span>Severe</span></button>
+    <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="independent"><span class="ux-mod-cat-dot ux-mod-cat-dot--independent" aria-hidden="true"></span><span>${esc(otherLabel)}</span></button>
+  `;
+  const buttons = [...group.querySelectorAll('[data-ux-mod-cat]')];
+  const select = (key) => {
+    buttons.forEach((button) => {
+      const checked = button.dataset.uxModCat === key;
+      button.setAttribute('aria-checked', String(checked));
+      button.tabIndex = checked || (!key && button === buttons[0]) ? 0 : -1;
+    });
+  };
+  select(value);
+  buttons.forEach((button, index) => {
+    button.onclick = () => {
+      select(button.dataset.uxModCat);
+      onSelect(button.dataset.uxModCat);
+    };
+    button.onkeydown = (event) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = buttons[(index + step + buttons.length) % buttons.length];
+      next.click();
+      next.focus();
+    };
+  });
+  return () => select('');
+};

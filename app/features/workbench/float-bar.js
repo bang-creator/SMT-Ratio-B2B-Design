@@ -98,9 +98,6 @@ export function registerFloatBar(ctx) {
       if (floatBarCtrl.barEl?.dataset.phase === 'working') return;
       const curCase = getCase();
       if (!curCase) return;
-      const selObj = KNIA_CHART_CATALOG.find((ch) => ch.code === curCase.selectedChart) || null;
-      const actChart = selObj || KNIA_CHART_CATALOG[0];
-
       if (action === 'rerun-stopped') {
         const s = store.activeStep || 1;
         if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[s] = null;
@@ -110,21 +107,10 @@ export function registerFloatBar(ctx) {
       } else if (action === 'ask-fix') {
         bridge.setAgentPanelOpen?.(true);
         ctx.fn.appendCustomAgentMsg('Resolve paused analysis using impact timestamp 00:12.4', curCase);
-      } else if (action === 'next2' && selObj) {
-        ctx.fn.handleSelectChart(curCase, selObj.code, { forceExpand: true, goToStep2: true });
-      } else if (action === 'next3') {
-        ctx.fn.triggerStep2ToStep3(curCase, actChart);
+      } else if (['next2', 'next3', 'next4'].includes(action)) {
+        requestStepForward(curCase, store.activeStep + 1);
       } else if (action === 'go-s2') {
         ctx.fn.selectStep(2);
-      } else if (action === 'next4') {
-        ctx.fn.forkBranchOnStepForward?.(curCase, 3);
-        if (!curCase.isClosed && curCase.stage !== 'agreed') {
-          curCase.stage = 'agreed';
-          const nextCalc = computeNegotiatedRatio(curCase);
-          logActivity(curCase.id, 'NEGO', `Settled final fault split at ${nextCalc.text}`, 'Adjuster');
-          ctx.fn.renderCaseQueueRows();
-        }
-        ctx.fn.selectStep(4);
       } else if (action === 'confirm-report') {
         ctx.fn.confirmStep4Report?.(curCase);
       } else if (action === 'new-report-version') {
@@ -148,6 +134,45 @@ export function registerFloatBar(ctx) {
 
     floatBarCtrl.mounted = true;
     return floatBarCtrl;
+  }
+
+  // Both entry points use the same CTA gates and confirmation before changing the draft.
+  function requestStepForward(c, targetStep, { fromStepper = false } = {}) {
+    const from = store.activeStep;
+    const next = from + 1;
+    const needsConfirmation = ctx.fn.needsStepReanalysis(c, from);
+    if (fromStepper && !needsConfirmation) {
+      ctx.fn.selectStep(targetStep);
+      return;
+    }
+
+    const model = computeFloatBarModel(c);
+    if (model.ctaDisabled || model.ctaAction !== `next${next}`) return;
+
+    const advance = () => {
+      if (getCase() !== c || store.activeStep !== from) return;
+      if (next === 2) {
+        ctx.fn.handleSelectChart(c, c.selectedChart, { forceExpand: true, goToStep2: true });
+      } else if (next === 3) {
+        const chart = KNIA_CHART_CATALOG.find((item) => item.code === c.selectedChart) || KNIA_CHART_CATALOG[0];
+        ctx.fn.triggerStep2ToStep3(c, chart, { reanalysisConfirmed: needsConfirmation });
+      } else if (next === 4) {
+        if (!c.isClosed && c.stage !== 'agreed') {
+          c.stage = 'agreed';
+          const nextCalc = computeNegotiatedRatio(c);
+          logActivity(c.id, 'NEGO', `Settled final fault split at ${nextCalc.text}`, 'Adjuster');
+          ctx.fn.renderCaseQueueRows();
+        }
+        ctx.fn.selectStep(4);
+      }
+    };
+
+    if (!needsConfirmation) return advance();
+    ctx.fn.openRerunConfirmModal({
+      title: `Re-analyse Step ${next}?`,
+      description: `Your changes will trigger a new analysis and create a new draft branch. Your previous version will be preserved.`,
+      onConfirm: advance,
+    });
   }
 
   function computeFloatBarModel(c) {
@@ -645,6 +670,7 @@ export function registerFloatBar(ctx) {
     ctrl.lastSig = sig;
   }
 
+  ctx.fn.requestStepForward = requestStepForward;
   ctx.fn.floatBarCtrl = floatBarCtrl;
   ctx.fn.renderFloatBar = renderFloatBar;
 }

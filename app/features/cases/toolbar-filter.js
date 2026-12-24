@@ -1,7 +1,6 @@
 export function initCasesToolbarFilter() {
   const caseSearchInput = document.querySelector('[data-case-search]');
   const stateFilter = document.querySelector('[data-case-state-filter]');
-  const scenarioFilter = document.querySelector('[data-case-scenario-filter]');
   const faultFilter = document.querySelector('[data-case-fault-filter]');
   const caseFilterReset = document.querySelector('[data-view="cases"] [data-ds-filter-reset]');
   const caseViewTabs = document.querySelector('[data-case-view-tabs]');
@@ -13,14 +12,13 @@ export function initCasesToolbarFilter() {
   const caseEmptyRow = document.querySelector('[data-case-empty]');
   const reloadCasesBtn = document.querySelector('[data-action="reload-cases"]');
   let activeStateFilter = 'all';
-  let activeScenarioFilter = 'all';
   let activeFaultFilter = 'all';
   let isCaseGridView = false;
 
   const syncCasesFilterReset = () => {
     if (!caseFilterReset) return;
     const hasSearch = Boolean((caseSearchInput?.value || '').trim());
-    const hasFilter = activeStateFilter !== 'all' || activeScenarioFilter !== 'all' || activeFaultFilter !== 'all';
+    const hasFilter = activeStateFilter !== 'all' || activeFaultFilter !== 'all';
     caseFilterReset.hidden = !(hasSearch || hasFilter);
   };
 
@@ -32,13 +30,11 @@ export function initCasesToolbarFilter() {
       const isArchived = el.dataset.archived === 'true';
       const rowStage = el.dataset.stage || el.dataset.state || '';
       const matchesState = activeStateFilter === 'all' || rowStage === activeStateFilter;
-      const rowChart = el.dataset.chartCode || '';
-      const matchesScenario = activeScenarioFilter === 'all' || rowChart === activeScenarioFilter;
       const rowBias = el.dataset.faultBias || '';
       const matchesFault = activeFaultFilter === 'all' || rowBias === activeFaultFilter;
-      const rowText = (el.textContent || '').toLowerCase();
+      const rowText = `${el.textContent || ''} ${el.dataset.scenarioKey || ''} ${el.dataset.scenarioTitle || ''} ${el.dataset.chartCode || ''}`.toLowerCase();
       const matchesQuery = query.length === 0 || rowText.includes(query);
-      return !isArchived && matchesState && matchesScenario && matchesFault && matchesQuery;
+      return !isArchived && matchesState && matchesFault && matchesQuery;
     };
 
     getCaseRows().forEach((row) => {
@@ -72,10 +68,6 @@ export function initCasesToolbarFilter() {
     activeStateFilter = event.detail?.value || 'all';
     filterCaseTable();
   });
-  scenarioFilter?.addEventListener('ds-change', (event) => {
-    activeScenarioFilter = event.detail?.value || 'all';
-    filterCaseTable();
-  });
   faultFilter?.addEventListener('ds-change', (event) => {
     activeFaultFilter = event.detail?.value || 'all';
     filterCaseTable();
@@ -83,10 +75,8 @@ export function initCasesToolbarFilter() {
   caseFilterReset?.addEventListener('click', () => {
     if (caseSearchInput) caseSearchInput.value = '';
     if (stateFilter) stateFilter.value = '';
-    if (scenarioFilter) scenarioFilter.value = '';
     if (faultFilter) faultFilter.value = '';
     activeStateFilter = 'all';
-    activeScenarioFilter = 'all';
     activeFaultFilter = 'all';
     filterCaseTable();
   });

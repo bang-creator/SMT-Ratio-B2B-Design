@@ -697,7 +697,7 @@ export const buildStepsForRecord = (rec) => {
       summary: baseRatio,
       proseOnly: true,
       thinkingSteps: [
-        `Cross-referencing collision vector against ${profile.chart} (${scenario}) and checking applicable speed/reaction negligence modifiers...`,
+        `Cross-referencing collision vector against ${profile.chart} (${scenario}) and checking applicable speed/reaction negligence adjustments...`,
         `Matched ${profile.chart} with ${matchFit} precedent fit; ${profile.modifierSummary.toLowerCase()}, yielding finalized base ratio ${baseRatio}.`
       ],
       output: {

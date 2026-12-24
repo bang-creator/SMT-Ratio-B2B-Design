@@ -94,4 +94,8 @@ export const dsFieldStyles = css`
     outline: 2px solid var(--color-semantic-ring-focus);
     outline-offset: 2px;
   }
+  .control:has(> input:focus-visible),
+  :is(textarea, .trigger):focus-visible {
+    outline-offset: -2px;
+  }
 `;

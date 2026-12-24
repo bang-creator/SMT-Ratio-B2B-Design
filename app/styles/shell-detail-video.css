@@ -585,10 +585,16 @@
   overflow: visible;
 }
 
+/* A transitioning transform would still trap the fixed player inside the column. */
+.ds-detail-workspace--secondary:has(.ds-video-player[data-fullscreen="true"]) {
+  transition: none;
+  transform: none;
+}
+
 .ds-video-player[data-fullscreen="true"] {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
   gap: 0;

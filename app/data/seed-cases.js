@@ -519,7 +519,7 @@ export const buildInitialCases = () => {
         { id: 'sec1', title: '1. Case metadata', enabled: true, body: `${id} | Plate ${plate} | ${meta.location}` },
         { id: 'sec2', title: '2. Video keyframes', enabled: true, body: 'Synced 4 feeds on 0:30.00 timeline (impact 0:15.00).' },
         { id: 'sec3', title: '3. Accident scenario', enabled: true, body: `${scenarioLabel(meta.selectedChart || 'KNIA-205')} confirmed.` },
-        { id: 'sec4', title: '4. Final split', enabled: true, body: 'Agreed modifiers signed off.' },
+        { id: 'sec4', title: '4. Final split', enabled: true, body: 'Agreed adjustments signed off.' },
       ],
       noticeChannel: 'kakao',
       noticeMessage: `${id} (${plate})\n${scenarioLabel(meta.selectedChart || 'KNIA-205')} · ${ratio}\nVerified clips attached.`,

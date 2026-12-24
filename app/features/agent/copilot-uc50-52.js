@@ -407,9 +407,13 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
     }
     const codeM = trimmed.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
     let matchedChart = null;
+    const isChartEnabled = (code) => ctx.fn.isChartSelectionEnabled?.(code, targetCase.selectedChart) !== false;
     if (codeM) {
       const wantedCode = `KNIA-${codeM[1]}`;
       matchedChart = KNIA_CHART_CATALOG.find((x) => x.code === wantedCode) || null;
+      if (matchedChart && !isChartEnabled(matchedChart.code)) {
+        return { text: `${scenarioLabel(matchedChart)} is disabled in Ratio Config.` };
+      }
       if (!matchedChart) {
         return {
           text: '',
@@ -420,7 +424,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
               text: 'KNIA scenario',
               placeholder: 'KNIA code, e.g. KNIA-203',
               valuePrefix: 'Switch to ',
-              options: KNIA_CHART_CATALOG.map((x) => ({
+              options: KNIA_CHART_CATALOG.filter((x) => isChartEnabled(x.code)).map((x) => ({
                 label: `${scenarioLabel(x)} (${x.baseRatio})`,
                 value: `Switch to ${x.code}`,
               })),
@@ -440,13 +444,14 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
     } else {
       const words = lower.split(/\s+/).filter((w) => w.length >= 3 && !['select', 'switch', 'scenario', 'chart', 'change', 'chọn', 'đổi'].includes(w));
       const candidates = words.length
-        ? KNIA_CHART_CATALOG.filter((x) => words.some((w) => `${x.title} ${x.category} ${x.code}`.toLowerCase().includes(w)))
-        : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart);
+        ? KNIA_CHART_CATALOG.filter((x) => isChartEnabled(x.code) && words.some((w) => `${x.title} ${x.category} ${x.code}`.toLowerCase().includes(w)))
+        : KNIA_CHART_CATALOG.filter((x) => x.code !== targetCase.selectedChart && isChartEnabled(x.code));
       if (candidates.length === 1) {
         matchedChart = candidates[0];
       } else {
         store.agentDraftBySession[activeSess.id] = { uc: 'uc52', caseId: targetCase.id };
-        const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG).filter((x) => x.code !== targetCase.selectedChart);
+        const chartChoices = (candidates.length ? candidates : KNIA_CHART_CATALOG)
+          .filter((x) => x.code !== targetCase.selectedChart && isChartEnabled(x.code));
         return {
           text: '',
           questionPrompt: {
@@ -466,6 +471,7 @@ export function handleCopilotUc50To52(ctx, { trimmed, lower, activeView, c, acti
                 const codeM = raw.match(/\b(?:knia-?|scenario\s+|chart\s+)?(\d{3})\b/i);
                 const ch = codeM ? KNIA_CHART_CATALOG.find((x) => x.code === `KNIA-${codeM[1]}`) : null;
                 if (!ch) return { error: 'KNIA chart not found.' };
+                if (!isChartEnabled(ch.code)) return { error: `${scenarioLabel(ch)} is disabled in Ratio Config.` };
                 if (ch.code === targetCase.selectedChart) return { error: `Already using ${scenarioLabel(ch)}.` };
                 return { error: '', okHint: `${scenarioLabel(ch)} (${ch.baseRatio})` };
               },

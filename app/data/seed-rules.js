@@ -1,12 +1,14 @@
+import { KNIA_CHART_CATALOG } from './knia-catalog.js';
+
 export const RULE_TYPE_META = {
   chart_selection: {
-    label: 'Chart',
-    fullLabel: 'Chart selection rule',
+    label: 'Scenario',
+    fullLabel: 'Accident scenario rule',
     tone: 'info',
   },
   adjustment: {
     label: 'Adjustment',
-    fullLabel: 'Adjustment rule',
+    fullLabel: 'Adjustment',
     tone: 'purple',
   },
   reference_selection: {
@@ -18,14 +20,14 @@ export const RULE_TYPE_META = {
 
 export const RULE_TYPE_OPTIONS = [
   ['all', 'All types'],
-  ['chart_selection', 'Chart selection'],
+  ['chart_selection', 'Accident scenario'],
   ['adjustment', 'Adjustment'],
   ['reference_selection', 'Reference selection'],
 ];
 
 export const RULE_PURPOSE_OPTIONS = [
   ['all', 'All purposes'],
-  ['chart_matching', 'Chart matching'],
+  ['chart_matching', 'Scenario matching'],
   ['ratio_adjustment', 'Ratio adjustment'],
   ['similar_case', 'Similar case lookup'],
   ['regulation', 'Regulation lookup'],
@@ -38,13 +40,13 @@ export const RULE_STATUS_OPTIONS = [
 ];
 
 export const RULE_PURPOSE_LABELS = {
-  chart_matching: 'Chart matching',
+  chart_matching: 'Scenario matching',
   ratio_adjustment: 'Ratio adjustment',
   similar_case: 'Similar case lookup',
   regulation: 'Regulation lookup',
 };
 
-export const buildInitialRules = () => [
+const configuredRules = () => [
   {
     id: 'R-001',
     code: 'R-001',
@@ -231,6 +233,10 @@ export const buildInitialRules = () => [
     id: 'R-007',
     code: 'R-007',
     type: 'adjustment',
+    adjustmentType: 'substantial',
+    groupId: null,
+    exclusionGroupId: null,
+    modifierId: 'mod-no-turn-signal',
     name: 'No turn signal before cut-in',
     purpose: 'ratio_adjustment',
     purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
@@ -244,6 +250,8 @@ export const buildInitialRules = () => [
     details: {
       deltaLabel: '+10%',
       deltaPct: 10,
+      signedPct: 10,
+      category: 'substantial',
       affectedParty: 'Lane-changing party',
       condition: 'Blinker inactive >= 15 frames pre-cross',
       requiredEvidence: 'Dashcam / CCTV indicator frame',
@@ -256,6 +264,9 @@ export const buildInitialRules = () => [
     id: 'R-008',
     code: 'R-008',
     type: 'adjustment',
+    adjustmentType: 'severe',
+    groupId: 'group-speed',
+    exclusionGroupId: 'group-speed',
     name: 'Excess speed (+20 km/h over limit)',
     purpose: 'ratio_adjustment',
     purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
@@ -269,6 +280,8 @@ export const buildInitialRules = () => [
     details: {
       deltaLabel: '+10% – +20%',
       deltaPct: 15,
+      signedPct: 15,
+      category: 'severe',
       affectedParty: 'Speeding party',
       condition: 'Measured velocity >= limit + 20 km/h',
       requiredEvidence: 'Optical-flow / EDR speed log',
@@ -281,6 +294,9 @@ export const buildInitialRules = () => [
     id: 'R-009',
     code: 'R-009',
     type: 'adjustment',
+    adjustmentType: 'other',
+    groupId: null,
+    exclusionGroupId: null,
     name: 'Obstructed corner sightline',
     purpose: 'ratio_adjustment',
     purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
@@ -294,6 +310,8 @@ export const buildInitialRules = () => [
     details: {
       deltaLabel: '+5%',
       deltaPct: 5,
+      signedPct: 5,
+      category: 'independent',
       affectedParty: 'Obstructed entering party',
       condition: 'Blind cone blocked < 1.0s pre-entry',
       requiredEvidence: 'Wide-angle sightline keyframe',
@@ -304,9 +322,126 @@ export const buildInitialRules = () => [
     ],
   },
   {
+    id: 'R-015',
+    code: 'R-015',
+    type: 'adjustment',
+    adjustmentType: 'substantial',
+    groupId: 'group-speed',
+    exclusionGroupId: 'group-speed',
+    name: 'Moderate speed excess (+10 km/h over limit)',
+    purpose: 'ratio_adjustment',
+    purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
+    scopeLabel: 'KNIA-205 · 203 · 221',
+    chartCodes: ['KNIA-205', 'KNIA-203', 'KNIA-221'],
+    enabled: true,
+    updatedAt: '12/12 · 10:30',
+    updatedBy: 'Governance Mgr',
+    relatedCaseIds: ['CASE-2026-0148', 'CASE-2026-0144'],
+    relatedRuns: 0,
+    details: {
+      modifierId: 'mod-speed-10',
+      deltaLabel: '+15%',
+      deltaPct: 15,
+      signedPct: 15,
+      category: 'substantial',
+      affectedParty: 'Speeding party',
+      condition: 'Measured velocity >= limit + 10 km/h',
+      requiredEvidence: 'Optical-flow / EDR speed log',
+    },
+    modifierId: 'mod-speed-10',
+    history: [{ time: '12/12 · 10:30', actor: 'Governance Mgr', status: 'Enabled', reason: 'Speed threshold alternatives.' }],
+  },
+  {
+    id: 'R-016',
+    code: 'R-016',
+    type: 'adjustment',
+    adjustmentType: 'other',
+    groupId: 'group-lane-changes',
+    exclusionGroupId: 'group-lane-changes',
+    name: 'Late merge',
+    purpose: 'ratio_adjustment',
+    purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
+    scopeLabel: 'KNIA-252',
+    chartCodes: ['KNIA-252'],
+    enabled: true,
+    updatedAt: '12/12 · 10:30',
+    updatedBy: 'Governance Mgr',
+    relatedCaseIds: [],
+    relatedRuns: 0,
+    details: {
+      deltaLabel: '+10%',
+      deltaPct: 10,
+      signedPct: 10,
+      category: 'other',
+      affectedParty: 'Applicable party',
+      condition: 'Late merge observed before contact',
+      requiredEvidence: 'Lane-change video evidence',
+    },
+    history: [{ time: '12/12 · 10:30', actor: 'Governance Mgr', status: 'Enabled', reason: 'Lane-change alternatives.' }],
+  },
+  {
+    id: 'R-017',
+    code: 'R-017',
+    type: 'adjustment',
+    adjustmentType: 'other',
+    groupId: 'group-lane-changes',
+    exclusionGroupId: 'group-lane-changes',
+    name: 'Evasive merge',
+    purpose: 'ratio_adjustment',
+    purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
+    scopeLabel: 'KNIA-252',
+    chartCodes: ['KNIA-252'],
+    enabled: true,
+    updatedAt: '12/12 · 10:30',
+    updatedBy: 'Governance Mgr',
+    relatedCaseIds: [],
+    relatedRuns: 0,
+    details: {
+      deltaLabel: '-10%',
+      deltaPct: 10,
+      signedPct: -10,
+      category: 'other',
+      affectedParty: 'Applicable party',
+      condition: 'Evasive merge increased stopping distance',
+      requiredEvidence: 'Lane-change video evidence',
+    },
+    history: [{ time: '12/12 · 10:30', actor: 'Governance Mgr', status: 'Enabled', reason: 'Lane-change alternatives.' }],
+  },
+  {
+    id: 'R-018',
+    code: 'R-018',
+    type: 'adjustment',
+    adjustmentType: 'other',
+    groupId: 'group-lane-changes',
+    exclusionGroupId: 'group-lane-changes',
+    name: 'Abrupt cut-in',
+    purpose: 'ratio_adjustment',
+    purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
+    scopeLabel: 'KNIA-252',
+    chartCodes: ['KNIA-252'],
+    enabled: true,
+    updatedAt: '12/12 · 10:30',
+    updatedBy: 'Governance Mgr',
+    relatedCaseIds: [],
+    relatedRuns: 0,
+    details: {
+      deltaLabel: '+15%',
+      deltaPct: 15,
+      signedPct: 15,
+      category: 'other',
+      affectedParty: 'Applicable party',
+      condition: 'Abrupt cut-in preceded contact',
+      requiredEvidence: 'Lane-change video evidence',
+    },
+    history: [{ time: '12/12 · 10:30', actor: 'Governance Mgr', status: 'Enabled', reason: 'Lane-change alternatives.' }],
+  },
+  {
     id: 'R-010',
     code: 'R-010',
     type: 'adjustment',
+    adjustmentType: 'other',
+    groupId: null,
+    exclusionGroupId: null,
     name: 'Wide U-turn into outer lane 2',
     purpose: 'ratio_adjustment',
     purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
@@ -320,6 +455,8 @@ export const buildInitialRules = () => [
     details: {
       deltaLabel: '+5%',
       deltaPct: 5,
+      signedPct: 5,
+      category: 'independent',
       affectedParty: 'U-turning party',
       condition: 'Sweep exits bay into outer lane 2',
       requiredEvidence: 'CCTV arc trace / divider cross',
@@ -332,6 +469,9 @@ export const buildInitialRules = () => [
     id: 'R-011',
     code: 'R-011',
     type: 'adjustment',
+    adjustmentType: 'severe',
+    groupId: 'group-signal',
+    exclusionGroupId: 'group-signal',
     name: 'Severe red breach (>1.5s)',
     purpose: 'ratio_adjustment',
     purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
@@ -345,6 +485,8 @@ export const buildInitialRules = () => [
     details: {
       deltaLabel: '+10%',
       deltaPct: 10,
+      signedPct: 10,
+      category: 'severe',
       affectedParty: 'Red-light violator',
       condition: 'Stop-bar entry >= 1.5s after red',
       requiredEvidence: 'Synced signal timestamp frame',
@@ -371,7 +513,7 @@ export const buildInitialRules = () => [
       sources: ['KNIA Disputes', 'Settled Cases'],
       threshold: 'Similarity >= 80%',
       thresholdPct: 80,
-      lookupCondition: 'Matches topology, signal state, and modifier pattern',
+      lookupCondition: 'Matches topology, signal state, and adjustment pattern',
       outputResult: 'Top 2–3 comparable rulings in Step 2',
       clauseNote: 'References only — KNIA clauses stay bound to the chart.',
     },
@@ -433,3 +575,22 @@ export const buildInitialRules = () => [
     ],
   },
 ];
+
+export const buildInitialRules = () => {
+  const rules = configuredRules();
+  const configured = new Set(rules.map((rule) => rule.details?.chartCode));
+  for (const chart of KNIA_CHART_CATALOG) {
+    if (configured.has(chart.code)) continue;
+    rules.push({
+      id: chart.code, code: chart.code, type: 'chart_selection', name: chart.title,
+      purpose: 'chart_matching', purposeLabel: RULE_PURPOSE_LABELS.chart_matching,
+      scopeLabel: chart.code, chartCodes: [chart.code], enabled: true, updatedAt: '—',
+      relatedCaseIds: [], history: [],
+      details: {
+        chartCode: chart.code, chartShort: chart.short, baseRatio: chart.baseRatio,
+        insuredPct: chart.insuredFault, conditions: chart.criteria, scopeSummary: chart.category,
+      },
+    });
+  }
+  return rules;
+};

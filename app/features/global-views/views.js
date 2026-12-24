@@ -3,10 +3,10 @@ import {
   clampRatioUnit,
   esc,
   getActivityCategoryBadge,
+  formatKniaScenarioPill,
   renderScenarioPillHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
-import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { ARCHIVED_STAGE_OPTIONS, STAGE_META } from '../../data/constants.js';
 import {
   createTablePagination,
@@ -176,20 +176,12 @@ export function registerGlobalViews(ctx) {
 
   let archivedStageFilter = 'all';
 
-  let archivedScenarioFilter = 'all';
-
   let archivedViewMode = 'list';
 
   const archivedPager = createTablePagination({
     defaultPageSize: 10,
     onChange: () => renderArchivedView(),
   });
-
-  const ARCHIVED_SCENARIO_OPTIONS = [
-    ['all', 'All scenarios'],
-    ['pending', 'Pending'],
-    ...KNIA_CHART_CATALOG.map((ch) => [ch.code, scenarioLabel(ch)]),
-  ];
 
   const renderArchivedView = () => {
     const sec = ctx.fn.viewSections.archived;
@@ -206,8 +198,6 @@ export function registerGlobalViews(ctx) {
             <ds-input type="search" pill clearable data-ux-arch-search placeholder="Search archived cases..." aria-label="Search archived cases"></ds-input>
 
             <ds-select variant="filter" clearable data-ux-arch-stage placeholder="Stage" aria-label="Filter archived cases by stage"></ds-select>
-
-            <ds-select variant="filter" clearable searchable search-placeholder="Search scenarios..." data-ux-arch-scenario placeholder="Scenario" aria-label="Filter archived cases by scenario"></ds-select>
 
             <ds-button variant="ghost" size="sm" icon-only data-ds-filter-reset aria-label="Clear all filters" title="Clear all filters" hidden>
               <ds-icon name="close" size="14"></ds-icon>
@@ -248,11 +238,9 @@ export function registerGlobalViews(ctx) {
 
       const archSearchEl = sec.querySelector('[data-ux-arch-search]');
       const archStageEl = sec.querySelector('[data-ux-arch-stage]');
-      const archScenarioEl = sec.querySelector('[data-ux-arch-scenario]');
       const archViewEl = sec.querySelector('[data-ux-arch-view]');
       archivedPager.bind(sec.querySelector('[data-ux-arch-pagination]'), sec.querySelector('.ds-workspace-table'));
       ctx.fn.setFilterSelectOptions(archStageEl, ARCHIVED_STAGE_OPTIONS, archivedStageFilter);
-      ctx.fn.setFilterSelectOptions(archScenarioEl, ARCHIVED_SCENARIO_OPTIONS, archivedScenarioFilter);
 
       archSearchEl?.addEventListener('input', (e) => {
         archivedSearchQ = (e.target.value || '').trim().toLowerCase();
@@ -264,19 +252,12 @@ export function registerGlobalViews(ctx) {
         archivedPager.resetPage();
         renderArchivedView();
       });
-      archScenarioEl?.addEventListener('ds-change', (e) => {
-        archivedScenarioFilter = e.detail?.value || 'all';
-        archivedPager.resetPage();
-        renderArchivedView();
-      });
       sec.querySelector('[data-ux-arch-shell] [data-ds-filter-reset]')?.addEventListener('click', () => {
         archivedSearchQ = '';
         archivedStageFilter = 'all';
-        archivedScenarioFilter = 'all';
         archivedPager.resetPage();
         if (archSearchEl) archSearchEl.value = '';
         if (archStageEl) archStageEl.value = '';
-        if (archScenarioEl) archScenarioEl.value = '';
         queueMicrotask(renderArchivedView);
       });
       archViewEl?.addEventListener('ds-change', (e) => {
@@ -287,7 +268,7 @@ export function registerGlobalViews(ctx) {
 
     const archResetBtn = sec.querySelector('[data-ux-arch-shell] [data-ds-filter-reset]');
     if (archResetBtn) {
-      archResetBtn.hidden = !(archivedSearchQ || archivedStageFilter !== 'all' || archivedScenarioFilter !== 'all');
+      archResetBtn.hidden = !(archivedSearchQ || archivedStageFilter !== 'all');
     }
 
     const tbodyEl = sec.querySelector('[data-ux-arch-tbody]');
@@ -308,10 +289,9 @@ export function registerGlobalViews(ctx) {
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
       const matchesStage = archivedStageFilter === 'all' || c.stage === archivedStageFilter || String(stageInfo.step) === archivedStageFilter;
-      const matchesScenario = archivedScenarioFilter === 'all' || (c.selectedChart || 'pending') === archivedScenarioFilter;
-      const haystack = `${c.id} ${c.plate} ${c.scenario || ''} ${c.selectedChart || ''} ${scenarioTitle} ${stageInfo.label} ${c.baseRatio}`.toLowerCase();
+      const haystack = `${c.id} ${c.plate} ${c.scenario || ''} ${c.selectedChart || ''} ${formatKniaScenarioPill(c)} ${scenarioTitle} ${stageInfo.label} ${c.baseRatio}`.toLowerCase();
       const matchesSearch = !archivedSearchQ || haystack.includes(archivedSearchQ);
-      return matchesStage && matchesScenario && matchesSearch;
+      return matchesStage && matchesSearch;
     });
 
     const restoreBtnHtml = (caseId) => `

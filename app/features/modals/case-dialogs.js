@@ -1,4 +1,4 @@
-import { renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
+import { mountAdjustmentTypes, renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   esc,
   getActivityCategoryBadge,
@@ -7,9 +7,14 @@ import {
   renderMiniSplitSvg,
   renderVideoSlotMetaHtml,
 } from '../../shared/formatters.js';
-import { getTopAiSuggestedCharts, parseRatioInsuredPct } from '../../shared/ratio-math.js';
+import {
+  getModifierDisplayPct,
+  getSelectedChart,
+  getTopAiSuggestedCharts,
+  parseRatioInsuredPct,
+} from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
-import { MODIFIER_CATALOG, getCatalogModifierById, renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
+import { getLiveAdjustmentOptions, renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
 import { ICON_PLUS } from '../../data/icons.js';
 import { SLOT_PRESETS } from '../../data/constants.js';
 import {
@@ -418,6 +423,8 @@ export function registerCaseDialogs(ctx) {
 
     const applyManualChartSelection = (code) => {
       if (c.isClosed || !code) return;
+      const preservedCode = isKniaMode ? selectedKniaChart : c.selectedChart;
+      if (ctx.fn.isChartSelectionEnabled?.(code, preservedCode) === false) return;
       if (isKniaMode) {
         options.onSelect?.({ kniaChart: code });
         closeDialogSmooth(dlg);
@@ -486,9 +493,15 @@ export function registerCaseDialogs(ctx) {
       if (isKniaMode) {
         const appliedCode = c.selectedChart || null;
         // Fill the prototype's three slots before search so filtering never promotes other cards.
-        const ranked = getTopAiSuggestedCharts(c, 4).filter((ch) => ch.code !== appliedCode);
+        const ranked = getTopAiSuggestedCharts(c, 4).filter((ch) => (
+          ch.code !== appliedCode
+          && ctx.fn.isChartSelectionEnabled?.(ch.code, selectedKniaChart) !== false
+        ));
         const rankedCodes = new Set(ranked.map((ch) => ch.code));
-        const available = KNIA_CHART_CATALOG.filter((ch) => ch.code !== appliedCode);
+        const available = KNIA_CHART_CATALOG.filter((ch) => (
+          ch.code !== appliedCode
+          && ctx.fn.isChartSelectionEnabled?.(ch.code, selectedKniaChart) !== false
+        ));
         const suggested = [...ranked, ...available.filter((ch) => !rankedCodes.has(ch.code))].slice(0, 3);
         const suggestedCodes = new Set(suggested.map((ch) => ch.code));
         const aiSuggested = suggested.filter(matchesSearch);
@@ -515,6 +528,7 @@ export function registerCaseDialogs(ctx) {
       } else {
         const filtered = KNIA_CHART_CATALOG.filter((ch) => (
           (activeLibType === 'all' || getChartTypeGroup(ch) === activeLibType)
+          && ctx.fn.isChartSelectionEnabled?.(ch.code, c.selectedChart) !== false
           && matchesSearch(ch)
         ));
         wrap.innerHTML = filtered.length === 0 ? '<p class="ux-lib-empty">No matching accident cases</p>' : `
@@ -617,6 +631,7 @@ export function registerCaseDialogs(ctx) {
     mode: 'empty',
     catalogId: null,
     customCategory: '',
+    adjustmentOption: null,
     query: '',
     activeIndex: -1,
   };
@@ -625,6 +640,8 @@ export function registerCaseDialogs(ctx) {
     const dlg = dialogs.addModifier;
     if (!dlg || !c || c.isClosed) return;
     modState.caseRef = c;
+    const chart = getSelectedChart(c);
+    let liveOptions = getLiveAdjustmentOptions(store.rules, chart?.code, store.ruleModifierGroups);
 
     const form = dlg.querySelector('[data-ux-add-modifier-form]');
     const sideInput = dlg.querySelector('#ux-nf-side');
@@ -645,8 +662,18 @@ export function registerCaseDialogs(ctx) {
     const backCatalogBtn = dlg.querySelector('[data-ux-mod-back-catalog]');
     const reasonErrorEl = dlg.querySelector('[data-ux-mod-reason-error]');
     const catFieldEl = dlg.querySelector('[data-ux-mod-cat-field]');
-    const catBtns = Array.from(dlg.querySelectorAll('[data-ux-mod-cat]'));
     const catErrorEl = dlg.querySelector('[data-ux-mod-cat-error]');
+
+    const resetCategory = mountAdjustmentTypes(dlg.querySelector('[data-ux-mod-cat-group]'), {
+      otherLabel: 'Independent',
+      onSelect: (key) => {
+        modState.customCategory = key;
+        if (catErrorEl) {
+          catErrorEl.textContent = '';
+          catErrorEl.hidden = true;
+        }
+      },
+    });
 
     const clearErrors = () => {
       if (reasonErrorEl) {
@@ -660,10 +687,16 @@ export function registerCaseDialogs(ctx) {
     };
 
     const syncDeltaSign = () => {
-      const side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
+      const catalogPct = modState.mode === 'catalog' ? Number(modState.adjustmentOption?.signedPct) : NaN;
+      const rawPct = Number(deltaInput?.value);
+      const signed = Number.isFinite(catalogPct)
+        ? catalogPct
+        : (Number.isFinite(rawPct) ? rawPct : 0);
       if (deltaSignEl) {
-        deltaSignEl.textContent = side === 'insured' ? '+' : '\u2212';
-        deltaSignEl.dataset.side = side;
+        deltaSignEl.textContent = Number.isFinite(catalogPct)
+          ? (signed === 0 ? '' : signed < 0 ? '\u2212' : '+')
+          : (sideInput?.value === 'insured' ? '+' : '\u2212');
+        deltaSignEl.dataset.side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
       }
     };
 
@@ -678,10 +711,22 @@ export function registerCaseDialogs(ctx) {
       activeBtn?.scrollIntoView({ block: 'nearest' });
     };
 
+    const getPickerOptions = () => {
+      const currentChart = getSelectedChart(modState.caseRef);
+      liveOptions = getLiveAdjustmentOptions(store.rules, currentChart?.code, store.ruleModifierGroups);
+      const currentFactors = (modState.caseRef?.factors || []).filter((factor) => !factor.archivedUnder);
+      const side = sideInput?.value === 'insured' ? 'insured' : 'counterparty';
+      return liveOptions.filter((option) => !currentFactors.some((factor) => (
+        factor.side === side
+        && (factor.adjustmentId === option.ruleId || (factor.catalogId && factor.catalogId === option.catalogId))
+      )));
+    };
+
     const renderCatalogList = () => {
       if (!listEl) return;
       const q = modState.query.trim().toLowerCase();
-      const matches = MODIFIER_CATALOG.filter((item) => {
+      const available = getPickerOptions();
+      const matches = available.filter((item) => {
         if (!q) return true;
         if (item.reason.toLowerCase().includes(q)) return true;
         if (item.category.toLowerCase().includes(q)) return true;
@@ -690,17 +735,22 @@ export function registerCaseDialogs(ctx) {
       modState.activeIndex = matches.length > 0 ? 0 : (customBtn ? 0 : -1);
 
       if (matches.length === 0) {
-        listEl.innerHTML = '<div class="ux-mod-picker__empty">No matching catalog modifiers</div>';
+        const message = !liveOptions.length ? 'No active adjustments.'
+          : !available.length ? 'All available adjustments have already been added for this party. Try switching parties.'
+          : 'No adjustments found.';
+        listEl.innerHTML = `<div class="ux-mod-picker__empty">${message}</div>`;
       } else {
         listEl.innerHTML = matches.map((item) => {
           const isSelected = modState.mode === 'catalog' && modState.catalogId === item.id;
+          const signed = Number(item.signedPct) || 0;
+          const signedLabel = `${signed < 0 ? '−' : '+'}${Math.abs(signed)}%`;
           return `
             <button type="button" class="ux-mod-picker__opt" role="option" aria-selected="${isSelected}" data-ux-mod-opt="${esc(item.id)}">
               <span class="ux-mod-picker__opt-main">
                 <span class="ux-mod-picker__opt-title">${esc(item.reason)}</span>
                 <span class="ux-mod-picker__opt-badges">${renderModifierBadgesHtml(item)}</span>
               </span>
-              <span class="ux-mod-picker__opt-pts ux-num">${item.points}%</span>
+              <span class="ux-mod-picker__opt-pts ux-num">${signedLabel}</span>
             </button>
           `;
         }).join('');
@@ -709,21 +759,23 @@ export function registerCaseDialogs(ctx) {
       if (customLabelEl) {
         const trimmed = modState.query.trim();
         const exactMatch = trimmed
-          ? MODIFIER_CATALOG.some((item) => item.reason.toLowerCase() === trimmed.toLowerCase())
+          ? available.some((item) => item.reason.toLowerCase() === trimmed.toLowerCase())
           : false;
         customLabelEl.textContent = trimmed && !exactMatch
-          ? `Use "${trimmed}" as custom reason`
-          : 'Custom reason...';
+          ? `Use "${trimmed}" as custom adjustment`
+          : 'Custom adjustment...';
       }
+
       syncFocusHighlight();
     };
 
     const selectCatalogItem = (id) => {
-      const item = getCatalogModifierById(id);
+      const item = getPickerOptions().find((option) => option.id === id);
       if (!item) return;
       modState.mode = 'catalog';
       modState.catalogId = item.id;
       modState.customCategory = '';
+      modState.adjustmentOption = item;
       clearErrors();
 
       if (popover) popover.hidden = false;
@@ -738,15 +790,17 @@ export function registerCaseDialogs(ctx) {
       if (customWrapEl) customWrapEl.hidden = true;
       if (catFieldEl) catFieldEl.hidden = true;
       if (deltaInput) {
-        deltaInput.value = String(item.points);
+        deltaInput.value = String(Math.abs(Number(item.signedPct) || 0));
         deltaInput.disabled = true;
       }
+      syncDeltaSign();
       popover?.hide?.(true);
     };
 
     const enterCustomMode = (prefillText = '') => {
       modState.mode = 'custom';
       modState.catalogId = null;
+      modState.adjustmentOption = null;
       modState.customCategory = '';
       clearErrors();
 
@@ -758,12 +812,13 @@ export function registerCaseDialogs(ctx) {
       }
       if (customWrapEl) customWrapEl.hidden = false;
       if (catFieldEl) catFieldEl.hidden = false;
-      catBtns.forEach((btn) => btn.setAttribute('aria-checked', 'false'));
+      resetCategory();
       if (titleInput) titleInput.value = prefillText;
       if (deltaInput) {
         deltaInput.disabled = false;
         if (!String(deltaInput.value ?? '').trim()) deltaInput.value = '10';
       }
+      syncDeltaSign();
       requestAnimationFrame(() => {
         titleInput?.focus({ preventScroll: true });
       });
@@ -773,6 +828,7 @@ export function registerCaseDialogs(ctx) {
       modState.mode = 'empty';
       modState.catalogId = null;
       modState.customCategory = '';
+      modState.adjustmentOption = null;
       modState.query = '';
       clearErrors();
 
@@ -784,10 +840,11 @@ export function registerCaseDialogs(ctx) {
       }
       if (popover) popover.hidden = false;
       if (triggerValEl) {
-        triggerValEl.textContent = 'Select or search modifier...';
+        triggerValEl.textContent = 'Select or search adjustment...';
         triggerValEl.dataset.placeholder = 'true';
       }
       if (searchInput) searchInput.value = '';
+      if (titleInput) titleInput.value = '';
       if (deltaInput) {
         deltaInput.value = '10';
         deltaInput.disabled = true;
@@ -805,6 +862,7 @@ export function registerCaseDialogs(ctx) {
     modState.mode = 'empty';
     modState.catalogId = null;
     modState.customCategory = '';
+    modState.adjustmentOption = null;
     modState.query = '';
     modState.activeIndex = -1;
     clearErrors();
@@ -823,7 +881,7 @@ export function registerCaseDialogs(ctx) {
     }
     if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
     if (triggerValEl) {
-      triggerValEl.textContent = 'Select or search modifier...';
+      triggerValEl.textContent = 'Select or search adjustment...';
       triggerValEl.dataset.placeholder = 'true';
     }
     if (selectedBadgesEl) {
@@ -832,7 +890,7 @@ export function registerCaseDialogs(ctx) {
     }
     if (customWrapEl) customWrapEl.hidden = true;
     if (catFieldEl) catFieldEl.hidden = true;
-    catBtns.forEach((btn) => btn.setAttribute('aria-checked', 'false'));
+    resetCategory();
     syncDeltaSign();
     renderCatalogList();
 
@@ -903,8 +961,7 @@ export function registerCaseDialogs(ctx) {
       });
 
       customBtn?.addEventListener('click', () => {
-        const prefill = modState.query.trim();
-        enterCustomMode(prefill);
+        enterCustomMode(modState.query.trim());
       });
 
       backCatalogBtn?.addEventListener('click', () => {
@@ -918,43 +975,18 @@ export function registerCaseDialogs(ctx) {
         }
       });
 
-      catBtns.forEach((btn, idx) => {
-        btn.addEventListener('click', () => {
-          const cat = btn.dataset.uxModCat || '';
-          modState.customCategory = cat;
-          catBtns.forEach((b) => b.setAttribute('aria-checked', b === btn ? 'true' : 'false'));
-          if (catErrorEl) {
-            catErrorEl.textContent = '';
-            catErrorEl.hidden = true;
-          }
-        });
-        btn.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            const nextBtn = catBtns[(idx + 1) % catBtns.length];
-            nextBtn?.click();
-            nextBtn?.focus();
-          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            const prevBtn = catBtns[(idx - 1 + catBtns.length) % catBtns.length];
-            prevBtn?.click();
-            prevBtn?.focus();
-          }
-        });
+      sideInput?.addEventListener('ds-change', () => {
+        syncDeltaSign();
+        if (modState.mode === 'empty' || modState.mode === 'catalog') renderCatalogList();
+      });
+      sideInput?.addEventListener('change', () => {
+        syncDeltaSign();
+        if (modState.mode === 'empty' || modState.mode === 'catalog') renderCatalogList();
       });
 
-      sideInput?.addEventListener('ds-change', syncDeltaSign);
-      sideInput?.addEventListener('change', syncDeltaSign);
-
       if (deltaInput) {
-        const clampNonNeg = () => {
-          const raw = String(deltaInput.value ?? '').trim();
-          if (!raw) return;
-          const n = Number(raw);
-          if (Number.isFinite(n) && n < 0) deltaInput.value = '0';
-        };
-        deltaInput.addEventListener('input', clampNonNeg);
-        deltaInput.addEventListener('ds-input', clampNonNeg);
+        deltaInput.addEventListener('input', syncDeltaSign);
+        deltaInput.addEventListener('ds-input', syncDeltaSign);
       }
 
       form?.addEventListener('submit', (e) => {
@@ -968,53 +1000,62 @@ export function registerCaseDialogs(ctx) {
 
         let newFactor = null;
         if (modState.mode === 'empty') {
-          const parsedWeight = parseInt(String(deltaInput?.value ?? ''), 10);
-          const rawWeight = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 10;
-          newFactor = {
-            id: `f-${Date.now()}`,
-            catalogId: null,
-            side,
-            group: 'Mitigating',
-            title: modState.query.trim() || 'Custom fault adjustment',
-            category: 'Mitigating',
-            exclusive: false,
-            orGroup: null,
-            rationale: details,
-            delta: rawWeight,
-            status: 'negotiating',
-            note: details,
-          };
+          if (reasonErrorEl) {
+            reasonErrorEl.textContent = 'Select an active adjustment.';
+            reasonErrorEl.hidden = false;
+          }
+          return;
         } else if (modState.mode === 'catalog') {
-          const item = getCatalogModifierById(modState.catalogId);
+          const item = modState.adjustmentOption;
           if (!item) return;
+          const currentFactors = (targetCase.factors || []).filter((factor) => !factor.archivedUnder);
+          const duplicate = currentFactors.some((factor) => (
+            factor.side === side
+            && (factor.adjustmentId === item.ruleId || (factor.catalogId && factor.catalogId === item.catalogId))
+          ));
+          if (duplicate) {
+            if (reasonErrorEl) {
+              reasonErrorEl.textContent = 'Adjustment already selected for this party.';
+              reasonErrorEl.hidden = false;
+            }
+            return;
+          }
           newFactor = {
             id: `f-${Date.now()}`,
-            catalogId: item.id,
+            catalogId: item.catalogId || null,
+            adjustmentId: item.ruleId || null,
             side,
-            group: 'Modifier',
+            group: 'Adjustment',
             title: item.reason,
             category: item.category,
             exclusive: Boolean(item.exclusive),
             orGroup: item.orGroup ?? null,
+            exclusionGroupName: item.groupName || '',
+            trigger: item.trigger || '',
+            signedPct: item.signedPct,
             rationale: details,
             delta: item.points,
             status: 'negotiating',
             note: details,
           };
         } else {
-          const title = (titleInput?.value || '').trim() || 'Custom fault adjustment';
+          const title = (titleInput?.value || '').trim() || 'Custom adjustment';
           const category = modState.customCategory || 'Mitigating';
           const parsedWeight = parseInt(String(deltaInput?.value ?? ''), 10);
           const rawWeight = Number.isFinite(parsedWeight) ? Math.max(0, parsedWeight) : 10;
           newFactor = {
             id: `f-${Date.now()}`,
             catalogId: null,
+            adjustmentId: null,
             side,
-            group: 'Modifier',
+            group: 'Adjustment',
             title,
             category,
             exclusive: false,
             orGroup: null,
+            exclusionGroupName: '',
+            trigger: '',
+            signedPct: side === 'counterparty' ? -rawWeight : rawWeight,
             rationale: details,
             delta: rawWeight,
             status: 'negotiating',
@@ -1024,9 +1065,9 @@ export function registerCaseDialogs(ctx) {
 
         ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3', { invalidateFromStep: 3 });
         targetCase.factors.push(newFactor);
-        const w = newFactor.delta;
-        const deltaLog = w === 0 ? '0%' : `${side === 'counterparty' ? '-' : '+'}${w}%`;
-        logActivity(targetCase.id, 'NEGO', `Added ${modifierPartyLabel({ side })} modifier: ${newFactor.title} (${deltaLog})`, 'Adjuster');
+        const displayPct = getModifierDisplayPct(newFactor);
+        const deltaLog = displayPct === 0 ? '0%' : `${displayPct > 0 ? '+' : ''}${displayPct}%`;
+        logActivity(targetCase.id, 'NEGO', `Added ${modifierPartyLabel({ side })} adjustment: ${newFactor.title} (${deltaLog})`, 'Adjuster');
         popover?.hide?.(false);
         closeDialogSmooth(dlg);
         const primaryScrollEl = document.querySelector('.ds-detail-workspace--primary');

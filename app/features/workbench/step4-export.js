@@ -29,14 +29,17 @@ import {
   bindZeroJumpTabStage,
   clampRatioUnit,
   esc,
-  formatAddPct,
   isCounterpartyMod,
   nowStamp,
   renderRingMeterHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { renderModifierCardHtml } from '../../shared/ui-patterns.js';
-import { computeNegotiatedRatio, createDefaultKniaReconciliation } from '../../shared/ratio-math.js';
+import {
+  computeNegotiatedRatio,
+  createDefaultKniaReconciliation,
+  getModifierDisplayPct,
+} from '../../shared/ratio-math.js';
 import { renderModifierBadgesHtml } from '../../data/modifier-catalog.js';
 import { caseHasReadableFieldReport, formatFieldReportMeta } from '../../shared/field-report.js';
 import {
@@ -89,7 +92,7 @@ export function registerStep4Export(ctx) {
       : [];
     const videoSig = (c.videos || []).map((v) => `${v.slot}:${v.present ? 1 : 0}`).join(',');
     const evSig = selectedFacts.map((f) => `${f.id}@${f.chosenOption?.id || 'opt'}`).join(',');
-    const modSig = mods.map((m) => `${m.id}:${m.status}:${m.delta}:${m.side}`).join(',');
+    const modSig = mods.map((m) => `${m.id}:${m.status}:${m.signedPct ?? m.delta}:${m.side}`).join(',');
     const frName = c.fieldReport?.fileName || '';
     const frStatus = c.fieldReport?.status || 'none';
     const frMeta = c.fieldReport
@@ -121,7 +124,10 @@ export function registerStep4Export(ctx) {
       agreedModCount: calc.agreedCount,
       pendingModCount: calc.pendingCount,
       netModDelta: calc.finalOur - calc.baseOur,
-      modifiersSummary: mods.map((m) => `${m.title} (${formatAddPct(Math.abs(Number(m.delta) || 0))})`).slice(0, 3),
+      modifiersSummary: mods.map((m) => {
+        const pct = getModifierDisplayPct(m);
+        return `${m.title} (${pct > 0 ? '+' : ''}${pct}%)`;
+      }).slice(0, 3),
       fieldReportName: frName,
       fieldReportStatus: frStatus,
       fieldReport: frMeta,
@@ -251,7 +257,7 @@ export function registerStep4Export(ctx) {
       ? `verified camera feeds (${profile.signalState.toLowerCase()})`
       : 'submitted party statements (statement-based assessment)';
     const defaultExplanation = c.interpretation
-      || `${scenarioLabel(chart)} (${chart.title}) matches ${basisSourceText}. Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed modifiers.`;
+      || `${scenarioLabel(chart)} (${chart.title}) matches ${basisSourceText}. Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed adjustments.`;
     const defaultNextAction = buildDefaultNextAction(c, chart);
     const defaultNotes = snap.hasVideo
       ? `Internal review completed for ${c.id}. Raw camera clips and statement records retained in internal dossier; excluded from external notice.`
@@ -391,7 +397,7 @@ export function registerStep4Export(ctx) {
     }
     if (prevSnap.modifiersCount !== liveSnap.modifiersCount) {
       changes.push({
-        field: 'Adjustment modifiers',
+        field: 'Adjustments',
         before: `${prevSnap.modifiersCount} active`,
         after: `${liveSnap.modifiersCount} active`,
       });
@@ -1111,7 +1117,7 @@ export function registerStep4Export(ctx) {
       titleEl.textContent = 'Adjustment factors';
       const factors = (c.factors || []).filter((f) => !f.archivedUnder);
       const statusBadgeMap = {
-        agreed: { label: 'Agreed', tone: 'green' },
+        agreed: { label: 'Applied', tone: 'green' },
         negotiating: { label: 'Pending', tone: 'yellow' },
         excluded: { label: 'Excluded', tone: 'default' },
       };
@@ -1122,8 +1128,8 @@ export function registerStep4Export(ctx) {
             ${factors.map((f) => {
               const isOppAdd = isCounterpartyMod(f);
               const sideKey = isOppAdd ? 'counterparty' : 'insured';
-              const weight = Math.abs(Number(f.delta) || 0);
-              const signedLabel = weight === 0 ? '0%' : (isOppAdd ? `-${weight}%` : `+${weight}%`);
+              const signedPct = getModifierDisplayPct(f);
+              const signedLabel = signedPct === 0 ? '0%' : `${signedPct > 0 ? '+' : ''}${signedPct}%`;
               const detailText = String(f.note ?? f.rationale ?? '').trim();
               const badge = statusBadgeMap[f.status] || statusBadgeMap.negotiating;
               return renderModifierCardHtml({
@@ -1791,7 +1797,7 @@ export function registerStep4Export(ctx) {
       ? `
         <ds-callout tone="warning" title="Needs review · ${esc(st.currentVer)}" class="ux-s4-callout">
           <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
-          <p class="ux-s4-callout-text">Chart, evidence, ratio, modifiers, or video changed after confirmation. Notice sending is blocked.</p>
+          <p class="ux-s4-callout-text">Chart, evidence, ratio, adjustments, or video changed after confirmation. Notice sending is blocked.</p>
           <div slot="action" class="ux-s4-callout-actions">
             <ds-button variant="secondary" data-ux-s4-act="view-changes">View changes</ds-button>
             <ds-button variant="primary" data-ux-s4-act="new-version">Create new report version</ds-button>

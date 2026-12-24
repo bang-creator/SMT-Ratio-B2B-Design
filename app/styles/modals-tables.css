@@ -419,7 +419,6 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 
 .ux-rule-detail__head-meta code.ux-mono,
 .ux-rule-detail__cases .ux-mono,
-.ux-rule-effect__code,
 .ux-qual-rule-chip code.ux-mono {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);

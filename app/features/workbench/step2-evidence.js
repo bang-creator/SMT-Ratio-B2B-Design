@@ -3,7 +3,7 @@ import {
   clampRatioUnit,
   esc,
   nowStamp,
-  renderSplitBarHtml,
+  renderScenarioSplitHtml,
 } from '../../shared/formatters.js';
 import {
   ICON_ARROW_RIGHT,
@@ -677,27 +677,7 @@ export function registerStep2Evidence(ctx) {
               </ds-button>
             </div>
             <div class="ux-heading-block__summary">
-              <div class="ux-split-header">
-                <div class="ux-split-side">
-                  <span class="ux-split-side__num">${esc(chart.insuredFault)}%</span>
-                </div>
-                <div class="ux-split-side ux-split-side--right">
-                  <span class="ux-split-side__num">${esc(chart.counterpartyFault)}%</span>
-                </div>
-              </div>
-              ${renderSplitBarHtml({ cls: 'ux-as-split-track' })}
-              <div class="ux-heading-block__parties">
-                <span class="ux-heading-block__party">
-                  <span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span>
-                  <span class="ux-heading-block__party-key">A</span>
-                  <span>${esc(chart.partyARole || 'Insured')}</span>
-                </span>
-                <span class="ux-heading-block__party">
-                  <span class="ux-heading-block__party-key">B</span>
-                  <span>${esc(chart.partyBRole || 'Counterparty')}</span>
-                  <span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span>
-                </span>
-              </div>
+              ${renderScenarioSplitHtml(chart)}
             </div>
           </div>
         </section>

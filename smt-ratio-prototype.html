@@ -99,7 +99,7 @@
               <path d="M11 9V8H13L13 9.03606C13 9.03728 13 9.03849 13 9.03971C13.0001 9.49865 13.0012 9.79129 13.019 10.015C13.0364 10.2324 13.0648 10.303 13.078 10.3303C13.1867 10.5552 13.4202 10.7794 13.775 10.9054C13.8621 10.9363 13.9987 10.9661 14.2817 10.9827C14.5711 10.9996 14.9447 11 15.5 11H19C19.5523 11 20 11.4477 20 12V16H18V13H15.471C14.9521 13 14.5197 13 14.1649 12.9793C13.7971 12.9578 13.4475 12.9115 13.1058 12.7901C12.6977 12.6452 12.32 12.4268 12 12.1451C11.68 12.4268 11.3023 12.6452 10.8942 12.7901C10.5525 12.9115 10.2029 12.9578 9.83508 12.9793C9.48029 13 9.04794 13 8.529 13H6V16H4V12C4 11.4477 4.44772 11 5 11H8.5C9.05534 11 9.42889 10.9996 9.71831 10.9827C10.0013 10.9661 10.1379 10.9363 10.225 10.9054C10.5798 10.7794 10.8133 10.5552 10.922 10.3303C10.9352 10.303 10.9636 10.2324 10.981 10.015C10.999 9.78845 11 9.49121 11 9.02216C11 9.01482 11 9.00743 11 9Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
             </svg>
           </span>
-          <span class="ds-nav__label">Rule Management</span>
+          <span class="ds-nav__label">Ratio Config</span>
         </a>
       </nav>
 
@@ -190,8 +190,6 @@
 
           <ds-select variant="filter" clearable data-case-state-filter placeholder="Stage" aria-label="Filter by stage"></ds-select>
 
-          <ds-select variant="filter" clearable searchable search-placeholder="Search scenarios..." data-case-scenario-filter placeholder="Scenario" aria-label="Filter by scenario"></ds-select>
-
           <ds-select variant="filter" clearable data-case-fault-filter placeholder="Fault split" aria-label="Filter by fault split"></ds-select>
 
           <ds-button variant="ghost" size="sm" icon-only data-ds-filter-reset aria-label="Clear all filters" title="Clear all filters" hidden>
@@ -236,7 +234,7 @@
               <td><ds-badge pill tone="default">Scenario 205</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="20"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="20"></div>
                   <span class="ds-ratio-cell__value">20 : 80</span>
                 </div>
               </td>
@@ -255,7 +253,7 @@
               <td><ds-badge pill tone="default">Scenario 252</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 30 to 70" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="30"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 30 to 70" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="30"></div>
                   <span class="ds-ratio-cell__value">30 : 70</span>
                 </div>
               </td>
@@ -274,7 +272,7 @@
               <td><ds-badge pill tone="default">Pending</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 0 to 100" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="0"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 0 to 100" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="0"></div>
                   <span class="ds-ratio-cell__value">0 : 100</span>
                 </div>
               </td>
@@ -293,7 +291,7 @@
               <td><ds-badge pill tone="default">Scenario 221</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 40 to 60" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="40"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 40 to 60" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="40"></div>
                   <span class="ds-ratio-cell__value">40 : 60</span>
                 </div>
               </td>
@@ -312,7 +310,7 @@
               <td><ds-badge pill tone="default">Scenario 203</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 10 to 90" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="10"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 10 to 90" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="10"></div>
                   <span class="ds-ratio-cell__value">10 : 90</span>
                 </div>
               </td>
@@ -331,7 +329,7 @@
               <td><ds-badge pill tone="default">Scenario 263</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 50 to 50" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="50"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 50 to 50" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="50"></div>
                   <span class="ds-ratio-cell__value">50 : 50</span>
                 </div>
               </td>
@@ -350,7 +348,7 @@
               <td><ds-badge pill tone="default">Scenario 246</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="20"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 20 to 80" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="20"></div>
                   <span class="ds-ratio-cell__value">20 : 80</span>
                 </div>
               </td>
@@ -369,7 +367,7 @@
               <td><ds-badge pill tone="default">Scenario 504</ds-badge></td>
               <td>
                 <div class="ds-ratio-cell">
-                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-ratio-bar--neutral" role="progressbar" aria-label="Base ratio 70 to 30" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="70"></div>
+                  <div class="ds-progress-bar ux-ratio-bar ux-ratio-bar--sm ux-as-split-track" role="progressbar" aria-label="Base ratio 70 to 30" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100" data-ux-static-ratio="70"></div>
                   <span class="ds-ratio-cell__value">70 : 30</span>
                 </div>
               </td>
@@ -593,7 +591,7 @@
 
       <section class="ds-workspace-view" data-view="history" aria-label="Global activity history" hidden></section>
       <section class="ds-workspace-view" data-view="archived" aria-label="Archived cases" hidden></section>
-      <section class="ds-workspace-view" data-view="rule-management" aria-label="Rule management and TFT governance" hidden></section>
+      <section class="ds-workspace-view" data-view="rule-management" aria-label="Ratio Config and TFT governance" hidden></section>
 
       <aside id="smt-agent-panel" class="ds-agent-panel" data-agent-panel role="dialog" aria-label="SMT Case Agent" hidden>
           <div class="ux-agent-aura" aria-hidden="true">
@@ -871,27 +869,27 @@
     </div>
   </ds-dialog>
 
-  <ds-dialog id="modal-add-modifier" class="ux-dialog" size="sm" closedby="any" hide-close label="Add modifier">
+  <ds-dialog id="modal-add-modifier" class="ux-dialog" size="sm" closedby="any" hide-close label="Add adjustment">
     <div class="ux-dialog__title-wrap" slot="header">
-      <h2 id="dlg-mod-title" class="ux-dialog__title">Add modifier</h2>
+      <h2 id="dlg-mod-title" class="ux-dialog__title">Add adjustment</h2>
     </div>
     <form id="ux-add-modifier-form" class="ux-form" data-ux-add-modifier-form novalidate>
       <div class="ux-field">
         <label class="ds-label" for="ux-nf-reason-trigger">Reason</label>
         <ds-popover id="ux-nf-reason-popover" class="ux-mod-picker" match-width>
           <button slot="trigger" type="button" id="ux-nf-reason-trigger" class="ux-mod-picker__trigger" data-ux-mod-trigger aria-haspopup="listbox" aria-expanded="false">
-            <span class="ux-mod-picker__value" data-ux-mod-value data-placeholder="true">Select or search modifier...</span>
+            <span class="ux-mod-picker__value" data-ux-mod-value data-placeholder="true">Select or search adjustment...</span>
             <ds-icon class="ux-mod-picker__chevron" name="chevron-down" size="14"></ds-icon>
           </button>
           <div class="ux-mod-picker__panel" data-ux-mod-panel>
             <div class="ux-mod-picker__search">
               <ds-icon name="search" size="14"></ds-icon>
-              <input type="search" id="ux-nf-reason-search" class="ux-mod-picker__search-input" data-ux-mod-search placeholder="Search modifiers..." autocomplete="off" aria-label="Search modifiers">
+              <input type="search" id="ux-nf-reason-search" class="ux-mod-picker__search-input" data-ux-mod-search placeholder="Search adjustments..." autocomplete="off" aria-label="Search adjustments">
             </div>
-            <div class="ux-mod-picker__list" role="listbox" aria-label="Modifier catalog" data-ux-mod-list></div>
+            <div class="ux-mod-picker__list" role="listbox" aria-label="Active adjustments" data-ux-mod-list></div>
             <div class="ux-mod-picker__foot">
               <button type="button" class="ux-mod-picker__opt ux-mod-picker__opt--custom" data-ux-mod-custom>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.75 13.25V20H13.25V13.25H20V10.75H13.25V4H10.75V10.75H4V13.25H10.75Z" fill="currentColor"/></svg>
+                <ds-icon name="add" size="14" aria-hidden="true"></ds-icon>
                 <span data-ux-mod-custom-label>Custom reason...</span>
               </button>
             </div>
@@ -900,7 +898,7 @@
         <div class="ux-mod-picker__selected-badges" data-ux-mod-selected-badges hidden></div>
         <div class="ux-mod-custom-wrap" data-ux-mod-custom-wrap hidden>
           <div class="ux-mod-custom-row">
-            <ds-input id="ux-nf-title" type="text" placeholder="Enter custom modifier reason..." aria-label="Custom modifier reason"></ds-input>
+            <ds-input id="ux-nf-title" type="text" placeholder="Enter custom adjustment reason..." aria-label="Custom adjustment reason"></ds-input>
             <ds-button type="button" variant="secondary" class="ux-mod-custom-back" data-ux-mod-back-catalog>Catalog</ds-button>
           </div>
         </div>
@@ -908,11 +906,7 @@
       </div>
       <div class="ux-field" data-ux-mod-cat-field hidden>
         <span class="ds-label">Category</span>
-        <div class="ux-mod-cat-group" role="radiogroup" aria-label="Modifier category" data-ux-mod-cat-group>
-          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="substantial"><span class="ux-mod-cat-dot ux-mod-cat-dot--substantial" aria-hidden="true"></span><span>Substantial</span></button>
-          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="severe"><span class="ux-mod-cat-dot ux-mod-cat-dot--severe" aria-hidden="true"></span><span>Severe</span></button>
-          <button type="button" class="ux-mod-cat-btn" role="radio" aria-checked="false" data-ux-mod-cat="independent"><span class="ux-mod-cat-dot ux-mod-cat-dot--independent" aria-hidden="true"></span><span>Independent</span></button>
-        </div>
+        <div class="ux-mod-cat-group" role="radiogroup" aria-label="Adjustment category" data-ux-mod-cat-group></div>
         <p class="ux-error" data-ux-mod-cat-error hidden></p>
       </div>
       <div class="ux-grid-2">
@@ -937,7 +931,19 @@
     </form>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
-      <ds-button type="submit" form="ux-add-modifier-form" variant="primary">Add modifier</ds-button>
+      <ds-button type="submit" form="ux-add-modifier-form" variant="primary">Add adjustment</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-adjustment-choice" class="ux-dialog" size="sm" closedby="any" hide-close label="Choose adjustment">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 class="ux-dialog__title" data-ux-adjustment-choice-title>Choose adjustment</h2>
+      <p class="ux-dialog__desc" data-ux-adjustment-choice-desc></p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button variant="secondary" data-ux-adjustment-keep-current>Keep applied</ds-button>
+      <ds-button variant="primary" data-ux-adjustment-keep-candidate>Keep new</ds-button>
     </div>
   </ds-dialog>
 
@@ -1078,17 +1084,15 @@
     </div>
   </ds-dialog>
 
-  <ds-dialog id="modal-rule-toggle" class="ux-dialog" size="sm" closedby="any" hide-close label="Confirm rule status change">
+  <ds-dialog id="modal-rule-toggle" class="ux-dialog" size="sm" closedby="any" hide-close label="Confirm ratio rule status change">
     <div class="ux-dialog__title-wrap" slot="header">
-      <h2 id="dlg-rt-title" class="ux-dialog__title" data-ux-rt-title>Disable rule</h2>
-      <p class="ux-dialog__desc" data-ux-rt-sub></p>
+      <h2 id="dlg-rt-title" class="ux-dialog__title" data-ux-rt-title>Disable accident scenario</h2>
     </div>
     <form id="ux-rule-toggle-form" class="ux-form" data-ux-rt-form novalidate>
-      <div class="ux-rt-transition" data-ux-rt-transition></div>
       <p class="ux-rt-scope">Applies only to new or re-run analyses. In-progress runs keep their original rule snapshot.</p>
       <div class="ux-field">
-        <label class="ds-label" for="ux-rt-reason" data-ux-rt-reason-label>Reason for disabling *</label>
-        <ds-textarea id="ux-rt-reason" rows="3" placeholder="Explain why this rule is being disabled..." data-ux-rt-reason></ds-textarea>
+        <label class="ds-label" for="ux-rt-reason" data-ux-rt-reason-label>Reason for disabling accident scenario *</label>
+        <ds-textarea id="ux-rt-reason" rows="3" placeholder="Explain why this accident scenario is being disabled..." data-ux-rt-reason></ds-textarea>
         <span class="ux-rt-error" data-ux-rt-error role="alert" hidden></span>
       </div>
     </form>
@@ -1098,10 +1102,10 @@
     </div>
   </ds-dialog>
 
-  <ds-dialog id="modal-applied-rules" class="ux-dialog" size="md" closedby="any" hide-close label="Applied AI rules">
+  <ds-dialog id="modal-applied-rules" class="ux-dialog" size="md" closedby="any" hide-close label="Applied ratio rules">
     <div class="ux-dialog__title-wrap" slot="header">
-      <h2 id="dlg-ar-title" class="ux-dialog__title" data-ux-ar-title>Applied AI rules</h2>
-      <p class="ux-dialog__desc" data-ux-ar-sub>Read-only view · Manage rule status in Rule Management.</p>
+      <h2 id="dlg-ar-title" class="ux-dialog__title" data-ux-ar-title>Applied ratio rules</h2>
+      <p class="ux-dialog__desc" data-ux-ar-sub>Read-only view · Manage rule status in Ratio Config.</p>
     </div>
     <div class="ux-dialog__body-inner" data-ux-ar-body></div>
     <div class="ux-dialog__footer" slot="footer">

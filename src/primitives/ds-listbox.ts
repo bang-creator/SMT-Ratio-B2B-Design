@@ -2,11 +2,15 @@ import { css, html } from 'lit';
 import { DsElement, defineElement, getNextIndex } from '../core/index.js';
 import { dsSharedStyles } from '../styles/shared.js';
 import '../icons/ds-icon.js';
+import '../components/badge/ds-badge.js';
+import type { DsBadgeTone } from '../components/badge/ds-badge.js';
 
 export interface ListboxOption {
   value: string;
   label: string;
   description?: string;
+  badge?: { label: string; tone: DsBadgeTone };
+  meta?: string;
   disabled?: boolean;
 }
 
@@ -124,6 +128,23 @@ export class DsListbox extends DsElement {
         display: flex;
         flex-direction: column;
         min-width: 0;
+      }
+
+      .option-label:has(ds-badge) {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        overflow-wrap: anywhere;
+      }
+
+      .option-meta {
+        margin-inline-start: auto;
+        max-width: 35%;
+        overflow-wrap: anywhere;
+        text-align: end;
+        font-size: var(--font-size-xs);
+        color: var(--color-semantic-text-tertiary);
       }
 
       .option-desc {
@@ -322,12 +343,15 @@ export class DsListbox extends DsElement {
                     @click=${() => this.selectOption(opt)}
                   >
                     <span class="option-text">
-                      <span>${opt.label}</span>
+                      <span class="option-label">${opt.label}${opt.badge
+                        ? html`<ds-badge pill .tone=${opt.badge.tone}>${opt.badge.label}</ds-badge>`
+                        : null}</span>
                       ${opt.description ? html`<span class="option-desc">${opt.description}</span>` : null}
                     </span>
-                    <span class="check" aria-hidden="true">
+                    ${opt.meta ? html`<span class="option-meta">${opt.meta}</span>` : null}
+                    ${!opt.meta || selected ? html`<span class="check" aria-hidden="true">
                       <ds-icon name="check" size="14"></ds-icon>
-                    </span>
+                    </span>` : null}
                   </button>
                 `;
               })}

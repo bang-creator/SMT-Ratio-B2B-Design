@@ -1,9 +1,10 @@
-import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
 import {
   clampRatioUnit,
   esc,
   formatKniaScenarioPill,
-  renderScenarioPillHtml,
+  renderBaseRatioCellHtml,
+  renderCaseScenarioCellHtml,
   renderSplitBarHtml,
 } from '../../shared/formatters.js';
 import { STAGE_META } from '../../data/constants.js';
@@ -19,7 +20,7 @@ export function registerCaseQueue(ctx) {
       const pct = Number(barEl.dataset.uxStaticRatio);
       const max = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
       barEl.outerHTML = renderSplitBarHtml({
-        cls: 'ds-progress-bar ux-ratio-bar--sm ux-ratio-bar--neutral',
+        cls: 'ds-progress-bar ux-ratio-bar--sm ux-as-split-track',
         role: 'progressbar',
         ariaLabel: `Base ratio ${max} to ${100 - max}`,
         valuenow: max,
@@ -32,8 +33,6 @@ export function registerCaseQueue(ctx) {
   const caseGridEl = document.querySelector('[data-case-grid]');
 
   const caseStateFilterSelect = document.querySelector('[data-case-state-filter]');
-
-  const caseScenarioFilterSelect = document.querySelector('[data-case-scenario-filter]');
 
   const caseFaultFilterSelect = document.querySelector('[data-case-fault-filter]');
 
@@ -73,7 +72,7 @@ export function registerCaseQueue(ctx) {
   const renderCaseGridCardHtml = ({ c, thumbSrc, stageInfo, actionBtnHtml, cardAttr = 'data-case-card', includeFilters = true }) => {
     const kniaBadge = getConfirmedKniaBadge(c);
     return `
-    <article class="ux-case-grid-card" tabindex="0" ${cardAttr} data-case-id="${esc(c.id)}"${includeFilters ? ` data-stage="${esc(c.stage)}" data-state="${esc(stageInfo.step)}" data-chart-code="${esc(c.selectedChart || 'pending')}" data-fault-bias="${esc(getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct))}"` : ''}${c.archived ? ' data-archived="true"' : ''}>
+    <article class="ux-case-grid-card" tabindex="0" ${cardAttr} data-case-id="${esc(c.id)}" data-scenario-key="${esc(c.scenario || '')}" data-scenario-title="${esc(getCaseScenarioTitle(c))}"${includeFilters ? ` data-stage="${esc(c.stage)}" data-state="${esc(stageInfo.step)}" data-chart-code="${esc(c.selectedChart || 'pending')}" data-fault-bias="${esc(getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct))}"` : ''}${c.archived ? ' data-archived="true"' : ''}>
       <div class="ux-case-grid-card__media">
         ${renderCaseGridMediaHtml(c, thumbSrc)}
         ${actionBtnHtml}
@@ -91,15 +90,7 @@ export function registerCaseQueue(ctx) {
           ${kniaBadge ? `<ds-badge pill tone="${kniaBadge.tone}">${esc(kniaBadge.label)}</ds-badge>` : ''}
         </div>
         <div class="ux-case-grid-card__foot">
-          <div class="ds-ratio-cell">
-            ${renderSplitBarHtml({
-              cls: 'ds-progress-bar ux-ratio-bar--sm ux-ratio-bar--neutral',
-              role: 'progressbar',
-              ariaLabel: `Base ratio ${c.baseRatio}`,
-              valuenow: c.baseInsuredPct,
-            })}
-            <span class="ds-ratio-cell__value">${esc(c.baseRatio)}</span>
-          </div>
+          ${renderBaseRatioCellHtml(c)}
         </div>
       </div>
     </article>
@@ -233,7 +224,8 @@ export function registerCaseQueue(ctx) {
       const tr = document.createElement('tr');
       tr.dataset.caseRow = '';
       tr.dataset.caseId = c.id;
-      tr.dataset.scenarioKey = c.scenario;
+      tr.dataset.scenarioKey = c.scenario || '';
+      tr.dataset.scenarioTitle = scenarioTitle;
       tr.dataset.stage = c.stage;
       tr.dataset.state = String(stageInfo.step);
       tr.dataset.chartCode = chartCode;
@@ -252,24 +244,10 @@ export function registerCaseQueue(ctx) {
         <td>${esc(c.plate)}</td>
         <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
         <td>
-          <div class="ux-case-scenario-cell">
-            ${renderScenarioPillHtml(c)}
-            <ds-tooltip class="ux-case-scenario-title-tooltip" when-truncated text="${esc(scenarioTitle)}" tabindex="0" aria-label="${esc(scenarioTitle)}">
-              <span class="ux-case-scenario-cell__title">${esc(scenarioTitle)}</span>
-            </ds-tooltip>
-            ${kniaBadge ? `<ds-badge class="ux-case-knia-status-badge" pill tone="${kniaBadge.tone}">${esc(kniaBadge.label)}</ds-badge>` : ''}
-          </div>
+          ${renderCaseScenarioCellHtml(c, { title: scenarioTitle, kniaBadge })}
         </td>
         <td>
-          <div class="ds-ratio-cell">
-            ${renderSplitBarHtml({
-              cls: 'ds-progress-bar ux-ratio-bar--sm ux-ratio-bar--neutral',
-              role: 'progressbar',
-              ariaLabel: `Base ratio ${c.baseRatio}`,
-              valuenow: c.baseInsuredPct,
-            })}
-            <span class="ds-ratio-cell__value">${esc(c.baseRatio)}</span>
-          </div>
+          ${renderBaseRatioCellHtml(c)}
         </td>
         <td class="ds-table__col-actions">${rowActionsHtml}</td>
       `;
@@ -305,12 +283,6 @@ export function registerCaseQueue(ctx) {
     ['negotiating', 'Negotiating'],
     ['agreed', 'Settled'],
     ['closed', 'Closed'],
-  ]);
-
-  setFilterSelectOptions(caseScenarioFilterSelect, [
-    ['all', 'All scenarios'],
-    ['pending', 'Pending'],
-    ...KNIA_CHART_CATALOG.map((ch) => [ch.code, scenarioLabel(ch)]),
   ]);
 
   setFilterSelectOptions(caseFaultFilterSelect, [
@@ -397,8 +369,6 @@ export function registerCaseQueue(ctx) {
 
   const caseStateFilterEl = document.querySelector('[data-case-state-filter]');
 
-  const caseScenarioFilterEl = document.querySelector('[data-case-scenario-filter]');
-
   const caseFaultFilterEl = document.querySelector('[data-case-fault-filter]');
 
   const caseFilterResetEl = document.querySelector('[data-view="cases"] [data-ds-filter-reset]');
@@ -411,11 +381,6 @@ export function registerCaseQueue(ctx) {
   });
 
   caseStateFilterEl?.addEventListener('ds-change', () => {
-    homePager.resetPage();
-    queueMicrotask(syncHomePagination);
-  });
-
-  caseScenarioFilterEl?.addEventListener('ds-change', () => {
     homePager.resetPage();
     queueMicrotask(syncHomePagination);
   });

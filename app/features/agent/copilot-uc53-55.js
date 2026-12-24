@@ -1,6 +1,7 @@
 import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { isCounterpartyMod } from '../../shared/formatters.js';
+import { findLiveAdjustmentForText, getLiveAdjustmentOptions } from '../../data/modifier-catalog.js';
 
 export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, activeSess, draft, newUcIntent, activeUc }) {
   const { store } = ctx;
@@ -38,7 +39,9 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
             mode: 'options',
             shortLabel: 'Scenario',
             text: 'KNIA scenario',
-            options: KNIA_CHART_CATALOG.map((x) => ({
+            options: KNIA_CHART_CATALOG.filter((x) => (
+              ctx.fn.isChartSelectionEnabled?.(x.code) !== false
+            )).map((x) => ({
               label: `${scenarioLabel(x)} (${x.baseRatio})`,
               value: `Select ${x.code}`,
             })),
@@ -288,10 +291,16 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
     }
     const activeFactors = (targetCase.factors || []).filter((f) => !f.archivedUnder);
     const pendingList = activeFactors.filter((f) => f.status === 'negotiating');
+    const selectedChart = getSelectedChart(targetCase);
+    const liveAdjustmentOptions = getLiveAdjustmentOptions(
+      store.rules,
+      selectedChart?.code,
+      store.ruleModifierGroups,
+    );
 
     if (/agree\s+all|đồng\s*thuận\s+tất\s*cả/i.test(lower)) {
       if (!pendingList.length) {
-        return { text: 'No pending modifiers.' };
+        return { text: 'No pending adjustments.' };
       }
       const ops = pendingList.map((f) => ({
         op: 'status',
@@ -299,9 +308,10 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         title: f.title,
         side: isCounterpartyMod(f) ? 'counterparty' : 'insured',
         delta: Math.abs(Number(f.delta) || 0),
+        signedPct: f.signedPct,
         oldStatusLabel: 'Pending',
         nextStatus: 'agreed',
-        nextStatusLabel: 'Agreed',
+        nextStatusLabel: 'Applied',
       }));
       store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id, ops };
       ctx.fn.supersedePendingCardsInSession(activeSess);
@@ -343,28 +353,45 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
       else if (/\bpending\b|chờ/i.test(lower)) addDraft.nextStatus = 'negotiating';
 
       const titleClean = trimmed
-        .replace(/\b(add\s+modifier|add\s+and\s+agree|and\s+agree|add|thêm\s+yếu\s*tố|thêm|agree(?:d)?|pending|counterparty|insured|\+?-?\d{1,2}%|đồng\s*thuận|chờ|chủ\s*xe|đối\s*phương)\b/gi, '')
+        .replace(/\b(add\s+(?:modifier|adjustment)|add\s+and\s+agree|and\s+agree|add|thêm\s+yếu\s*tố|thêm|agree(?:d)?|pending|counterparty|insured|\+?-?\d{1,2}%|đồng\s*thuận|chờ|chủ\s*xe|đối\s*phương)\b/gi, '')
         .replace(/[;]+/g, ' ')
         .replace(/^[\s:,-]+|[\s:,-]+$/g, '')
         .replace(/\s{2,}/g, ' ');
       if (titleClean && titleClean.length >= 3) addDraft.title = titleClean;
+      const liveMatch = findLiveAdjustmentForText(trimmed, liveAdjustmentOptions);
+      if (liveMatch) {
+        addDraft.title = liveMatch.reason;
+        addDraft.pct = Math.abs(Number(liveMatch.signedPct) || 0);
+      }
 
       store.agentDraftBySession[activeSess.id] = addDraft;
 
       const addQuestions = [];
       if (!addDraft.title) {
-        addQuestions.push({
-          mode: 'input',
-          shortLabel: 'Title',
-          text: 'Modifier title',
-          placeholder: 'e.g. Unsignaled lane change',
-          valuePrefix: 'Add modifier ',
-          validate: (ans) => (
-            (ans?.customText || '').trim().length >= 3
-              ? { error: '' }
-              : { error: 'Min 3 characters.' }
-          ),
-        });
+        if (liveAdjustmentOptions.length) {
+          addQuestions.push({
+            mode: 'options',
+            shortLabel: 'Adjustment',
+            text: 'Choose adjustment',
+            options: liveAdjustmentOptions.map((item) => ({
+              label: `${item.reason} (${item.signedPct > 0 ? '+' : ''}${item.signedPct}%)`,
+              value: `Add adjustment ${item.reason}`,
+            })),
+          });
+        } else {
+          addQuestions.push({
+            mode: 'input',
+            shortLabel: 'Title',
+            text: 'Adjustment title',
+            placeholder: 'e.g. Unsignaled lane change',
+            valuePrefix: 'Add adjustment ',
+            validate: (ans) => (
+              (ans?.customText || '').trim().length >= 3
+                ? { error: '' }
+                : { error: 'Min 3 characters.' }
+            ),
+          });
+        }
       }
       if (!addDraft.side) {
         addQuestions.push({
@@ -392,7 +419,7 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
           text: 'Status',
           options: [
             { label: 'Pending', value: 'pending' },
-            { label: 'Agreed', value: 'and agree' },
+            { label: 'Applied', value: 'and agree' },
           ],
         });
       }
@@ -410,9 +437,10 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         title: addDraft.title,
         side: addDraft.side,
         delta: addDraft.pct,
+        signedPct: addDraft.pct,
         oldStatusLabel: 'New',
         nextStatus: addDraft.nextStatus,
-        nextStatusLabel: agreeNow ? 'Agreed' : 'Pending',
+        nextStatusLabel: agreeNow ? 'Applied' : 'Pending',
         rationale: `Added via AI Chat (${addDraft.side === 'counterparty' ? `-${addDraft.pct}%` : `+${addDraft.pct}%`}).`,
       }];
       store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id, ops };
@@ -449,7 +477,7 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         ? activeFactors.filter((f) => f.status !== 'excluded')
         : activeFactors.filter((f) => f.status === 'excluded');
       if (!pool.length) {
-        return { text: isExclude ? 'No active modifiers.' : 'No excluded modifiers.' };
+        return { text: isExclude ? 'No active adjustments.' : 'No excluded adjustments.' };
       }
       store.agentDraftBySession[activeSess.id] = { uc: 'uc54', caseId: targetCase.id };
       return {
@@ -458,11 +486,11 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
           questions: [{
             mode: 'options',
             multi: true,
-            shortLabel: 'Modifier',
-            text: isExclude ? 'Exclude modifier' : 'Restore modifier',
+            shortLabel: 'Adjustment',
+            text: isExclude ? 'Exclude adjustment' : 'Restore adjustment',
             options: pool.slice(0, 5).map((f) => ({
               label: `${f.title} (${isCounterpartyMod(f) ? '-' : '+'}${Math.abs(Number(f.delta) || 0)}%)`,
-              value: `${isExclude ? 'Exclude' : 'Restore'} modifier ${f.title}`,
+              value: `${isExclude ? 'Exclude' : 'Restore'} adjustment ${f.title}`,
             })),
           }],
         },
@@ -478,12 +506,12 @@ export function handleCopilotUc53To55(ctx, { trimmed, lower, activeView, c, acti
         questions: [{
           mode: 'options',
           shortLabel: 'Action',
-          text: 'Modifier action',
+          text: 'Adjustment action',
           options: [
-            ...(pendingList.length ? [{ label: `Agree all pending (${pendingList.length})`, value: 'Agree all pending modifiers' }] : []),
-            { label: 'Add modifier', value: 'Add modifier' },
-            ...(excludable.length ? [{ label: 'Exclude modifier', value: 'Exclude modifier' }] : []),
-            ...(restorable.length ? [{ label: 'Restore modifier', value: 'Restore modifier' }] : []),
+            ...(pendingList.length ? [{ label: `Apply all pending (${pendingList.length})`, value: 'Apply all pending adjustments' }] : []),
+            { label: 'Add adjustment', value: 'Add adjustment' },
+            ...(excludable.length ? [{ label: 'Exclude adjustment', value: 'Exclude adjustment' }] : []),
+            ...(restorable.length ? [{ label: 'Restore adjustment', value: 'Restore adjustment' }] : []),
           ],
         }],
       },

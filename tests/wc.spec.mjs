@@ -264,7 +264,7 @@ const protoInfo = await page.evaluate(() => {
       hostLeaks.push(`${el.tagName}.${el.className}:pad=${cs.padding}`);
     }
   }
-  const scenListbox = document.querySelector('[data-case-scenario-filter]')?.shadowRoot?.querySelector('ds-listbox')?.shadowRoot?.querySelector('.list');
+  const stageListbox = document.querySelector('[data-case-state-filter]')?.shadowRoot?.querySelector('ds-listbox')?.shadowRoot?.querySelector('.list');
   const themeMenuSurface = document.querySelector('[data-ux-theme-menu]')?.shadowRoot?.querySelector('.menu-surface');
   return {
     hasToastRegion: Boolean(customElements.get('ds-toast-region')) && Boolean(document.getElementById('smt-toast-region')?.show),
@@ -280,7 +280,7 @@ const protoInfo = await page.evaluate(() => {
     hasDsDatePicker: Boolean(document.querySelector('ds-date-picker#ux-cc-datetime-picker')),
     hasDsDialog: Boolean(document.querySelector('ds-dialog#modal-create-case')),
     hasDsCommandPalette: Boolean(document.querySelector('ds-command-palette#smt-command-palette')),
-    hasScrollClassListbox: Boolean(scenListbox?.classList.contains('ds-scroll')),
+    hasScrollClassListbox: Boolean(stageListbox?.classList.contains('ds-scroll')),
     hasScrollClassMenu: Boolean(themeMenuSurface?.classList.contains('ds-scroll')),
     legacyBtnCount: document.querySelectorAll('.ds-button').length,
     legacyBadgeCount: document.querySelectorAll('.ds-badge').length,
