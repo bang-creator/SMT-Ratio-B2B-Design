@@ -76,6 +76,7 @@ const partAllowlist = new Set([
   "#modal-export-confirm.ux-dialog--report-confirm::part(surface)",
   "#modal-export-confirm::part(dialog)",
   "#modal-export-edit::part(dialog)",
+  "body:has([data-view=\"case-detail\"]:not([hidden]) #ux-step-panel-3:not([hidden])) #smt-toast-region::part(region)",
   "#modal-frame-lightbox ds-button::part(base):active",
   "#modal-frame-lightbox::part(body)",
   "#modal-frame-lightbox::part(dialog)",
