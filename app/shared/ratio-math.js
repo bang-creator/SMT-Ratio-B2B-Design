@@ -74,7 +74,34 @@ export const parseRatioInsuredPct = (ratioStr, fallback = 20) => {
 
 const roundHalfUp = (n) => Math.floor((Number(n) || 0) + 0.5);
 
-const factorPoints = (f) => Math.max(0, Number(f?.delta) || 0);
+const hasSignedPct = (f) => (
+  f?.signedPct !== null
+  && f?.signedPct !== ''
+  && Number.isFinite(Number(f?.signedPct))
+);
+
+// Catalog rules store the signed change for the owned party. Legacy factors only
+// store an unsigned magnitude, so retain their existing party-based behavior.
+export const getModifierRulePct = (f) => (
+  hasSignedPct(f) ? Number(f.signedPct) : Math.abs(Number(f?.delta) || 0)
+);
+
+export const getModifierDisplayPct = (f) => {
+  if (hasSignedPct(f)) return Number(f.signedPct);
+  const magnitude = Math.abs(Number(f?.delta) || 0);
+  return isCounterpartyMod(f) ? -magnitude : magnitude;
+};
+
+export const hasSameCatalogModifierForParty = (factors = [], candidate) => {
+  if (!candidate?.catalogId) return false;
+  return (factors || []).some((factor) => (
+    !factor?.archivedUnder
+    && factor.catalogId === candidate.catalogId
+    && isCounterpartyMod(factor) === isCounterpartyMod(candidate)
+  ));
+};
+
+const factorPoints = (f) => Math.abs(getModifierRulePct(f));
 
 export const findAgreedOrGroupConflict = (factors = [], candidate) => {
     const group = candidate?.orGroup || null;
@@ -89,6 +116,19 @@ export const findAgreedOrGroupConflict = (factors = [], candidate) => {
       && isCounterpartyMod(f) === candOpp
       && factorPoints(f) === candPts
     )) || null;
+  };
+
+export const findAgreedGroupFactors = (factors = [], candidate) => {
+    const group = candidate?.orGroup || null;
+    if (!group) return [];
+    const candOpp = isCounterpartyMod(candidate);
+    return (factors || []).filter((f) => (
+      !f?.archivedUnder
+      && f?.id !== candidate?.id
+      && f?.status === 'agreed'
+      && (f?.orGroup || null) === group
+      && isCounterpartyMod(f) === candOpp
+    ));
   };
 
 export const computePartyModifierTotal = (items = []) => {
@@ -109,18 +149,27 @@ export const computePartyModifierTotal = (items = []) => {
     for (const f of byOrGroup.values()) kept.push(f);
 
     // Step 3: Aggregate per side
-    let majorSum = 0;
-    let severeMax = 0;
+    let majorPositiveSum = 0;
+    let majorNegativeSum = 0;
+    let severePositiveMax = 0;
+    let severeNegativeMin = 0;
     let otherSum = 0;
     for (const f of kept) {
-      const pts = factorPoints(f);
+      const pts = getModifierRulePct(f);
       const cat = f?.category;
-      if (cat === 'substantial') majorSum += pts;
-      else if (cat === 'severe') severeMax = Math.max(severeMax, pts);
+      if (cat === 'substantial') {
+        if (pts >= 0) majorPositiveSum += pts;
+        else majorNegativeSum += pts;
+      } else if (cat === 'severe') {
+        if (pts >= 0) severePositiveMax = Math.max(severePositiveMax, pts);
+        else severeNegativeMin = Math.min(severeNegativeMin, pts);
+      }
       else otherSum += pts;
     }
-    const major = Math.min(20, majorSum);
-    return Math.max(major, severeMax) + otherSum;
+    const majorPositive = Math.min(20, majorPositiveSum);
+    const positiveTier = Math.max(majorPositive, severePositiveMax);
+    const negativeTier = majorNegativeSum + severeNegativeMin;
+    return positiveTier + negativeTier + otherSum;
   };
 
 export const computeNegotiatedRatio = (c) => {
@@ -140,8 +189,8 @@ export const computeNegotiatedRatio = (c) => {
 
     const agreedOppAdd = agreedItems.length ? computePartyModifierTotal(agreedOppList) : 0;
     const agreedOurAdd = agreedItems.length ? computePartyModifierTotal(agreedOurList) : 0;
-    const pendingOppAdd = Math.max(0, computePartyModifierTotal([...agreedOppList, ...pendingOppList]) - agreedOppAdd);
-    const pendingOurAdd = Math.max(0, computePartyModifierTotal([...agreedOurList, ...pendingOurList]) - agreedOurAdd);
+    const pendingOppAdd = computePartyModifierTotal([...agreedOppList, ...pendingOppList]) - agreedOppAdd;
+    const pendingOurAdd = computePartyModifierTotal([...agreedOurList, ...pendingOurList]) - agreedOurAdd;
 
     // Step 4 & 5: Convert & round_half_up customer, then counterparty = 100 - customer
     const netOppShift = agreedOppAdd - agreedOurAdd;
@@ -151,10 +200,15 @@ export const computeNegotiatedRatio = (c) => {
     const hasOverride = Number.isFinite(c?.finalOverrideInsuredPct);
     const finalOur = hasOverride ? roundHalfUp(Math.max(0, Math.min(100, Number(c.finalOverrideInsuredPct)))) : calcOur;
     const finalOpp = 100 - finalOur;
-    const maxOpp = roundHalfUp(Math.max(0, Math.min(100, calcOpp + pendingOppAdd)));
-    const minOpp = roundHalfUp(Math.max(0, Math.min(100, calcOpp - pendingOurAdd)));
-    const minOur = 100 - maxOpp;
-    const maxOur = 100 - minOpp;
+    const pendingCandidates = [
+      calcOur,
+      calcOur - pendingOppAdd,
+      calcOur + pendingOurAdd,
+    ].map((value) => roundHalfUp(Math.max(0, Math.min(100, value))));
+    const minOur = Math.min(...pendingCandidates);
+    const maxOur = Math.max(...pendingCandidates);
+    const minOpp = 100 - maxOur;
+    const maxOpp = 100 - minOur;
 
     return {
       baseOpp,

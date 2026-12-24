@@ -31,6 +31,34 @@ export const renderScenarioPillHtml = (c) => {
   return `<ds-badge pill tone="default" class="ux-case-knia-pill"><span class="ux-case-knia-pill__text">${esc(kniaPill)}</span></ds-badge>`;
 };
 
+export const renderCaseScenarioCellHtml = (c, { title = '', kniaBadge = null } = {}) => `
+  <div class="ux-case-scenario-cell">
+    ${renderScenarioPillHtml(c)}
+    <ds-tooltip class="ux-case-scenario-title-tooltip" when-truncated text="${esc(title)}" tabindex="0" aria-label="${esc(title)}">
+      <span class="ux-case-scenario-cell__title">${esc(title)}</span>
+    </ds-tooltip>
+    ${kniaBadge ? `<ds-badge class="ux-case-knia-status-badge" pill tone="${esc(kniaBadge.tone)}">${esc(kniaBadge.label)}</ds-badge>` : ''}
+  </div>
+`;
+
+export const renderBaseRatioCellHtml = (c, { cellClass = '', barClass = '', attrs = '' } = {}) => {
+  const rawPct = c?.baseInsuredPct ?? c?.insuredPct;
+  const ratioPct = Number.isFinite(Number(rawPct)) ? clampRatioUnit(rawPct) * 100 : 50;
+  const ratio = c?.baseRatio || '';
+  return `
+    <div class="ds-ratio-cell${cellClass ? ` ${esc(cellClass)}` : ''}">
+      ${renderSplitBarHtml({
+        cls: `ds-progress-bar ux-ratio-bar--sm ux-as-split-track${barClass ? ` ${barClass}` : ''}`,
+        role: 'progressbar',
+        ariaLabel: `Base ratio ${ratio}`,
+        valuenow: ratioPct,
+        attrs,
+      })}
+      <span class="ds-ratio-cell__value">${esc(ratio)}</span>
+    </div>
+  `;
+};
+
 export const ASK_AI_BUTTON_HTML = '<ds-button variant="ai" pill class="ux-ask-ai-btn" data-action="open-agent-panel" aria-haspopup="dialog" aria-expanded="false" aria-controls="smt-agent-panel"><span>Ask AI</span></ds-button>';
 
 export const renderVideoSlotMetaHtml = ({ hasFile, error, name, durationSec, sizeMb, showSize = true }) => {
@@ -139,6 +167,32 @@ export const renderRingMeterHtml = (pct, { tone = 'success', size = 'sm' } = {})
   };
 
 export const clampRatioUnit = (pct) => Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+
+export const renderScenarioSplitHtml = (chart, {
+  a = chart.insuredFault, b = chart.counterpartyFault, barOptions, parties = 'roles',
+} = {}) => `
+  <div class="ux-split-header">
+    <div class="ux-split-side">
+      <span class="ux-split-side__num">${esc(a)}%</span>
+    </div>
+    <div class="ux-split-side ux-split-side--right">
+      <span class="ux-split-side__num">${esc(b)}%</span>
+    </div>
+  </div>
+  ${renderSplitBarHtml(barOptions)}
+  ${parties === 'none' ? '' : `<div class="ux-heading-block__parties">
+    <span class="ux-heading-block__party">
+      <span class="ux-as-dot ux-as-dot--a" aria-hidden="true"></span>
+      <span class="ux-heading-block__party-key">A</span>
+      ${parties === 'roles' ? `<span>${esc(chart.partyARole || 'Insured')}</span>` : ''}
+    </span>
+    <span class="ux-heading-block__party">
+      <span class="ux-heading-block__party-key">B</span>
+      ${parties === 'roles' ? `<span>${esc(chart.partyBRole || 'Counterparty')}</span>` : ''}
+      <span class="ux-as-dot ux-as-dot--b" aria-hidden="true"></span>
+    </span>
+  </div>`}
+`;
 
 export const renderSplitBarHtml = ({
     cls = 'ux-as-split-track',

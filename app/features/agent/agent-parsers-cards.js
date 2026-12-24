@@ -1,11 +1,26 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
-import { computeNegotiatedRatio, getSelectedChart } from '../../shared/ratio-math.js';
+import { computeNegotiatedRatio, getModifierDisplayPct, getSelectedChart } from '../../shared/ratio-math.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { clampRatioUnit, formatSecMMSS, isCounterpartyMod } from '../../shared/formatters.js';
 import { buildDefaultExcerptsFromReport, validateFieldReportFile } from '../../shared/field-report.js';
+import { findLiveAdjustmentForText, getLiveAdjustmentOptions } from '../../data/modifier-catalog.js';
 
 export function registerAgentParsersCards(ctx) {
   const { getCase, store } = ctx;
+
+  const getOperationSignedPct = (op, fallbackCase = null) => {
+    if (Number.isFinite(Number(op?.signedPct))) return Number(op.signedPct);
+    const target = getCase(op?.caseId) || ctx.fn.getCase?.(op?.caseId) || fallbackCase;
+    const chart = target ? getSelectedChart(target) : null;
+    const options = target ? getLiveAdjustmentOptions(store.rules, chart?.code, store.ruleModifierGroups) : [];
+    return findLiveAdjustmentForText(op?.title, options)?.signedPct;
+  };
+
+  const getOperationDisplayPct = (op, fallbackCase = null) => getModifierDisplayPct({
+    side: op?.side,
+    delta: op?.delta,
+    signedPct: getOperationSignedPct(op, fallbackCase),
+  });
 
   const findCaseMentioned = (text, fallbackCase = null) => {
     const m = String(text || '').match(/\b(CASE-\d{4}-\d{3,4})\b/i);
@@ -440,7 +455,8 @@ export function registerAgentParsersCards(ctx) {
                 kind: 'select',
                 field: 'chartCode',
                 rawValue: targetCh.code,
-                options: KNIA_CHART_CATALOG.filter((x) => x.code !== prevCh.code).map((x) => ({
+                options: KNIA_CHART_CATALOG.filter((x) => x.code !== prevCh.code
+                  && ctx.fn.isChartSelectionEnabled?.(x.code, c.selectedChart) !== false).map((x) => ({
                   value: x.code,
                   label: `${scenarioLabel(x)} (${x.baseRatio})`,
                 })),
@@ -455,7 +471,9 @@ export function registerAgentParsersCards(ctx) {
                 kind: 'select',
                 field: 'chartCode',
                 rawValue: targetCh.code,
-                options: KNIA_CHART_CATALOG.map((x) => ({
+                options: KNIA_CHART_CATALOG.filter((x) => (
+                  ctx.fn.isChartSelectionEnabled?.(x.code, c.selectedChart) !== false
+                )).map((x) => ({
                   value: x.code,
                   label: `${scenarioLabel(x)} (${x.baseRatio})`,
                 })),
@@ -555,7 +573,7 @@ export function registerAgentParsersCards(ctx) {
     const simFactors = (c.factors || []).map((f) => ({ ...f }));
     ops.forEach((op) => {
       if (op.op === 'add') {
-        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, status: op.nextStatus, title: op.title });
+        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, signedPct: getOperationSignedPct(op, c), status: op.nextStatus, title: op.title });
       } else {
         const target = simFactors.find((f) => f.id === op.factorId);
         if (target) target.status = op.nextStatus;
@@ -564,7 +582,8 @@ export function registerAgentParsersCards(ctx) {
     const afterCalc = computeNegotiatedRatio({ ...c, finalOverrideInsuredPct: null, factors: simFactors });
     const rows = ops.map((op, idx) => {
       const partyTxt = op.side === 'insured' ? 'Insured' : 'Counterparty';
-      const signPct = op.side === 'insured' ? `+${op.delta}%` : `-${op.delta}%`;
+      const displayPct = getOperationDisplayPct(op, c);
+      const signPct = `${displayPct > 0 ? '+' : ''}${displayPct}%`;
       if (op.op === 'add') {
         return {
           label: `${partyTxt} (${signPct}) · ${op.title}`,
@@ -607,9 +626,9 @@ export function registerAgentParsersCards(ctx) {
       id: `card-${Date.now()}`,
       uc: 'uc54',
       status: 'pending',
-      title: `Modifiers update (${ops.length} item${ops.length === 1 ? '' : 's'})`,
+      title: `Adjustments update (${ops.length} item${ops.length === 1 ? '' : 's'})`,
       subtitle: '',
-      confirmLabel: 'Confirm modifiers',
+      confirmLabel: 'Confirm adjustments',
       errors: {},
       hasErrors: false,
       rows,
@@ -658,7 +677,8 @@ export function registerAgentParsersCards(ctx) {
       const row = (card.rows || []).find((r) => r.edit?.opIdx === idx);
       if (row) {
         const partyTxt = op.side === 'insured' ? 'Insured' : 'Counterparty';
-        const signPct = op.side === 'insured' ? `+${op.delta}%` : `-${op.delta}%`;
+        const displayPct = getOperationDisplayPct(op, targetCase);
+        const signPct = `${displayPct > 0 ? '+' : ''}${displayPct}%`;
         row.label = `${partyTxt} (${signPct}) · ${op.title}`;
         row.value = op.nextStatusLabel;
         if (row.edit) {
@@ -671,7 +691,7 @@ export function registerAgentParsersCards(ctx) {
         if (labelEl) labelEl.textContent = row.label;
       }
       if (op.op === 'add') {
-        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, status: op.nextStatus, title: op.title });
+        simFactors.push({ id: op.newId, side: op.side, delta: op.delta, signedPct: getOperationSignedPct(op, targetCase), status: op.nextStatus, title: op.title });
       } else {
         const f = simFactors.find((x) => x.id === op.factorId);
         if (f) f.status = op.nextStatus;

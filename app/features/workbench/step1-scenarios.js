@@ -1,6 +1,6 @@
 import { bindStep1Facts, renderStep1FactsHtml } from './step1-facts.js';
 import { createDemoStep1Result } from '../../data/step1-results.js';
-import { renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
+import { renderApplicabilityCriteriaHtml, renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   clampRatioUnit,
   esc,
@@ -280,19 +280,13 @@ export function registerStep1Scenarios(ctx) {
             </div>
           </div>
 
-          <div class="ux-as-basis">
-            <div class="ux-as-basis__head">
-              <span class="ux-as-detail__kicker">Applicability criteria</span>
-              ${!ch.manual && basis.length ? `
+          ${renderApplicabilityCriteriaHtml(renderBasisProseHtml(ch, basis, activeCondKey, caseObj), !ch.manual && basis.length ? `
                 <div class="ux-as-basis__legend" aria-label="Evidence match status legend">
                   <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--match" aria-hidden="true"></span><span>Match</span></span>
                   <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--unmatch" aria-hidden="true"></span><span>Unmatch</span></span>
                   <span class="ux-as-basis__legend-item"><span class="ux-as-basis__legend-dot ux-as-basis__legend-dot--unknown" aria-hidden="true"></span><span>Unknown</span></span>
                 </div>
-              ` : ''}
-            </div>
-            <p class="ux-as-basis__prose">${renderBasisProseHtml(ch, basis, activeCondKey, caseObj)}</p>
-          </div>
+              ` : '')}
         </div>
       </div>
     `;
@@ -459,7 +453,9 @@ export function registerStep1Scenarios(ctx) {
       return;
     }
 
-    const candidates = getChartsForCase(c);
+    const candidates = getChartsForCase(c).filter((ch) => (
+      ctx.fn.isChartSelectionEnabled?.(ch.code, c.selectedChart) !== false
+    ));
     const aiCandidates = candidates.filter((ch) => !ch.manual);
     const featuredCode = aiCandidates.length ? getTopConfidenceChartCode(c, aiCandidates) : null;
     const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
@@ -762,6 +758,7 @@ export function registerStep1Scenarios(ctx) {
     if (!nextCode) return;
     const ch = KNIA_CHART_CATALOG.find((x) => x.code === nextCode);
     if (!ch) return;
+    if (ctx.fn.isChartSelectionEnabled?.(ch.code, c.selectedChart) === false) return;
     const expandedSet = getCaseSet(store.expandedScenarioByCase, c.id, getTopConfidenceChartCode(c));
     if (!opts.preserveExpand) {
       if (opts.forceExpand) {
@@ -807,7 +804,6 @@ export function registerStep1Scenarios(ctx) {
       ctx.fn.renderBanners?.(c);
     }
     if (opts.goToStep2) {
-      ctx.fn.forkBranchOnStepForward?.(c, 1);
       ctx.fn.selectStep(2);
       return;
     }

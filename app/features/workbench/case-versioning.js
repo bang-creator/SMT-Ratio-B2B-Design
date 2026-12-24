@@ -354,8 +354,11 @@ export function registerCaseVersioning(ctx) {
     return false;
   };
 
+  const needsStepReanalysis = (c, snapshot, step) =>
+    hasDownstreamDataInSnap(snapshot, step) && hasStepInputChanged(c, snapshot, step);
+
   const hasUnforwardedUpstreamEdit = (c, savedSnap) =>
-    [1, 2, 3].some((s) => hasDownstreamDataInSnap(savedSnap, s) && hasStepInputChanged(c, savedSnap, s));
+    [1, 2, 3].some((step) => needsStepReanalysis(c, savedSnap, step));
 
   const syncActiveDraftFromCase = (c, { force = false } = {}) => {
     const v = ensureCaseVersioning(c);
@@ -1200,6 +1203,8 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.getActiveVersionNode = getActiveVersionNode;
   ctx.fn.syncActiveDraftFromCase = syncActiveDraftFromCase;
   ctx.fn.forkDraftIfConfirmed = forkDraftIfConfirmed;
+  ctx.fn.needsStepReanalysis = (c, step) =>
+    Boolean(c && !c.isClosed && needsStepReanalysis(c, getActiveVersionNode(c).node?.snapshot, step));
   ctx.fn.forkBranchOnStepForward = forkBranchOnStepForward;
   ctx.fn.hasNextStepDataForCase = hasNextStepDataForCase;
   ctx.fn.prepareBranchForReanalyse = prepareBranchForReanalyse;

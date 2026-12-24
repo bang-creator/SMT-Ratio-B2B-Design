@@ -1,7 +1,11 @@
 import { POLICY_DIRECTORY, SLOT_PRESETS } from '../../data/constants.js';
 import { esc, formatSecMMSS, nowStamp } from '../../shared/formatters.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
-import { computeNegotiatedRatio, findAgreedOrGroupConflict, getSelectedChart } from '../../shared/ratio-math.js';
+import {
+  computeNegotiatedRatio,
+  findAgreedOrGroupConflict,
+  getSelectedChart,
+} from '../../shared/ratio-math.js';
 import { normalizePartyStatements, statementSignature } from '../../shared/party-statements.js';
 import {
   buildDefaultExcerptsFromReport,
@@ -9,7 +13,7 @@ import {
   toFieldReportContextItems,
   validateFieldReportFile,
 } from '../../shared/field-report.js';
-import { findCatalogModifierByTitle } from '../../data/modifier-catalog.js';
+import { findLiveAdjustmentForText, getLiveAdjustmentOptions } from '../../data/modifier-catalog.js';
 
 export function registerAgentCardApply(ctx) {
   const { getCase, logActivity, showUxToast, store } = ctx;
@@ -227,6 +231,10 @@ export function registerAgentCardApply(ctx) {
         card.status = 'superseded';
         return { ok: false, text: 'Could not apply chart update.' };
       }
+      if (ctx.fn.isChartSelectionEnabled?.(ch.code, targetCase.selectedChart) === false) {
+        card.status = 'superseded';
+        return { ok: false, text: `${scenarioLabel(ch)} is disabled in Ratio Config.` };
+      }
       targetCase.analysisDone = true;
       targetCase.lowMatchSimulation = false;
       if ((ch.fitByScenario?.[targetCase.scenario] ?? 0) < 20) {
@@ -364,36 +372,55 @@ export function registerAgentCardApply(ctx) {
       let blockedMsg = '';
       (p.ops || []).forEach((op, idx) => {
         if (op.op === 'add') {
-          const matched = findCatalogModifierByTitle(op.title);
+          const chart = getSelectedChart(targetCase);
+          const liveOptions = getLiveAdjustmentOptions(store.rules, chart?.code, store.ruleModifierGroups);
+          const matched = findLiveAdjustmentForText(op.title, liveOptions);
+          if (!matched) {
+            blockedMsg = `No active adjustment matches "${op.title}" for ${scenarioLabel(chart)}.`;
+            return;
+          }
+          const duplicate = (targetCase.factors || []).some((factor) => (
+            factor.side === op.side
+            && (factor.adjustmentId === matched.ruleId || (factor.catalogId && factor.catalogId === matched.catalogId))
+          ));
+          if (duplicate) {
+            blockedMsg = `Adjustment already selected: ${matched.reason}.`;
+            return;
+          }
           const candidate = {
             id: op.newId || `f-chat-${Date.now()}-${idx}`,
-            catalogId: matched?.id ?? null,
+            catalogId: matched.catalogId || null,
+            adjustmentId: matched.ruleId,
             side: op.side,
-            group: 'Modifier',
-            title: op.title,
-            category: op.category || matched?.category || 'substantial',
-            exclusive: op.exclusive ?? Boolean(matched?.exclusive),
-            orGroup: op.orGroup ?? matched?.orGroup ?? null,
-            rationale: op.rationale || 'Added via AI Chat.',
-            delta: op.delta,
+            group: 'Adjustment',
+            title: matched.reason,
+            category: matched.category,
+            exclusive: Boolean(matched.exclusive),
+            orGroup: matched.orGroup ?? null,
+            exclusionGroupName: matched.groupName || '',
+            trigger: matched.trigger || '',
+            rationale: op.rationale || matched.trigger || 'Added via AI Chat.',
+            delta: matched.points,
+            signedPct: matched.signedPct,
             status: op.nextStatus,
-            note: op.rationale || 'Added via AI Chat.',
+            note: op.rationale || matched.trigger || 'Added via AI Chat.',
           };
+          targetCase.factors.push(candidate);
           if (candidate.status === 'agreed') {
             const conflict = findAgreedOrGroupConflict(targetCase.factors, candidate);
             if (conflict) {
               candidate.status = 'negotiating';
-              blockedMsg = `Cannot agree "${candidate.title}" — same exclusive group and points as "${conflict.title}".`;
+              ctx.fn.openAdjustmentChoiceDialog?.({ caseRef: targetCase, candidate, current: conflict });
             }
           }
-          targetCase.factors.push(candidate);
         } else {
           const factor = (targetCase.factors || []).find((f) => f.id === op.factorId);
           if (factor) {
             if (op.nextStatus === 'agreed') {
               const conflict = findAgreedOrGroupConflict(targetCase.factors, factor);
               if (conflict) {
-                blockedMsg = `Cannot agree "${factor.title}" — same exclusive group and points as "${conflict.title}".`;
+                factor.status = 'negotiating';
+                ctx.fn.openAdjustmentChoiceDialog?.({ caseRef: targetCase, candidate: factor, current: conflict });
                 return;
               }
             }
@@ -403,7 +430,7 @@ export function registerAgentCardApply(ctx) {
       });
       if (!targetCase.versions.length) ctx.fn.commitNewReportVersion(targetCase);
       const nextCalc = computeNegotiatedRatio(targetCase);
-      logActivity(targetCase.id, 'NEGO', `Updated ${p.ops.length} modifier(s) via AI Chat -> ${nextCalc.text}`, 'Adjuster');
+      logActivity(targetCase.id, 'NEGO', `Updated ${p.ops.length} adjustment(s) via AI Chat -> ${nextCalc.text}`, 'Adjuster');
       card.status = 'applied';
       if (sess) delete store.agentDraftBySession[sess.id];
       if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
@@ -414,8 +441,8 @@ export function registerAgentCardApply(ctx) {
         }
       }
       ctx.fn.syncAgentWelcomePrompts();
-      showUxToast(blockedMsg ? esc(blockedMsg) : `Modifiers updated (${nextCalc.text})`);
-      return { ok: true, text: blockedMsg || `Updated ${p.ops.length} modifier${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
+      showUxToast(blockedMsg ? esc(blockedMsg) : `Adjustments updated (${nextCalc.text})`);
+      return { ok: true, text: blockedMsg || `Updated ${p.ops.length} adjustment${p.ops.length === 1 ? '' : 's'} · ${nextCalc.text}.` };
     }
 
     return { ok: false, text: 'Unsupported confirmation card.' };
@@ -669,10 +696,21 @@ export function registerAgentCardApply(ctx) {
         ctx.fn.setCardError(card, cardEl, `mod-${opIdx}`, '');
       } else if (fieldName === 'mod-side') {
         op.side = rawVal === 'insured' ? 'insured' : 'counterparty';
-        if (op.op === 'add') op.rationale = `Added via AI Chat (${op.side === 'counterparty' ? `-${op.delta}%` : `+${op.delta}%`}).`;
+        if (op.op === 'add') {
+          const pct = Number(op.signedPct ?? op.delta) || 0;
+          op.rationale = `Added via AI Chat (${pct > 0 ? '+' : ''}${pct}%).`;
+        }
       } else if (fieldName === 'mod-delta') {
-        op.delta = Number(rawVal) || 10;
-        if (op.op === 'add') op.rationale = `Added via AI Chat (${op.side === 'counterparty' ? `-${op.delta}%` : `+${op.delta}%`}).`;
+        const nextMagnitude = Math.abs(Number(rawVal) || 10);
+        if (Number.isFinite(Number(op.signedPct))) {
+          const sign = Number(op.signedPct) < 0 ? -1 : 1;
+          op.signedPct = sign * nextMagnitude;
+        }
+        op.delta = nextMagnitude;
+        if (op.op === 'add') {
+          const pct = Number(op.signedPct ?? op.delta) || 0;
+          op.rationale = `Added via AI Chat (${pct > 0 ? '+' : ''}${pct}%).`;
+        }
       } else if (fieldName === 'mod-status') {
         op.nextStatus = rawVal;
         op.nextStatusLabel = ctx.fn.KB_STATUS_LABELS[rawVal] || 'Pending';

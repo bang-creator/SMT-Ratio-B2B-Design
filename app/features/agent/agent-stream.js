@@ -431,7 +431,7 @@ export function registerAgentStream(ctx) {
         : store.activeNav === 'archived'
           ? 'Archived'
           : store.activeNav === 'rule-management'
-            ? 'Rule Management'
+            ? 'Ratio Config'
             : 'Home');
 
     ctx.fn.agentHistoryMenuEl.innerHTML = `

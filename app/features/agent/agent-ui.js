@@ -21,7 +21,7 @@ export function registerAgentUi(ctx) {
   const getAgentScreenContextLabel = (navId = store.activeNav || 'home', stepNum = store.activeStep || 1, c = getCase()) => {
     if (navId === 'history') return 'Sharing “History · Activity log”';
     if (navId === 'archived') return 'Sharing “Archived cases”';
-    if (navId === 'rule-management') return 'Sharing “Rule Management”';
+    if (navId === 'rule-management') return 'Sharing “Ratio Config”';
     if (navId === 'case-detail' && c?.id) {
       const stepTitles = { 1: 'Accident scenario', 2: 'Validate evidence', 3: 'Negotiation', 4: 'Export' };
       return `Sharing “${stepTitles[stepNum] || 'Case workbench'}”`;
@@ -107,8 +107,8 @@ export function registerAgentUi(ctx) {
     if (stepNum === 3) {
       const pendingCnt = (c?.factors || []).filter((f) => !f.archivedUnder && f.status === 'negotiating').length;
       const welcome = [];
-      if (pendingCnt > 0) welcome.push(['Agree all pending modifiers', 'Agree all pending modifiers']);
-      welcome.push(['Add modifier', 'Add modifier']);
+      if (pendingCnt > 0) welcome.push(['Apply all pending adjustments', 'Apply all pending adjustments']);
+      welcome.push(['Add adjustment', 'Add adjustment']);
       return { welcome };
     }
 
@@ -210,17 +210,17 @@ export function registerAgentUi(ctx) {
     if (edit.kind === 'modifier-add') {
       return `
         <div class="ux-agent-card__stack">
-          <ds-input type="text" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Modifier title..." aria-label="Modifier title"></ds-input>
+          <ds-input type="text" data-card-mod-title="${edit.opIdx}" value="${esc(edit.title || '')}" placeholder="Adjustment title..." aria-label="Adjustment title"></ds-input>
           <ds-segmented size="sm" aria-label="Party" data-card-mod-seg="mod-side" data-op-idx="${edit.opIdx}" value="${esc(edit.side || 'counterparty')}">
-            <button value="counterparty">Counterparty (-)</button>
-            <button value="insured">Insured (+)</button>
+            <button value="counterparty">Counterparty</button>
+            <button value="insured">Insured</button>
           </ds-segmented>
           <ds-segmented size="sm" aria-label="Adjustment percentage" data-card-mod-seg="mod-delta" data-op-idx="${edit.opIdx}" value="${esc(String(edit.delta || 10))}">
             ${[5, 10, 15, 20].map((n) => `<button value="${n}">${n}%</button>`).join('')}
           </ds-segmented>
           <ds-segmented size="sm" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}" value="${esc(edit.nextStatus || 'negotiating')}">
             <button value="negotiating">Pending</button>
-            <button value="agreed">Agreed</button>
+            <button value="agreed">Applied</button>
           </ds-segmented>
         </div>
       `;
@@ -228,7 +228,7 @@ export function registerAgentUi(ctx) {
     if (edit.kind === 'modifier-status') {
       return `
         <ds-segmented size="sm" aria-label="Target status" data-card-mod-seg="mod-status" data-op-idx="${edit.opIdx}" value="${esc(edit.nextStatus || 'agreed')}">
-          <button value="agreed">Agreed</button>
+          <button value="agreed">Applied</button>
           <button value="negotiating">Pending</button>
           <button value="excluded">Excluded</button>
         </ds-segmented>

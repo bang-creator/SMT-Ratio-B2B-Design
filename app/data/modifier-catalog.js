@@ -3,7 +3,8 @@ import { esc } from '../shared/formatters.js';
 export const MODIFIER_CATEGORIES = {
   substantial: { key: 'substantial', label: 'Substantial', tone: 'warning' },
   severe: { key: 'severe', label: 'Severe', tone: 'danger' },
-  independent: { key: 'independent', label: 'Independent', tone: 'purple' },
+  independent: { key: 'independent', label: 'Other', tone: 'purple' },
+  other: { key: 'other', label: 'Other', tone: 'purple' },
 };
 
 export const MODIFIER_CATEGORY_LIST = [
@@ -191,6 +192,72 @@ export const getModifierCategoryMeta = (category) => (
 export const getCatalogModifierById = (id) => (
   MODIFIER_CATALOG.find((item) => item.id === id) || null
 );
+
+const normalizeAdjustmentType = (value) => (
+  ['substantial', 'severe'].includes(String(value || '').toLowerCase())
+    ? String(value).toLowerCase()
+    : 'other'
+);
+
+const getRuleGroup = (rule, groups = []) => {
+  const groupId = rule?.exclusionGroupId || rule?.groupId || null;
+  if (!groupId) return null;
+  const configured = (groups || []).find((group) => (
+    group.id === groupId || group.memberIds?.includes(rule.id)
+  ));
+  if (configured) return configured;
+  const key = String(groupId).replace(/^group-/, '').replace(/-/g, ' ').replace(/\s+exclusions$/i, '').trim();
+  return { id: groupId, name: key.replace(/\b\w/g, (char) => char.toUpperCase()) };
+};
+
+/** Maps live Ratio Config rows to the adjustment shape used by Step 3. */
+export const getLiveAdjustmentOptions = (rules = [], chartCode = '', groups = []) => (
+  (Array.isArray(rules) ? rules : [])
+    .filter((rule) => rule?.type === 'adjustment' && rule.enabled !== false)
+    .filter((rule) => {
+      const codes = Array.isArray(rule.chartCodes) ? rule.chartCodes : [];
+      return Boolean(rule.allScenarios || rule.details?.allScenarios || !codes.length || codes.includes(chartCode));
+    })
+    .map((rule) => {
+      const signedPct = Number(rule.signedPct ?? rule.details?.signedPct ?? rule.details?.deltaPct) || 0;
+      const catalog = getCatalogModifierById(rule.modifierId || rule.details?.modifierId);
+      const group = getRuleGroup(rule, groups);
+      const category = normalizeAdjustmentType(rule.adjustmentType || rule.details?.category);
+      return {
+        id: `rule:${rule.id}`,
+        ruleId: rule.id,
+        catalogId: catalog?.id || null,
+        reason: rule.name || catalog?.reason || 'Configured adjustment',
+        category,
+        exclusive: Boolean(group),
+        orGroup: group?.id || rule.exclusionGroupId || rule.groupId || null,
+        groupName: group?.name || '',
+        trigger: rule.details?.condition || '',
+        points: Math.abs(signedPct),
+        signedPct,
+        keywords: [rule.name, rule.details?.condition, ...(catalog?.keywords || [])].filter(Boolean),
+      };
+    })
+);
+
+export const findLiveAdjustmentForText = (text, options = [], excludeIds = new Set()) => {
+  const hay = String(text || '').toLowerCase();
+  let best = null;
+  let bestScore = 0;
+  for (const item of options || []) {
+    if (excludeIds?.has?.(item.id) || excludeIds?.has?.(item.ruleId) || (item.catalogId && excludeIds?.has?.(item.catalogId))) continue;
+    let score = 0;
+    if (hay.includes(String(item.reason || '').toLowerCase())) score += 10;
+    for (const keyword of item.keywords || []) {
+      if (hay.includes(String(keyword).toLowerCase())) score += 1;
+    }
+    if (score > bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  }
+  return bestScore > 0 ? best : null;
+};
 
 export const findCatalogModifierByTitle = (title) => {
   const clean = String(title || '').trim().toLowerCase();

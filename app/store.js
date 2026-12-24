@@ -59,8 +59,25 @@ export function createWorkflowContext(bridge) {
     return set;
   };
 
+  const relatedCasePreviews = new Map();
+
+  const getRelatedCasePreview = (caseId, selectedChart) => {
+    if (!caseId) return null;
+    const liveCase = store.cases.find((c) => c.id === caseId);
+    if (liveCase) return liveCase;
+    const cached = relatedCasePreviews.get(caseId);
+    if (cached && (!selectedChart || cached.selectedChart === selectedChart)) return cached;
+    const source = store.cases.find((c) => c.selectedChart === selectedChart) || store.cases[0];
+    if (!source) return null;
+    const preview = structuredClone(source);
+    preview.id = caseId;
+    preview.selectedChart = selectedChart || source.selectedChart;
+    relatedCasePreviews.set(caseId, preview);
+    return preview;
+  };
+
   const getCase = (caseId = store.activeCaseId) =>
-    store.cases.find((c) => c.id === caseId) || store.cases[0];
+    store.cases.find((c) => c.id === caseId) || relatedCasePreviews.get(caseId) || store.cases[0];
 
   const dialogs = {
     createCase: document.getElementById('modal-create-case'),
@@ -70,6 +87,7 @@ export function createWorkflowContext(bridge) {
     scenarioRef: document.getElementById('modal-scenario-reference'),
     kniaLibrary: document.getElementById('modal-knia-library'),
     addModifier: document.getElementById('modal-add-modifier'),
+    adjustmentChoice: document.getElementById('modal-adjustment-choice'),
     versionWarning: document.getElementById('modal-version-warning'),
     rerunConfirm: document.getElementById('modal-rerun-confirm'),
     deleteVersion: document.getElementById('modal-delete-version'),
@@ -129,6 +147,7 @@ export function createWorkflowContext(bridge) {
     dialogs,
     logActivity,
     getCase,
+    getRelatedCasePreview,
     getCaseSet,
     showUxToast,
     hideUxToast,

@@ -3,7 +3,7 @@ export function registerStep3Kanban(ctx) {
 
   const KB_STATUS_LABELS = {
     negotiating: 'Pending',
-    agreed: 'Agreed',
+    agreed: 'Applied',
     excluded: 'Excluded',
   };
 
@@ -247,7 +247,7 @@ export function registerStep3Kanban(ctx) {
       if (!kbdState) return;
       const curCol = kbdState.cardEl.closest('.ux-kb-col');
       const statusLabel = KB_STATUS_LABELS[curCol?.dataset.status || 'negotiating'];
-      const title = getLabel?.(kbdState.cardEl) || 'Modifier';
+      const title = getLabel?.(kbdState.cardEl) || 'Adjustment';
       resetKbdUi(kbdState);
       announce(`Dropped ${title} in ${statusLabel}.`);
       kbdState = null;
@@ -345,7 +345,7 @@ export function registerStep3Kanban(ctx) {
           cardEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           const colCards = Array.from(targetCol.querySelectorAll('.ux-mcard'));
           const pos = colCards.indexOf(cardEl) + 1;
-          const label = getLabel?.(cardEl) || 'Modifier';
+          const label = getLabel?.(cardEl) || 'Adjustment';
           announce(`Moved ${label} to ${KB_STATUS_LABELS[targetCol.dataset.status]}, position ${pos} of ${colCards.length}.`);
         }
         animateFlip(snapshots, cardEl, releasedRect, false);
@@ -357,7 +357,7 @@ export function registerStep3Kanban(ctx) {
         }
         animateFlip(snapshots, cardEl, releasedRect, false);
         if (cancelReason === 'escape') {
-          announce(`Cancelled moving ${getLabel?.(cardEl) || 'Modifier'}.`);
+          announce(`Cancelled moving ${getLabel?.(cardEl) || 'Adjustment'}.`);
         }
       }
     };
@@ -565,7 +565,7 @@ export function registerStep3Kanban(ctx) {
       const cardEl = ev.target.classList?.contains('ux-mcard') ? ev.target : null;
       if (!cardEl || !boardEl.contains(cardEl) || activeDrag) return;
       const handle = cardEl;
-      const title = getLabel?.(cardEl) || 'Modifier';
+      const title = getLabel?.(cardEl) || 'Adjustment';
 
       if (ev.key === ' ' || ev.key === 'Enter') {
         ev.preventDefault();

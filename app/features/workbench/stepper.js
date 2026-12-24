@@ -370,7 +370,13 @@ export function registerStepper(ctx) {
       if (ctx.fn.isAutoRunningForCase?.(getCase())) {
         ctx.fn.stopAutoRun?.(getCase(), { silent: true });
       }
-      selectStep(nextStep);
+      if (nextStep > store.activeStep) {
+        const c = getCase();
+        syncStepperUI(c);
+        ctx.fn.requestStepForward(c, nextStep, { fromStepper: true });
+      } else {
+        selectStep(nextStep);
+      }
     } else {
       syncStepperUI(getCase());
     }

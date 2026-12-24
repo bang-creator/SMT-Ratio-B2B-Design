@@ -56,7 +56,7 @@ export const INITIAL_AGENT_SESSIONS = [
     title: 'CASE-2026-0148 · Cam 1 approach speed',
     messages: [
       { role: 'user', text: 'Check whether insured speed stayed within limit' },
-      { role: 'assistant', text: 'Optical flow estimates 42 km/h in a 50 km/h arterial zone across frames 560–744, so no speeding modifier applies.' },
+      { role: 'assistant', text: 'Optical flow estimates 42 km/h in a 50 km/h arterial zone across frames 560–744, so no speeding adjustment applies.' },
     ],
   },
   {
@@ -86,10 +86,10 @@ export const INITIAL_AGENT_SESSIONS = [
     navId: 'case-detail',
     caseId: 'CASE-2026-0147',
     lastActiveOffsetMs: 25 * MINUTE_MS,
-    title: 'CASE-2026-0147 · Lane cut-in modifier',
+    title: 'CASE-2026-0147 · Lane cut-in adjustment',
     messages: [
       { role: 'user', text: 'Summarize the key negotiation evidence for CASE-2026-0147' },
-      { role: 'assistant', text: 'Cam 1 tracks zero turn-signal activation for 18 frames before lane encroachment on Banpo Merge, supporting the Scenario 252 baseline and +10% counterparty conduct modifier.' },
+      { role: 'assistant', text: 'Cam 1 tracks zero turn-signal activation for 18 frames before lane encroachment on Banpo Merge, supporting the Scenario 252 baseline and +10% counterparty conduct adjustment.' },
     ],
   },
   {
@@ -155,7 +155,7 @@ export const INITIAL_AGENT_SESSIONS = [
     title: 'CASE-2026-0141 · Parking bay settlement',
     messages: [
       { role: 'user', text: 'Confirm final signed ratio for closure' },
-      { role: 'assistant', text: 'Mutual settlement closed under Chart 504 (reverse bay egress) at 70:30 with aisle speed modifier resolved prior to read-only lock.' },
+      { role: 'assistant', text: 'Mutual settlement closed under Chart 504 (reverse bay egress) at 70:30 with aisle speed adjustment resolved prior to read-only lock.' },
     ],
   },
   {
@@ -273,10 +273,10 @@ export const INITIAL_AGENT_SESSIONS = [
     navId: 'rule-management',
     caseId: null,
     lastActiveOffsetMs: 2 * DAY_MS,
-    title: 'Rules · Modifier governance guide',
+    title: 'Rules · Adjustment governance guide',
     messages: [
       { role: 'user', text: 'When does speed excess shift baseline fault?' },
-      { role: 'assistant', text: 'Exceeding posted corridor speed by +20 km/h triggers a +10% contributory conduct modifier unless signal clearance reaction is <0.6s.' },
+      { role: 'assistant', text: 'Exceeding posted corridor speed by +20 km/h triggers a +10% contributory conduct adjustment unless signal clearance reaction is <0.6s.' },
     ],
   },
 ];
@@ -287,7 +287,7 @@ export const createInitialStore = () => {
     cases: buildInitialCases(),
     rules: buildInitialRules(),
     qualityCases: buildInitialQualityCases(),
-    ruleModuleTab: 'rules',
+    ruleModuleTab: 'chart_selection',
     selectedRuleId: null,
     selectedQualityCaseId: null,
     ruleLoadState: 'ready',

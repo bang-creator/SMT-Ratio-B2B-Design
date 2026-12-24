@@ -8,7 +8,7 @@ import { getPartyRoleLabel, syncCaseStatementContexts } from '../../shared/party
 export function registerStep2Editor(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
-  const triggerStep2ToStep3 = (c, chart) => {
+  const triggerStep2ToStep3 = (c, chart, { reanalysisConfirmed = false } = {}) => {
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
     const chartChanged = Boolean(latest && latest.chartCode !== chart.code);
@@ -20,8 +20,6 @@ export function registerStep2Editor(ctx) {
     const hasPendingOverride = Boolean(ctx.fn.hasStep2PendingOverride?.(c, chart.code));
     if (!c.isClosed && (hasUnresolvedConflict || hasPendingOverride)) return;
 
-    ctx.fn.forkBranchOnStepForward?.(c, 2);
-
     if (!needConfirm) {
       ctx.fn.selectStep(3);
       return;
@@ -32,7 +30,7 @@ export function registerStep2Editor(ctx) {
       ? 'Corroborated synchronized video and field report proof bundle.'
       : 'Corroborated field-report case facts bundle.');
     const hasNegoActivity = c.versions.length > 0 && (c.factors || []).length > 0;
-    if (hasNegoActivity) {
+    if (hasNegoActivity && !reanalysisConfirmed) {
       const dlg = dialogs.versionWarning;
       if (dlg) {
         dlg.dataset.pendingCaseId = c.id;
@@ -40,7 +38,7 @@ export function registerStep2Editor(ctx) {
         return;
       }
     }
-    ctx.fn.commitNewReportVersion(c);
+    ctx.fn.commitNewReportVersion(c, hasNegoActivity);
   };
 
   const rerunStep2 = (c, chart, guidance = '') => {

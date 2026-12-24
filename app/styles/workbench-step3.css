@@ -585,3 +585,8 @@ ds-tab-panel.ux-tabpanel[active] {
   gap: var(--space-4);
   min-width: 0;
 }
+
+/* Leave room for the floating negotiation actions. */
+body:has([data-view="case-detail"]:not([hidden]) #ux-step-panel-3:not([hidden])) #smt-toast-region::part(region) {
+  translate: 0 calc(-2 * var(--space-10));
+}
