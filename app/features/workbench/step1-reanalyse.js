@@ -79,7 +79,8 @@ export function registerStep1Reanalyse(ctx) {
     return `<button type="button" class="ux-ev-tag" data-ux-reanalyse-cue-jump="${esc(cue.id)}" data-active="${active}" aria-label="Jump to ${esc(camName)} at ${esc(tLabel)}">${ICON_CLOCK_SM}<span>${esc(camName)} · ${esc(tLabel)}</span></button>`;
   };
 
-  const getStep1RerunTriggerBtn = () => ctx.fn.step1WrapEl?.querySelector('[data-ux-tool-rerun]') || null;
+  const getStep1RerunTriggerBtn = () => (store.activeNav === 'video-detail'
+    ? document.querySelector('[data-vu-workbench]') : ctx.fn.step1WrapEl)?.querySelector('[data-ux-tool-rerun]') || null;
 
   const isStep1ReanalyseOpen = () => Boolean(
     store.step1ReanalyseDraft?.open
@@ -572,7 +573,7 @@ export function registerStep1Reanalyse(ctx) {
     });
 
     runBtnEl?.addEventListener('click', () => {
-      if (warnIfBusy(ctx, c, { reanalyseStep: 1 })) return;
+      if (!c.videoChart && warnIfBusy(ctx, c, { reanalyseStep: 1 })) return;
       if (draft.text?.trim()) commitComposerContextToDraft(c, draft);
       const finalContexts = (draft.items || []).map((item) => normalizeContextItem(item, item.id));
       if (ctx.fn.runningStepState?.[1]) return;
@@ -584,7 +585,7 @@ export function registerStep1Reanalyse(ctx) {
 
   ctx.fn.runStep1Clarifications = (c, answers) => {
     if (!c || c.isClosed || ctx.fn.runningStepState?.[1]) return false;
-    if (warnIfBusy(ctx, c, { reanalyseStep: 1 })) return false;
+    if (!c.videoChart && warnIfBusy(ctx, c, { reanalyseStep: 1 })) return false;
     const draft = store.step1ReanalyseDraft?.caseId === c.id ? store.step1ReanalyseDraft : null;
     if (draft?.text?.trim()) commitComposerContextToDraft(c, draft);
     ctx.state.pendingStep1Answers = { caseId: c.id, answers: { ...(draft?.answers || {}), ...answers } };
@@ -662,7 +663,7 @@ export function registerStep1Reanalyse(ctx) {
   document.addEventListener('ux-camera-change', (e) => {
     if (ctx.state.silentReanalyseVideoSync) return;
     const step1Draft = store.step1ReanalyseDraft;
-    if (step1Draft?.open && store.activeStep === 1) {
+    if (step1Draft?.open && (store.activeStep === 1 || store.activeNav === 'video-detail')) {
       const nextCam = Math.max(1, Math.min(4, Number(e.detail?.camId) || step1Draft.cam));
       if (step1Draft.cam === nextCam) return;
       step1Draft.cam = nextCam;
@@ -692,7 +693,7 @@ export function registerStep1Reanalyse(ctx) {
       return;
     }
     const draft = store.step1ReanalyseDraft;
-    if (!draft?.open || store.activeStep !== 1) return;
+    if (!draft?.open || (store.activeStep !== 1 && store.activeNav !== 'video-detail')) return;
     const item = draft.items.find((x) => x.id === e.detail?.id);
     if (!item) return;
     draft.focusedItemId = item.id;
@@ -713,7 +714,7 @@ export function registerStep1Reanalyse(ctx) {
 
   const rerunStep1 = (c, contextsInput = []) => {
     if (!c || c.isClosed) return;
-    if (ctx.fn.prepareBranchForReanalyse?.(c, 1)?.blocked) return;
+    if (!c.videoChart && ctx.fn.prepareBranchForReanalyse?.(c, 1)?.blocked) return;
     let normalizedContexts = [];
     if (Array.isArray(contextsInput)) {
       normalizedContexts = contextsInput
@@ -741,6 +742,11 @@ export function registerStep1Reanalyse(ctx) {
       const answers = Object.entries(pending.answers).filter(([, value]) => value)
         .map(([id, value]) => `${step1Questions[id]?.[0] || id}: ${value}`).join(' | ');
       if (answers) c.rerunGuidance = { ...c.rerunGuidance, 1: [c.rerunGuidance?.[1], answers].filter(Boolean).join(' | ') };
+    }
+    if (c.videoChart) {
+      ctx.fn.reanalyseVideoCase(c, pending?.caseId === c.id ? pending.answers : {});
+      if (pending?.caseId === c.id) delete ctx.state.pendingStep1Answers;
+      return;
     }
     ctx.fn.hideCondThumbTip();
     c.analysisDone = false;

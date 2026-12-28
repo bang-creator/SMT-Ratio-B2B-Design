@@ -19,6 +19,7 @@ export const nowStamp = () => {
 export const getActivityCategoryBadge = (type) => ACTIVITY_CATEGORY_BADGES[String(type || '').toUpperCase()] || 'default';
 
 export const formatKniaScenarioPill = (c) => {
+  if (c?.videoChart) return scenarioLabel(c.videoChart);
   const ch = c?.selectedChart
     ? KNIA_CHART_CATALOG.find((x) => x.code === c.selectedChart)
     : null;

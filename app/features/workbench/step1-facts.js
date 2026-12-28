@@ -26,17 +26,24 @@ export const renderVideoFact = ({ shortName, description, confidence, timeRange,
   `;
 };
 
-export const renderStep1FactsHtml = (c, scenarioCount) => {
-  const { facts, clarifications } = c.step1Result;
+export const renderClarificationHtml = (c, disabled = c.isClosed) => {
+  const { clarifications } = c.step1Result;
   const count = clarifications.filter((item) => item.answer == null).length;
   const prompt = count
     ? `${count} ${count === 1 ? 'detail needs' : 'details need'} clarification`
     : 'All details clarified';
   return `
-    <section data-ux-step1-facts aria-label="Facts">
       <ds-callout class="ux-callout" tone="${count ? 'warning' : 'success'}" title="${prompt}">
-        <ds-button slot="action" variant="secondary" data-ux-clarify ${c.isClosed ? 'disabled' : ''}>${count ? 'Clarify now' : 'Add context'}</ds-button>
+        <ds-button slot="action" variant="secondary" data-ux-clarify ${disabled ? 'disabled' : ''}>${count ? 'Clarify now' : 'Add context'}</ds-button>
       </ds-callout>
+  `;
+};
+
+export const renderStep1FactsHtml = (c, scenarioCount) => {
+  const { facts } = c.step1Result;
+  return `
+    <section data-ux-step1-facts aria-label="Facts">
+      ${renderClarificationHtml(c)}
       <ds-tabs data-step1-tabs value="scenarios" label="Analysis results">
         <ds-tab slot="tab" value="scenarios">Matched accident cases <ds-badge pill tone="default">${scenarioCount}</ds-badge></ds-tab>
         <ds-tab slot="tab" value="facts">Facts <ds-badge pill tone="default">${facts.length}</ds-badge></ds-tab>
@@ -48,17 +55,22 @@ export const renderStep1FactsHtml = (c, scenarioCount) => {
   `;
 };
 
+export function bindClarification(ctx, c, panel) {
+  const { clarifications } = c.step1Result;
+  panel.querySelector('[data-ux-clarify]').addEventListener('click', () =>
+    ctx.fn.openStep1ReanalyseSheet(c, clarifications.some(q => q.answer == null) ? 'clarify' : 'context'));
+}
+
 export const bindStep1Facts = (ctx, c) => {
   const panel = ctx.fn.step1ChartsEl.querySelector('[data-ux-step1-facts]');
   if (!panel) return;
-  const { facts, clarifications } = c.step1Result;
+  const { facts } = c.step1Result;
   panel.querySelector('[data-step1-tabs]').addEventListener('ds-change', e => {
     const viewingFacts = e.detail.value === 'facts';
     panel.querySelector('#ux-step1-fact-list').hidden = !viewingFacts;
     panel.nextElementSibling.hidden = viewingFacts;
   });
-  panel.querySelector('[data-ux-clarify]').addEventListener('click', () =>
-    ctx.fn.openStep1ReanalyseSheet(c, clarifications.some(q => q.answer == null) ? 'clarify' : 'context'));
+  bindClarification(ctx, c, panel);
   bindVideoFacts(ctx, panel, facts);
 };
 

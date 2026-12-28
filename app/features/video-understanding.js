@@ -1,7 +1,11 @@
-import { ICON_FILE_VIDEO, ICON_PLUS, ICON_ARROW_RIGHT, ICON_CHEVRON_DOWN_SM, ICON_STOP_SM } from '../data/icons.js';
+import { createWorkflowStepper } from './workbench/stepper.js';
+import { bindClarification, renderClarificationHtml } from './workbench/step1-facts.js';
+import { analysisSummary, bindCompareHover } from './workbench/step1-scenarios.js';
+import { buildStep3OverlayPlan } from './analysing/video-overlay.js';
+import { ICON_FILE_VIDEO, ICON_PLUS } from '../data/icons.js';
 import { STAGE_META } from '../data/constants.js';
 import { createDemoStep1Result } from '../data/step1-results.js';
-import { esc, formatSecMMSS } from '../shared/formatters.js';
+import { esc, formatSecMMSS, renderCaseScenarioCellHtml, renderBaseRatioCellHtml } from '../shared/formatters.js';
 import { getPartyRoleLabel, normalizeCaseVideosFromRows } from '../shared/party-statements.js';
 import { caseHasReadableFieldReport } from '../shared/field-report.js';
 import { createTablePagination, renderWorkspacePaginationHtml } from '../shared/table-pagination.js';
@@ -10,7 +14,7 @@ import { renderEmptyStateHtml } from '../shared/ui-patterns.js';
 import { createEvidenceCards } from './workbench/step2-evidence.js';
 import { registerFloatBar } from './workbench/float-bar.js';
 import { registerStep4Export } from './workbench/step4-export.js';
-import { needsFactChoice, setFactResolution } from '../shared/case-facts.js';
+import { isFactResolved, needsFactChoice, setFactResolution } from '../shared/case-facts.js';
 import { clearCameraPreviews } from './analysing/step1-media.js';
 
 // One in-memory queue for the video prototype. The fixtures never enter the four-step workflow.
@@ -28,31 +32,25 @@ const clip = c => c.videos.find(v => v.present);
 const sample = c => !c.videos.some(v => v.localFile) && clip(c)?.slot === 1;
 const canExport = c => c.status === 'ready' || c.status === 'confirmed';
 const sampleCase = id => ({
-  id, step: 1, updated: '10:42', status: 'ready', conflict: true,
+  id, plate: '12가 3456', step: 1, updated: '10:42', status: 'ready', conflict: true,
   videos: sampleVideos('front-snow.mp4'),
   fieldReport: {
     sample: true, fileName: 'Field report.pdf', fileType: 'pdf', sizeKb: 186, status: 'ready',
     excerpts: [{ text: 'Narrow road with no center line.' }],
   },
   partyStatements: [
-    { id: 'statement-1', party: 'counterparty', title: 'Road conditions', statement: 'There was no snow beside the road.' },
-    { id: 'stmt-driver', party: 'insured', title: 'Driver response', statement: 'I slowed down before the bend.' },
+    { id: 'statement-1', party: 'counterparty', factType: '1-4', title: 'Road conditions', statement: 'There was no snow beside the road.' },
+    { id: 'stmt-driver', party: 'insured', factType: '3-3', title: 'Driver response', statement: 'I accelerated as I entered the bend.' },
   ],
-  manualFacts: [{ id: 'manual-bend', type: 'text', group: 'Location', title: 'Roadside barrier',
+  manualFacts: [{ id: 'manual-bend', type: 'text', factType: '1-1', title: 'Roadside barrier',
     supportText: 'A barrier runs along the outside of the bend.' }],
 });
 
 // Example observations from the existing Front demo. No inference from uploaded footage.
 function factsFor(c) {
   if (c.unreadable || c.status === 'analysing' || c.stopped) return [];
-  if (!sample(c)) {
-    return c.videos.filter(v => v.present).map(camera => ({
-      shortName: camera.label, description: camera.name, keyframes: [], confidence: null, reading: 'Uploaded clip',
-      timeRange: { cam: camera.slot, camLabel: camera.label, startMasterSec: camera.masterStartSec, endMasterSec: camera.masterStartSec + camera.durationSec },
-      evidence: [],
-    }));
-  }
-  const { facts: [, road, approach] } = createDemoStep1Result(c, 0);
+  if (!sample(c)) return [];
+  const { facts: [, road, approach] } = c.step1Result;
   const close = { ...approach, timeRange: { ...approach.timeRange, endMasterSec: 12 }, keyframes: approach.keyframes.slice(0, 2) };
   const observation = (frame, shortName, description, confidence, reading = 'Present') =>
     ({ ...frame, shortName, description, confidence, reading, evidence: [] });
@@ -62,8 +60,6 @@ function factsFor(c) {
     layout.evidence.push(['Field report', 'The vehicles were on a narrow road.']);
     layout.match = 'Matched';
     markings.evidence.push(['Field report', 'There was no center line.']);
-  } else if (c.fieldReport) {
-    markings.evidence.push(['Field report', c.fieldReport.fileName]);
   }
   return [
     markings, layout,
@@ -75,7 +71,7 @@ function factsFor(c) {
     observation(close, 'Vehicle count', 'One oncoming vehicle is visible ahead of the insured.', 94),
     observation(road, 'Movement', 'The insured follows the left bend.', 89),
     observation(close, 'Road position', 'The red car’s position relative to the road midpoint is unclear.', null, 'Unreadable'),
-    observation(approach, 'Speed change', 'Braking cannot be verified from these frames. Check another camera or the driver’s statement.', null, 'Unreadable'),
+    observation(road, 'Insured (A)', 'Vehicle A accelerates on entering the bend.', 86),
     observation(close, 'Signalling', 'Glare makes the red car’s indicators hard to distinguish.', 54, 'Needs review'),
     observation(close, 'Distance', 'The distance between the two vehicles decreases.', 94),
     observation(close, 'Visibility of the other car', 'The red car is in view as the vehicles approach.', 94),
@@ -83,75 +79,102 @@ function factsFor(c) {
   ];
 }
 
-const disclosure = (label, contents, cls = '') => `<details class="${cls}"><summary>${label}${ICON_CHEVRON_DOWN_SM}</summary>${contents}</details>`;
-const cardTitle = (text, icon = '') => `<div class="ux-s4-card__title-group">
-  ${icon ? `<span class="ux-s4-card__icon" aria-hidden="true">${icon}</span>` : ''}
-  <h3 class="ux-s4-card__title">${text}</h3></div>`;
-const linkFact = (index, text) => `<button type="button" class="ux-ev-tag" data-vu-link="${esc(index)}">${esc(text)}${ICON_ARROW_RIGHT}</button>`;
+// Product standard section 1.1. IDs are stable across sources and edits.
 const groups = ['Location', 'Participants', 'Actions', 'Relationships'];
+const factTypes = [
+  ['1-1', 'Road layout', 1, 'VLM'],
+  ['1-2', 'Lanes & markings', 0, 'CV VLM'],
+  ['1-3', 'Signs & signals', 3, 'CV VLM'],
+  ['1-4', 'Road conditions', 4, 'VLM'],
+  ['1-5', 'Visibility & traffic', 5, 'CV VLM'],
+  ['2-1', 'Participant type', 6, 'VLM'],
+  ['2-2', 'Participant count', 7, 'CV'],
+  ['3-1', 'Movement', 8, 'CV VLM'],
+  ['3-2', 'Road position', 9, 'CV VLM'],
+  ['3-3', 'Speed change', 10, 'CV'],
+  ['3-4', 'Signalling & status', 11, 'CV VLM'],
+  ['4-1', 'Approach direction', 2, 'CV VLM'],
+  ['4-2', 'Distance change', 12, 'CV'],
+  ['4-3', 'First visibility', 13, 'CV'],
+  ['4-4', 'Contact', 14, 'CV VLM'],
+].map(([id, title, index, methods]) => ({ id, title, index, methods, group: groups[Number(id[0]) - 1] }));
 const chart = {
   code: '차32-1', short: 'Scenario 차32-1', title: 'Oncoming vehicles on a narrow road',
   baseRatio: '50 : 50', criteria: ['Narrow road', 'Opposing directions'], kniaBasis: [], evidenceTemplate: [],
   simType: 'narrow_road', insuredFault: 50, counterpartyFault: 50,
   partyARole: 'Insured', partyBRole: 'Counterparty',
 };
+// Separate sample rule outputs, even when both bases agree.
+const kniaReference = { ...chart, baseRatio: '50 : 50', insuredFault: 50, counterpartyFault: 50 };
 const key = id => `${chart.code}:${id}`;
 const factUi = c => c.factUi ??= { expandedOverrideByFact: new Map(), pendingOverrideByFact: new Map() };
 const readOnly = c => c.isClosed || c.viewer || c.status === 'confirmed';
 
 function caseFacts(c, observations) {
-  const locations = [0,0,3,0,0,0,1,1,2,2,2,2,3,3,3];
-  const methods = ['CV VLM','VLM','CV VLM','CV VLM','VLM','CV VLM','VLM','CV','CV VLM','CV VLM','CV','CV VLM','CV','CV','CV VLM'];
-  const items = observations.map((f, i) => {
-    const id = 'video-' + i;
-    const t = f.timeRange;
-    const ev = {
-      id, title: f.shortName, supportText: f.description, cam: t.cam, type: 'range',
-      startTime: formatSecMMSS(t.startMasterSec), endTime: formatSecMMSS(t.endMasterSec),
-      keyframes: f.keyframes, previewFrames: f.keyframes, hideFrames: !f.keyframes.length,
-    };
-    const video = { kind: 'video', title: f.shortName, text: f.description, videoEv: ev };
-    const sources = [video];
-    const report = f.evidence.find(([label]) => label === 'Field report');
-    if (report) sources.push({ kind: 'report', title: f.shortName, text: report[1] });
-    const needsChoice = i === 4 && c.conflict;
-    const uncertain = ['Unreadable', 'Needs review'].includes(f.reading);
-    const fact = {
-      id, group: groups[sample(c) ? locations[i] : 1], title: f.shortName,
-      conf: f.confidence, methods: sample(c) ? methods[i].split(' ') : ['CV'],
-      readingLabel: f.reading === 'Present' ? '' : f.reading, status: uncertain ? 'unknown' : f.match === 'Matched' ? 'matched' : '',
-      rawVideoEv: ev, observation: f, options: [{ id: 'observed', sources }],
-    };
-    if (needsChoice) {
-      fact.title = 'Was there snow along the road?';
+  if (c.unreadable || c.stopped || c.status === 'analysing') return [];
+  return factTypes.map(({ id, title, index, methods, group }) => {
+    const f = observations[index];
+    const sources = [];
+    const fact = { id, title, group, videoReading: f?.reading, methods: [], options: [{ id: 'observed', sources }] };
+    if (f && f.reading !== 'Unreadable') {
+      const t = f.timeRange;
+      const ev = {
+        id, title: f.shortName, supportText: f.description, cam: t.cam, type: 'range',
+        startTime: formatSecMMSS(t.startMasterSec), endTime: formatSecMMSS(t.endMasterSec),
+        keyframes: f.keyframes, previewFrames: f.keyframes, hideFrames: !f.keyframes.length,
+      };
+      sources.push({ kind: 'video', roleLabel: 'Video', title: f.shortName, text: f.description, videoEv: ev });
+      Object.assign(fact, { rawVideoEv: ev, observation: f, conf: f.confidence, methods: methods.split(' '),
+        status: f.match === 'Matched' ? 'matched' : f.reading === 'Needs review' ? 'unknown' : '',
+        readingLabel: f.reading === 'Present' ? '' : f.reading });
+      if (id === '3-3') {
+        sources.push({ kind: 'video', roleLabel: 'Video', title: 'Counterparty (B)',
+          text: 'Vehicle B slows down as it approaches the bend.',
+          videoEv: { ...ev, id: '3-3-b', title: 'Counterparty (B)', supportText: 'Vehicle B slows down as it approaches the bend.' } });
+      }
+    } else {
+      fact.unknownNote = f?.description || 'No observation available. Add evidence to complete this fact.';
+    }
+    for (const [label, text] of f?.evidence || []) {
+      sources.push({ kind: 'report', roleLabel: label, title: f.shortName, text });
+      if (!fact.methods.includes('VLM')) fact.methods.push('VLM');
+      if (!fact.rawVideoEv) fact.readingLabel = label;
+    }
+    for (const stmt of c.partyStatements) {
+      if ((stmt.factType || '3-1') !== id || (c.conflict && stmt.id === 'statement-1')) continue;
+      sources.push(statementSource(stmt));
+      if (!fact.methods.includes('VLM')) fact.methods.push('VLM');
+      if (!fact.rawVideoEv && !f?.evidence.length) {
+        fact.status = 'unknown';
+        fact.readingLabel = 'Unverified';
+      }
+    }
+    for (const manual of c.manualFacts || []) {
+      if (manual.factType !== id) continue;
+      if (!fact.methods.includes('Manual')) fact.methods.push('Manual');
+      sources.push({ kind: 'manual', roleLabel: 'Manual', entry: manual, title: manual.title,
+        text: manual.supportText, sourceLabel: manual.type === 'text' ? 'Manual' : 'Video',
+        videoEv: manual.type === 'text' ? null : manual });
+    }
+    if (!sources.length) {
+      fact.empty = true;
+      fact.status = 'unknown';
+      fact.readingLabel = f ? 'Unreadable' : 'No data';
+    }
+    if (id === '1-4' && c.conflict && fact.rawVideoEv) {
       fact.hasConflict = true;
       const stmt = c.partyStatements.find(x => x.id === 'statement-1');
+      fact.extraSources = sources.slice(1);
       fact.options = [
-        { id: 'video', label: 'Snow along the road', sources: [video] },
+        { id: 'video', label: 'Snow along the road', sources: [sources[0]] },
         { id: 'statement', label: 'No snow along the road', sources: [statementSource(stmt)], overridesVideo: true },
       ];
     }
+    if (id === '3-3' && fact.rawVideoEv && sources.some(s => s.statement === 'I accelerated as I entered the bend.')) {
+      fact.status = 'matched';
+    }
     return fact;
   });
-  if (!sample(c) && c.fieldReport) {
-    items.push({ id: 'report', title: 'Field report', methods: ['VLM'], group: groups[0],
-      options: [{ id: 'report', sources: [{ kind: 'report', title: 'Field report', text: c.fieldReport.fileName }] }] });
-  }
-  for (const stmt of c.partyStatements) {
-    if (c.conflict && stmt.id === 'statement-1') continue;
-    const src = statementSource(stmt);
-    items.push({ id: 'stmt-' + stmt.id, title: stmt.title || src.text, methods: ['VLM'],
-      group: stmt.group || groups[2], status: 'unknown', readingLabel: 'Unverified',
-      options: [{ id: 'statement', sources: [src] }] });
-  }
-  for (const manual of c.manualFacts || []) {
-    const videoEv = manual.type === 'text' ? null : manual;
-    items.push({ id: manual.id, group: manual.group, title: manual.title, manual: true, methods: ['Manual'],
-      rawVideoEv: videoEv, entry: manual,
-      options: [{ id: 'manual', sources: [{ kind: 'manual', title: manual.title, text: manual.supportText,
-        sourceLabel: videoEv ? 'Video' : '', videoEv }] }] });
-  }
-  return items.sort((a, b) => Number(!!b.hasConflict) - Number(!!a.hasConflict));
 }
 
 function statementSource(stmt) {
@@ -160,35 +183,112 @@ function statementSource(stmt) {
     title: [roleLabel, stmt.title].filter(Boolean).join(' · '), text: stmt.statement };
 }
 
+// Short labels for the Front sample only. Keep the original evidence in the list.
+const videoValues = {
+  '1-1': 'Narrow road', '1-4': 'Snow at edges', '1-5': 'No queue',
+  '2-1': 'Passenger car', '2-2': '2 vehicles', '3-1': 'A follows bend',
+  '3-3': 'A speeds up · B slows', '3-4': 'Indicator unclear',
+  '4-1': 'Opposite directions', '4-2': 'Closing gap', '4-3': 'B in view',
+};
+
+const factSources = f => [...f.options.flatMap(opt => opt.sources), ...(f.extraSources || [])];
+
+function factStatus(f) {
+  if (f.hasConflict) return 'Unmatched';
+  if (f.status === 'matched') return 'Matched';
+  if (f.readingLabel === 'Field report') return 'Report only';
+  if (f.readingLabel) return f.readingLabel;
+  if (!f.rawVideoEv && f.methods.includes('Manual')) return 'Manual';
+  return factSources(f).some(s => s.kind === 'statement') ? 'Unverified' : 'Present';
+}
+
+function needsAttention(c, f) {
+  if (readOnly(c)) return false;
+  if (f.hasConflict) return !isFactResolved(c, chart.code, f);
+  if (f.id === '1-2' && c.missing) return true;
+  const questions = { '1-2': ['markings'], '3-4': ['indicator', 'braking'] }[f.id];
+  if (questions && c.step1Result.clarifications.some(q => questions.includes(q.id) && q.answer == null)) return true;
+  return f.readingLabel === 'Needs review' || f.readingLabel === 'Unverified';
+}
+
+const filterLabels = { status: 'Status', group: 'Fact group', method: 'Method', source: 'Source' };
+
+function compareFacts(items) {
+  const rows = items.map(f => {
+    const sources = factSources(f);
+    const reports = sources.filter(s => s.kind === 'report');
+    const statements = sources.filter(s => s.kind === 'statement');
+    const video = f.rawVideoEv ? videoValues[f.id] : f.videoReading === 'Unreadable' ? 'Unreadable' : '';
+    const report = reports.map(s => f.id === '1-1' ? 'Narrow road' : f.id === '1-2' ? 'No center line' : s.text).join(' · ');
+    const statement = statements.map(s => {
+      if (s.statement === 'There was no snow beside the road.') return 'No snow';
+      if (s.statement === 'I accelerated as I entered the bend.') return 'A speeds up';
+      return s.text;
+    }).join(' · ');
+    const label = factStatus(f);
+    const status = badge(label, { Unmatched: 'yellow', Matched: 'green', 'Needs review': 'yellow', Manual: 'orange' }[label]);
+    const cell = value => value ? esc(value) : '<span class="ux-subtitle" aria-label="No data">—</span>';
+    return `<tr tabindex="0" data-vu-review="${f.id}" title="View evidence for ${esc(f.title)}">
+      <td><div class="ux-toolbar-group" data-vu-check="${f.id}"><span>${esc(f.title)}</span></div></td>
+      <td>${cell(video)}</td><td>${cell(report)}</td><td>${cell(statement)}</td><td>${status}</td>
+    </tr>`;
+  }).join('');
+  return `<section class="ux-compare" data-ux-compare aria-label="Compare facts">
+        <div class="ds-table-wrap ds-scrollbar" tabindex="0">
+          <table class="ds-table" aria-label="Facts by source">
+            <thead><tr>${['Facts', 'Video', 'Report', 'Statement', 'Status'].map(name => `<th scope="col">${name}</th>`).join('')}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </section>`;
+}
+
 function reviewHtml(cards, c, items) {
-  const conflict = items.find(f => f.hasConflict);
+  const available = rows => rows.filter(f => !f.empty).length;
   const { renderFactCardHtml } = cards;
   const groupsHtml = groups.map(group => {
-    const members = items.filter(f => f.group === group);
-    return `<section class="ux-s4-stack">
-      <div class="ux-canvas-head__title-group"><h3 class="ux-title">${group}</h3>${badge(String(members.length))}</div>
-      <div class="ux-ev-list">${members.map(renderFactCardHtml).join('') ||
-        '<p class="ux-s4-row__desc">No facts extracted</p>'}</div></section>`;
+    const members = items.filter(f => f.group === group)
+      .sort((a, b) => Number(factStatus(b) === 'Unmatched') - Number(factStatus(a) === 'Unmatched'));
+    return `<section class="ux-s4-stack" data-vu-group="${group}">
+      <h3 class="ux-title">${group}</h3>
+      <div class="ux-ev-list">${members.map(renderFactCardHtml).join('')}</div></section>`;
   }).join('');
   return `<section class="ux-info-canvas">
     <div class="ux-s2-ev-toolbar">
-      <div class="ux-s2-facts-head">${conflict ? badge('1 unmatched', 'yellow') : cardTitle('Facts')}</div>
-      ${readOnly(c) ? '' : `<ds-button variant="secondary" data-ux-s2-add-evidence>${ICON_PLUS}<span>Add evidence</span></ds-button>`}
+      <div class="ux-s2-facts-head">
+        <h2 class="ux-title">Facts</h2>
+        <ds-badge pill tone="default" aria-label="${available(items)} fact types with data" title="Fact types with data">${available(items)}</ds-badge>
+      </div>
     </div>
     ${sampleNotice(c)}
     ${c.problem ? `<ds-callout tone="warning" title="${esc(c.problem)}">${esc(c.hint)}</ds-callout>` : ''}
+    <div class="ds-filter-bar" data-vu-controls>
+      <div class="ds-filter-bar__group" role="group" aria-label="Filter facts">
+        ${Object.entries(filterLabels).map(([id, name]) => `<ds-select variant="filter" clearable placeholder="${name}" aria-label="Filter by ${name}" data-vu-filter="${id}"></ds-select>`).join('')}
+        <ds-button variant="ghost" data-vu-filter-reset hidden>Clear all</ds-button>
+      </div>
+      <div class="ds-filter-bar__actions">
+        <ds-segmented data-vu-tabs value="${c.compareOpen ? 'compare' : 'list'}" aria-label="Fact view">
+          <button value="list">List</button>
+          <button value="compare">Compare</button>
+        </ds-segmented>
+        ${readOnly(c) ? '' : `<ds-button variant="primary" data-ux-s2-add-evidence>${ICON_PLUS}<span>Add evidence</span></ds-button>`}
+      </div>
+    </div>
+    <div class="ux-subtitle" role="status" data-vu-filter-empty hidden>No facts match these filters.</div>
+    ${compareFacts([...items].sort((a, b) => Number(b.hasConflict || false) - Number(a.hasConflict || false)))}
     ${groupsHtml}
-    ${sample(c) ? disclosure('Derived findings', `<div class="ux-s4-stack">
-      <p class="ux-s4-row__desc">The gap closes as the vehicles approach. The trigger and risk onset are unclear, so time to impact cannot be calculated. The insured’s response and contact type are unverified.</p>
-      <div class="ux-s4-callout-actions">${linkFact(12, 'Distance')}${linkFact(10, 'Speed change')}${linkFact(14, 'Contact')}</div>
-      </div>`) : ''}
   </section>`;
 }
 
-function analysisHtml(cards, c, items) {
-  if (c.status === 'analysing') return '<div class="ds-tool-run-canvas"><div class="ds-tool-run" data-vu-run data-analysing-mounted="true"></div></div>';
-  if (c.unreadable || c.stopped) return renderEmptyStateHtml({ icon: ICON_FILE_VIDEO, title: c.problem, body: c.hint });
-  return reviewHtml(cards, c, items);
+function analysisClock(c, key) {
+  return {
+    timeline(build) { return c[key] ??= build(); },
+    mount(el, reveal) {
+      const timer = setTimeout(reveal, Math.max(0, c[key].end - Date.now()));
+      return () => clearTimeout(timer);
+    },
+  };
 }
 
 function runAnalysis(ctx, c, mountAt, complete) {
@@ -199,20 +299,22 @@ function runAnalysis(ctx, c, mountAt, complete) {
     ['kinematics-eval','Linking evidence','Evidence linked','Connecting the observations with their sources and frame times.'],
   ].map(([tool, runningTitle, title, text]) => ({ id: tool, tool, title, runningTitle, summary: '',
     thinkingSteps: [text], proseOnly: true, output: { type: 'prose', text } }));
-  let timer;
+  const running = c.status === 'analysing';
+  const contexts = c.step1Contexts || [];
   ctx.bridge.startCaseAnalysis(c.id, {
     mountAt, record: { caseId: c.id, steps, liveAnnouncement: 'Video analysis complete' },
-    doneGroupLabel: 'Facts and evidence', runningPrefix: 'Analysing video ·', hasVideo: true,
+    instantCollapsed: !running, rerunDisabled: readOnly(c),
+    contexts, guidance: c.rerunGuidance?.[1],
+    doneGroupLabel: analysisSummary(c, true, caseHasReadableFieldReport(c), contexts),
+    onRerun: () => {
+      if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
+      else ctx.fn.openStep1ReanalyseSheet(c, 'context');
+    },
+    runningPrefix: 'Analysing video ·', hasVideo: true,
     overlayPlan: { steps: steps.map((step, i) => ({ stageKey: step.id, groupLabel: 'FACTS',
       kickerTitle: 'FACTS', layout: 'facts', items: [{ type: i === 0 ? 'MEASURED' : 'VISION', text: step.runningTitle, time: '' }] })) },
-    presence: {
-      timeline(build) { return c.timing ??= build(); },
-      mount(el, reveal) {
-        timer = setTimeout(reveal, Math.max(0, c.timing.end - Date.now()));
-        return () => clearTimeout(timer);
-      },
-    },
-    onComplete: complete,
+    presence: running ? analysisClock(c, 'timing') : undefined,
+    onComplete: running ? complete : undefined,
   });
 }
 
@@ -236,8 +338,7 @@ export function registerVideoUnderstanding(ctx) {
   const table = list.querySelector('.ds-table-wrap');
   const cases = [sampleCase('VU-0149')];
   const demo = cases[0];
-  setFactResolution(demo, chart.code, 'video-4', { optionId: 'video' });
-  factUi(demo).expandedOverrideByFact.set(key('video-4'), true);
+  setFactResolution(demo, chart.code, '1-4', { optionId: 'video' });
   let active = null;
   let nextId = 151;
   let previousVideoState;
@@ -256,18 +357,26 @@ export function registerVideoUnderstanding(ctx) {
   const pagination = createTablePagination({ onChange: renderList });
   pagination.bind(pager, table);
 
+  const queueChart = c => sample(c) && canExport(c) && !c.problem ? c.videoChart || chart : null;
+
   function renderList() {
     const query = search.value.trim().toLowerCase();
     const matches = cases.filter(c => (!filter.value || c.status === filter.value)
-      && [c.id, ...c.videos.filter(v => v.present).map(v => v.name)].some(s => s.toLowerCase().includes(query)));
+      && [c.id, c.plate, queueChart(c)?.code, queueChart(c)?.title, ...c.videos.filter(v => v.present).map(v => v.name)]
+        .some(s => s?.toLowerCase().includes(query)));
     const { pageItems } = pagination.paginate(matches, pager);
     rows.innerHTML = pageItems.map(c => {
+      const scenario = queueChart(c);
       const src = c.conflict ? '8.5' : '5.5';
       const thumb = sample(c) && !c.unreadable ? `<img class="ux-case-row-thumb__img" src="./assets/analysis/keyframes/front-${src}.jpg" alt="">` : ICON_FILE_VIDEO;
       return `<tr tabindex="0" data-vu-id="${c.id}">
         <td><div class="ux-case-id-cell"><span class="ux-case-row-thumb" aria-hidden="true">${thumb}</span><code>${c.id}</code></div></td>
+        <td>${esc(c.plate || '—')}</td>
         <td title="${esc(clip(c).name)}">${esc(clip(c).name)}</td>
-        <td>${badge(...statuses[c.status])}</td><td class="ux-num">${esc(c.updated)}</td>
+        <td>${badge(...statuses[c.status])}</td>
+        <td>${scenario ? renderCaseScenarioCellHtml({ videoChart: scenario }, { title: scenario.title }) : '—'}</td>
+        <td>${scenario ? renderBaseRatioCellHtml({ baseInsuredPct: scenario.insuredFault, baseRatio: scenario.baseRatio }) : '—'}</td>
+        <td class="ux-num">${esc(c.updated)}</td>
       </tr>`;
     }).join('');
     list.querySelector('[data-vu-empty]').hidden = Boolean(matches.length);
@@ -312,6 +421,7 @@ export function registerVideoUnderstanding(ctx) {
       previousVideoState = workspaces.getAttribute('data-s4-video-open');
       workspaces.dataset.s4VideoOpen = 'true';
     } else {
+      if (active?.adjustmentClock) bridge.stopStep3Analysis();
       if (previousVideoState == null) delete workspaces.dataset.s4VideoOpen;
       else workspaces.dataset.s4VideoOpen = previousVideoState;
       clearCameraPreviews(fn.videoCanvasEl);
@@ -355,7 +465,17 @@ export function registerVideoUnderstanding(ctx) {
     showStep(c.status === 'confirmed' ? 3 : c.step);
   }
 
+  fn.reanalyseVideoCase = (c, answers) => {
+    if (c !== active || readOnly(c)) return;
+    c.pendingAnswers = answers;
+    c.stopped = false;
+    analyse(c);
+  };
+
   function analyse(c) {
+    c.step3AnalysedKey = null;
+    c.adjustmentsStopped = false;
+    c.adjustmentClock = null;
     Object.assign(c, { status: 'analysing', problem: '', step: 1, timing: null, updated: clock() });
     openCase(c);
   }
@@ -363,13 +483,21 @@ export function registerVideoUnderstanding(ctx) {
   function finishAnalysis(c) {
     if (c.status !== 'analysing') return;
     if (active === c && stopModal.open) stopDialog.cancel();
+    if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
     c.missing = sample(c) && !caseHasReadableFieldReport(c);
-    c.status = c.missing || c.conflict ? 'needs' : 'ready';
+    for (const q of c.step1Result.clarifications) {
+      const answer = c.pendingAnswers?.[q.id];
+      if (answer && answer !== 'Unclear') q.answer = answer;
+    }
+    delete c.pendingAnswers;
+    const awaitingChoice = c.conflict && !c.factResolutionMap?.[key('1-4')]
+      && c.selectedFactMap?.[key('1-4')] !== false;
+    c.status = c.missing || awaitingChoice ? 'needs' : 'ready';
     if (c.missing) {
       c.problem = 'Center line unverified';
       c.hint = 'Add a clear view of the bend or a field report confirming whether a center line was present.';
     }
-    c.step = c.autoMode && c.status === 'ready' ? 2 : 1;
+    c.step = 1;
     if (active === c) showStep(c.step);
     else if (store.activeNav === 'video-understanding') renderList();
   }
@@ -383,7 +511,10 @@ export function registerVideoUnderstanding(ctx) {
           sources.fieldReport = sampleCase(target.id).fieldReport;
         }
       }
-      Object.assign(target, sources, { factUi: null, factResolutionMap: {}, selectedFactMap: {}, factors: null, stopped: false, exportState: null, unreadable: false, missing: false, problem: '' });
+      for (const stmt of sources.partyStatements) {
+        stmt.factType ??= target.partyStatements?.find(x => x.id === stmt.id)?.factType;
+      }
+      Object.assign(target, sources, { step1Result: null, step1Contexts: [], pendingAnswers: null, factUi: null, factResolutionMap: {}, selectedFactMap: {}, factors: null, stopped: false, exportState: null, unreadable: false, missing: false, problem: '' });
       target.conflict = Boolean(sample(target)
         && target.partyStatements.some(s => s.id === 'statement-1' && s.statement === 'There was no snow beside the road.'));
       if (!c) {
@@ -401,79 +532,159 @@ export function registerVideoUnderstanding(ctx) {
   function setAction(action, label, icon = '', variant = 'accent') {
     actions.innerHTML = action ? `<div class="ux-float-bar" data-has-context="false" data-phase="idle">
       <ds-button variant="${variant}" pill class="ux-float-bar__cta" data-vu-action="${action}">
-        ${action === 'stop' ? `<span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--lead" data-has-content="true">${ICON_STOP_SM}</span>` : ''}<span>${label}</span>${icon ? `<span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--trail" data-has-content="true">${icon}</span>` : ''}
+        <span>${label}</span>${icon ? `<span class="ux-float-bar__cta-icon ux-float-bar__cta-icon--trail" data-has-content="true">${icon}</span>` : ''}
       </ds-button></div>` : '';
     return actions.querySelector('ds-button');
   }
 
   function configureAction(c) {
-    if (c.status === 'analysing') return setAction('stop', 'Stop', '', 'danger');
-    if (c.problem) {
-      if (c.stopped) return setAction('retry', 'Re-analyse');
+    if (c.problem && !c.stopped) {
       if (c.status === 'outside') return setAction('back', 'Back to cases', '', 'secondary');
       return setAction('sources', c.unreadable ? 'Replace video' : 'Add sources');
     }
-    if (c.step === 1) {
-      const next = setAction('negotiate', 'Go to negotiation', ICON_ARROW_RIGHT);
-      next.disabled = c.status === 'needs';
-    }
-    if (c.step === 2) return setAction('export', 'Go to export', ICON_ARROW_RIGHT);
+    const n = shared.store.activeStep;
+    shared.fn.runningStepState[n] = c.status === 'analysing' || (c.step === 2 && !!c.adjustmentClock);
+    shared.fn.stoppedStepState[n] = (c.step === 1 ? c.stopped : c.adjustmentsStopped) ? c.id : null;
+    drawBar(c);
   }
 
-  function openEditor(c, fact, statement) {
+  function openEditor(c, fact, statement, entry) {
     if (readOnly(c)) return;
     const existing = statement ? { id: statement.id, isStatementEdit: true, title: statement.title, supportText: statement.statement }
-      : fact?.entry || fact?.rawVideoEv || null;
+      : entry || fact?.rawVideoEv || null;
     fn.openEvidenceEditor(c, chart, existing, {
-      groups: statement?.id === 'statement-1' && c.conflict ? null : groups,
-      group: fact?.group || groups[0],
-      save(payload, group) {
+      factTypes: statement?.id === 'statement-1' && c.conflict ? null : factTypes,
+      factType: fact?.id || '',
+      save(payload, factType = fact?.id) {
         if (active !== c) return;
         if (statement) {
-          Object.assign(statement, { title: payload.title, statement: payload.supportText, group });
+          Object.assign(statement, { title: payload.title, statement: payload.supportText, factType });
           if (c.conflict && statement.id === 'statement-1') {
             c.conflict = statement.statement === 'There was no snow beside the road.';
             c.status = c.conflict ? 'needs' : 'ready';
-            setFactResolution(c, chart.code, 'video-4', null);
+            setFactResolution(c, chart.code, '1-4', null);
             factUi(c).pendingOverrideByFact.clear();
           }
         } else {
           const manual = c.manualFacts ??= [];
           // Keep the original camera reading intact when an adjuster annotates it.
-          const id = fact?.entry?.id || `manual-${Date.now()}`;
-          const next = { ...payload, id, group, hideFrames: true };
-          if (fact?.entry) manual.splice(manual.indexOf(fact.entry), 1, next);
+          const id = entry?.id || `manual-${Date.now()}`;
+          const next = { ...payload, id, factType, hideFrames: true };
+          if (entry) manual.splice(manual.indexOf(entry), 1, next);
           else manual.push(next);
-          factUi(c).expandedOverrideByFact.set(key(id), true);
-          c.selectedFactMap[key(id)] = true;
-          payload.id = id;
+          c.selectedFactMap[key(factType)] = true;
         }
+        c.step3AnalysedKey = null;
         c.updated = clock();
-        showStep(1, statement ? fact.id : payload.id);
+        showStep(1, factType);
       },
     });
   }
 
   function bindReview(c, items, cards) {
     cards.bindFactSelection(body, items, () => showStep(1));
+    // Move the existing controls so both views share one selection and its handlers.
+    const checks = [...body.querySelectorAll('[data-vu-check]')].map(cell => {
+      const check = body.querySelector(`[data-ux-fact-toggle="${cell.dataset.vuCheck}"]`);
+      return { cell, check, home: check.parentElement };
+    });
+    bindCompareHover(body);
+    const ui = factUi(c);
+    const filters = ui.filters ??= {};
+    const table = body.querySelector('[data-ux-compare]');
+    const reset = body.querySelector('[data-vu-filter-reset]');
+    const selects = [...body.querySelectorAll('[data-vu-filter]')];
+    const options = {
+      status: ['Action needed', ...new Set(items.map(factStatus))],
+      group: groups,
+      method: ['VLM', 'CV', 'Manual'],
+      source: ['Video', 'Field report', 'Party statement'],
+    };
+    const matches = f => (!filters.group || filters.group === f.group)
+      && (!filters.method || f.methods.includes(filters.method))
+      && (!filters.status || (filters.status === 'Action needed' ? needsAttention(c, f) : filters.status === factStatus(f)))
+      && (!filters.source || factSources(f).some(s => (s.sourceLabel || s.roleLabel) === filters.source));
+
+    const sections = [...body.querySelectorAll('[data-vu-group]')];
+    function refresh() {
+      const filtering = Object.values(filters).some(Boolean);
+      reset.hidden = !filtering;
+      const visible = items.filter(matches);
+      body.querySelector('[data-vu-filter-empty]').hidden = visible.length > 0;
+      table.hidden = !c.compareOpen || !visible.length;
+      for (const { cell, check, home } of checks) {
+        const target = c.compareOpen ? cell : home;
+        if (check.parentElement !== target) target.prepend(check);
+        const hide = !visible.some(f => f.id === cell.dataset.vuCheck);
+        cell.closest('tr').hidden = hide;
+        home.closest('.ux-fact-card').hidden = hide;
+      }
+      for (const section of sections) {
+        section.hidden = c.compareOpen || !visible.some(f => f.group === section.dataset.vuGroup);
+      }
+    }
+    for (const select of selects) {
+      const id = select.dataset.vuFilter;
+      if (!options[id].includes(filters[id])) delete filters[id];
+      fn.setFilterSelectOptions(select, options[id].map(value => [value, value]), filters[id]);
+      select.addEventListener('ds-change', e => {
+        filters[id] = e.detail.value;
+        refresh();
+      });
+    }
+    reset.addEventListener('click', () => {
+      for (const select of selects) {
+        select.value = '';
+        delete filters[select.dataset.vuFilter];
+      }
+      refresh();
+    });
+    const tabs = body.querySelector('[data-vu-tabs]');
+    function openComparedFact(e) {
+      const row = e.target.closest('[data-vu-review]');
+      if (!row || e.target.closest('ds-checkbox')) return;
+      if (e.type === 'keydown' && !['Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      c.compareOpen = false;
+      tabs.value = 'list';
+      refresh();
+      focusFact(row.dataset.vuReview);
+    }
+    table.addEventListener('click', openComparedFact);
+    table.addEventListener('keydown', openComparedFact);
+    tabs.addEventListener('ds-change', e => {
+      c.compareOpen = e.detail.value === 'compare';
+      refresh();
+    });
+    refresh();
     body.querySelector('[data-ux-s2-add-evidence]')?.addEventListener('click', () => openEditor(c));
     for (const card of body.querySelectorAll('.ux-fact-card')) {
       const fact = items.find(item => item.id === card.dataset.uxFactId);
-      card.querySelector('[data-ux-ev-kf-open]')?.addEventListener('click', () => fn.openFactFrames(fact.observation, 0));
-      card.querySelector('[data-ux-ev-jump]')?.addEventListener('click', () => {
-        const t = fact.observation?.timeRange;
-        if (t) bridge.seekCamera(t.cam, t.startMasterSec);
-        else bridge.seekCamera(fact.entry.cam, fn.parseDraftSec(fact.entry.startTime) + 2.6);
-      });
-      card.querySelectorAll('[data-ux-ev-moment-jump]').forEach(btn => btn.addEventListener('click', () => {
-        const m = fact.entry.moments[Number(btn.dataset.uxEvMomentIdx)];
-        bridge.seekCamera(m.cam, m.masterSec);
-      }));
-      card.querySelector('[data-ux-fact-edit]')?.addEventListener('click', () => openEditor(c, fact));
-      card.querySelector('[data-ux-fact-delete]')?.addEventListener('click', () => {
-        c.manualFacts = c.manualFacts.filter(item => item !== fact.entry);
-        showStep(1);
-      });
+      card.querySelector('[data-add-to-fact]')?.addEventListener('click', () => openEditor(c, fact));
+      for (const row of card.querySelectorAll('.ux-fact-source')) {
+        const entry = c.manualFacts?.find(item => item.id === row.dataset.manualId);
+        row.querySelector('[data-ux-ev-kf-open]')?.addEventListener('click', () => fn.openFactFrames(fact.observation, 0));
+        row.querySelector('[data-ux-ev-jump]')?.addEventListener('click', () => {
+          if (entry) bridge.seekCamera(entry.cam, fn.parseDraftSec(entry.startTime) + 2.6);
+          else if (fact.observation) {
+            const t = fact.observation.timeRange;
+            bridge.seekCamera(t.cam, t.startMasterSec);
+          }
+        });
+        row.querySelectorAll('[data-ux-ev-moment-jump]').forEach(btn => btn.addEventListener('click', () => {
+          const m = entry.moments[Number(btn.dataset.uxEvMomentIdx)];
+          bridge.seekCamera(m.cam, m.masterSec);
+        }));
+        row.querySelector('[data-ux-fact-edit]')?.addEventListener('click', () => {
+          const source = fact.options.flatMap(opt => opt.sources).find(src => src.videoEv?.id === row.dataset.videoId);
+          openEditor(c, source ? { ...fact, rawVideoEv: source.videoEv } : fact, null, entry);
+        });
+        row.querySelector('[data-ux-fact-delete]')?.addEventListener('click', () => {
+          c.manualFacts = c.manualFacts.filter(item => item !== entry);
+          c.step3AnalysedKey = null;
+          showStep(1, fact.id);
+        });
+      }
       card.querySelectorAll('[data-ux-stmt-edit]').forEach(btn => btn.addEventListener('click', () =>
         openEditor(c, fact, c.partyStatements.find(s => s.id === btn.dataset.uxStmtEdit))));
     }
@@ -482,15 +693,50 @@ export function registerVideoUnderstanding(ctx) {
   fn.refreshVideoNegotiation = () => showStep(2);
 
   const steps = ['Analysis', 'Negotiation', 'Export'];
+  const syncSteps = createWorkflowStepper(stepper, steps);
   function updateSteps(c) {
-    const { step } = c;
-    const locked = c.status === 'confirmed';
-    stepper.active = String(step);
-    stepper.steps = steps.map((label, idx) => ({
-      id: String(idx + 1), label, done: idx + 1 < step, showCheck: idx + 1 < step || (idx === 2 && locked),
-      status: idx + 1 === step ? 'current' : idx + 1 < step ? 'completed' : 'upcoming',
-      locked: idx > 0 && !canExport(c), lockReason: 'Complete the analysis first',
+    const noFacts = c.step === 1 && c.videoFacts && !fn.getSelectedFacts(c, chart).length;
+    const locks = steps.map((_, i) => ({
+      locked: (i > 0 && (!canExport(c) || noFacts)) || (i === 2 && !c.step3AnalysedKey && !readOnly(c)),
+      reason: noFacts ? 'Select at least one fact' : i === 2 ? 'Complete negotiation analysis first' : 'Complete the analysis first',
     }));
+    syncSteps(c, c.step, locks, n => n === 2 && !!c.adjustmentClock, c.status === 'confirmed' || c.isClosed);
+  }
+
+  function showNegotiation(c, mountAt, result) {
+    clearTimeout(c.adjustmentTimer);
+    c.adjustmentsStopped = false;
+    const facts = fn.getSelectedFacts(c, chart);
+    const evidence = shared.fn.getSelectedEvidenceList(c, chart);
+    const signature = fn.getStep3Signature(chart, evidence, [], c);
+    if (readOnly(c)) c.step3AnalysedKey = signature;
+    if (c.adjustmentSignature !== signature) c.adjustmentClock = null;
+    c.adjustmentSignature = signature;
+    const running = c.step3AnalysedKey !== signature;
+    if (running) c.step3AnalysedKey = null;
+    shared.fn.step3BodyEl = result;
+    const reveal = animate => {
+      if (active !== c || c.step !== 2 || !result.isConnected) return;
+      c.step3AnalysedKey = signature;
+      c.adjustmentClock = null;
+      if (stopModal.open) stopDialog.cancel();
+      fn.renderStep3Body(c, animate, shared);
+      updateSteps(c);
+      configureAction(c);
+    };
+    result.hidden = running;
+    bridge.startStep3Analysis(fn.buildStep3AnalysisRecord(c, chart, evidence, [], facts), {
+      mountAt, instantCollapsed: !running, rerunDisabled: readOnly(c),
+      presence: running ? analysisClock(c, 'adjustmentClock') : undefined,
+      overlayPlan: running ? buildStep3OverlayPlan(c, chart, evidence, c.factors) : null,
+      onComplete: () => reveal(running),
+      onRerun: () => fn.openRerunConfirmModal({
+        title: 'Re-analyse fault adjustments?',
+        description: 'Review the selected facts again and update the adjustments in this draft.',
+        onConfirm: () => { c.step3AnalysedKey = null; showStep(2); },
+      }),
+    });
+    updateSteps(c);
   }
 
   // Share the workbench renderers while keeping the queue, draft and action dock local.
@@ -506,13 +752,36 @@ export function registerVideoUnderstanding(ctx) {
           const media = sources.find(src => src.videoEv)?.videoEv;
           return { type: 'text', ...media, id: f.id, manual: f.manual,
             title: f.chosenOption.label || f.title,
-            supportText: sources.map(src => [src.sourceLabel || (src.kind === 'report' ? 'Field report' : ''), src.text].filter(Boolean).join(' · ')).join(' ') };
+            supportText: sources.map(src => [src.sourceLabel || src.roleLabel, src.title, src.text].filter(Boolean).join(' · ')).join(' ') };
         });
+      },
+      stoppedStepState: {}, isAutoRunningForCase: () => false,
+      needsStepReanalysis: () => false,
+      hasStep2PendingOverride: c => factUi(c).pendingOverrideByFact.size > 0,
+      triggerStep2ToStep3: () => showStep(2),
+      renderStep2(c) { c.stopped = false; analyse(c); },
+      renderStep3: () => showStep(2),
+      stopCurrentAnalysis(c) {
+        if (c.step === 2) {
+          bridge.stopStep3Analysis({ markStopped: true });
+          c.adjustmentClock = null;
+          c.adjustmentsStopped = true;
+        } else {
+          bridge.stopCaseAnalysis({ markStopped: true });
+          c.stopped = true;
+          c.status = 'needs';
+          c.problem = 'Analysis stopped';
+          c.hint = 'Your sources are saved in this draft.';
+        }
+        fn.renderVideoTimeline(c);
+        updateSteps(c);
+        configureAction(c);
+        ctx.showUxToast('Analysis stopped.', 2400, 'info');
       },
       isViewOnly: readOnly, inactiveDraft: c => c.viewer,
       getActiveVersionNode: c => c.status === 'confirmed' ? { isConfirmed: true, node: { ver: 'v1' } } : null,
       syncStepperUI: undefined, syncHeaderVersionChip: () => {}, forkDraftIfConfirmed: undefined,
-      syncActiveDraftFromCase: undefined, renderCaseHistoryDock: undefined, renderCaseQueueRows: undefined,
+      syncActiveDraftFromCase: undefined, renderCaseHistoryDock: undefined, renderCaseQueueRows: () => {},
       dismissFinishedProgress: () => {}, recordPdfExportOnActiveNode: undefined,
       selectStep: n => showStep(n === 4 ? 3 : n === 3 ? 2 : 1),
       promoteActiveDraftToConfirmed(c) {
@@ -531,11 +800,12 @@ export function registerVideoUnderstanding(ctx) {
   };
   registerStep4Export(shared);
   registerFloatBar(shared);
-  const exportBar = shared.fn.renderFloatBar;
+  const drawBar = shared.fn.renderFloatBar;
   shared.fn.renderFloatBar = c => {
     if (active !== c) return;
-    if (c.step === 3) return exportBar(c);
+    if (c.step !== 1) return drawBar(c);
     if (c.step !== 1 || c.problem || readOnly(c)) return;
+    if (c.adjustmentSignature !== fn.getStep3Signature(chart, [], [], c)) c.adjustmentClock = null;
     const pending = factUi(c).pendingOverrideByFact.size || c.videoFacts.some(f => needsFactChoice(c, chart.code, f));
     c.status = pending ? 'needs' : 'ready';
     updateSteps(c);
@@ -545,6 +815,7 @@ export function registerVideoUnderstanding(ctx) {
   function updateVersion(c) {
     const locked = c.status === 'confirmed';
     const version = header.querySelector('[data-vu-version]');
+    version.hidden = !locked;
     version.dataset.tone = locked ? 'confirmed' : 'draft';
     version.querySelector('.ux-ver-chip__label').textContent = locked ? 'Confirmed v1' : 'Draft 1';
   }
@@ -552,15 +823,39 @@ export function registerVideoUnderstanding(ctx) {
   function showStep(step, factIndex) {
     const c = active;
     if (!c || (step > 1 && !canExport(c))) return;
+    if (step !== c.step || factIndex != null) c.compareOpen = false;
+    if (step !== c.step) {
+      fn.closeStep1ReanalyseSheet({ discardDraft: false });
+      fn.clearTimelineRangeFocus(c, false);
+      if (c.step === 2) {
+        bridge.stopStep3Analysis();
+        const clock = c.adjustmentClock;
+        if (clock) {
+          const signature = fn.getStep3Signature(chart, [], [], c);
+          clearTimeout(c.adjustmentTimer);
+          c.adjustmentTimer = setTimeout(() => {
+            if (c.adjustmentClock !== clock || c.step === 2) return;
+            c.adjustmentClock = null;
+            if (signature === fn.getStep3Signature(chart, [], [], c)) c.step3AnalysedKey = signature;
+            if (active === c) updateSteps(c);
+          }, Math.max(0, clock.end - Date.now()));
+        }
+      }
+    }
     const exporting = step === 3;
+    if (!c.step1Result) {
+      c.step1Result = createDemoStep1Result(c);
+      c.step1Result.clarifications = ['markings', 'indicator', 'braking'].map(id => ({ id, answer: null }));
+    }
     c.step = step;
     c.isClosed ??= false;
+    c.versions ??= [{ chartCode: chart.code }];
     c.events = sample(c) ? [{ name: 'The insured follows the bend' }, { name: 'An oncoming vehicle approaches on the narrow road' }]
       : [{ name: clip(c)?.name || 'Uploaded video' }];
     shared.store.activeCaseId = c.id;
     shared.store.activeStep = step + 1;
     c.versioning ??= { activeNodeId: 'draft-1', activeDraftId: 'draft-1' };
-    Object.assign(c, { videoChart: chart, selectedChart: chart.code, scenario: chart.title,
+    Object.assign(c, { videoChart: chart, kniaReference, selectedChart: chart.code, scenario: chart.title,
       baseInsuredPct: chart.insuredFault, baseOpponentPct: chart.counterpartyFault,
       interpretation: 'Two vehicles approach from opposite directions on a narrow road.' });
     c.factors ??= [...(c === demo ? [{
@@ -568,10 +863,10 @@ export function registerVideoUnderstanding(ctx) {
       category: 'Aggravating', status: 'negotiating', note: 'Check the driver’s statement against another camera.',
     }, {
       id: 'clearance', title: 'Insufficient clearance', side: 'counterparty', signedPct: 10, delta: 10,
-      category: 'Aggravating', status: 'agreed', note: 'Sample adjustment for the narrowing gap.',
+      category: 'Aggravating', status: 'negotiating', note: 'Sample adjustment for the narrowing gap.',
     }] : []), {
       id: `${c.id}-midpoint`, title: 'Crossing the road midpoint', side: 'counterparty',
-      signedPct: 20, delta: 20, category: 'Aggravating', status: 'excluded',
+      signedPct: 20, delta: 20, category: 'Aggravating', status: 'negotiating',
       note: 'The footage does not establish whether the counterparty crossed the midpoint.',
     }];
     bridge.setVideoPlaying(false);
@@ -579,26 +874,52 @@ export function registerVideoUnderstanding(ctx) {
     edit.hidden = exporting || readOnly(c) || Boolean(c.problem) || c.status === 'analysing';
     header.querySelector('[data-vu-case-id]').textContent = c.id;
     updateVersion(c);
-    updateSteps(c);
     const observations = factsFor(c);
     const items = c.videoFacts = caseFacts(c, observations);
     c.selectedFactMap ??= {};
     for (const f of items) if (f.hasConflict) c.selectedFactMap[key(f.id)] ??= true;
-    if (factIndex != null) factUi(c).expandedOverrideByFact.set(key(factId(factIndex)), true);
-    body.classList.toggle('ux-step-panel--analysis', c.status === 'analysing');
+    if (step === 1 && !c.problem && c.status !== 'analysing' && !readOnly(c)) {
+      const pending = factUi(c).pendingOverrideByFact.size || items.some(f => needsFactChoice(c, chart.code, f));
+      c.status = pending ? 'needs' : 'ready';
+    }
+    if (step === 1 && c.step3AnalysedKey && c.step3AnalysedKey !== fn.getStep3Signature(chart, [], [], c)) c.step3AnalysedKey = null;
+    updateSteps(c);
+    if (factIndex != null) {
+      const ui = factUi(c);
+      ui.filters = {};
+      ui.expandedOverrideByFact.set(key(factIndex), true);
+    }
+    body.classList.toggle('ux-step-panel--analysis', !exporting);
     body.setAttribute('aria-label', steps[step - 1]);
     body.style.minHeight = '';
     actions.hidden = false;
     if (exporting) {
+      c.stage = 'agreed';
       body.replaceChildren();
       shared.fn.renderStep4(c);
     } else {
-      if (step === 2) fn.renderStep3Body(c, false, shared);
-      else {
-        const cards = createEvidenceCards(shared, c, chart, factUi(c), items.map(f => f.rawVideoEv).filter(Boolean));
-        body.innerHTML = analysisHtml(cards, c, items);
-        if (c.status === 'analysing') runAnalysis(ctx, c, body.querySelector('[data-vu-run]'), () => finishAnalysis(c));
-        else bindReview(c, items, cards);
+      if (c.unreadable || c.stopped) {
+        body.innerHTML = renderEmptyStateHtml({ icon: ICON_FILE_VIDEO, title: c.problem, body: c.hint });
+      } else {
+        body.innerHTML = `<div class="ds-tool-run-canvas">
+          <div class="ds-tool-run" data-analysing-mounted="true"></div>
+        </div><div data-vu-result></div>`;
+        const mountAt = body.querySelector('.ds-tool-run');
+        const result = body.querySelector('[data-vu-result]');
+        if (step === 2) showNegotiation(c, mountAt, result);
+        else {
+          runAnalysis(ctx, c, mountAt, () => finishAnalysis(c));
+          result.hidden = c.status === 'analysing';
+          if (!result.hidden) {
+            const cards = createEvidenceCards(shared, c, chart, factUi(c), items.map(f => f.rawVideoEv).filter(Boolean));
+            result.innerHTML = `<div class="ux-section">
+              ${renderClarificationHtml(c, readOnly(c))}
+              ${reviewHtml(cards, c, items)}
+            </div>`;
+            bindClarification(ctx, c, result);
+            bindReview(c, items, cards);
+          }
+        }
       }
       configureAction(c);
     }
@@ -608,53 +929,26 @@ export function registerVideoUnderstanding(ctx) {
     else body.focus({ preventScroll: true });
   }
 
-  function factId(index) {
-    return /^\d+$/.test(String(index)) ? 'video-' + index : index;
-  }
   function focusFact(index) {
-    const card = body.querySelector(`.ux-fact-card[data-ux-fact-id="${CSS.escape(factId(index))}"]`);
+    const card = body.querySelector(`.ux-fact-card[data-ux-fact-id="${CSS.escape(index)}"]`);
     if (!card) return;
     const btn = card.querySelector('[data-ux-fact-expand]');
     if (card.dataset.expanded !== 'true') btn.click();
-    card.querySelector('[data-ux-ev-jump], [data-ux-ev-moment-jump]')?.click();
     btn.focus({ preventScroll: true });
     card.scrollIntoView({ block: 'center' });
   }
 
-  stepper.addEventListener('ds-step-change', e => showStep(Number(e.detail.id)));
-  body.addEventListener('click', e => {
-    const link = e.target.closest('[data-vu-link]');
-    if (!link) return;
-    const idx = link.dataset.vuLink;
-    focusFact(idx);
+  stepper.addEventListener('ds-step-blocked', e => ctx.showUxToast(e.detail.reason, 2600));
+  stepper.addEventListener('ds-step-change', e => {
+    const next = Number(e.detail.id);
+    if (next !== active?.step) showStep(next);
   });
-
   actions.addEventListener('click', e => {
     const button = e.target.closest('[data-vu-action]');
     if (!button || button.disabled) return;
-    const c = active;
     switch (button.dataset.vuAction) {
       case 'back': header.querySelector('[data-vu-back]').click(); break;
-      case 'negotiate': showStep(2); break;
-      case 'export': showStep(3); break;
-      case 'stop':
-        stopDialog.open({
-          title: 'Stop analysis?', label: 'Stop analysis', confirmLabel: 'Stop analysis',
-          description: 'Your sources will stay in this draft.',
-          onConfirm: () => {
-            bridge.stopCaseAnalysis();
-            fn.renderVideoTimeline(c);
-            clearTimeout(c.timer);
-            c.stopped = true;
-            c.status = 'needs';
-            c.problem = 'Analysis stopped';
-            c.hint = 'Your sources are saved in this draft.';
-            showStep(1);
-          },
-        });
-        break;
-      case 'retry': c.stopped = false; analyse(c); break;
-      case 'sources': openSources(c); break;
+      case 'sources': openSources(active); break;
     }
   });
 

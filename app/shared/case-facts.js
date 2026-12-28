@@ -696,7 +696,8 @@ export const getFactActiveOption = (c, chartCode, fact) => {
   if (fact.hasConflict) {
     const res = getFactResolution(c, chartCode, fact.id);
     const chosen = res ? fact.options.find((o) => o.id === res.optionId) : null;
-    return chosen || fact.options[0];
+    const option = chosen || fact.options[0];
+    return fact.extraSources?.length ? { ...option, sources: [...option.sources, ...fact.extraSources] } : option;
   }
   return fact.options[0];
 };
@@ -708,7 +709,7 @@ export const needsFactChoice = (c, chartCode, fact) =>
 
 /** Returns true if a fact card is selected for Step 3 analysis. */
 export const isFactSelected = (c, chartCode, fact) => {
-  if (!fact) return false;
+  if (!fact || fact.empty) return false;
   if (fact.hasConflict && !isFactResolved(c, chartCode, fact)) return false;
   const key = `${chartCode}:${fact.id}`;
   if (c?.selectedFactMap && typeof c.selectedFactMap[key] === 'boolean') {

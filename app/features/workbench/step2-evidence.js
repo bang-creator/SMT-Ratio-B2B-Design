@@ -34,14 +34,15 @@ import {
 } from '../../shared/case-facts.js';
 import { buildStep2OverlayPlan } from '../analysing/video-overlay.js';
 
-export function scenarioHeadingHtml(ctx, chart) {
+export function scenarioHeadingHtml(ctx, chart, actionHtml = '', negotiationHtml = '') {
   return `
-    <section class="ux-heading-block ux-heading-block--s2" aria-label="Scenario conclusion to corroborate">
+    <section class="ux-heading-block ux-heading-block--s2${negotiationHtml ? ' ux-tug-card' : ''}" aria-label="${negotiationHtml ? 'Negotiated fault split' : 'Scenario conclusion to corroborate'}">
       <div class="ux-heading-block__head">
         <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
+        ${actionHtml}
       </div>
       <div class="ux-heading-block__hero">
-        <div class="ux-heading-block__thumb" data-ux-s2-sim-stage>
+        <div class="ux-heading-block__thumb${negotiationHtml ? ' ux-s4-ratio-hero__thumb' : ''}" data-ux-s2-sim-stage>
           ${ctx.fn.buildScenarioSimulationSvg(chart, { animated: true })}
           <ds-button variant="ghost" size="xs" icon-only class="ux-heading-block__replay" data-ux-s2-replay-sim aria-label="Replay simulation" title="Replay">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -50,7 +51,7 @@ export function scenarioHeadingHtml(ctx, chart) {
           </ds-button>
         </div>
         <div class="ux-heading-block__summary">
-          ${renderScenarioSplitHtml(chart)}
+          ${negotiationHtml || renderScenarioSplitHtml(chart)}
         </div>
       </div>
     </section>
@@ -135,7 +136,7 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       const showConf = !hideVideoConf && typeof src.conf === 'number';
       const canEditVideo = Boolean(!ctx.fn.isViewOnly(c) && src.videoEv);
       return `
-        <div class="ux-fact-source ux-fact-source--video">
+        <div class="ux-fact-source ux-fact-source--video" data-video-id="${esc(src.videoEv?.id || '')}">
           <div class="ux-fact-source__head">
             <span class="ux-fact-source__kicker">
               <span class="ux-fact-source__dot" data-kind="video" aria-hidden="true"></span>
@@ -155,9 +156,9 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       `;
     }
     if (src.kind === 'manual') {
-      const canModifyManual = Boolean(!ctx.fn.isViewOnly(c) && fact?.manual);
+      const canModifyManual = Boolean(!ctx.fn.isViewOnly(c) && (fact?.manual || src.entry));
       return `
-        <div class="ux-fact-source ux-fact-source--manual">
+        <div class="ux-fact-source ux-fact-source--manual" data-manual-id="${esc(src.entry?.id || '')}">
           <div class="ux-fact-source__head">
             <span class="ux-fact-source__kicker">
               <span class="ux-fact-source__dot" data-party="adjuster" aria-hidden="true"></span>
@@ -309,16 +310,13 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
               `;
             }).join('')}
           </div>
+          ${fact.extraSources?.length ? `<div class="ux-fact-source-list">${fact.extraSources.map(src => renderSourceRowHtml(src, evIdx, { fact })).join('')}</div>` : ''}
         </div>
       `;
     } else {
       const chosen = activeOption || fact.options[0];
       const sources = chosen?.sources || [];
-      const hasPrimaryVideo = sources.some((s) => s.kind === 'video');
-      const primaryVideoSrc = hasPrimaryVideo ? sources.find((s) => s.kind === 'video') : null;
-      const secondarySources = hasPrimaryVideo ? sources.filter((s) => s.kind !== 'video') : sources;
-
-      const allSources = primaryVideoSrc ? [primaryVideoSrc, ...secondarySources] : sources;
+      const allSources = [...sources.filter(s => s.kind === 'video'), ...sources.filter(s => s.kind !== 'video')];
 
       bodyHtml = `
         <div class="ux-fact-body">
@@ -327,9 +325,10 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
               ${allSources.map((src) => renderSourceRowHtml(src, evIdx, { fact, hideVideoConf: showHeaderConf })).join('')}
             </div>
           ` : ''}
-          ${fact.status === 'unknown' && fact.unknownNote ? `
+          ${fact.unknownNote && (fact.status === 'unknown' || c.videoChart) ? `
             <p class="ux-fact-unknown-note">${ICON_INFO_CIRCLE}<span>${esc(fact.unknownNote)}</span></p>
           ` : ''}
+          ${fact.empty && !isReadOnly ? `<ds-button variant="secondary" data-add-to-fact>${ICON_PLUS}<span>Add evidence</span></ds-button>` : ''}
           ${fact.manual && fact.crossCheckNote ? `
             <p class="ux-fact-crosscheck-note">${ICON_INFO_CIRCLE}<span>${esc(fact.crossCheckNote)}</span></p>
           ` : ''}
@@ -337,7 +336,7 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       `;
     }
 
-    const defaultExpanded = Boolean(fact.hasConflict);
+    const defaultExpanded = fact.defaultExpanded ?? Boolean(fact.hasConflict);
     const isExpanded = uiState.expandedOverrideByFact.has(factKey)
       ? Boolean(uiState.expandedOverrideByFact.get(factKey))
       : defaultExpanded;
@@ -351,10 +350,10 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       : '';
 
     return `
-      <div class="ux-ev-item ux-fact-card ux-pattern-card-base" data-ux-fact-id="${esc(fact.id)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
+      <div class="ux-ev-item ux-fact-card ux-pattern-card-base" data-ux-fact-id="${esc(fact.id)}" data-empty="${Boolean(fact.empty)}" data-ux-ev-item-key="${fact.rawVideoEv ? esc(ctx.fn.getEvidenceTagKey(chart, fact.rawVideoEv, evIdx)) : ''}" data-selected="${isSelected}" data-gated="${gated}" data-needs-resolve="${needsResolve}" data-expanded="${isExpanded}">
         <div class="ux-ev-item__head">
           <span class="ux-ev-item__main">
-            <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${isReadOnly ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
+            <ds-checkbox class="ux-ev-item__check" data-ux-fact-toggle="${esc(fact.id)}" data-gated="${gated}" ${isSelected ? 'checked' : ''} ${isReadOnly || fact.empty ? 'disabled' : ''} aria-label="Include ${esc(fact.title)}"></ds-checkbox>
             <span class="ux-ev-item__title">${esc(fact.title)}</span>
             ${methodBadges ? methodBadges : fact.manual ? '<ds-badge pill tone="default">Manual</ds-badge>' : singleSourceBadge}
           </span>
@@ -549,13 +548,12 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       });
 
       supportingPanel.querySelectorAll('[data-ux-fact-toggle]').forEach((inp) => {
+        const cardEl = inp.closest('.ux-fact-card');
         inp.addEventListener('change', () => {
           if (ctx.fn.isViewOnly(c)) return;
           const factId = inp.dataset.uxFactToggle;
           const fact = facts.find((f) => String(f.id) === String(factId));
           if (!fact) return;
-          const cardEl = inp.closest('.ux-fact-card');
-
           const nextSelected = Boolean(inp.checked);
           const factKey = `${chart.code}:${fact.id}`;
           if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;

@@ -74,7 +74,7 @@ export function registerStep4Export(ctx) {
     ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : getSelectedFacts(c, chart);
 
   const getActiveModifiers = (c) =>
-    (c?.factors || []).filter((f) => !f.archivedUnder && f.status !== 'excluded');
+    (c?.factors || []).filter((f) => !f.archivedUnder && (c.videoChart ? f.status === 'agreed' : f.status !== 'excluded'));
 
   const computeSourceSnapshot = (c) => {
     const chart = getChartForCase(c);
@@ -1780,7 +1780,7 @@ export function registerStep4Export(ctx) {
     if (promotedInfo?.isConfirmed && promotedInfo.node?.ver) {
       st._syncedNodeId = promotedInfo.node.ver;
     }
-    showUxToast(`Report ${st.currentVer} confirmed. Customer notice is now unlocked.`);
+    showUxToast(`Report ${st.currentVer} confirmed.${c.videoChart ? '' : ' Customer notice is now unlocked.'}`);
     renderStep4(c);
   };
 
@@ -1852,7 +1852,16 @@ export function registerStep4Export(ctx) {
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';
-    const miniSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: false }) : '';
+    const scenarioRow = (chart, title, label, ratio) => {
+      const svg = ctx.fn.buildScenarioSimulationSvg?.(chart, { animated: false });
+      return `<div class="ux-s4-row-visual">
+        ${svg ? `<div class="ux-s4-row-sim" aria-hidden="true">${svg}</div>` : ''}
+        <div class="ux-s4-row-visual__body">
+          <p class="ux-s4-row__desc">${esc(title)}</p>
+          <span class="ux-s4-row__meta ux-num">${label} ${esc(ratio)}</span>
+        </div>
+      </div>`;
+    };
     const baseOur = Math.max(0, Math.min(100, snap.finalOur - snap.netModDelta));
     const netOurShift = snap.netModDelta;
     const deltaDir = netOurShift < 0 ? 'decrease' : (netOurShift > 0 ? 'increase' : 'none');
@@ -1929,14 +1938,14 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-ratio-stat ux-s4-ratio-stat--evidence">
                 <span class="ux-s4-ratio-stat__label">
                   <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
-                  <span>Evidence selected</span>
+                  <span>Evidence</span>
                 </span>
                 <span class="ux-s4-ratio-stat__val">${snap.evidenceCount} selected</span>
               </div>
               <div class="ux-s4-ratio-stat ux-s4-ratio-stat--modifiers" data-dir="${deltaDir}">
                 <span class="ux-s4-ratio-stat__label">
                   <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
-                  <span>Adjustments selected</span>
+                  <span>Adjustment</span>
                 </span>
                 <span class="ux-s4-ratio-stat__vals">
                   <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} selected</span>
@@ -1972,14 +1981,9 @@ export function registerStep4Export(ctx) {
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident scenario</span><ds-button variant="secondary" data-ux-s4-view-section="scenario">View details</ds-button></div>
-                  <div class="ux-s4-row-visual">
-                    ${miniSimSvg ? `<div class="ux-s4-row-sim" aria-hidden="true">${miniSimSvg}</div>` : ''}
-                    <div class="ux-s4-row-visual__body">
-                      <p class="ux-s4-row__desc">${esc(snap.chartTitle)}</p>
-                      <span class="ux-s4-row__meta ux-num">Base ratio ${esc(snap.baseRatio)}</span>
-                    </div>
-                  </div>
-                  ${renderKniaReconciliationHtml(c, canEdit)}
+                  ${scenarioRow(liveChart, snap.chartTitle, c.kniaReference ? 'Internal base' : 'Base ratio', snap.baseRatio)}
+                  ${c.kniaReference ? scenarioRow(c.kniaReference, c.kniaReference.title, 'KNIA reference', c.kniaReference.baseRatio) : ''}
+                  ${c.videoChart ? '' : renderKniaReconciliationHtml(c, canEdit)}
                 </div>
               </div>
             </section>
@@ -2049,7 +2053,7 @@ export function registerStep4Export(ctx) {
                 ` : `
                   <div class="ux-s4-status-actions">
                     <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
-                    <ds-button variant="secondary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
+                    <ds-button variant="primary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
                   </div>
                 `}
               </div>
@@ -2203,7 +2207,7 @@ export function registerStep4Export(ctx) {
     const reportTabBadge = vInfo?.isConfirmed && st.reportStatus === 'confirmed' ? vInfo.node.ver : (st.reportStatus === 'stale' ? st.currentVer : (vInfo?.node?.label || st.currentVer));
     const noticeUnlocked = isReportConfirmed(c, st);
     const reportTabTone = noticeUnlocked ? 'green' : (st.reportStatus === 'stale' ? 'yellow' : 'blue');
-    if (!noticeUnlocked && st.activeTab === 'notice') st.activeTab = 'report';
+    if ((c.videoChart || !noticeUnlocked) && st.activeTab === 'notice') st.activeTab = 'report';
     const noticeLabel = !noticeUnlocked ? 'Locked' : c.isClosed ? 'Read-only' : st.notice.status === 'approved' ? 'Approved' : st.notice.status === 'sent' ? 'Sent' : st.notice.status === 'failed' ? 'Needs attention' : 'Ready';
     const noticeTone = !noticeUnlocked || c.isClosed
       ? 'default'
@@ -2213,7 +2217,7 @@ export function registerStep4Export(ctx) {
     const workspaces = panel.closest('.ds-detail-workspaces');
     panel.innerHTML = `
       <div class="ux-section ux-s4-root">
-        <section class="ux-info-canvas" aria-label="Report and customer notice">
+        <section class="ux-info-canvas" aria-label="${c.videoChart ? 'Internal report' : 'Report and customer notice'}">
           ${c.isClosed ? `
             <div class="ux-canvas-head">
               <div class="ux-canvas-head__title-group">
@@ -2223,7 +2227,13 @@ export function registerStep4Export(ctx) {
             </div>
           ` : ''}
 
-          <ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
+          ${c.videoChart ? `
+            <div class="ux-canvas-head__title-group">
+              <h2 class="ux-title">Internal report</h2>
+              <ds-badge pill tone="${reportTabTone}">${esc(reportTabBadge)}</ds-badge>
+            </div>
+            ${renderReportTabHtml(c, st, snap)}
+          ` : `<ds-tabs class="ux-s4-tabs" data-ux-s4-tabs value="${esc(st.activeTab)}" label="Export output sections">
             <ds-tab slot="tab" value="report"><span class="ux-s4-tab-step ux-num">1</span><span class="ux-s4-tab-full">Internal report</span><span class="ux-s4-tab-short">Report</span> <ds-badge pill tone="${reportTabTone}">${esc(reportTabBadge)}</ds-badge></ds-tab>
             <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
             <ds-tab slot="tab" value="notice" ${noticeUnlocked ? '' : 'disabled'}><span class="ux-s4-tab-step ux-num">2</span><span class="ux-s4-tab-full">Customer notice</span><span class="ux-s4-tab-short">Notice</span> <ds-badge pill tone="${noticeTone}">${noticeLabel}</ds-badge></ds-tab>
@@ -2234,7 +2244,7 @@ export function registerStep4Export(ctx) {
             <ds-tab-panel class="ux-tabpanel" value="notice">
               ${noticeUnlocked ? renderNoticeTabHtml(c, st) : ''}
             </ds-tab-panel>
-          </ds-tabs>
+          </ds-tabs>`}
         </section>
       </div>
     `;

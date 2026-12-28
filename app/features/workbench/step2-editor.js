@@ -290,9 +290,9 @@ export function registerStep2Editor(ctx) {
 
       <div class="ux-dialog__body ux-reanalyse-sheet__body ds-scrollbar" data-ux-reanalyse-body>
         <form id="ux-s2-evidence-form" class="ux-reanalyse-composer" data-ux-s2-ev-form>
-          ${draft.videoEditor?.groups ? `<div class="ux-ev-sheet-field">
-            <label class="ds-label" for="ux-ev-group">Fact group</label>
-            <ds-select id="ux-ev-group" aria-label="Fact group"></ds-select>
+          ${draft.videoEditor?.factTypes ? `<div class="ux-ev-sheet-field">
+            <label class="ds-label" for="ux-ev-fact-type">Fact type</label>
+            <ds-select id="ux-ev-fact-type" aria-label="Fact type" placeholder="Select fact type" required></ds-select>
           </div>` : ''}
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-title">Title</label>
@@ -334,10 +334,11 @@ export function registerStep2Editor(ctx) {
     `;
 
     const formEl = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-s2-ev-form]');
-    const group = formEl.querySelector('#ux-ev-group');
-    if (group) {
-      group.options = draft.videoEditor.groups.map(label => ({ value: label, label }));
-      group.value = draft.videoEditor.group;
+    const factType = formEl.querySelector('#ux-ev-fact-type');
+    if (factType) {
+      factType.options = draft.videoEditor.factTypes.map(({ id, title }) => ({ value: id, label: `${id} · ${title}` }));
+      factType.value = draft.videoEditor.factType;
+      factType.addEventListener('ds-change', () => { draft.videoEditor.factType = factType.value; });
     }
     const titleInp = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-ev-sheet-title]');
     const descInp = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-ev-sheet-desc]');
@@ -409,6 +410,10 @@ export function registerStep2Editor(ctx) {
     formEl?.addEventListener('submit', (e) => {
       e.preventDefault();
       if (c.isClosed) return;
+      if (factType && !factType.value) {
+        factType.focus();
+        return;
+      }
       const title = String(titleInp?.value ?? draft.title ?? '').trim() || 'Manual evidence note';
       const desc = String(descInp?.value ?? draft.supportText ?? '').trim();
       const cam = Math.max(1, Math.min(4, Number(draft.cam) || 1));
@@ -491,7 +496,7 @@ export function registerStep2Editor(ctx) {
 
       if (draft.videoEditor) {
         closeStep2EvidenceSheet({ reRender: false });
-        draft.videoEditor.save(payload, group?.value);
+        draft.videoEditor.save(payload, factType?.value);
         return;
       }
       if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;

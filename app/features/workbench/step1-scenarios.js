@@ -21,6 +21,52 @@ import { caseHasReadableFieldReport, getFieldReportExcerpts, toFieldReportContex
 import { caseHasVideo } from '../../shared/case-facts.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
+const compareButton = open => `<ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${open}">
+                  <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
+                </ds-button>`;
+
+export function bindCompareHover(root) {
+  const section = root.querySelector('[data-ux-compare]');
+  if (!section) return;
+  const table = section.querySelector('table');
+  const setHoverCol = (idx) => {
+    table.querySelectorAll('[data-col-hover]').forEach((el) => el.removeAttribute('data-col-hover'));
+    if (idx < 1) return;
+    table.querySelectorAll('tr').forEach((row) => row.cells[idx]?.setAttribute('data-col-hover', ''));
+  };
+  table.addEventListener('pointerover', (e) => setHoverCol(e.target.closest('th, td')?.cellIndex ?? -1));
+  table.addEventListener('pointerleave', () => setHoverCol(-1));
+}
+
+function bindCompare(root, state, id, listSelector) {
+  const compareBtn = root.querySelector('[data-ux-open-compare]');
+  const compareWrapEl = root.querySelector('[data-ux-compare-wrap]');
+  const setCompareOpen = (open) => {
+    state[id] = open;
+    root.querySelectorAll(listSelector).forEach(list => { list.hidden = open; });
+    const label = compareBtn?.querySelector('span');
+    if (label) label.textContent = open ? 'Back to list' : 'Compare';
+    compareBtn?.setAttribute('aria-expanded', String(open));
+    if (compareWrapEl) {
+      compareWrapEl.inert = !open;
+      compareWrapEl.dataset.open = String(open);
+      compareWrapEl.setAttribute('aria-hidden', String(!open));
+    }
+  };
+  compareBtn?.addEventListener('click', () => setCompareOpen(!state[id]));
+  setCompareOpen(Boolean(state[id]));
+  bindCompareHover(root);
+}
+
+export function analysisSummary(c, hasVid, hasReadableReport, manualContexts) {
+  const frameCount = c.step1Result?.facts.reduce((sum, fact) => sum + fact.keyframes.length, 0);
+  const labelParts = hasVid && frameCount ? [`${frameCount} keyframes`] : [];
+  if (hasReadableReport) labelParts.push(c.fieldReport?.fileName || 'Field report');
+  const otherCtxCount = manualContexts.filter((x) => x.kind !== 'report').length;
+  if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
+  return labelParts.join(' · ') || 'Case intake';
+}
+
 export function registerStep1Scenarios(ctx) {
   const { bridge, getCaseSet, logActivity, store } = ctx;
 
@@ -488,9 +534,7 @@ export function registerStep1Scenarios(ctx) {
                 <ds-badge pill tone="default" class="ux-num">${candidates.length}</ds-badge>
               </div>`}
               <div class="ux-toolbar-group">
-                <ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">
-                  <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
-                </ds-button>
+                ${compareButton(Boolean(store.compareOpenByCase[c.id]))}
                 <ds-button variant="secondary" data-ux-open-library ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>
                   ${ICON_PLUS}
                   <span>Add accident case</span>
@@ -606,35 +650,7 @@ export function registerStep1Scenarios(ctx) {
       });
     });
 
-    const compareBtn = ctx.fn.step1ChartsEl.querySelector('[data-ux-open-compare]');
-    const compareWrapEl = ctx.fn.step1ChartsEl.querySelector('[data-ux-compare-wrap]');
-    const wireCompare = () => {
-      const section = ctx.fn.step1ChartsEl.querySelector('[data-ux-compare]');
-      if (!section) return;
-      const table = section.querySelector('table');
-      const setHoverCol = (idx) => {
-        table.querySelectorAll('[data-col-hover]').forEach((el) => el.removeAttribute('data-col-hover'));
-        if (idx < 1) return;
-        table.querySelectorAll('tr').forEach((row) => row.cells[idx]?.setAttribute('data-col-hover', ''));
-      };
-      table.addEventListener('pointerover', (e) => setHoverCol(e.target.closest('th, td')?.cellIndex ?? -1));
-      table.addEventListener('pointerleave', () => setHoverCol(-1));
-    };
-    const setCompareOpen = (open) => {
-      store.compareOpenByCase[c.id] = open;
-      const chartList = ctx.fn.step1ChartsEl.querySelector('.ux-chart-list');
-      if (chartList) chartList.hidden = open;
-      const label = compareBtn?.querySelector('span');
-      if (label) label.textContent = open ? 'Back to list' : 'Compare';
-      compareBtn?.setAttribute('aria-expanded', String(open));
-      if (compareWrapEl) {
-        compareWrapEl.dataset.open = String(open);
-        compareWrapEl.setAttribute('aria-hidden', String(!open));
-      }
-    };
-    compareBtn?.addEventListener('click', () => setCompareOpen(!store.compareOpenByCase[c.id]));
-    setCompareOpen(Boolean(store.compareOpenByCase[c.id]));
-    wireCompare();
+    bindCompare(ctx.fn.step1ChartsEl, store.compareOpenByCase, c.id, '.ux-chart-list');
     ctx.fn.step1ChartsEl.querySelectorAll('[data-ux-open-library]').forEach((b) => b.addEventListener('click', () => ctx.fn.openKniaLibraryModal(c)));
   };
 
@@ -665,12 +681,7 @@ export function registerStep1Scenarios(ctx) {
     const existingRepIds = new Set(manualContexts.filter((x) => x.kind === 'report').map((x) => x.id));
     const extraReports = toFieldReportContextItems(c.fieldReport).filter((ctxItem) => !existingRepIds.has(ctxItem.id));
     const ctxList = [...manualContexts, ...extraReports];
-    const frameCount = c.step1Result?.facts.reduce((sum, fact) => sum + fact.keyframes.length, 0);
-    const labelParts = hasVid && frameCount ? [`${frameCount} keyframes`] : [];
-    if (hasReadableReport) labelParts.push(c.fieldReport?.fileName || 'Field report');
-    const otherCtxCount = manualContexts.filter((x) => x.kind !== 'report').length;
-    if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
-    const step1DoneLabel = labelParts.join(' · ') || 'Case intake';
+    const step1DoneLabel = analysisSummary(c, hasVid, hasReadableReport, manualContexts);
 
     if (!ctx.fn.inactiveDraft(c) && (!c.analysisDone || forceRun || isAnalysing(c, 1))) {
       const targetKey = `${c.id}:${c.versioning.activeNodeId}:step1:live`;

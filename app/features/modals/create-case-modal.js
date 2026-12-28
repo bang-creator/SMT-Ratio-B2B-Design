@@ -96,16 +96,19 @@ export function registerCreateCaseModal(ctx) {
       sourceNotice.hidden = !newCaseState.branchLabel || !sourceChanged();
     };
 
-    const setCreateModalMode = (mode) => {
+    const setCreateModalMode = (mode, submit = null) => {
       // Programmatic dialog closes need not emit ds-close. Reset the shared form on every entry.
-      videoSubmit = null;
-      autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Runs Steps 1–4 automatically using recommended defaults.');
+      videoSubmit = submit;
+      for (const id of ['ux-cc-time', 'ux-cc-location']) {
+        createDlg.querySelector(`#${id}`).closest('.ux-field').hidden = Boolean(submit);
+      }
+      autoModeBtn?.closest('ds-tooltip')?.toggleAttribute('hidden', Boolean(submit));
       sourceNotice.hidden = true;
       newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
       createDlg.setAttribute('label', mode === 'edit' ? 'Edit case' : 'Create new case');
       if (createTitleEl) createTitleEl.textContent = newCaseState.mode === 'edit' ? 'Edit case' : 'Create new case';
       if (createSubmitBtn) createSubmitBtn.textContent = newCaseState.mode === 'edit' ? 'Save changes' : 'Create case';
-      if (autoModeBtn) autoModeBtn.hidden = newCaseState.mode === 'edit';
+      if (autoModeBtn) autoModeBtn.hidden = Boolean(submit) || newCaseState.mode === 'edit';
     };
 
     const summaryBoxEl = createDlg?.querySelector('[data-ux-cc-summary-box]');
@@ -1132,8 +1135,7 @@ export function registerCreateCaseModal(ctx) {
       closeCcDateTimePicker();
       resetNewCaseSlots();
       newCaseState.editingCaseId = c.id;
-      setCreateModalMode('edit');
-      videoSubmit = submit;
+      setCreateModalMode('edit', submit);
 
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
@@ -1192,7 +1194,7 @@ export function registerCreateCaseModal(ctx) {
       closeCcDateTimePicker();
       resetNewCaseSlots();
       newCaseState.editingCaseId = null;
-      setCreateModalMode('create');
+      setCreateModalMode('create', submit);
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
       const customerEl = createDlg.querySelector('#ux-cc-customer');
@@ -1212,11 +1214,7 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.draftAccidentHour = '';
       newCaseState.draftAccidentMinute = '';
       syncCreateDateTimeUI();
-      videoSubmit = submit;
-      if (submit) {
-        createDlg.querySelector('[data-edit-message]').hidden = true;
-        autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Opens Negotiation after analysis when no input is needed.');
-      }
+      if (submit) createDlg.querySelector('[data-edit-message]').hidden = true;
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
       renderCreateSlots();
@@ -1280,12 +1278,9 @@ export function registerCreateCaseModal(ctx) {
       if (videoSubmit) {
         const submit = videoSubmit;
         const sources = {
-          autoMode: newCaseState.autoMode,
           policyNo: createDlg.querySelector('#ux-cc-policy').value.trim(),
           customerName: createDlg.querySelector('#ux-cc-customer').value.trim(),
           plate: createDlg.querySelector('#ux-cc-plate').value.trim(),
-          location: createDlg.querySelector('#ux-cc-location').value.trim(),
-          accidentTime: ccTimeHiddenEl?.value || '',
           videos: normalizeCaseVideosFromRows(validFiles),
           fieldReport: newCaseState.fieldReport,
           partyStatements: normalizePartyStatements(newCaseState.statements.filter(s => s.statement?.trim())),

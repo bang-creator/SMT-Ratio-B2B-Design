@@ -1,3 +1,4 @@
+import { registerFloatBarMorph } from './float-bar-morph.js';
 import { peerActivity } from '../../data/recent-changes.js';
 import { requestAnalysisStop, warnIfBusy } from './analysis-presence.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
@@ -7,6 +8,7 @@ import { buildCaseFacts, getSelectedFacts, needsFactChoice } from '../../shared/
 import { isReducedMotionPreferred, renderMiniSplitSvg } from '../../shared/formatters.js';
 
 export function registerFloatBar(ctx) {
+  registerFloatBarMorph(ctx);
   const { bridge, getCase, logActivity, store } = ctx;
 
   const floatBarCtrl = {
@@ -101,7 +103,7 @@ export function registerFloatBar(ctx) {
       const curCase = getCase();
       if (!curCase) return;
       if (action === 'rerun-stopped') {
-        if (warnIfBusy(ctx, curCase)) return;
+        if (!curCase.videoChart && warnIfBusy(ctx, curCase)) return;
         const s = store.activeStep || 1;
         if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[s] = null;
         if (s === 1) ctx.fn.renderStep1?.(curCase, true);
@@ -135,6 +137,8 @@ export function registerFloatBar(ctx) {
       }
     });
 
+    floatBarCtrl.lastSig = '';
+    floatBarCtrl.initialized = false;
     floatBarCtrl.mounted = true;
     return floatBarCtrl;
   }
@@ -190,7 +194,7 @@ export function registerFloatBar(ctx) {
   function computeFloatBarModel(c) {
     const step = store.activeStep || 1;
     const selectedObj = KNIA_CHART_CATALOG.find((ch) => ch.code === c.selectedChart) || null;
-    const activeChart = selectedObj || KNIA_CHART_CATALOG[0];
+    const activeChart = c.videoChart || selectedObj || KNIA_CHART_CATALOG[0];
 
     if (ctx.fn.runningStepState[step] || (ctx.fn.isAutoRunningForCase?.(c) && step < 4)) {
       return {
@@ -323,19 +327,22 @@ export function registerFloatBar(ctx) {
       const noEvidenceSelected = totalInputs > 0 && selectedInputs === 0;
       const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected || conflictBlocked;
       const showWarnDot = noEvidenceSelected || conflictBlocked;
+      const selectable = c.videoChart ? facts.filter(f => !f.empty).length : 0;
+      const showSelection = selectable > 0 && !showWarnDot;
+      const selectionPct = showSelection ? 100 * selectedInputs / selectable : 0;
       const ctxText = conflictBlocked
         ? (hasPendingOverride ? 'Confirm choice first' : 'Resolve conflict first')
-        : (noEvidenceSelected ? (unresolvedCount > 0 ? 'Resolve & select ≥1' : 'Select ≥1 fact') : 'Case facts');
+        : (noEvidenceSelected ? (unresolvedCount > 0 ? 'Resolve & select ≥1' : 'Select ≥1 fact') : showSelection ? `${selectedInputs}/${selectable} selected` : 'Case facts');
       return {
         phase: 'idle',
-        leadKey: showWarnDot ? 'dot' : '',
+        leadKey: showWarnDot ? 'dot' : showSelection ? 'split' : '',
         leadTone: showWarnDot ? 'warning' : '',
-        leadOur: 0,
-        leadHtml: showWarnDot ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : '',
+        leadOur: selectionPct,
+        leadHtml: showWarnDot ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : showSelection ? renderMiniSplitSvg(selectionPct) : '',
         ctxText,
-        contextTitle: '',
-        pips: totalInputs ? { total: totalInputs, active: selectedInputs } : null,
-        ctxSuffix: `${selectedInputs}/${totalInputs}`,
+        contextTitle: showSelection ? `${selectedInputs} of ${selectable} available facts selected` : '',
+        pips: !c.videoChart && !showWarnDot && totalInputs > 0 && totalInputs <= 20 ? { total: totalInputs, active: selectedInputs } : null,
+        ctxSuffix: c.videoChart ? '' : `${selectedInputs}/${totalInputs}`,
         ctaVisible: true,
         ctaAction: 'next3',
         ctaDisabled: actionDisabled,
@@ -406,7 +413,9 @@ export function registerFloatBar(ctx) {
       : noticeStatus === 'sent'
         ? { action: 'create-notice-update', label: 'Create update', ctxPrefix: 'Sent', tone: '', leadIcon: '', leadKey: '' }
         : { action: 'send-notice', label: 'Send notice', ctxPrefix: noticeStatus === 'approved' ? 'Approved' : 'Ready', tone: '', leadIcon: '', leadKey: '' };
-    const step4Action = reportStatus === 'confirmed'
+    const step4Action = c.videoChart && reportStatus === 'confirmed'
+      ? { action: 'export-pdf', label: 'Export PDF', leadIcon: '', leadKey: '' }
+      : reportStatus === 'confirmed'
       ? (activeTab === 'notice'
         ? noticeAction
         : { action: 'go-notice', label: 'Next', ctxPrefix: 'Confirmed', tone: '', leadIcon: '', leadKey: '', trailKey: 'arrow', trailIcon: ICON_ARROW_RIGHT })

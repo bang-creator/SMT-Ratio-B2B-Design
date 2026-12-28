@@ -632,6 +632,33 @@ ds-button.ux-heading-block__replay:active::part(base) {
   opacity: 1;
 }
 
+/* Keep the exact count and both actions when the workspace narrows. */
+@container workbench (max-width: 640px) {
+  .ux-float-bar__pips-slot { display: none; }
+}
+
+@container workbench (max-width: 520px) {
+  .ux-float-bar-dock { padding-inline: var(--space-2); }
+}
+
+@container workbench (max-width: 456px) {
+  .ux-float-bar[data-has-context="true"][data-has-danger="true"] {
+    flex-wrap: wrap;
+    justify-content: center;
+    height: auto;
+    row-gap: var(--space-1);
+    border-radius: var(--radius-2xl);
+  }
+  .ux-float-bar[data-has-danger="true"] .ux-float-bar__context {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+    justify-content: center;
+    overflow: clip;
+  }
+  .ux-float-bar[data-has-danger="true"] .ux-float-bar__cta-slot { margin-left: 0; }
+}
+
 .ux-float-bar__morph {
   position: relative;
   display: inline-flex;

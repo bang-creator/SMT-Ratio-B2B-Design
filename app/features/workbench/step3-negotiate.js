@@ -1,3 +1,4 @@
+import { scenarioHeadingHtml, bindScenarioHeading } from './step2-evidence.js';
 import { isAnalysing, analysisPresence, warnIfBusy } from './analysis-presence.js';
 import { markPeerEdit, peerEditor } from './collaboration.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
@@ -388,6 +389,9 @@ export function registerStep3Negotiate(ctx) {
 
   const buildStep3AnalysisRecord = (c, chart, selectedEvidence, selectedStatements = [], selectedFacts = []) => {
     const label = scenarioLabel(chart);
+    const factStep = c.videoChart ? 'Analysis' : 'Step 2';
+    const reviewStep = c.videoChart ? 'Negotiation' : 'Step 3';
+    const inputs = c.videoChart ? 'the selected facts' : 'Step 1 scenario or Step 2 proof selection';
     const hasVid = caseHasVideo(c);
     const guidance = String(c?.rerunGuidance?.[3] || '').trim();
     const activeFactors = (c.factors || []).filter((f) => !f.archivedUnder);
@@ -445,12 +449,12 @@ export function registerStep3Negotiate(ctx) {
             summary: `${factCount} fact${factCount === 1 ? '' : 's'}`,
             proseOnly: true,
             thinkingSteps: [
-              `Matching Step 2 case facts (${combinedTitles}) against each candidate adjustment factor...`,
+              `Matching ${factStep} case facts (${combinedTitles}) against each candidate adjustment factor...`,
               `Linked ${factCount} corroborated field report/video fact(s) to corresponding adjustment triggers.`,
             ],
             output: {
               type: 'prose',
-              text: `Matched ${factCount} Step 2 case fact${factCount === 1 ? '' : 's'} under ${label}: ${cueSummary}.`,
+              text: `Matched ${factCount} ${factStep} case fact${factCount === 1 ? '' : 's'} under ${label}: ${cueSummary}.`,
             },
           },
           {
@@ -480,7 +484,7 @@ export function registerStep3Negotiate(ctx) {
             proseOnly: true,
             thinkingSteps: [
               'Calculating proposed adjustment points and rationale from corroborated primary evidence...',
-              `Prepared ${mods.length} proposed adjustment(s) relative to ${chart.baseRatio} for Step 3 review.`,
+              `Prepared ${mods.length} proposed adjustment(s) relative to ${chart.baseRatio} for ${reviewStep} review.`,
             ],
             output: {
               type: 'prose',
@@ -515,7 +519,7 @@ export function registerStep3Negotiate(ctx) {
           ],
           output: {
             type: 'prose',
-            text: `Mapped ${factCount} Step 2 case fact${factCount === 1 ? '' : 's'} under ${label} (${chart.baseRatio}): ${cueSummary}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
+            text: `Mapped ${factCount} ${factStep} case fact${factCount === 1 ? '' : 's'} under ${label} (${chart.baseRatio}): ${cueSummary}.${guidance ? ` Adjuster guidance applied: ${guidance}.` : ''}`,
           },
         },
         {
@@ -544,12 +548,12 @@ export function registerStep3Negotiate(ctx) {
           summary: `${mods.length} adjustments`,
           proseOnly: true,
           thinkingSteps: [
-            `Finalizing adjustment list with party allocation and rationale for adjuster review in Step 3...`,
-            `Ready: ${mods.length} adjustment(s) prepared without altering Step 1 scenario or Step 2 proof selection.`,
+            `Finalizing adjustment list with party allocation and rationale for adjuster review in ${reviewStep}...`,
+            `Ready: ${mods.length} adjustment(s) prepared without altering ${inputs}.`,
           ],
           output: {
             type: 'prose',
-            text: `Prepared ${mods.length} fault adjustment${mods.length === 1 ? '' : 's'} for adjuster negotiation relative to base ratio ${chart.baseRatio}, keeping Step 1 scenario and Step 2 proof selection unchanged.${guidance ? ` Guidance incorporated: ${guidance}.` : ''}`,
+            text: `Prepared ${mods.length} fault adjustment${mods.length === 1 ? '' : 's'} for adjuster negotiation relative to base ratio ${chart.baseRatio}, keeping ${c.videoChart ? 'the selected facts' : 'Step 1 scenario and Step 2 proof selection'} unchanged.${guidance ? ` Guidance incorporated: ${guidance}.` : ''}`,
           },
         },
       ],
@@ -575,8 +579,8 @@ export function registerStep3Negotiate(ctx) {
     const titleEl = dlg.querySelector('[data-ux-as-ref-title]');
     const descEl = dlg.querySelector('[data-ux-as-ref-desc]');
     const bodyEl = dlg.querySelector('[data-ux-as-ref-body]');
-    if (titleEl) titleEl.textContent = scenarioLabel(chart);
-    if (descEl) descEl.textContent = chart.title || '';
+    if (titleEl) titleEl.textContent = c.videoChart ? `KNIA reference · ${scenarioLabel(chart)}` : scenarioLabel(chart);
+    if (descEl) descEl.textContent = c.videoChart ? `${chart.title} · KNIA base ${chart.baseRatio} · Sample` : chart.title || '';
     if (bodyEl) {
       bodyEl.innerHTML = ctx.fn.renderScenarioDetailHtml(chart, true, c?.isClosed, true);
       bodyEl.querySelector('.ux-as-split-track')?.style.setProperty('--ratio-a', String(clampRatioUnit(chart.insuredFault)));
@@ -617,16 +621,11 @@ export function registerStep3Negotiate(ctx) {
     const chart = c.videoChart || getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const calc = computeNegotiatedRatio(c);
     const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
+    const referenceAction = `<ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>${c.videoChart ? 'KNIA reference' : 'Scenario reference'}</span></ds-button>`;
     const initialNetShift = calc.finalOur - calc.baseOur;
     const initialDeltaDir = initialNetShift < 0 ? 'decrease' : (initialNetShift > 0 ? 'increase' : 'none');
 
-    ctx.fn.step3BodyEl.innerHTML = `
-      <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
-        <section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
-          <div class="ux-heading-block__head">
-            <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
-            <ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>Scenario reference</span></ds-button>
-          </div>
+    const gaugeHtml = `
           <div class="ux-split-header">
             <div class="ux-split-side">
               <span class="ux-split-side__num" data-ux-tug-our>${calc.finalOur}%</span>
@@ -648,7 +647,16 @@ export function registerStep3Negotiate(ctx) {
             <span class="ux-split-side__label"><span class="ux-as-dot ux-as-dot--insured" aria-hidden="true"></span><span>Insured</span></span>
             <span class="ux-split-side__label"><span>Counterparty</span><span class="ux-as-dot ux-as-dot--counterparty" aria-hidden="true"></span></span>
           </div>
-        </section>
+    `;
+    ctx.fn.step3BodyEl.innerHTML = `
+      <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
+        ${c.videoChart ? scenarioHeadingHtml(ctx, chart, referenceAction, gaugeHtml) : `<section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
+          <div class="ux-heading-block__head">
+            <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
+            ${referenceAction}
+          </div>
+          ${gaugeHtml}
+        </section>`}
 
         ${negotiationBoardHtml(ctx, c)}
       </div>
@@ -667,6 +675,8 @@ export function registerStep3Negotiate(ctx) {
     });
 
     ctx.fn.syncHeaderVersionChip(c);
+    const scenario = ctx.fn.step3BodyEl.querySelector('.ux-heading-block--s2');
+    if (scenario) bindScenarioHeading(ctx, ctx.fn.step3BodyEl, chart);
     const syncGaugeLive = () => {
       const next = computeNegotiatedRatio(c);
       const barEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-bar]');
@@ -694,7 +704,10 @@ export function registerStep3Negotiate(ctx) {
       if (ourEl) ourEl.textContent = `${next.finalOur}%`;
 
       if (shiftEl) {
-        if (next.isOverride) {
+        if (c.videoChart) {
+          const change = netOurShift ? ` · ${netOurShift > 0 ? '+' : ''}${netOurShift} pp` : '';
+          shiftEl.innerHTML = `<span class="ux-split-side__label ux-num">Internal base ${next.baseOur} : ${next.baseOpp}${change}</span>`;
+        } else if (next.isOverride) {
           shiftEl.innerHTML = netOurShift !== 0
             ? `<span class="ux-split-side__label ux-s4-ratio-legend__delta ux-num" data-dir="${deltaDir}"><span class="ux-s4-ratio-legend__swatch" aria-hidden="true"></span><span>Override · Base ${next.baseOur}% → Final ${next.finalOur}%</span></span>`
             : `<span class="ux-split-side__label ux-num">Override · Base ${next.baseOur}%</span>`;
@@ -806,7 +819,7 @@ export function registerStep3Negotiate(ctx) {
       ctx.fn.openAddModifierModal(c);
     });
     ctx.fn.step3BodyEl.querySelector('[data-ux-open-as-ref]')?.addEventListener('click', () => {
-      openScenarioReferenceModal(c, chart);
+      openScenarioReferenceModal(c, c.kniaReference || chart);
     });
   };
 
@@ -932,6 +945,7 @@ export function registerStep3Negotiate(ctx) {
     if (ctx.fn.isAutoRunningForCase?.(c)) ctx.fn.onAutoStepReady?.(c, 3);
   };
 
+  ctx.fn.buildStep3AnalysisRecord = buildStep3AnalysisRecord;
   ctx.fn.getStep3Signature = getStep3Signature;
   ctx.fn.renderStep3Body = renderStep3Body;
   ctx.fn.renderStep3 = renderStep3;

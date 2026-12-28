@@ -409,7 +409,7 @@
         </header>
         <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Video cases">
           <div class="ds-filter-bar__group">
-            <ds-input type="search" pill clearable data-vu-search placeholder="Search cases..." aria-label="Search by case ID or video"></ds-input>
+            <ds-input type="search" pill clearable data-vu-search placeholder="Search cases..." aria-label="Search by case ID, license plate, video or scenario"></ds-input>
             <ds-select variant="filter" clearable data-vu-status placeholder="Status" aria-label="Filter by status"></ds-select>
             <ds-button variant="ghost" icon-only data-vu-reset aria-label="Clear filters" title="Clear filters" hidden><ds-icon name="close" size="14"></ds-icon></ds-button>
           </div>
@@ -419,7 +419,7 @@
         </div>
         <div class="ds-table-wrap ds-workspace-table" tabindex="0" role="region" aria-label="Video cases">
           <table class="ds-table" data-vu-table aria-label="Video Understanding cases">
-            <thead><tr><th>Case ID</th><th>Video</th><th>Status</th><th>Updated</th></tr></thead>
+            <thead><tr><th>Case ID</th><th>License plate</th><th>Video</th><th>Status</th><th>Accident scenario</th><th>Base ratio</th><th>Updated</th></tr></thead>
             <tbody data-vu-rows></tbody>
           </table>
           <div class="ux-case-grid-empty" data-vu-empty hidden>No matching cases</div>

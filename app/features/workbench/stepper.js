@@ -5,6 +5,44 @@ import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
 import { STAGE_META } from '../../data/constants.js';
 import { buildCaseFacts, needsFactChoice } from '../../shared/case-facts.js';
 
+export function createWorkflowStepper(stepperControlEl, labels) {
+  let lastStepperCaseId = null;
+  return (c, activeStep, locks, running = s => isAnalysing(c, s), closed = c?.isClosed) => {
+    const isCaseSwitch = Boolean(c?.id && c.id !== lastStepperCaseId);
+    if (stepperControlEl) {
+      if (isCaseSwitch) stepperControlEl.instant = true;
+
+      stepperControlEl.active = String(activeStep);
+      stepperControlEl.steps = labels.map((label, idx) => {
+        const s = idx + 1;
+        const selected = s === activeStep;
+        const done = s < activeStep;
+        const status = selected ? 'current' : (done ? 'completed' : 'upcoming');
+        const showCheck = status === 'completed' || (closed && selected && s === labels.length);
+        return {
+          id: String(s),
+          label,
+          description: !selected && running(s) ? 'Analysing…' : '',
+          status,
+          done,
+          locked: locks[idx].locked,
+          lockReason: locks[idx].reason,
+          showCheck,
+        };
+      });
+    }
+
+    if (isCaseSwitch) {
+      lastStepperCaseId = c.id;
+      if (stepperControlEl) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (stepperControlEl) stepperControlEl.instant = false;
+        }));
+      }
+    }
+  };
+}
+
 export function registerStepper(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
 
@@ -12,7 +50,7 @@ export function registerStepper(ctx) {
 
   const stepperEl = document.querySelector('[data-ux-stepper]');
   const stepperControlEl = stepperEl?.querySelector('[data-ux-stepper-control]');
-  let lastStepperCaseId = null;
+  const updateWorkflow = createWorkflowStepper(stepperControlEl, STEP_LABELS);
 
   const bannersEl = document.querySelector('[data-ux-banners]');
 
@@ -153,41 +191,7 @@ export function registerStepper(ctx) {
         stoppedStepState[step] = null;
       }
     }
-    const isCaseSwitch = Boolean(c?.id && c.id !== lastStepperCaseId);
-    if (stepperControlEl) {
-      if (isCaseSwitch) stepperControlEl.instant = true;
-
-      const activeStep = store.activeStep || 1;
-      const locks = getStepLockInfo(c);
-
-      stepperControlEl.active = String(activeStep);
-      stepperControlEl.steps = STEP_LABELS.map((label, idx) => {
-        const s = idx + 1;
-        const selected = s === activeStep;
-        const done = s < activeStep;
-        const status = selected ? 'current' : (done ? 'completed' : 'upcoming');
-        const showCheck = status === 'completed' || (Boolean(c?.isClosed) && selected && s === 4);
-        return {
-          id: String(s),
-          label,
-          description: !selected && isAnalysing(c, s) ? 'Analysing…' : '',
-          status,
-          done,
-          locked: locks[idx].locked,
-          lockReason: locks[idx].reason,
-          showCheck,
-        };
-      });
-    }
-
-    if (isCaseSwitch) {
-      lastStepperCaseId = c.id;
-      if (stepperControlEl) {
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (stepperControlEl) stepperControlEl.instant = false;
-        }));
-      }
-    }
+    updateWorkflow(c, store.activeStep || 1, getStepLockInfo(c));
   };
 
   const renderBanners = (c) => {
