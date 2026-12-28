@@ -2,6 +2,7 @@ export function registerNavigation(ctx) {
   const { bridge, store } = ctx;
 
   const viewSections = {
+    'video-understanding': document.querySelector('[data-view="video-understanding"]'),
     cases: document.querySelector('[data-view="cases"]'),
     'case-detail': document.querySelector('[data-view="case-detail"]'),
     history: document.querySelector('[data-view="history"]'),
@@ -244,10 +245,12 @@ export function registerNavigation(ctx) {
     const prevNav = store.activeNav;
     store.activeNav = navId;
     window.SMT_RATIO_APP.activeNav = navId;
-    if (navId === 'case-detail' && prevNav !== 'case-detail') {
+    const videoDetail = navId === 'video-detail';
+    const isDetail = videoDetail || navId === 'case-detail';
+    if (isDetail && !['video-detail', 'case-detail'].includes(prevNav)) {
       sidebarAutoCollapsed = sidebarEl?.dataset.collapsed !== 'true';
       if (sidebarAutoCollapsed) setSidebarCollapsed(true);
-    } else if (navId !== 'case-detail' && sidebarAutoCollapsed) {
+    } else if (!isDetail && sidebarAutoCollapsed) {
       sidebarAutoCollapsed = false;
       setSidebarCollapsed(false);
     }
@@ -264,11 +267,13 @@ export function registerNavigation(ctx) {
       bridge.stopStep3Analysis?.();
     }
 
+    if (videoDetail || prevNav === 'video-detail') ctx.fn.toggleVideoWorkbench(videoDetail);
+    const view = videoDetail ? 'case-detail' : navId === 'home' ? 'cases' : navId;
     Object.entries(viewSections).forEach(([key, sec]) => {
-      if (sec) sec.hidden = key !== (navId === 'home' ? 'cases' : navId);
+      if (sec) sec.hidden = key !== view;
     });
 
-    const activeNavTarget = navId === 'case-detail' ? 'home' : navId;
+    const activeNavTarget = videoDetail ? 'video-understanding' : navId === 'case-detail' ? 'home' : navId;
     sidebarEl?.querySelectorAll('.ds-nav a[data-nav-id]').forEach((link) => {
       const isCurrent = link.dataset.navId === activeNavTarget;
       link.classList.toggle('is-active', isCurrent);
@@ -282,6 +287,11 @@ export function registerNavigation(ctx) {
     if (navId === 'administration') ctx.fn.renderAdministrationView();
     store.agentScopeDetached = false;
     ctx.state.closeAgentHistoryMenu();
+    if (videoDetail || navId === 'video-understanding') {
+      bridge.setAgentPanelOpen(false);
+      if (!videoDetail) ctx.fn.renderVideoUnderstandingList();
+      return;
+    }
     ctx.fn.syncAgentContextBar();
     ctx.state.syncAgentContextForView();
     ctx.fn.syncAgentWelcomePrompts(navId);

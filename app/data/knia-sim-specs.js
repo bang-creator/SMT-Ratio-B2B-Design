@@ -62,6 +62,18 @@ export const KNIA_SIM_SPECS = (() => {
     }).join('');
 
     return {
+      narrow_road: {
+        viewBox: '50 -20 220 220',
+        lutA: createSimPathLut([['line', 32, 102, 288, 90, 24]]),
+        lutB: createSimPathLut([['line', 288, 78, 32, 90, 24]]),
+        stopA: 110, stopB: 110, decelA: true,
+        gradA: 'url(#ux-knia-a-e)', gradB: 'url(#ux-knia-b-nw)',
+        impact: [160, 90],
+        envHtml: `<g mask="url(#ux-knia-road-mask)">
+          <rect x="0" y="55" width="320" height="70" fill="url(#ux-knia-asphalt-grad)" />
+          ${arrowE(86, 102)}<g transform="rotate(180 234 78)">${arrowE(234, 78)}</g>
+        </g>`,
+      },
       tbone_green: {
         viewBox: '50 -20 220 220',
         lutA: createSimPathLut([['line', 42, 108, 304, 108, 16]]),

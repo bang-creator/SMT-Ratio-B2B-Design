@@ -26,7 +26,7 @@ export function registerAgentUi(ctx) {
       const stepTitles = { 1: 'Accident scenario', 2: 'Validate evidence', 3: 'Negotiation', 4: 'Export' };
       return `Sharing “${stepTitles[stepNum] || 'Case workbench'}”`;
     }
-    return 'Sharing “Home · Accident cases”';
+    return 'Sharing “Case analysis”';
   };
 
   const syncAgentContextBar = () => {

@@ -108,6 +108,7 @@ const workflowCtrl = initSmtWorkflows({
   setActiveCamera,
   setVideoFullView,
   setScrubberValue,
+  getCameraStart: videoTimeline.getCameraStart,
   seekCamera: videoTimeline.seekCamera,
   startCaseAnalysis,
   stopCaseAnalysis,
@@ -149,7 +150,8 @@ const cmdPalette = document.getElementById('smt-command-palette');
 const searchTrigger = document.querySelector('[data-ds-search-trigger]');
 if (cmdPalette) {
   cmdPalette.items = [
-    { value: 'home', label: 'Home' },
+    { value: 'home', label: 'Case analysis' },
+    { value: 'video-understanding', label: 'Video Understanding' },
     { value: 'history', label: 'History' },
     { value: 'archived', label: 'Archived' },
     { value: 'rule-management', label: 'Ratio Config' },

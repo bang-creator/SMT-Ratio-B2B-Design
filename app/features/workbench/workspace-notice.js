@@ -23,7 +23,7 @@ export function previewAccessChange(ctx, reason) {
       : 'Your account has been deleted. Contact your administrator if you need access.';
   showWorkspaceNotice(ctx, {
     title, description,
-    confirmLabel: unassigned ? 'Back to Home' : 'Back to sign in',
+    confirmLabel: unassigned ? 'Back to Case analysis' : 'Back to sign in',
     onConfirm: () => {
       if (!unassigned) return location.replace('./login.html');
       ctx.fn.setActiveNavView('home');

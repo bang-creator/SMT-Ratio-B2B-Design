@@ -64,7 +64,7 @@ export function registerStep4Export(ctx) {
   let editDialogBound = false;
   let pendingConfirmation = null;
 
-  const getChartForCase = (c) =>
+  const getChartForCase = (c) => c?.videoChart ||
     KNIA_CHART_CATALOG.find((x) => x.code === (c?.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
 
   const getSelectedEvidence = (c, chart) =>
@@ -682,10 +682,7 @@ export function registerStep4Export(ctx) {
     });
 
     saveBtn?.addEventListener('click', () => {
-      if (!activeEditTarget) {
-        closeDialogSmooth(dlg);
-        return;
-      }
+      if (!activeEditTarget || (ctx.store.activeNav === 'video-detail') !== Boolean(activeEditTarget.caseRef?.videoChart)) return;
       const { caseRef, scope, key, label, mode } = activeEditTarget;
       const st = ensureExportState(caseRef);
       if (scope === 'report' && (ctx.fn.isViewOnly(caseRef) || st.reportStatus !== 'draft')) {
@@ -1690,6 +1687,7 @@ export function registerStep4Export(ctx) {
 
   dialogs.exportConfirm?.querySelector('[data-ux-export-confirm-submit]')?.addEventListener('click', () => {
     const pending = pendingConfirmation;
+    if (!pending || (ctx.store.activeNav === 'video-detail') !== Boolean(pending.caseObj?.videoChart)) return;
     pendingConfirmation = null;
     const c = pending?.caseObj;
     if (pending?.type === 'notice' && pending.link && !c.isClosed) {

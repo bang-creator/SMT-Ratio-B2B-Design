@@ -1109,6 +1109,13 @@ export function registerCaseDialogs(ctx) {
           };
         }
 
+        if (targetCase === ctx.fn.currentVideoCase?.()) {
+          targetCase.factors.push(newFactor);
+          popover?.hide?.(false);
+          closeDialogSmooth(dlg);
+          ctx.fn.refreshVideoNegotiation();
+          return;
+        }
         if (ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3', { invalidateFromStep: 3 }) === false) return;
         targetCase.factors.push(newFactor);
         const displayPct = getModifierDisplayPct(newFactor);

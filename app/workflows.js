@@ -33,6 +33,7 @@ import { registerGlobalViews } from './features/global-views/views.js';
 import { registerRuleManagement } from './features/rules/rule-management.js';
 import { registerAiQuality } from './features/rules/ai-quality.js';
 import { registerAdministration } from './features/administration/accounts.js';
+import { registerVideoUnderstanding } from './features/video-understanding.js';
 
 export { POLICY_DIRECTORY };
 
@@ -68,6 +69,7 @@ export function initSmtWorkflows(bridge) {
   registerRuleManagement(ctx);
   registerAiQuality(ctx);
   registerAdministration(ctx);
+  registerVideoUnderstanding(ctx);
 
   ctx.fn.renderCaseQueueRows();
   ctx.fn.wireCreateCaseModal();
@@ -123,6 +125,8 @@ export function initSmtWorkflows(bridge) {
       ctx.fn.selectStep(2);
       warnIfBusy(ctx, ctx.getCase());
     });
+  } else if (['video-understanding', 'vu-unreadable', 'vu-out-of-scope', 'vu-viewer', 'vu-stale', 'vu-analysis', 'vu-analysing', 'vu-negotiation', 'vu-conflict', 'vu-export', 'vu-confirmed'].includes(preview)) {
+    requestAnimationFrame(() => ctx.fn.openVideoUnderstandingPreview(preview));
   }
 
   return {

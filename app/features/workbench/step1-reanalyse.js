@@ -212,8 +212,8 @@ export function registerStep1Reanalyse(ctx) {
     }
     if (store.evidenceDraft) {
       store.evidenceDraft = null;
-      const curCase = getCase(store.activeCaseId);
-      if (curCase && store.activeStep === 2) ctx.fn.renderVideoTimeline(curCase);
+      const curCase = store.activeNav === 'video-detail' ? ctx.fn.currentVideoCase() : getCase(store.activeCaseId);
+      if (curCase && (store.activeStep === 2 || store.activeNav === 'video-detail')) ctx.fn.renderVideoTimeline(curCase);
     }
     hideSpotlightLayer();
   };
@@ -670,7 +670,7 @@ export function registerStep1Reanalyse(ctx) {
       return;
     }
     const evDraft = store.evidenceDraft;
-    if (evDraft?.open && store.activeStep === 2) {
+    if (evDraft?.open && (store.activeStep === 2 || evDraft.videoEditor)) {
       const nextCam = Math.max(1, Math.min(4, Number(e.detail?.camId) || evDraft.cam));
       if (evDraft.cam === nextCam) return;
       evDraft.cam = nextCam;
@@ -679,7 +679,7 @@ export function registerStep1Reanalyse(ctx) {
   });
 
   document.addEventListener('ux-timeline-context-marker-click', (e) => {
-    if (store.activeStep === 2 && store.evidenceDraft?.open && store.evidenceDraft.type !== 'range') {
+    if ((store.activeStep === 2 || store.evidenceDraft?.videoEditor) && store.evidenceDraft?.open && store.evidenceDraft.type !== 'range') {
       const evDraft = store.evidenceDraft;
       const item = (evDraft.momentItems || []).find((x) => String(x.id) === String(e.detail?.id));
       if (!item) return;

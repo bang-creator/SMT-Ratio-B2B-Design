@@ -290,6 +290,10 @@ export function registerStep2Editor(ctx) {
 
       <div class="ux-dialog__body ux-reanalyse-sheet__body ds-scrollbar" data-ux-reanalyse-body>
         <form id="ux-s2-evidence-form" class="ux-reanalyse-composer" data-ux-s2-ev-form>
+          ${draft.videoEditor?.groups ? `<div class="ux-ev-sheet-field">
+            <label class="ds-label" for="ux-ev-group">Fact group</label>
+            <ds-select id="ux-ev-group" aria-label="Fact group"></ds-select>
+          </div>` : ''}
           <div class="ux-ev-sheet-field">
             <label class="ds-label" for="ux-ev-sheet-title">Title</label>
             <ds-input id="ux-ev-sheet-title" class="ux-ev-sheet-title" data-ux-ev-sheet-title type="text" value="${esc(draft.title || '')}" placeholder="e.g. Late red cross-traffic window or Road wet glare"></ds-input>
@@ -330,6 +334,11 @@ export function registerStep2Editor(ctx) {
     `;
 
     const formEl = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-s2-ev-form]');
+    const group = formEl.querySelector('#ux-ev-group');
+    if (group) {
+      group.options = draft.videoEditor.groups.map(label => ({ value: label, label }));
+      group.value = draft.videoEditor.group;
+    }
     const titleInp = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-ev-sheet-title]');
     const descInp = ctx.fn.reanalyseSheetEl.querySelector('[data-ux-ev-sheet-desc]');
     if (descInp) descInp.value = draft.supportText || '';
@@ -480,6 +489,11 @@ export function registerStep2Editor(ctx) {
         };
       }
 
+      if (draft.videoEditor) {
+        closeStep2EvidenceSheet({ reRender: false });
+        draft.videoEditor.save(payload, group?.value);
+        return;
+      }
       if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;
       if (draft.isStatementEdit) {
         const list = Array.isArray(c.partyStatements) ? c.partyStatements : [];
@@ -539,7 +553,7 @@ export function registerStep2Editor(ctx) {
     });
   };
 
-  const openEvidenceEditor = (c, chart, existingEv = null) => {
+  const openEvidenceEditor = (c, chart, existingEv = null, videoEditor = null) => {
     if (!c || !chart || c.isClosed || !ctx.fn.reanalyseLayerEl || !ctx.fn.reanalyseSheetEl) return;
     clearTimeout(ctx.state.reanalyseCloseTimer);
     ctx.state.reanalyseCloseTimer = 0;
@@ -592,6 +606,7 @@ export function registerStep2Editor(ctx) {
     }
 
     store.evidenceDraft = {
+      videoEditor,
       caseId: c.id,
       chartCode: chart.code,
       open: true,
@@ -649,7 +664,7 @@ export function registerStep2Editor(ctx) {
     }
 
     const evDraft = store.evidenceDraft;
-    if (store.activeStep === 2 && evDraft?.open) {
+    if ((store.activeStep === 2 || evDraft?.videoEditor) && evDraft?.open) {
       const { kind, camId, masterSec, startMasterSec, endMasterSec } = e.detail || {};
       if (evDraft.type === 'range') {
         if (camId) evDraft.cam = Math.max(1, Math.min(4, Number(camId)));

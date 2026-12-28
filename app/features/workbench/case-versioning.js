@@ -894,7 +894,7 @@ export function registerCaseVersioning(ctx) {
     confirmAction(impact, {
       title: `${verb} ${c.id}?`,
       label: `${verb} case`,
-      description: [impact.peers && 'Other viewers will return to Home.', detail].filter(Boolean).join(' '),
+      description: [impact.peers && 'Other viewers will return to Case analysis.', detail].filter(Boolean).join(' '),
       confirmLabel: verb + (impact.peers ? ' anyway' : ' case'),
       onConfirm: () => {
         applyCaseAction(c, action);
@@ -914,7 +914,7 @@ export function registerCaseVersioning(ctx) {
     showWorkspaceNotice(ctx, {
       title: `Case ${past}`,
       description: `${actor} ${past} ${c.id}.`,
-      confirmLabel: 'Back to Home',
+      confirmLabel: 'Back to Case analysis',
       onConfirm: () => {
         ctx.fn.setActiveNavView('home');
         store.activeCaseId = null;

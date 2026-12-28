@@ -114,22 +114,22 @@
   box-shadow: inset 0 -1px 0 var(--color-semantic-table-divider);
 }
 
-.ds-workspace-table .ds-table :where(tbody tr[data-case-row]) {
+.ds-workspace-table .ds-table :where(tbody tr:is([data-case-row], [data-vu-id])) {
   background: transparent;
 }
 
-.ds-workspace-table .ds-table :where(tbody tr[data-case-row]) td {
+.ds-workspace-table .ds-table :where(tbody tr:is([data-case-row], [data-vu-id])) td {
   height: 56px;
   min-height: 56px;
   padding: 0 var(--space-4);
   transition: background-color var(--motion-duration-basic) ease;
 }
 
-.ds-workspace-table .ds-table tbody tr[data-case-row]:hover {
+.ds-workspace-table .ds-table tbody tr:is([data-case-row], [data-vu-id]):hover {
   background: transparent;
 }
 
-.ds-workspace-table .ds-table tbody tr[data-case-row]:hover td {
+.ds-workspace-table .ds-table tbody tr:is([data-case-row], [data-vu-id]):hover td {
   background: var(--color-semantic-table-row-hover-background);
 }
 
@@ -141,8 +141,8 @@
   background: var(--color-semantic-table-row-selected-background);
 }
 
-.ds-workspace-table :is(#accident-case-table, [data-ux-arch-table]) th:nth-child(1),
-.ds-workspace-table :is(#accident-case-table, [data-ux-arch-table]) td:nth-child(1) {
+.ds-workspace-table :is(#accident-case-table, [data-ux-arch-table], [data-vu-table]) th:nth-child(1),
+.ds-workspace-table :is(#accident-case-table, [data-ux-arch-table], [data-vu-table]) td:nth-child(1) {
   width: 22%;
   padding-left: var(--space-6);
 }
@@ -416,6 +416,6 @@
   display: none !important;
 }
 
-.ds-workspace-table .ds-table tbody tr[data-case-row] {
+.ds-workspace-table .ds-table tbody tr:is([data-case-row], [data-vu-id]) {
   cursor: pointer;
 }

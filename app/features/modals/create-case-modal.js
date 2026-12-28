@@ -97,6 +97,9 @@ export function registerCreateCaseModal(ctx) {
     };
 
     const setCreateModalMode = (mode) => {
+      // Programmatic dialog closes need not emit ds-close. Reset the shared form on every entry.
+      videoSubmit = null;
+      autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Runs Steps 1–4 automatically using recommended defaults.');
       sourceNotice.hidden = true;
       newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
       createDlg.setAttribute('label', mode === 'edit' ? 'Edit case' : 'Create new case');
@@ -107,6 +110,7 @@ export function registerCreateCaseModal(ctx) {
 
     const summaryBoxEl = createDlg?.querySelector('[data-ux-cc-summary-box]');
     const summaryInputEl = createDlg?.querySelector('#ux-cc-summary');
+    let videoSubmit = null;
     const summaryDoneBtn = createDlg?.querySelector('[data-ux-cc-summary-done]');
     const summaryAnalyzingEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing]');
     const summaryAnalyzingTextEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing-text]');
@@ -183,7 +187,9 @@ export function registerCreateCaseModal(ctx) {
           renderSummaryState(newCaseState.lastGoodSummary ? 'ready' : 'idle');
           return;
         }
-        const nextSummary = buildAiSummaryFromSlots(latestValid, latestReport);
+        const nextSummary = videoSubmit
+          ? [...latestValid.map(row => row.file.name), latestReport?.fileName].filter(Boolean).join(' · ')
+          : buildAiSummaryFromSlots(latestValid, latestReport);
         newCaseState.lastGoodSummary = nextSummary;
         if (summaryInputEl) {
           summaryInputEl.value = nextSummary;
@@ -653,7 +659,6 @@ export function registerCreateCaseModal(ctx) {
       const container = createDlg?.querySelector('[data-ux-create-slots]');
       if (!container) return;
       syncAddVideoBtn();
-
       if (newCaseState.videoRows.length === 0) {
         container.innerHTML = renderUploadZoneHtml({
           action: 'camera-clips',
@@ -1094,14 +1099,41 @@ export function registerCreateCaseModal(ctx) {
       if (errBox) errBox.textContent = '';
     });
 
-    ctx.state.openCaseEditModal = (caseId) => {
+    const loadSources = (c) => {
+      const presentVids = (c.videos || []).filter((v) => v.present && v.name && v.name !== 'Empty slot');
+      if (presentVids.length > 0) {
+        newCaseState.videoRows = presentVids.map((v, idx) => ({
+          rowId: `v-edit-${v.slot}-${idx}`,
+          slot: Number(v.slot),
+          isDefault: false,
+          file: {
+            localFile: v.localFile,
+            name: v.name,
+            durationSec: Number(v.durationSec) || 24,
+            sizeMb: Number(v.sizeMb) || 35,
+          },
+          valid: true,
+          error: '',
+        }));
+      } else {
+        newCaseState.videoRows = makeDefaultVideoRows();
+      }
+
+      const clonedStmts = normalizePartyStatements(c.partyStatements).map((s) => ({ ...s }));
+      newCaseState.statements = clonedStmts;
+      newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
+
+      newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
+    };
+
+    const openCaseEdit = (c, submit = null) => {
       if (!createDlg) return;
-      const c = getCase(caseId);
       if (!c || c.accessRevoked) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
       newCaseState.editingCaseId = c.id;
       setCreateModalMode('edit');
+      videoSubmit = submit;
 
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
@@ -1127,34 +1159,11 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
       syncCreateDateTimeUI();
 
-      const presentVids = (c.videos || []).filter((v) => v.present && v.name && v.name !== 'Empty slot');
-      if (presentVids.length > 0) {
-        newCaseState.videoRows = presentVids.map((v, idx) => ({
-          rowId: `v-edit-${v.slot}-${idx}`,
-          slot: Number(v.slot),
-          isDefault: false,
-          file: {
-            localFile: v.localFile,
-            name: v.name,
-            durationSec: Number(v.durationSec) || 24,
-            sizeMb: Number(v.sizeMb) || 35,
-          },
-          valid: true,
-          error: '',
-        }));
-      } else {
-        newCaseState.videoRows = makeDefaultVideoRows();
-      }
-
-      const clonedStmts = normalizePartyStatements(c.partyStatements).map((s) => ({ ...s }));
-      newCaseState.statements = clonedStmts;
-      newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
-
-      newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
+      loadSources(c);
       newCaseState.initialFieldReportSig = reportSignature();
       newCaseState.initialVideos = videoSignature();
       newCaseState.initialSummary = (c.summary || '').trim();
-      newCaseState.branchLabel = ctx.fn.sourceBranchLabel(c);
+      newCaseState.branchLabel = submit ? '' : ctx.fn.sourceBranchLabel(c);
       sourceNotice.textContent = `Saving will start Step 1 in a new draft. ${newCaseState.branchLabel} will keep its original inputs and results.`;
 
       if (summaryInputEl) {
@@ -1169,11 +1178,16 @@ export function registerCreateCaseModal(ctx) {
       renderCreateSlots();
       renderCreateReport();
       renderCreateStatements();
-      previewCaseEdit(createDlg, c, ctx);
+      if (submit) {
+        createDlg.querySelector('[data-edit-message]').hidden = true;
+        createSubmitBtn.textContent = 'Re-analyse';
+      } else previewCaseEdit(createDlg, c, ctx);
       openDialogSmooth(createDlg);
     };
 
-    document.querySelector('[data-action="create-case"]')?.addEventListener('click', () => {
+    ctx.state.openCaseEditModal = caseId => openCaseEdit(getCase(caseId));
+
+    const openNewCase = (submit = null) => {
       if (!createDlg) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
@@ -1198,13 +1212,21 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.draftAccidentHour = '';
       newCaseState.draftAccidentMinute = '';
       syncCreateDateTimeUI();
+      videoSubmit = submit;
+      if (submit) {
+        createDlg.querySelector('[data-edit-message]').hidden = true;
+        autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Opens Negotiation after analysis when no input is needed.');
+      }
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
       renderCreateSlots();
       renderCreateReport();
       renderCreateStatements();
       openDialogSmooth(createDlg);
-    });
+    };
+
+    ctx.fn.openVideoUnderstandingCreateModal = (source, submit) => source ? openCaseEdit(source, submit) : openNewCase(submit);
+    document.querySelector('[data-action="create-case"]')?.addEventListener('click', () => openNewCase());
 
     createDlg?.querySelector('#ux-cc-policy')?.addEventListener('input', () => {
       newCaseState.policyVerified = false;
@@ -1253,6 +1275,25 @@ export function registerCreateCaseModal(ctx) {
             ? newCaseState.fieldReport.excerpts
             : buildDefaultExcerptsFromReport(cleanName, { id: cidFallback, location: locFallback }),
         };
+      }
+
+      if (videoSubmit) {
+        const submit = videoSubmit;
+        const sources = {
+          autoMode: newCaseState.autoMode,
+          policyNo: createDlg.querySelector('#ux-cc-policy').value.trim(),
+          customerName: createDlg.querySelector('#ux-cc-customer').value.trim(),
+          plate: createDlg.querySelector('#ux-cc-plate').value.trim(),
+          location: createDlg.querySelector('#ux-cc-location').value.trim(),
+          accidentTime: ccTimeHiddenEl?.value || '',
+          videos: normalizeCaseVideosFromRows(validFiles),
+          fieldReport: newCaseState.fieldReport,
+          partyStatements: normalizePartyStatements(newCaseState.statements.filter(s => s.statement?.trim())),
+          summary: summaryInputEl.value.trim(),
+        };
+        closeDialogSmooth(createDlg);
+        submit(sources);
+        return;
       }
 
       const nextNum = 149 + store.cases.length - 8;

@@ -33,6 +33,104 @@ import {
 } from '../../data/modifier-catalog.js';
 import { buildStep3OverlayPlan } from '../analysing/video-overlay.js';
 
+export function bindAdjustmentDetails(root, store) {
+  const autoSizeNoteFields = () => {};
+  requestAnimationFrame(() => {
+    autoSizeNoteFields(root.querySelectorAll('[data-ux-factor-note]'));
+  });
+
+  root.querySelectorAll('[data-ux-toggle-note]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const fid = btn.dataset.uxToggleNote;
+      const cardEl = btn.closest('.ux-mcard');
+      const noteWrap = cardEl?.querySelector('.ux-mcard__note-wrap');
+      const noteInput = noteWrap?.querySelector('[data-ux-factor-note]');
+      const nextOpen = !store.openNoteFactorIds.has(fid);
+      if (nextOpen) store.openNoteFactorIds.add(fid);
+      else store.openNoteFactorIds.delete(fid);
+      btn.setAttribute('aria-expanded', String(nextOpen));
+      if (noteWrap) {
+        noteWrap.dataset.open = String(nextOpen);
+        noteWrap.inert = !nextOpen;
+      }
+      if (nextOpen && noteInput) {
+        autoSizeNoteFields([noteInput]);
+        requestAnimationFrame(() => {
+          autoSizeNoteFields([noteInput]);
+          noteInput.focus({ preventScroll: true });
+        });
+      }
+    });
+  });
+  return autoSizeNoteFields;
+}
+
+export function negotiationBoardHtml(ctx, c) {
+  const { store } = ctx;
+  const activeFactors = c.factors.filter((f) => !f.archivedUnder);
+  const archivedFactors = c.factors.filter((f) => Boolean(f.archivedUnder));
+
+  const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
+  const renderMatrixCardHtml = (f) => {
+    const noteOpen = store.openNoteFactorIds.has(f.id);
+    const isOppAdd = isCounterpartyMod(f);
+    const sideKey = isOppAdd ? 'counterparty' : 'insured';
+    const displayPct = getModifierDisplayPct(f);
+    const signedLabel = displayPct === 0 ? '0%' : `${displayPct > 0 ? '+' : ''}${displayPct}%`;
+    const detailText = f.note ?? f.rationale ?? '';
+    return renderModifierCardHtml({
+      factor: f,
+      sideKey,
+      partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
+      signedLabel,
+      badgesHtml: renderModifierBadgesHtml(f),
+      detailText,
+      noteOpen,
+      isClosed: ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
+      detailsIcon: ICON_DETAILS,
+    });
+  };
+
+  const renderKanbanColHtml = (items, status) => {
+    const colItems = items.filter((f) => f.status === status);
+    const colLabel = ctx.fn.KB_STATUS_LABELS[status] || 'Pending';
+    const colIcon = status === 'agreed' ? ICON_KB_AGREED : status === 'excluded' ? ICON_KB_EXCLUDED : ICON_KB_PENDING;
+    return `
+        <div class="ux-kb-column" data-status="${status}">
+        <div class="ux-kb-colhead" data-status="${status}">
+          ${colIcon}
+          <span>${colLabel}</span>
+          <ds-badge pill tone="neutral" class="ux-kb-colhead__count ux-num" data-ux-kb-col-count="${status}">${colItems.length}</ds-badge>
+        </div>
+          <div class="ux-kb-col" role="list" aria-label="Adjustments · ${colLabel}" data-ux-kb-col data-nature="all" data-status="${status}">
+          ${colItems.map((f) => renderMatrixCardHtml(f)).join('')}
+        </div>
+      </div>
+    `;
+  };
+  return `
+    <section class="ux-info-canvas" aria-label="Adjustments negotiation board">
+      <div class="ux-kanban" data-ux-kanban aria-label="Negotiation adjustments board">
+        <div class="ux-kb-topbar">
+          <div class="ux-canvas-head__title-group">
+            <h3 class="ux-title">Adjustments</h3>
+            ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
+          </div>
+          <ds-button variant="secondary" data-ux-open-add-modifier ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
+        </div>
+
+        <div class="ux-kb-lane" data-nature="all" data-ux-tier="all">
+          <div class="ux-kb-grid">
+            ${ctx.fn.KB_STATUSES.map((st) => renderKanbanColHtml(activeFactors, st)).join('')}
+          </div>
+        </div>
+
+        <div class="ux-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ux-kb-live></div>
+      </div>
+    </section>
+  `;
+}
+
 export function registerStep3Negotiate(ctx) {
   const { bridge, closeDialogSmooth, dialogs, logActivity, openDialogSmooth, showUxToast, store } = ctx;
   let pendingAdjustmentChoice = null;
@@ -510,54 +608,15 @@ export function registerStep3Negotiate(ctx) {
     });
   };
 
-  const renderStep3Body = (c, animateReveal = false) => {
+  const defaultContext = ctx;
+  const renderStep3Body = (c, animateReveal = false, ctx = defaultContext) => {
+    const { store, logActivity } = ctx;
     if (!ctx.fn.step3BodyEl) return;
     ctx.fn.step3BodyEl.hidden = false;
 
-    const chart = getSelectedChart(c) || KNIA_CHART_CATALOG[0];
+    const chart = c.videoChart || getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const calc = computeNegotiatedRatio(c);
-    const activeFactors = c.factors.filter((f) => !f.archivedUnder);
-    const archivedFactors = c.factors.filter((f) => Boolean(f.archivedUnder));
-
     const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
-    const renderMatrixCardHtml = (f) => {
-      const noteOpen = store.openNoteFactorIds.has(f.id);
-      const isOppAdd = isCounterpartyMod(f);
-      const sideKey = isOppAdd ? 'counterparty' : 'insured';
-      const displayPct = getModifierDisplayPct(f);
-      const signedLabel = displayPct === 0 ? '0%' : `${displayPct > 0 ? '+' : ''}${displayPct}%`;
-      const detailText = f.note ?? f.rationale ?? '';
-      return renderModifierCardHtml({
-        factor: f,
-        sideKey,
-        partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
-        signedLabel,
-        badgesHtml: renderModifierBadgesHtml(f),
-        detailText,
-        noteOpen,
-        isClosed: ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
-        detailsIcon: ICON_DETAILS,
-      });
-    };
-
-    const renderKanbanColHtml = (items, status) => {
-      const colItems = items.filter((f) => f.status === status);
-      const colLabel = ctx.fn.KB_STATUS_LABELS[status] || 'Pending';
-      const colIcon = status === 'agreed' ? ICON_KB_AGREED : status === 'excluded' ? ICON_KB_EXCLUDED : ICON_KB_PENDING;
-      return `
-          <div class="ux-kb-column" data-status="${status}">
-          <div class="ux-kb-colhead" data-status="${status}">
-            ${colIcon}
-            <span>${colLabel}</span>
-            <ds-badge pill tone="neutral" class="ux-kb-colhead__count ux-num" data-ux-kb-col-count="${status}">${colItems.length}</ds-badge>
-          </div>
-            <div class="ux-kb-col" role="list" aria-label="Adjustments · ${colLabel}" data-ux-kb-col data-nature="all" data-status="${status}">
-            ${colItems.map((f) => renderMatrixCardHtml(f)).join('')}
-          </div>
-        </div>
-      `;
-    };
-
     const initialNetShift = calc.finalOur - calc.baseOur;
     const initialDeltaDir = initialNetShift < 0 ? 'decrease' : (initialNetShift > 0 ? 'increase' : 'none');
 
@@ -591,25 +650,7 @@ export function registerStep3Negotiate(ctx) {
           </div>
         </section>
 
-        <section class="ux-info-canvas" aria-label="Adjustments negotiation board">
-          <div class="ux-kanban" data-ux-kanban aria-label="Negotiation adjustments board">
-            <div class="ux-kb-topbar">
-              <div class="ux-canvas-head__title-group">
-                <h3 class="ux-title">Adjustments</h3>
-                ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
-              </div>
-              <ds-button variant="secondary" data-ux-open-add-modifier ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
-            </div>
-
-            <div class="ux-kb-lane" data-nature="all" data-ux-tier="all">
-              <div class="ux-kb-grid">
-                ${ctx.fn.KB_STATUSES.map((st) => renderKanbanColHtml(activeFactors, st)).join('')}
-              </div>
-            </div>
-
-            <div class="ux-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ux-kb-live></div>
-          </div>
-        </section>
+        ${negotiationBoardHtml(ctx, c)}
       </div>
     `;
 
@@ -676,34 +717,7 @@ export function registerStep3Negotiate(ctx) {
     };
     syncGaugeLive();
 
-    const autoSizeNoteFields = () => {};
-    requestAnimationFrame(() => {
-      autoSizeNoteFields(ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]'));
-    });
-
-    ctx.fn.step3BodyEl.querySelectorAll('[data-ux-toggle-note]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const fid = btn.dataset.uxToggleNote;
-        const cardEl = btn.closest('.ux-mcard');
-        const noteWrap = cardEl?.querySelector('.ux-mcard__note-wrap');
-        const noteInput = noteWrap?.querySelector('[data-ux-factor-note]');
-        const nextOpen = !store.openNoteFactorIds.has(fid);
-        if (nextOpen) store.openNoteFactorIds.add(fid);
-        else store.openNoteFactorIds.delete(fid);
-        btn.setAttribute('aria-expanded', String(nextOpen));
-        if (noteWrap) {
-          noteWrap.dataset.open = String(nextOpen);
-          noteWrap.inert = !nextOpen;
-        }
-        if (nextOpen && noteInput) {
-          autoSizeNoteFields([noteInput]);
-          requestAnimationFrame(() => {
-            autoSizeNoteFields([noteInput]);
-            noteInput.focus({ preventScroll: true });
-          });
-        }
-      });
-    });
+    const autoSizeNoteFields = bindAdjustmentDetails(ctx.fn.step3BodyEl, store);
 
     ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
       disabled: ctx.fn.isViewOnly(c),
@@ -732,7 +746,7 @@ export function registerStep3Negotiate(ctx) {
         if (candidatePoints < strongest) {
           f.status = 'excluded';
           showUxToast?.(`Excluded "${esc(f.title)}". A stronger adjustment is already applied.`, 3200, 'info');
-          renderStep3Body(c, false);
+          renderStep3Body(c, false, ctx);
           return false;
         }
         const current = groupItems.find((item) => Math.abs(Number(item.signedPct ?? item.delta) || 0) === strongest) || groupItems[0];
@@ -826,7 +840,7 @@ export function registerStep3Negotiate(ctx) {
       return;
     }
 
-    const chart = getSelectedChart(c) || KNIA_CHART_CATALOG[0];
+    const chart = c.videoChart || getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const selectedEvidence = ctx.fn.getSelectedEvidenceList(c, chart);
     const selectedStatements = ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : [];
     const selectedFacts = getSelectedFacts(c, chart);

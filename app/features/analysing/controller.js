@@ -148,7 +148,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const callsState = [];
     let groupOpen = !instantCollapsed;
 
-    root.innerHTML = '';
+    const target = options.mountAt || root;
+    target.innerHTML = '';
 
     const slotEl = document.createElement('div');
     slotEl.className = 'ds-tool-run__slot';
@@ -245,8 +246,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     liveRegion.setAttribute('role', 'status');
     liveRegion.setAttribute('aria-live', 'polite');
 
-    root.appendChild(slotEl);
-    root.appendChild(liveRegion);
+    target.appendChild(slotEl);
+    target.appendChild(liveRegion);
 
     activeOrb = mountSolvingOrb(orbCanvas, { size: 26, running: !instantCollapsed, isReducedMotion });
     groupShimmer._shimmer.start();
@@ -813,7 +814,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
   const startCaseAnalysis = (caseId, opts) => {
     const statements = Array.isArray(opts?.statements) ? opts.statements : [];
     const rec = {
-      ...getCaseAnalysisRecord(caseId, getCaseRows),
+      ...(opts?.record || getCaseAnalysisRecord(caseId, getCaseRows)),
       guidance: opts?.guidance || '',
       contexts: Array.isArray(opts?.contexts) ? opts.contexts : [],
       hasVideo: opts?.hasVideo !== false,

@@ -522,6 +522,7 @@ const evaluateManualFactCrossCheck = (manualEv, existingFacts) => {
  * Optional Reference party statements are intentionally excluded.
  */
 export const buildCaseFacts = (c, chart) => {
+  if (c?.videoFacts) return c.videoFacts;
   if (!c || !chart) return [];
   const hasVid = caseHasVideo(c);
   const reportExcerpts = getFieldReportExcerpts(c);

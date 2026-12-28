@@ -2,7 +2,7 @@ import { ICON_CLOCK_SM } from '../../data/icons.js';
 import { renderFactConfidenceHtml } from '../../shared/ui-patterns.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
 
-const factHtml = ({ shortName, description, confidence, timeRange, keyframes }, index) => {
+export const renderVideoFact = ({ shortName, description, confidence, timeRange, keyframes, comparison, sources }, index) => {
   const { camLabel, startMasterSec, endMasterSec } = timeRange;
   const range = `${esc(camLabel)} · ${formatSecMMSS(startMasterSec)}–${formatSecMMSS(endMasterSec)}`;
   return `
@@ -11,7 +11,7 @@ const factHtml = ({ shortName, description, confidence, timeRange, keyframes }, 
         <span class="ux-fact-source__title">${esc(shortName)}</span>
         <p class="ux-fact-source__text">${esc(description)}</p>
       </div>
-      ${renderFactConfidenceHtml(confidence)}
+      ${comparison ?? renderFactConfidenceHtml(confidence)}
       <button type="button" data-ux-fact-range="${index}" class="ux-ev-tag" aria-label="Seek to ${range}">${ICON_CLOCK_SM}<span class="ux-num">${range}</span></button>
       <div class="ux-step1-fact__frames">
         ${keyframes.map(({ masterSec, imgSrc }, frameIdx) => `
@@ -21,6 +21,7 @@ const factHtml = ({ shortName, description, confidence, timeRange, keyframes }, 
           </button>
         `).join('')}
       </div>
+      ${sources || ''}
     </li>
   `;
 };
@@ -41,7 +42,7 @@ export const renderStep1FactsHtml = (c, scenarioCount) => {
         <ds-tab slot="tab" value="facts">Facts <ds-badge pill tone="default">${facts.length}</ds-badge></ds-tab>
       </ds-tabs>
       <div id="ux-step1-fact-list" hidden>
-        ${facts.length ? `<ul class="ux-ev-list">${facts.map(factHtml).join('')}</ul>` : '<p class="ux-subtitle">No video facts available.</p>'}
+        ${facts.length ? `<ul class="ux-ev-list">${facts.map(renderVideoFact).join('')}</ul>` : '<p class="ux-subtitle">No video facts available.</p>'}
       </div>
     </section>
   `;
@@ -58,6 +59,10 @@ export const bindStep1Facts = (ctx, c) => {
   });
   panel.querySelector('[data-ux-clarify]').addEventListener('click', () =>
     ctx.fn.openStep1ReanalyseSheet(c, clarifications.some(q => q.answer == null) ? 'clarify' : 'context'));
+  bindVideoFacts(ctx, panel, facts);
+};
+
+export const bindVideoFacts = (ctx, panel, facts) => {
   panel.querySelectorAll('[data-ux-fact-range]').forEach((button) => {
     button.addEventListener('click', () => {
       const { cam, startMasterSec } = facts[button.dataset.uxFactRange].timeRange;
