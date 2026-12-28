@@ -1,3 +1,5 @@
+import { isAnalysing, analysisPresence, warnIfBusy } from './analysis-presence.js';
+import { markPeerEdit, peerEditor } from './collaboration.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import {
   clampRatioUnit,
@@ -457,8 +459,8 @@ export function registerStep3Negotiate(ctx) {
   };
 
   const rerunStep3 = (c, guidance = '') => {
-    if (!c || c.isClosed) return;
-    ctx.fn.prepareBranchForReanalyse?.(c, 3);
+    if (!c || ctx.fn.isViewOnly(c)) return;
+    if (ctx.fn.prepareBranchForReanalyse?.(c, 3)?.blocked) return;
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
       c.rerunGuidance = { ...(c.rerunGuidance || {}), 3: cleanGuidance };
@@ -517,6 +519,7 @@ export function registerStep3Negotiate(ctx) {
     const activeFactors = c.factors.filter((f) => !f.archivedUnder);
     const archivedFactors = c.factors.filter((f) => Boolean(f.archivedUnder));
 
+    const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
     const renderMatrixCardHtml = (f) => {
       const noteOpen = store.openNoteFactorIds.has(f.id);
       const isOppAdd = isCounterpartyMod(f);
@@ -532,7 +535,7 @@ export function registerStep3Negotiate(ctx) {
         badgesHtml: renderModifierBadgesHtml(f),
         detailText,
         noteOpen,
-        isClosed: c.isClosed,
+        isClosed: ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
         detailsIcon: ICON_DETAILS,
       });
     };
@@ -595,7 +598,7 @@ export function registerStep3Negotiate(ctx) {
                 <h3 class="ux-title">Adjustments</h3>
                 ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
               </div>
-              <ds-button variant="secondary" data-ux-open-add-modifier ${c.isClosed ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
+              <ds-button variant="secondary" data-ux-open-add-modifier ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
             </div>
 
             <div class="ux-kb-lane" data-nature="all" data-ux-tier="all">
@@ -611,9 +614,18 @@ export function registerStep3Negotiate(ctx) {
     `;
 
     ctx.fn.step3BodyEl.querySelectorAll('.ux-mcard').forEach((el) => {
+      const editor = adjustmentEditor(el.dataset.uxFactor);
+      if (editor) {
+        markPeerEdit(el, editor);
+        el.dataset.readonly = 'true';
+        const hint = `${editor.name} is editing Details. View only.`;
+        el.setAttribute('aria-label', hint);
+        el.title = hint;
+      }
       el.style.viewTransitionName = `kb-card-${String(el.dataset.uxFactor || '').replace(/[^a-zA-Z0-9_-]/g, '')}`;
     });
 
+    ctx.fn.syncHeaderVersionChip(c);
     const syncGaugeLive = () => {
       const next = computeNegotiatedRatio(c);
       const barEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-bar]');
@@ -694,7 +706,7 @@ export function registerStep3Negotiate(ctx) {
     });
 
     ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
-      disabled: Boolean(c.isClosed),
+      disabled: ctx.fn.isViewOnly(c),
       getLabel: (cardEl) => c.factors.find((x) => x.id === cardEl.dataset.uxFactor)?.title || 'Adjustment',
       canMove: ({ factorId, targetStatus }) => {
         if (targetStatus !== 'agreed') return true;
@@ -729,8 +741,8 @@ export function registerStep3Negotiate(ctx) {
         return false;
       },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {
-        if (c.isClosed) return;
-        if (statusChanged) ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
+        if (ctx.fn.isViewOnly(c)) return;
+        if (statusChanged && ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 }) === false) return;
         const f = c.factors.find((x) => x.id === factorId);
         if (!f) return;
         f.status = targetStatus;
@@ -765,7 +777,7 @@ export function registerStep3Negotiate(ctx) {
 
     ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
       const syncNote = () => {
-        ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 });
+        if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 }) === false) return;
         const f = c.factors.find((x) => x.id === inp.dataset.uxFactorNote);
         if (!f) return;
         f.note = inp.value;
@@ -791,7 +803,7 @@ export function registerStep3Negotiate(ctx) {
     }
     if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[3] = null;
 
-    if (c.versions.length === 0 && !c.isClosed) {
+    if (c.versions.length === 0 && !ctx.fn.isViewOnly(c)) {
       ctx.fn.runningStepState[3] = false;
       if (ctx.fn.step3WrapEl) ctx.fn.step3WrapEl.hidden = true;
       if (ctx.fn.step3BodyEl) {
@@ -839,45 +851,40 @@ export function registerStep3Negotiate(ctx) {
       return { all: nextAll, preview: nextAll.filter((f) => !f.archivedUnder) };
     };
 
-    if (c.step3AnalysedKey !== sig || forceRun) {
-      const targetKey = `${c.id}:${sig}:live:${forceRun ? Date.now() : 'init'}`;
-      if (ctx.fn.step3AnalysingEl?.dataset.renderedKey === targetKey && !forceRun) return;
+    if (!ctx.fn.inactiveDraft(c) && (c.step3AnalysedKey !== sig || forceRun || isAnalysing(c, 3))) {
+      const targetKey = `${c.id}:${c.versioning.activeNodeId}:step3:live`;
+      if (ctx.fn.step3AnalysingEl?.dataset.renderedKey === targetKey && isAnalysing(c, 3)) return;
       if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = targetKey;
       if (ctx.fn.step3BodyEl) {
         ctx.fn.step3BodyEl.innerHTML = '';
         ctx.fn.step3BodyEl.hidden = true;
       }
       ctx.fn.runningStepState[3] = true;
+      if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.runDraft = c.versioning?.activeNodeId;
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
       const factorPlan = computeUpdatedFactors();
       bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
-        instantCollapsed: false,
+        presence: analysisPresence(ctx, c, 3, forceRun, target => {
+          target.factors = structuredClone(factorPlan.all);
+          target.step3AnalysedKey = sig;
+        }),
         overlayPlan: caseHasVideo(c) ? buildStep3OverlayPlan(c, chart, selectedEvidence, factorPlan.preview) : null,
-        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+        onRerun: (guidance) => warnIfBusy(ctx, c, { reanalyseStep: 3 }) || ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse fault adjustments?',
           description: ctx.fn.hasNextStepDataForCase?.(c, 3)
             ? 'Step 4 already has AI report data. A new Draft branch will be created and your previous work will be preserved.'
             : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: ctx.fn.isViewOnly(c),
         onComplete: () => {
           ctx.fn.runningStepState[3] = false;
-          c.factors = computeUpdatedFactors().all;
-          c.step3AnalysedKey = sig;
+          if (c.versioning?.activeNodeId !== ctx.fn.step3AnalysingEl?.dataset.runDraft) return;
           if (ctx.fn.step3AnalysingEl) ctx.fn.step3AnalysingEl.dataset.renderedKey = `${c.id}:${sig}:done`;
-          if (c.pendingSourceReanalyse) {
-            const stopAuto = Boolean(c.pendingSourceReanalyse.stopAuto);
-            c.pendingSourceReanalyse = null;
-            if (stopAuto) ctx.fn.stopAutoRun?.(c, { silent: true });
-            ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
-            c.analysisDone = false;
-            c.evidenceAnalysedChart = null;
-            c.step3AnalysedKey = null;
-            if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
-            showUxToast?.('Running Step 1 with updated field report.', 3200, 'info');
-            ctx.fn.selectStep?.(1);
+          if (ctx.store.activeStep !== 3) {
+            ctx.fn.syncStepperUI(c);
+            ctx.fn.syncActiveDraftFromCase?.(c);
             return;
           }
           renderStep3Body(c, true);
@@ -891,19 +898,19 @@ export function registerStep3Negotiate(ctx) {
     }
 
     ctx.fn.runningStepState[3] = false;
-    const doneKey = `${c.id}:${sig}:done`;
+    const doneKey = `${c.id}:${c.versioning.activeNodeId}:${Boolean(ctx.fn.inactiveDraft(c))}:${sig}:done`;
     if (ctx.fn.step3AnalysingEl && ctx.fn.step3AnalysingEl.dataset.renderedKey !== doneKey) {
       ctx.fn.step3AnalysingEl.dataset.renderedKey = doneKey;
       bridge.startStep3Analysis?.(buildStep3AnalysisRecord(c, chart, selectedEvidence, selectedStatements, selectedFacts), {
         instantCollapsed: true,
-        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+        onRerun: (guidance) => warnIfBusy(ctx, c, { reanalyseStep: 3 }) || ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse fault adjustments?',
           description: ctx.fn.hasNextStepDataForCase?.(c, 3)
             ? 'Step 4 already has AI report data. A new Draft branch will be created and your previous work will be preserved.'
             : 'Step 4 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => rerunStep3(c, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: ctx.fn.isViewOnly(c),
       });
     }
     renderStep3Body(c, false);
@@ -911,14 +918,8 @@ export function registerStep3Negotiate(ctx) {
     if (ctx.fn.isAutoRunningForCase?.(c)) ctx.fn.onAutoStepReady?.(c, 3);
   };
 
-  const openCloseCaseModal = (c) => {
-    const dlg = dialogs.closeCase;
-    if (!dlg || !c || c.isClosed) return;
-    openDialogSmooth(dlg);
-  };
-
   ctx.fn.getStep3Signature = getStep3Signature;
   ctx.fn.renderStep3Body = renderStep3Body;
   ctx.fn.renderStep3 = renderStep3;
-  ctx.fn.openCloseCaseModal = openCloseCaseModal;
+  ctx.fn.openCloseCaseModal = c => ctx.fn.requestCaseAction(c, 'close');
 }

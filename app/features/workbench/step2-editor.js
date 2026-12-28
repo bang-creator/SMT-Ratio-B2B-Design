@@ -2,7 +2,7 @@ import { scenarioLabel } from '../../data/knia-catalog.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
 import { ICON_CLOCK_SM, ICON_CLOSE_SM, ICON_PLUS } from '../../data/icons.js';
 import { getChartsForCase, getSelectedChart } from '../../shared/ratio-math.js';
-import { buildCaseFacts, caseHasVideo, isFactResolved } from '../../shared/case-facts.js';
+import { buildCaseFacts, caseHasVideo, needsFactChoice } from '../../shared/case-facts.js';
 import { getPartyRoleLabel, syncCaseStatementContexts } from '../../shared/party-statements.js';
 
 export function registerStep2Editor(ctx) {
@@ -16,7 +16,7 @@ export function registerStep2Editor(ctx) {
     const facts = buildCaseFacts(c, chart);
     const selectedFacts = ctx.fn.getSelectedFacts ? ctx.fn.getSelectedFacts(c, chart) : [];
     if (facts.length > 0 && selectedFacts.length === 0) return;
-    const hasUnresolvedConflict = facts.some((f) => f.hasConflict && !isFactResolved(c, chart.code, f));
+    const hasUnresolvedConflict = facts.some((f) => needsFactChoice(c, chart.code, f));
     const hasPendingOverride = Boolean(ctx.fn.hasStep2PendingOverride?.(c, chart.code));
     if (!c.isClosed && (hasUnresolvedConflict || hasPendingOverride)) return;
 
@@ -43,7 +43,7 @@ export function registerStep2Editor(ctx) {
 
   const rerunStep2 = (c, chart, guidance = '') => {
     if (!c || !chart || c.isClosed) return;
-    ctx.fn.prepareBranchForReanalyse?.(c, 2);
+    if (ctx.fn.prepareBranchForReanalyse?.(c, 2)?.blocked) return;
     const cleanGuidance = String(guidance || '').trim();
     if (cleanGuidance) {
       c.rerunGuidance = { ...(c.rerunGuidance || {}), 2: cleanGuidance };
@@ -480,7 +480,7 @@ export function registerStep2Editor(ctx) {
         };
       }
 
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
+      if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;
       if (draft.isStatementEdit) {
         const list = Array.isArray(c.partyStatements) ? c.partyStatements : [];
         const stmt = list.find((s) => String(s.id) === String(draft.statementId));

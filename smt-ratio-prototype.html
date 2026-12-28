@@ -101,6 +101,10 @@
           </span>
           <span class="ds-nav__label">Ratio Config</span>
         </a>
+        <a class="ds-nav__item" href="#administration" data-nav-id="administration">
+          <span class="ds-nav__icon" data-administration-icon aria-hidden="true"></span>
+          <span class="ds-nav__label">Administration</span>
+        </a>
       </nav>
 
       <div class="ds-sidebar__footer">
@@ -147,24 +151,26 @@
           <ds-menu-item value="vi">Tiếng Việt</ds-menu-item>
         </ds-menu>
 
-        <ds-menu block placement="top-start" data-ux-account-menu label="Account">
-          <button slot="trigger" type="button" class="ds-sidebar__account" data-ux-account-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Thai Bang Organization">
-            <span class="ds-avatar" aria-hidden="true">T</span>
-            <span class="ds-sidebar__account-info">
-              <span class="ds-sidebar__account-title">Thai Bang</span>
-              <span class="ds-sidebar__account-support">Organization</span>
-            </span>
-          </button>
-          <div class="ux-account-menu__profile">
-            <span class="ds-avatar" aria-hidden="true">T</span>
-            <span class="ux-account-menu__meta">
-              <span class="ux-account-menu__name">Thai Bang</span>
-              <span class="ux-account-menu__sub">Organization</span>
-            </span>
-          </div>
-          <div class="ux-account-menu__sep" role="separator"></div>
-          <ds-menu-item value="logout" danger>Log out</ds-menu-item>
-        </ds-menu>
+        <div class="ux-sidebar-profile">
+          <ds-menu block placement="top-start" data-ux-account-menu label="Account">
+            <button slot="trigger" type="button" class="ds-sidebar__account" data-ux-account-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Thai Bang, Admin">
+              <img class="ds-avatar" alt="">
+              <span class="ds-sidebar__account-info">
+                <span class="ds-sidebar__account-title">Thai Bang</span>
+                <span class="ds-sidebar__account-support">Admin</span>
+              </span>
+            </button>
+            <div class="ux-account-menu__profile">
+              <img class="ds-avatar" alt="">
+              <span class="ux-account-menu__meta">
+                <span class="ux-account-menu__name">Thai Bang</span>
+                <span class="ux-account-menu__sub">Admin</span>
+              </span>
+            </div>
+            <div class="ux-account-menu__sep" role="separator"></div>
+            <ds-menu-item value="logout" danger>Log out</ds-menu-item>
+          </ds-menu>
+        </div>
       </div>
     </aside>
 
@@ -412,6 +418,7 @@
                 <span class="ux-ver-chip__label" data-ux-version-chip-label>Draft 1</span>
                 <svg class="ux-ver-chip__chev" viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
+              <span data-draft-presence hidden></span>
             </nav>
           </div>
 
@@ -549,7 +556,7 @@
               </div>
             </div>
           </div>
-          <div class="ux-split-resizer" data-ux-split-resizer role="separator" aria-orientation="vertical" aria-label="Resize video panel" aria-valuemin="25" aria-valuemax="65" aria-valuenow="40" tabindex="0"></div>
+          <div class="ux-split-resizer" data-ux-split-resizer role="separator" aria-orientation="vertical" aria-label="Resize video panel" aria-valuemin="25" aria-valuemax="65" aria-valuenow="48" tabindex="0"></div>
           <div class="ds-detail-workspace ds-detail-workspace--primary ds-scrollbar" aria-label="Primary workspace">
             <div class="ux-primary-shell" data-ux-primary-shell>
               <nav class="ux-stepper ds-scrollbar" aria-label="Case workflow steps" data-ux-stepper>
@@ -592,6 +599,7 @@
       <section class="ds-workspace-view" data-view="history" aria-label="Global activity history" hidden></section>
       <section class="ds-workspace-view" data-view="archived" aria-label="Archived cases" hidden></section>
       <section class="ds-workspace-view" data-view="rule-management" aria-label="Ratio Config and TFT governance" hidden></section>
+      <section class="ds-workspace-view" data-view="administration" aria-label="Administration" hidden></section>
 
       <aside id="smt-agent-panel" class="ds-agent-panel" data-agent-panel role="dialog" aria-label="SMT Case Agent" hidden>
           <div class="ux-agent-aura" aria-hidden="true">
@@ -676,6 +684,7 @@
   <ds-dialog id="modal-create-case" class="ux-dialog" size="lg" closedby="none" hide-close label="Create new case">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-create-title" class="ux-dialog__title">Create new case</h2>
+      <p class="ux-dialog__desc" data-edit-message role="status" hidden></p>
     </div>
     <ds-tooltip slot="header-actions" placement="bottom" text="Runs Steps 1–4 automatically using recommended defaults.">
       <button type="button" role="switch" aria-checked="false" class="ux-auto-toggle" data-ux-cc-auto-mode data-checked="false" aria-label="Auto mode">
@@ -800,8 +809,10 @@
           </div>
     </form>
     <div class="ux-dialog__footer" slot="footer">
+      <p class="ux-dialog__desc ux-source-notice" role="status" hidden></p>
       <p class="ux-dialog__footer-error ux-error" role="alert" data-ux-create-error></p>
       <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button variant="primary" type="button" data-resume-edit hidden></ds-button>
       <ds-button type="submit" form="ux-create-case-form" variant="primary" data-ux-create-submit>Create case</ds-button>
     </div>
   </ds-dialog>
@@ -823,7 +834,9 @@
     </div>
     <div class="ux-dialog__body-inner" data-ux-manage-videos-body></div>
     <div class="ux-dialog__footer" slot="footer">
+      <p class="ux-dialog__desc ux-source-notice" role="status" hidden></p>
       <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+      <ds-button variant="primary" data-ux-mv-save hidden>Save changes</ds-button>
     </div>
   </ds-dialog>
 
@@ -958,10 +971,21 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-access-change" class="ux-dialog ux-dialog--compact" size="sm" closedby="none" hide-close>
+    <div slot="header" class="ux-dialog__title-wrap">
+      <h2 class="ux-dialog__title" data-ux-confirm-title></h2>
+      <p class="ux-dialog__desc" data-ux-confirm-desc></p>
+    </div>
+    <div slot="footer" class="ux-dialog__footer">
+      <ds-button variant="primary" data-ux-confirm-submit></ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-rerun-confirm" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Re-analyse">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-rerun-title" class="ux-dialog__title" data-ux-rerun-title>Re-analyse?</h2>
       <p class="ux-dialog__desc" data-ux-rerun-desc>Re-analysing will discard data from the previous analysis.</p>
+      <section class="ux-recent-changes ds-scrollbar" data-ux-recent-changes hidden></section>
     </div>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
@@ -969,9 +993,32 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-peer-stop" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close>
+    <div slot="header" class="ux-dialog__title-wrap">
+      <h2 class="ux-dialog__title" data-ux-confirm-title></h2>
+      <p class="ux-dialog__desc" data-ux-confirm-desc></p>
+    </div>
+    <div slot="footer" class="ux-dialog__footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Keep running</ds-button>
+      <ds-button variant="danger-solid" data-ux-confirm-submit>Stop analysis</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-draft-access" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Draft is in use">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 class="ux-dialog__title">Draft is in use</h2>
+      <p class="ux-dialog__desc"></p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close hidden>Cancel</ds-button>
+      <ds-button variant="primary" data-dismiss-draft-access>Got it</ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-delete-version" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Delete version">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-del-ver-title" class="ux-dialog__title" data-ux-del-ver-title>Delete version?</h2>
+      <div class="ux-draft-impact" data-draft-impact hidden></div>
       <p class="ux-dialog__desc" data-ux-del-ver-desc>This version and its changes will be permanently removed.</p>
     </div>
     <div class="ux-dialog__footer" slot="footer">

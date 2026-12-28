@@ -486,6 +486,7 @@ ds-button.ux-heading-block__replay:active::part(base) {
   pointer-events: none;
 }
 
+.ux-float-bar-dock[hidden],
 .ux-float-bar-dock:empty {
   display: none;
 }

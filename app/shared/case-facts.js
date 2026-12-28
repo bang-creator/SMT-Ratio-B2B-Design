@@ -700,6 +700,11 @@ export const getFactActiveOption = (c, chartCode, fact) => {
   return fact.options[0];
 };
 
+// A checked conflict can still be waiting for the user's choice.
+export const needsFactChoice = (c, chartCode, fact) =>
+  fact.hasConflict && c.selectedFactMap?.[`${chartCode}:${fact.id}`] === true
+  && !isFactResolved(c, chartCode, fact);
+
 /** Returns true if a fact card is selected for Step 3 analysis. */
 export const isFactSelected = (c, chartCode, fact) => {
   if (!fact) return false;

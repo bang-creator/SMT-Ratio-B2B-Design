@@ -22,6 +22,28 @@ import {
   buildStepsForRecord,
 } from './step-plans.js';
 
+const WORD_INTERVAL_MS = 44;
+const PHRASE_GAP_MS = 260;
+
+// Absolute times let a remounted panel seek directly into a streaming row.
+// Reserve space for the video passes, but never wait for a shader or frame.
+function buildTimeline(steps, reduced, video, workflowStep) {
+  const scanTimes = workflowStep === 1 ? [0, 2200, 3600] : [0, 3600, 2200];
+  let cursor = Date.now() + (reduced ? 60 : 180);
+  const rows = steps.map(({ thinkingSteps = [] }, rowIndex) => {
+    const start = cursor;
+    const textAt = start + (reduced ? 50 : 320);
+    const stream = thinkingSteps.reduce((ms, phrase, index) =>
+      ms + (index ? PHRASE_GAP_MS : 0) + (phrase.split(' ').length - 1) * WORD_INTERVAL_MS, 0);
+    const textEnd = textAt + (reduced ? 440 : stream + 480);
+    const scan = video && !reduced ? scanTimes[rowIndex] || 0 : 0;
+    const end = Math.max(textEnd, start + scan);
+    cursor = end + (reduced ? 80 : scan ? 1200 : 900);
+    return { start, textAt, end };
+  });
+  return { rows, end: (rows.at(-1)?.end ?? cursor) + (reduced ? 100 : 1150) };
+}
+
 export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   if (!root) {
     return { start: () => {}, stop: () => {}, completeNow: () => {} };
@@ -42,6 +64,11 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   let activeRecord = null;
   let activeOverlayToken = null;
   let activeSkipHandler = null;
+  let releasePresence;
+  const release = reason => {
+    releasePresence?.(reason);
+    releasePresence = null;
+  };
   let activeAbortHandler = null;
   let activeOrb = null;
   let timeouts = [];
@@ -72,6 +99,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   });
 
   const stop = (stopOpts = {}) => {
+    release(stopOpts.markStopped ? 'stop' : 'leave');
     if (stopOpts?.markStopped && activeAbortHandler) {
       activeAbortHandler();
       return;
@@ -100,6 +128,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       rerunDisabled = false,
       overlayPlan = null,
     } = options || {};
+    release('leave');
     activeRecord = rec;
     const myRun = ++runId;
     activeSkipHandler = null;
@@ -114,6 +143,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     const doneGroupLabel = rec?.doneGroupLabel || '4 keyframes';
     const runningPrefix = rec?.runningPrefix || 'Analysing step';
     const reduced = isReducedMotion();
+    const timeline = options.presence?.timeline(() =>
+      buildTimeline(steps, reduced, rec?.hasVideo !== false, workflowStep));
     const callsState = [];
     let groupOpen = !instantCollapsed;
 
@@ -204,6 +235,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     listClip.appendChild(callsEl);
 
     groupEl.appendChild(groupHead);
+    releasePresence = options.presence?.mount(groupEl, () => revealResults(false));
     groupEl.appendChild(listClip);
     rootContainer.appendChild(groupEl);
     slotEl.appendChild(rootContainer);
@@ -448,14 +480,14 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
           inner.className = 'ds-tool-run__aside-inner';
 
           if (asideKey === 'running') {
-            entry.runStartTime = performance.now();
-            entry.lastSeconds = 0;
+            entry.runStartTime = timeline.rows[stepNum - 1].start;
+            entry.lastSeconds = Math.max(0, Math.floor((Date.now() - entry.runStartTime) / 1000));
             const counter = document.createElement('span');
             counter.className = 'ds-tool-run__counter';
             counter.setAttribute('aria-hidden', 'true');
             const valSpan = document.createElement('span');
             valSpan.className = 'ds-tool-run__counter-value';
-            valSpan.textContent = '0s';
+            valSpan.textContent = `${entry.lastSeconds}s`;
             counter.appendChild(valSpan);
             inner.appendChild(counter);
 
@@ -465,7 +497,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
                 entry.counterTimer = 0;
                 return;
               }
-              const secs = Math.max(0, Math.floor((performance.now() - entry.runStartTime) / 1000));
+              const secs = Math.max(0, Math.floor((Date.now() - entry.runStartTime) / 1000));
               if (secs === entry.lastSeconds) return;
               entry.lastSeconds = secs;
               valSpan.textContent = `${secs}s`;
@@ -506,7 +538,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       if (entry.open) renderRowBody(entry);
     };
 
-    const runThinkingStream = async (entry, thinkingSteps) => {
+    const runThinkingStream = async (entry, thinkingSteps, textAt) => {
       if (!entry || !thinkingSteps?.length) return true;
       const token = ++entry.thinkToken;
       entry.hasLiveContent = true;
@@ -529,13 +561,12 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
         const isOverflowing = tail.offsetHeight > slot.clientHeight;
         if (isOverflowing) slot.dataset.overflow = 'true';
         else delete slot.dataset.overflow;
-        if (!(await waitMs(440, myRun))) return false;
-        return entry.thinkToken === token;
+        return;
       }
 
       let prevOverflow = 0;
       let overflowRaf = 0;
-      const WORD_INTERVAL_MS = 44;
+      let wordAt = textAt;
 
       const scheduleOverflowSync = () => {
         if (overflowRaf) return;
@@ -562,7 +593,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       for (let sIdx = 0; sIdx < thinkingSteps.length; sIdx++) {
         if (runId !== myRun || entry.thinkToken !== token || !root.isConnected) return false;
         if (sIdx > 0) {
-          if (!(await waitMs(260, myRun))) return false;
+          wordAt += PHRASE_GAP_MS;
+          if (wordAt > Date.now() && !(await waitMs(wordAt - Date.now(), myRun))) return false;
           if (entry.thinkToken !== token) return false;
         }
 
@@ -580,18 +612,18 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
           scheduleOverflowSync();
 
           if (wIdx + 1 < words.length) {
-            if (!(await waitMs(WORD_INTERVAL_MS, myRun))) return false;
+            wordAt += WORD_INTERVAL_MS;
+            if (wordAt > Date.now() && !(await waitMs(wordAt - Date.now(), myRun))) return false;
             if (entry.thinkToken !== token) return false;
           }
         }
       }
 
-      if (!(await waitMs(480, myRun))) return false;
-      return entry.thinkToken === token;
     };
 
     const finalizeRun = ({ instant = false, skipped = false } = {}) => {
       if (myRun !== runId) return;
+      release('complete');
       activeSkipHandler = null;
       activeAbortHandler = null;
       const revealWithResults = !instant && !skipped && !isReducedMotion();
@@ -684,7 +716,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       onStateChange?.({ running: false, stopped: true, rec });
     };
 
-    activeSkipHandler = () => {
+    const revealResults = (skipped) => {
       if (myRun !== runId) return;
       timeouts.forEach((id) => clearTimeout(id));
       timeouts = [];
@@ -702,8 +734,9 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
         }
         addOrUpdateRow(call, j + 1, j === steps.length - 1);
       }
-      finalizeRun({ instant: false, skipped: true });
+      finalizeRun({ instant: false, skipped });
     };
+    activeSkipHandler = () => revealResults(true);
 
     const useVideoOverlay = rec?.hasVideo !== false;
     const resolvedPlan = useVideoOverlay ? (overlayPlan || rec?.overlayPlan || null) : null;
@@ -724,61 +757,41 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     }
 
     onStateChange?.({ running: true, rec });
-    if (!(await waitMs(reduced ? 60 : 180, myRun))) return;
-
+    const at = async time => time <= Date.now() ? myRun === runId : waitMs(time - Date.now(), myRun);
+    if (!(await at(timeline.rows[0]?.start))) return;
     steps.forEach((stepSpec, idx) => {
-      const initCall = { ...stepSpec, status: idx === 0 ? 'running' : 'pending' };
+      const { start, end } = timeline.rows[idx];
+      const status = end <= Date.now() ? 'success' : start <= Date.now() ? 'running' : 'pending';
+      const initCall = { ...stepSpec, status };
       callsState.push(initCall);
       addOrUpdateRow(initCall, idx + 1, idx === steps.length - 1);
     });
     syncGroupHeader(false);
     animateHeight(slotEl, { open: true, fade: true, reduced });
 
-    for (let i = 0; i < steps.length; i++) {
-      const stepSpec = steps[i];
-      const liveCall = callsState[i];
-      const stepPlan = overlaySteps[i] || overlaySteps[overlaySteps.length - 1] || null;
-      liveCall.status = 'running';
-      addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
-      syncGroupHeader(false);
-      const scan = useVideoOverlay
-        ? videoOverlay?.onStepRunning({
-            runToken: overlayToken,
-            stepIndex: i,
-            totalSteps: steps.length,
-            call: liveCall,
-            stepPlan,
-          })
-        : null;
-
-      if (!(await waitMs(reduced ? 50 : 320, myRun))) return;
-      if (!(await runThinkingStream(rowMap.get(stepSpec.id), stepSpec.thinkingSteps))) return;
-
-      // A short reasoning stream must not cut off the second pass.
-      const scanEndedAt = scan ? await scan : null;
-      if (myRun !== runId || (useVideoOverlay && activeOverlayToken !== overlayToken)) return;
-      liveCall.status = 'success';
-      addOrUpdateRow(liveCall, i + 1, i === steps.length - 1);
-      liveRegion.textContent = stepSpec.title;
-      if (useVideoOverlay) {
-        videoOverlay?.onStepDone({
-          runToken: overlayToken,
-          stepIndex: i,
-          totalSteps: steps.length,
-          call: liveCall,
-          stepPlan,
-        });
+    for (const [i, timing] of timeline.rows.entries()) {
+      if (!(await at(timing.start))) return;
+      const call = callsState[i];
+      const last = i === steps.length - 1;
+      const stepPlan = overlaySteps[i] || overlaySteps.at(-1) || null;
+      const frame = { runToken: overlayToken, stepIndex: i, totalSteps: steps.length, call, stepPlan };
+      if (Date.now() < timing.end) {
+        call.status = 'running';
+        addOrUpdateRow(call, i + 1, last);
+        syncGroupHeader(false);
+        if (useVideoOverlay) videoOverlay?.onStepRunning(frame);
+        if (!(await at(timing.textAt))) return;
+        if (Date.now() < timing.end) {
+          void runThinkingStream(rowMap.get(call.id), call.thinkingSteps, timing.textAt);
+        }
+        if (!(await at(timing.end))) return;
+        if (useVideoOverlay) videoOverlay?.onStepDone(frame);
       }
-
-      if (i + 1 < steps.length) {
-        const pause = scanEndedAt ? Math.max(1200, 2000 - (performance.now() - scanEndedAt)) : 900;
-        if (!(await waitMs(reduced ? 80 : pause, myRun))) return;
-      }
+      call.status = 'success';
+      addOrUpdateRow(call, i + 1, last);
+      liveRegion.textContent = call.title;
     }
-
     syncGroupHeader(true);
-    if (!(await waitMs(reduced ? 100 : 1150, myRun))) return;
-    finalizeRun({ instant: false, skipped: false });
   };
 
   return { start, stop, completeNow };

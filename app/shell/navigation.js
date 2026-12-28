@@ -7,6 +7,7 @@ export function registerNavigation(ctx) {
     history: document.querySelector('[data-view="history"]'),
     archived: document.querySelector('[data-view="archived"]'),
     'rule-management': document.querySelector('[data-view="rule-management"]'),
+    administration: document.querySelector('[data-view="administration"]'),
   };
 
   const sidebarEl = document.querySelector('[data-ds-sidebar]');
@@ -108,7 +109,7 @@ export function registerNavigation(ctx) {
 
   const VIDEO_SPLIT_KEY = 'smt_ratio_video_panel_pct';
 
-  const DEFAULT_VIDEO_PANEL_PX = 600;
+  const DEFAULT_VIDEO_PANEL_PCT = 48;
 
   const secondaryPanelEl = detailWorkspacesEl?.querySelector('.ds-detail-workspace--secondary');
 
@@ -128,8 +129,7 @@ export function registerNavigation(ctx) {
     const { totalW, minPx, maxPx } = getSplitBoundsPx();
     const minPct = totalW > 0 ? Math.max(25, (minPx / totalW) * 100) : 25;
     const maxPct = totalW > 0 ? Math.min(65, Math.max(minPct, (maxPx / totalW) * 100)) : 65;
-    const fallbackPct = totalW > 0 ? (DEFAULT_VIDEO_PANEL_PX / totalW) * 100 : 40;
-    const pct = Math.max(minPct, Math.min(maxPct, Number(rawPct) || fallbackPct));
+    const pct = Math.max(minPct, Math.min(maxPct, Number(rawPct) || DEFAULT_VIDEO_PANEL_PCT));
     detailWorkspacesEl.style.setProperty('--video-panel-w', `${pct.toFixed(2)}%`);
     if (splitResizerEl) {
       splitResizerEl.setAttribute('aria-valuenow', String(Math.round(pct)));
@@ -147,8 +147,8 @@ export function registerNavigation(ctx) {
     detailWorkspacesEl.style.removeProperty('--video-panel-w');
     try { window.localStorage?.removeItem(VIDEO_SPLIT_KEY); } catch {}
     const totalW = detailWorkspacesEl.getBoundingClientRect().width || 0;
-    if (splitResizerEl && totalW > 0) {
-      const resetPct = Math.round((DEFAULT_VIDEO_PANEL_PX / totalW) * 100);
+    if (splitResizerEl && secondaryPanelEl && totalW > 0) {
+      const resetPct = Math.round((secondaryPanelEl.getBoundingClientRect().width / totalW) * 100);
       splitResizerEl.setAttribute('aria-valuenow', String(resetPct));
     }
     if (typeof ctx.fn.syncReanalyseSheetPosition === 'function') {
@@ -168,10 +168,7 @@ export function registerNavigation(ctx) {
 
     const updateFromClientX = (clientX, persist = false) => {
       const rect = detailWorkspacesEl.getBoundingClientRect();
-      const { totalW, minPx, maxPx } = getSplitBoundsPx();
-      if (!totalW) return;
-      const targetPx = Math.max(minPx, Math.min(maxPx, clientX - rect.left));
-      applyVideoPanelPct((targetPx / totalW) * 100, persist);
+      if (rect.width) applyVideoPanelPct(((clientX - rect.left) / rect.width) * 100, persist);
     };
 
     splitResizerEl.addEventListener('pointerdown', (e) => {
@@ -224,7 +221,7 @@ export function registerNavigation(ctx) {
       const totalW = detailWorkspacesEl.getBoundingClientRect().width || 0;
       const measuredPct = (secondaryPanelEl && totalW > 0)
         ? (secondaryPanelEl.getBoundingClientRect().width / totalW) * 100
-        : (totalW > 0 ? (DEFAULT_VIDEO_PANEL_PX / totalW) * 100 : 40);
+        : DEFAULT_VIDEO_PANEL_PCT;
       const curPct = inlineW.endsWith('%') ? (parseFloat(inlineW) || measuredPct) : measuredPct;
       const step = e.shiftKey ? 5 : 2;
       if (e.key === 'ArrowLeft') {
@@ -241,6 +238,9 @@ export function registerNavigation(ctx) {
   }
 
   const setActiveNavView = (navId) => {
+    if (navId === 'administration' && store.demoRole === 'staff') {
+      navId = 'home';
+    }
     const prevNav = store.activeNav;
     store.activeNav = navId;
     window.SMT_RATIO_APP.activeNav = navId;
@@ -279,6 +279,7 @@ export function registerNavigation(ctx) {
     if (navId === 'history') ctx.fn.renderGlobalHistoryView();
     if (navId === 'archived') ctx.fn.renderArchivedView();
     if (navId === 'rule-management') ctx.fn.renderRuleManagementView();
+    if (navId === 'administration') ctx.fn.renderAdministrationView();
     store.agentScopeDetached = false;
     ctx.state.closeAgentHistoryMenu();
     ctx.fn.syncAgentContextBar();

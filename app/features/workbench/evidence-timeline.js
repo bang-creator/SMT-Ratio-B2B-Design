@@ -498,8 +498,8 @@ export function registerEvidenceTimeline(ctx) {
   ctx.state.lastCam1RefSec = 12.4;
 
   const syncCaseClosedControls = (c) => {
-    const isClosed = Boolean(c?.isClosed);
-    document.querySelectorAll('[data-action="manage-videos"]').forEach((btn) => {
+    const isClosed = ctx.fn.isViewOnly(c);
+    document.querySelectorAll('[data-action="manage-videos"], [data-action="edit-current-case"], [data-action="toggle-auto-mode"]').forEach((btn) => {
       btn.disabled = isClosed;
     });
   };

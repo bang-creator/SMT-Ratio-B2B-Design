@@ -176,7 +176,7 @@
 
 .ds-workspace-table [data-ux-arch-table] th.ds-table__col-actions,
 .ds-workspace-table [data-ux-arch-table] td.ds-table__col-actions {
-  width: 56px;
+  width: 88px;
   padding-left: var(--space-2);
   padding-right: var(--space-5);
   text-align: right;
@@ -215,7 +215,7 @@
   }
 
   .ds-main[data-agent-open="true"] .ds-workspace-table [data-ux-arch-table] :is(th, td).ds-table__col-actions {
-    width: 48px;
+    width: 72px;
     padding-left: var(--space-1);
     padding-right: var(--space-3);
   }

@@ -888,3 +888,21 @@ ds-stepper {
   flex-direction: column;
   gap: var(--space-6);
 }
+
+/* Shared presence accents, based on Adobe Spectrum hues at higher saturation. */
+:root {
+  --ux-avatar-paper: var(--color-primitive-gray-0);
+  --ux-avatar-ink: var(--color-primitive-gray-1000);
+  --ux-presence-purple: hsl(273 100% 62%);
+  --ux-presence-seafoam: hsl(168 100% 38%);
+  --ux-presence-orange: hsl(30 100% 50%);
+  --ux-presence-magenta: hsl(340 100% 62%);
+}
+:root[data-theme="dark"] {
+  --ux-avatar-paper: var(--color-primitive-gray-1000);
+  --ux-avatar-ink: var(--color-primitive-gray-0);
+  --ux-presence-purple: hsl(273 100% 70%);
+  --ux-presence-seafoam: hsl(168 100% 46%);
+  --ux-presence-orange: hsl(32 100% 55%);
+  --ux-presence-magenta: hsl(340 100% 68%);
+}

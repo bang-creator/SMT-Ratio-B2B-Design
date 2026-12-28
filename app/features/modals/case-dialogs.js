@@ -1,3 +1,5 @@
+import { avatarSrc } from '../../shared/avatar.js';
+import { peerColor } from '../workbench/collaboration.js';
 import { mountAdjustmentTypes, renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
 import {
   esc,
@@ -40,6 +42,7 @@ export function registerCaseDialogs(ctx) {
 
   const openRerunConfirmModal = ({
     title = 'Re-analyse?',
+    changes = [],
     description = 'Re-analysing will discard data from the previous analysis.',
     onConfirm,
   } = {}) => {
@@ -52,6 +55,26 @@ export function registerCaseDialogs(ctx) {
     const descEl = dlg.querySelector('[data-ux-rerun-desc]');
     if (titleEl) titleEl.textContent = title;
     if (descEl) descEl.textContent = description;
+    const recent = dlg.querySelector('[data-ux-recent-changes]');
+    recent.hidden = !changes.length;
+    recent.innerHTML = changes.length ? `
+      <h3>Recent changes</h3>
+      ${changes.map(event => {
+        const color = peerColor(event.actor);
+        return `
+          <div class="ux-recent-changes__row">
+            <img class="ds-avatar${color ? ' ux-collab-avatar' : ''}" data-presence-color="${color || ''}" alt="" src="${avatarSrc(event.actor)}">
+            <div>
+              <div class="ux-recent-changes__by">
+                <span>${esc(event.actor)}</span>
+                <ds-badge pill tone="default">${esc(event.verb)}</ds-badge>
+                <time>${esc(event.time)}</time>
+              </div>
+              <div>${esc(event.action)}${event.verb === 'Renamed' ? ` · ${esc(event.after)}` : ''}</div>
+            </div>
+          </div>`;
+      }).join('')}
+    ` : '';
     pendingRerunConfirm = typeof onConfirm === 'function' ? onConfirm : null;
     openDialogSmooth(dlg);
   };
@@ -99,9 +122,8 @@ export function registerCaseDialogs(ctx) {
       closeDialogSmooth(stmtChangedDlg);
       const c = ctxInfo?.caseRef;
       if (!c || c.isClosed) return;
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
+      if (ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 }) === false) return;
       syncCaseFieldReportContexts(c);
-      c.pendingSourceReanalyse = null;
       c.autoHaltReason = null;
       c.analysisDone = false;
       c.lowMatchSimulation = false;
@@ -154,7 +176,12 @@ export function registerCaseDialogs(ctx) {
       const c = getCase();
       if (!c || c.isClosed) return;
       const body = dlg.querySelector('[data-ux-manage-videos-body]');
-      const descEl = dlg.querySelector('[data-ux-mv-desc]');
+      const branchLabel = ctx.fn.sourceBranchLabel(c);
+      const notice = dlg.querySelector('.ux-source-notice');
+      const save = dlg.querySelector('[data-ux-mv-save]');
+      const close = dlg.querySelector('[data-ux-dialog-close]');
+      notice.hidden = save.hidden = true;
+      close.textContent = 'Close';
 
       const presentVids = (c.videos || []).filter((v) => v.present);
       let mvRows = presentVids.length > 0
@@ -176,7 +203,25 @@ export function registerCaseDialogs(ctx) {
         mvRows.unshift({ rowId: 'mv-default-1', slot: 1, isDefault: true, file: null, error: '' });
       }
 
-      const commitMvRows = () => {
+      const originalFiles = new Map(mvRows.filter(row => row.file).map(row => [row.slot, row.file]));
+      const commitMvRows = (message) => {
+        if (branchLabel) {
+          notice.textContent = `Saving will start Step 1 in a new draft. ${branchLabel} will keep its original videos and results.`;
+          const filled = mvRows.filter(row => row.file);
+          const changed = filled.length !== originalFiles.size || filled.some(row => row.file !== originalFiles.get(row.slot));
+          notice.hidden = save.hidden = !changed;
+          close.textContent = changed ? 'Cancel' : 'Close';
+          save.onclick = () => {
+            const draft = ctx.fn.branchForSourceEdit(c);
+            if (!draft) return;
+            c.videos = normalizeCaseVideosFromRows(mvRows, c.videos);
+            closeDialogSmooth(dlg);
+            ctx.fn.renderCaseQueueRows();
+            ctx.fn.startSourceAnalysis(c, draft);
+          };
+          return;
+        }
+        logActivity(c.id, 'OTHER', message, 'Adjuster');
         const prevHasVideo = (c.videos || []).some((v) => v.present);
         c.videos = normalizeCaseVideosFromRows(mvRows, c.videos);
         const nextHasVideo = (c.videos || []).some((v) => v.present);
@@ -276,8 +321,7 @@ export function registerCaseDialogs(ctx) {
             target.slot = nextSlot > 0 ? nextSlot : '';
             target.error = '';
             if (target.file && target.slot) {
-              commitMvRows();
-              logActivity(c.id, 'OTHER', `Moved camera feed CAM 0${prevSlot || '?'} -> CAM 0${target.slot}`, 'Adjuster');
+              commitMvRows(`Moved camera feed CAM 0${prevSlot || '?'} -> CAM 0${target.slot}`);
             }
             renderManageVideosBody();
           });
@@ -306,8 +350,7 @@ export function registerCaseDialogs(ctx) {
               sizeMb: preset?.sizeMb || 36,
             };
             row.error = '';
-            commitMvRows();
-            logActivity(c.id, 'OTHER', `Updated video source ${preset?.label || `CAM 0${row.slot}`}`, 'Adjuster');
+            commitMvRows(`Updated video source ${preset?.label || `CAM 0${row.slot}`}`);
             renderManageVideosBody();
           });
         });
@@ -326,8 +369,7 @@ export function registerCaseDialogs(ctx) {
               mvRows = mvRows.filter((x) => x.rowId !== rowId);
             }
             if (removedSlot) {
-              commitMvRows();
-              logActivity(c.id, 'OTHER', `Removed video slot CAM 0${removedSlot}`, 'Adjuster');
+              commitMvRows(`Removed video slot CAM 0${removedSlot}`);
             }
             renderManageVideosBody();
           });
@@ -347,6 +389,10 @@ export function registerCaseDialogs(ctx) {
       e.preventDefault();
       const c = getCase();
       if (!c) return;
+      ctx.fn.completeCaseClose(c);
+    });
+
+    ctx.fn.completeCaseClose = (c, actor = 'Adjuster') => {
       const reason = 'Closed';
       const memo = 'Closed during review.';
       c.isClosed = true;
@@ -354,13 +400,13 @@ export function registerCaseDialogs(ctx) {
       c.closeReason = reason;
       c.closeMemo = memo;
       c.closedAt = nowStamp();
-      logActivity(c.id, 'OTHER', 'Closed case · Read-only activated', 'Adjuster');
+      logActivity(c.id, 'OTHER', 'Closed case · Read-only activated', actor);
       ctx.fn.syncCaseClosedControls(c);
-      closeDialogSmooth(dialogs.closeCase);
+      if (dialogs.closeCase.open) closeDialogSmooth(dialogs.closeCase);
       ctx.fn.renderCaseQueueRows();
       ctx.fn.renderBanners(c);
       ctx.fn.selectStep(4);
-    });
+    };
 
     document.querySelector('[data-action="detail-history"]')?.addEventListener('click', () => {
       const dlg = dialogs.caseHistory;
@@ -1063,7 +1109,7 @@ export function registerCaseDialogs(ctx) {
           };
         }
 
-        ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3', { invalidateFromStep: 3 });
+        if (ctx.fn.forkDraftIfConfirmed?.(targetCase, 'Manual edit · Step 3', { invalidateFromStep: 3 }) === false) return;
         targetCase.factors.push(newFactor);
         const displayPct = getModifierDisplayPct(newFactor);
         const deltaLog = displayPct === 0 ? '0%' : `${displayPct > 0 ? '+' : ''}${displayPct}%`;

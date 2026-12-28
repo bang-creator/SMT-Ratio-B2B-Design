@@ -1,3 +1,6 @@
+import { actionImpact } from './action-impact.js';
+import { showWorkspaceNotice } from './workspace-notice.js';
+import { discardDraftAnalysis, draftAnalysisStep, isAnalysing } from './analysis-presence.js';
 import { createDemoStep1Result } from '../../data/step1-results.js';
 import { esc, nowStamp, renderMiniSplitSvg } from '../../shared/formatters.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
@@ -10,10 +13,11 @@ import {
   ICON_PLUS,
   ICON_S4_HISTORY,
 } from '../../data/icons.js';
+import { syncCasePresence, expireDemoEdit } from './collaboration.js';
 
 const clone = (val) => {
   if (val === undefined) return undefined;
-  return JSON.parse(JSON.stringify(val));
+  return structuredClone(val);
 };
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -105,6 +109,8 @@ export function registerCaseVersioning(ctx) {
       customEvidenceByChart: clone(c.customEvidenceByChart || {}),
       customEvidenceTextOverrides: clone(c.customEvidenceTextOverrides || {}),
       evidenceOverridesByChart: clone(c.evidenceOverridesByChart || {}),
+      summary: c.summary || '',
+      videos: clone(c.videos || []),
       fieldReport: clone(c.fieldReport || null),
       partyStatements: clone(c.partyStatements || []),
       factors: clone(c.factors || []),
@@ -141,6 +147,8 @@ export function registerCaseVersioning(ctx) {
     c.customEvidenceByChart = clone(snap.customEvidenceByChart || {});
     c.customEvidenceTextOverrides = clone(snap.customEvidenceTextOverrides || {});
     c.evidenceOverridesByChart = clone(snap.evidenceOverridesByChart || {});
+    c.summary = snap.summary ?? snap.step1Contexts?.find(item => item.id === 'case-summary')?.text ?? '';
+    if (snap.videos) c.videos = clone(snap.videos);
     c.fieldReport = clone(snap.fieldReport || null);
     c.partyStatements = clone(snap.partyStatements || []);
     c.factors = clone(snap.factors || []);
@@ -191,6 +199,9 @@ export function registerCaseVersioning(ctx) {
       v1Snap.interpretation = v1Meta.interpretation || '';
       v1Snap.versions = [clone(v1Meta)];
       v1Snap.factors = [];
+      // Draft 2 is a completed copy of v1, not a request for another run.
+      v1Snap.evidenceAnalysedChart = v1Chart.code;
+      v1Snap.step3AnalysedKey = computeStep3FactsSignature({ ...c, ...v1Snap }, v1Chart);
       v1Snap.step4AiGenerated = true;
 
       c.versioning = {
@@ -222,10 +233,23 @@ export function registerCaseVersioning(ctx) {
             pdfExportedAt: null,
             time: vList[1].createdAt || '2 days ago 14:40',
           },
+          // Second demo branch for comparing presence without changing the active draft.
+          {
+            id: 'draft-2',
+            label: 'Draft 2',
+            seq: 3,
+            rootColId: 'v1',
+            parentId: 'v1',
+            originReason: 'New draft from v1',
+            snapshot: clone(v1Snap),
+            pdfExportedAt: null,
+            time: nowStamp(),
+          },
         ],
         activeNodeId: 'draft-1',
-        seqCounter: 2,
-        draftCounter: 1,
+        activeDraftId: 'draft-1',
+        seqCounter: 3,
+        draftCounter: 2,
       };
       return c.versioning;
     }
@@ -251,6 +275,7 @@ export function registerCaseVersioning(ctx) {
         ],
         drafts: [],
         activeNodeId: 'v1',
+        activeDraftId: null,
         seqCounter: 1,
         draftCounter: 0,
       };
@@ -273,10 +298,87 @@ export function registerCaseVersioning(ctx) {
         },
       ],
       activeNodeId: 'draft-1',
+      activeDraftId: 'draft-1',
       seqCounter: 1,
       draftCounter: 1,
     };
     return c.versioning;
+  };
+
+  // activeNodeId tracks the local view. Only activeDraftId owns editing and analysis.
+  const inactiveDraft = c => {
+    const v = c?.versioning;
+    return v && v.activeNodeId !== v.activeDraftId
+      ? v.drafts.find(d => d.id === v.activeNodeId) : null;
+  };
+  const accessDialog = document.getElementById('modal-draft-access');
+  const busyNotice = createConfirmDialogController({
+    dialog: accessDialog, titleSelector: '.ux-dialog__title', descSelector: '.ux-dialog__desc',
+    confirmSelector: '[data-dismiss-draft-access]', openDialogSmooth, closeDialogSmooth,
+  });
+  const localEdit = c => store.activeNav === 'case-detail' && store.activeCaseId === c.id &&
+    (ctx.fn.isStep1ReanalyseOpen?.() || ctx.fn.isStep2EvidenceSheetOpen?.() || c.exportState?.inlineEditField);
+  let busyTarget;
+  accessDialog.addEventListener('ds-close', () => { busyTarget = null; });
+  ctx.fn.dismissFinishedProgress = (c, id) => {
+    if (busyTarget?.c === c && busyTarget.id === id) busyNotice.cancel();
+  };
+  const showBusy = (c, { title, reasons, progress }) => {
+    if (!reasons.length) return false;
+    busyTarget = progress && { c, id: progress.id };
+    accessDialog.querySelector('[data-ux-dialog-close]').hidden = !progress;
+    busyNotice.open({
+      title, label: title, description: reasons.join(' '),
+      confirmLabel: progress ? 'View progress' : 'Got it',
+      onConfirm: progress && (() => {
+        if (store.activeNav !== 'case-detail' || store.activeCaseId !== c.id) ctx.fn.openCaseWorkbench(c.id, false);
+        if (store.activeCaseId !== c.id) return;
+        if (dockOpen) toggleCaseHistoryDock(false);
+        if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
+        if (c.versioning.activeNodeId !== progress.id) selectVersionNode(c, progress.id);
+        if (store.activeStep !== progress.step) ctx.fn.selectStep(progress.step, { switchingDraft: true });
+      }),
+    });
+    return true;
+  };
+  const finishEditFirst = c => Boolean(localEdit(c)) && showBusy(c, {
+    title: 'Finish editing first', reasons: ['Save or cancel your changes before continuing.'],
+  });
+  const draftBusy = c => {
+    const v = ensureCaseVersioning(c);
+    expireDemoEdit(ctx, c);
+    return showBusy(c, actionImpact(ctx, c, v.activeDraftId));
+  };
+  const activateDraft = (c, id) => {
+    if (c.isClosed || !c.versioning.drafts.some(d => d.id === id) || finishEditFirst(c) || draftBusy(c)) return false;
+    c.versioning.activeDraftId = id;
+    ctx.fn.selectStep(store.activeStep, { switchingDraft: true });
+    return true;
+  };
+  const setActiveDraft = c => {
+    const draft = inactiveDraft(c);
+    if (!draft || !activateDraft(c, draft.id)) return;
+    showUxToast(draft.label + ' is now active.');
+  };
+  ctx.fn.inactiveDraft = inactiveDraft;
+  ctx.fn.isViewOnly = c => Boolean(c?.isClosed || inactiveDraft(c));
+  ctx.fn.draftBusy = draftBusy;
+  ctx.fn.setActiveDraft = setActiveDraft;
+  ctx.fn.previewDraftSwitch = remote => {
+    const c = getCase('CASE-2026-0142');
+    if (remote) {
+      const v = ensureCaseVersioning(c);
+      v.activeDraftId = v.activeNodeId = 'draft-2';
+      applyCaseSnapshot(c, v.drafts.find(d => d.id === v.activeDraftId).snapshot);
+    }
+    ctx.fn.openCaseWorkbench(c.id, false);
+    if (!remote) return selectVersionNode(c, 'draft-2');
+    setTimeout(() => {
+      if (getCase() === c && store.activeNav === 'case-detail' &&
+          c.versioning.activeNodeId === 'draft-2' && !document.querySelector('ds-dialog[open]')) {
+        activateDraft(c, 'draft-1');
+      }
+    }, 6000);
   };
 
   const getLatestConfirmed = (c) => {
@@ -294,7 +396,7 @@ export function registerCaseVersioning(ctx) {
       return {
         isDraft: true,
         isConfirmed: false,
-        isReadOnly: Boolean(c.isClosed),
+        isReadOnly: Boolean(c.isClosed || activeDraft.id !== v.activeDraftId),
         node: activeDraft,
         latestConfirmed,
       };
@@ -364,8 +466,16 @@ export function registerCaseVersioning(ctx) {
     const v = ensureCaseVersioning(c);
     if (!v) return;
     const activeDraft = v.drafts.find((d) => d.id === v.activeNodeId);
-    if (!activeDraft) return;
-    if (!force && hasUnforwardedUpstreamEdit(c, activeDraft.snapshot)) return;
+    if (!activeDraft || activeDraft.id !== v.activeDraftId) return;
+    const upstreamChanged = hasUnforwardedUpstreamEdit(c, activeDraft.snapshot);
+    if (upstreamChanged || c.summary !== activeDraft.snapshot.summary) activeDraft.updatedAt = Date.now();
+    if (!force && upstreamChanged) {
+      // Keep the comparison snapshot intact until the existing re-analysis decision.
+      const { summary, videos, fieldReport, step1Contexts } = c;
+      activeDraft.editedSources = clone({ summary, videos, fieldReport, step1Contexts });
+      return;
+    }
+    delete activeDraft.editedSources;
     activeDraft.snapshot = captureCaseSnapshot(c);
   };
 
@@ -375,6 +485,7 @@ export function registerCaseVersioning(ctx) {
     v.draftCounter += 1;
     const item = {
       id: `draft-${v.draftCounter}`,
+      updatedAt: Date.now(),
       label: `Draft ${v.draftCounter}`,
       seq: v.seqCounter,
       rootColId,
@@ -385,15 +496,66 @@ export function registerCaseVersioning(ctx) {
       time: nowStamp(),
     };
     v.drafts.push(item);
+    v.activeDraftId = item.id;
     v.activeNodeId = item.id;
     logActivity(c.id, 'REPORT', `Created ${item.label} (${originReason} from ${parentId})`, 'Adjuster');
     return item;
   };
 
+  // Freeze the source draft before the editor writes its new inputs.
+  const sourceBranchLabel = (c) => {
+    const { node, isConfirmed } = getActiveVersionNode(c);
+    if (isConfirmed) return node.ver;
+    return [1, 2, 3].some(step => isAnalysing(c, step)) ? node.label : '';
+  };
+
+  const branchForSourceEdit = (c) => {
+    if (draftBusy(c)) return null;
+    const { node, isDraft } = getActiveVersionNode(c);
+    if (isDraft) syncActiveDraftFromCase(c, { force: true });
+    const snapshot = {
+      ...captureCaseSnapshot(c),
+      stage: 'analyzing', analysisDone: false, step1Result: null,
+      selectedChart: null, evidenceAnalysedChart: null, step3AnalysedKey: null,
+      factResolutionMap: {}, selectedFactMap: {}, selectedEvidenceMap: {},
+      evidenceOverridesByChart: {}, customEvidenceByChart: {}, customEvidenceTextOverrides: {},
+      versions: [], step4AiGenerated: false, rerunGuidance: {}, guidanceBoostByStep: {},
+      lowMatchSimulation: false, factors: [], finalOverrideInsuredPct: null, finalOverrideReason: '',
+    };
+    const created = createDraftRecord(c, {
+      rootColId: isDraft ? node.rootColId : node.ver,
+      parentId: isDraft ? node.id : node.ver,
+      originReason: 'Updated case inputs', snapshot,
+    });
+    applyCaseSnapshot(c, created.snapshot);
+    return created;
+  };
+
+  const syncSourceCamera = (c) => {
+    const active = Number(ctx.fn.videoCanvasEl?.dataset.activeCam);
+    const first = c.videos?.find(v => v.present);
+    if (first && !c.videos.some(v => v.present && Number(v.slot) === active)) {
+      ctx.bridge.setActiveCamera(String(first.slot));
+    }
+  };
+
+  const startSourceAnalysis = (c, draft) => {
+    syncActiveDraftFromCase(c, { force: true });
+    if (store.activeNav !== 'case-detail' || store.activeCaseId !== c.id) ctx.fn.openCaseWorkbench(c.id, false);
+    else {
+      syncSourceCamera(c);
+      ctx.fn.stoppedStepState[1] = null;
+      ctx.fn.selectStep(1);
+    }
+    showUxToast(`${esc(draft.label)} created · Analysing Step 1`, 3200, 'info');
+  };
+
   const forkDraftIfConfirmed = (c, originReason = 'Manual edit', { invalidateFromStep = null } = {}) => {
     if (!c || c.isClosed) return null;
     const info = getActiveVersionNode(c);
+    if (inactiveDraft(c)) return false;
     if (info.isDraft || !info.isConfirmed || !info.node) return null;
+    if (draftBusy(c)) return false;
     const baseVer = info.node.ver;
     const snap = clone(info.node.snapshot);
     snap.step4AiGenerated = false;
@@ -442,6 +604,7 @@ export function registerCaseVersioning(ctx) {
 
     const hasDownstream = hasDownstreamDataInSnap(savedSnap, fromStep);
     if (info.isConfirmed || hasDownstream) {
+      if (draftBusy(c)) return { blocked: true };
       if (fromStep <= 1) {
         c.evidenceAnalysedChart = null;
         if (ctx.fn.step2AnalysingEl) delete ctx.fn.step2AnalysingEl.dataset.renderedKey;
@@ -492,6 +655,7 @@ export function registerCaseVersioning(ctx) {
     const nextHasData = hasNextStepDataForCase(c, stepNum);
 
     if (info.isConfirmed || nextHasData) {
+      if (draftBusy(c)) return { blocked: true };
       if (info.isDraft) syncActiveDraftFromCase(c);
       const parentId = info.isDraft ? info.node.id : info.node.ver;
       const rootColId = info.isDraft ? info.node.rootColId : info.node.ver;
@@ -568,6 +732,7 @@ export function registerCaseVersioning(ctx) {
       v.drafts = v.drafts.filter((d) => d.id !== fromDraft.id);
     }
 
+    v.activeDraftId = null;
     v.activeNodeId = ver;
     syncHeaderVersionChip(c);
     renderCaseHistoryDock(c);
@@ -588,7 +753,7 @@ export function registerCaseVersioning(ctx) {
     if (!c || c.isClosed) return null;
     const v = ensureCaseVersioning(c);
     const targetConf = v.confirmedVersions.find((x) => x.ver === ver);
-    if (!targetConf) return null;
+    if (!targetConf || finishEditFirst(c) || draftBusy(c)) return null;
     syncActiveDraftFromCase(c);
     const nextSnap = clone(targetConf.snapshot);
     nextSnap.step4AiGenerated = false;
@@ -634,69 +799,163 @@ export function registerCaseVersioning(ctx) {
     return nextStep;
   };
 
-  const deleteDraftNode = (c, draftId) => {
+  const deletionDestination = (c, draftId) => {
+    const active = c.versioning.drafts.find(d => d.id === c.versioning.activeDraftId);
+    if (active && active.id !== draftId) return active;
+    const latest = getLatestConfirmed(c);
+    if (latest) return { id: latest.ver, label: latest.ver };
+    return c.versioning.drafts.filter(d => d.id !== draftId)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || b.seq - a.seq)[0];
+  };
+
+  const deleteDraftNode = (c, draftId, actor = '') => {
     if (!c || !canDeleteDraft(c)) return;
     const v = ensureCaseVersioning(c);
-    const target = v.drafts.find((d) => d.id === draftId);
+    const target = v.drafts.find(d => d.id === draftId);
     if (!target) return;
-    v.drafts.forEach((child) => {
-      if (child.parentId === target.id) {
-        child.parentId = target.parentId;
-      }
+    const destination = deletionDestination(c, draftId);
+    discardDraftAnalysis(c, draftId);
+    v.drafts.forEach(child => {
+      if (child.parentId === draftId) child.parentId = target.parentId;
     });
-    v.drafts = v.drafts.filter((d) => d.id !== draftId);
-    if (v.activeNodeId === draftId) {
-      const parentDraft = v.drafts.find((d) => d.id === target.parentId);
-      const parentConf = v.confirmedVersions.find((x) => x.ver === target.parentId);
-      const fallbackId = parentDraft?.id || parentConf?.ver || getLatestConfirmed(c)?.ver || v.drafts[0]?.id || null;
-      if (fallbackId) {
-        v.activeNodeId = fallbackId;
-        const nextObj = v.drafts.find((d) => d.id === fallbackId) || v.confirmedVersions.find((x) => x.ver === fallbackId);
-        if (nextObj) applyCaseSnapshot(c, nextObj.snapshot, { isConfirmed: !nextObj.id });
-      }
+    v.drafts = v.drafts.filter(d => d.id !== draftId);
+    const deletedActive = v.activeDraftId === draftId;
+    if (deletedActive) v.activeDraftId = getLatestConfirmed(c) ? null : destination.id;
+    logActivity(c.id, 'REPORT', `Deleted ${target.label}`, actor || 'Adjuster');
+    const followDestination = v.activeNodeId === draftId || (deletedActive && !actor);
+    if (followDestination && v.activeNodeId !== destination.id) {
+      selectVersionNode(c, destination.id);
+    } else {
+      if (deletedActive && getCase() === c) ctx.fn.selectStep(store.activeStep, { switchingDraft: true });
+      renderCaseHistoryDock(c);
     }
-    logActivity(c.id, 'REPORT', `Deleted ${target.label}`, 'Adjuster');
-    showUxToast?.(`Deleted ${esc(target.label)}.`, 2400, 'info');
-    syncHeaderVersionChip(c);
-    ctx.fn.renderBanners?.(c);
-    ctx.fn.syncStepperUI?.(c);
-    ctx.fn.selectStep?.(clampStepForCase(c, store.activeStep || 1));
-    renderCaseHistoryDock(c);
+    if (!actor) showUxToast?.(`Deleted ${esc(target.label)}.`, 2400, 'info');
+  };
+
+  const previewDraftDeleted = (c, draftId, actor) => {
+    const target = c.versioning.drafts.find(d => d.id === draftId);
+    if (!target || !canDeleteDraft(c)) return;
+    if (actionImpact(ctx, c, draftId).reasons.length || (c.versioning.activeNodeId === draftId && localEdit(c))) return;
+    if (c.versioning.activeNodeId !== draftId) return deleteDraftNode(c, draftId, actor);
+    const destination = deletionDestination(c, draftId);
+    showWorkspaceNotice(ctx, {
+      title: `${target.label} was deleted`,
+      description: `${actor} deleted this draft. You’ll return to ${destination.label}.`,
+      confirmLabel: `Back to ${destination.label}`,
+      onConfirm: () => deleteDraftNode(c, draftId, actor),
+    });
+  };
+
+  const confirmAction = (impact, options) => {
+    impact.render(deleteVersionDialog);
+    deleteConfirm.open(options);
+  };
+
+  const stopCaseWork = (c) => {
+    if (store.activeCaseId === c.id) {
+      ctx.fn.stopAutoRun?.(c, { silent: true });
+      ctx.bridge.stopCaseAnalysis?.();
+      ctx.bridge.stopStep2Analysis?.();
+      ctx.bridge.stopStep3Analysis?.();
+    }
+    const v = ensureCaseVersioning(c);
+    for (const d of v.drafts) discardDraftAnalysis(c, d.id);
+    for (const node of v.confirmedVersions) discardDraftAnalysis(c, node.ver);
+  };
+
+  const applyCaseAction = (c, action, actor = 'Adjuster') => {
+    stopCaseWork(c);
+    if (action === 'close') {
+      ctx.fn.completeCaseClose(c, actor);
+      return;
+    }
+    if (action === 'archive') c.archived = true;
+    else if (action === 'delete') store.cases = store.cases.filter(item => item.id !== c.id);
+    else return;
+    logActivity(c.id, 'OTHER', action === 'archive' ? 'Archived case' : 'Deleted case', actor);
+    ctx.fn.renderCaseQueueRows();
+    if (action === 'delete' && store.activeNav === 'archived') ctx.fn.renderArchivedView();
+  };
+
+  const caseActions = {
+    close: { verb: 'Close', past: 'closed', detail: 'The case will be read-only until reopened.' },
+    archive: { verb: 'Archive', past: 'archived', detail: 'You can restore this case from Archived.' },
+    delete: { verb: 'Delete', past: 'deleted', detail: 'All drafts and versions will be permanently deleted.' },
+  };
+  ctx.fn.requestCaseAction = (c, action) => {
+    if (!c || !caseActions[action] || (action === 'close' && c.isClosed)) return;
+    ensureCaseVersioning(c);
+    expireDemoEdit(ctx, c);
+    const impact = actionImpact(ctx, c);
+    if (finishEditFirst(c) || showBusy(c, impact)) return;
+    if (!impact.peers && action === 'archive') return applyCaseAction(c, action);
+    if (!impact.peers && action === 'close') return openDialogSmooth(dialogs.closeCase);
+    const { verb, detail } = caseActions[action];
+    confirmAction(impact, {
+      title: `${verb} ${c.id}?`,
+      label: `${verb} case`,
+      description: [impact.peers && 'Other viewers will return to Home.', detail].filter(Boolean).join(' '),
+      confirmLabel: verb + (impact.peers ? ' anyway' : ' case'),
+      onConfirm: () => {
+        applyCaseAction(c, action);
+        if (action !== 'close' && store.activeNav === 'case-detail' && store.activeCaseId === c.id) {
+          ctx.fn.setActiveNavView('home');
+          store.activeCaseId = null;
+        }
+      },
+    });
+  };
+
+  ctx.fn.previewCaseAction = (c, action, actor) => {
+    if (store.activeCaseId !== c.id || store.activeNav !== 'case-detail') return;
+    if (localEdit(c) || actionImpact(ctx, c).reasons.length) return;
+    const { past } = caseActions[action];
+    applyCaseAction(c, action, actor);
+    showWorkspaceNotice(ctx, {
+      title: `Case ${past}`,
+      description: `${actor} ${past} ${c.id}.`,
+      confirmLabel: 'Back to Home',
+      onConfirm: () => {
+        ctx.fn.setActiveNavView('home');
+        store.activeCaseId = null;
+      },
+    });
   };
 
   const requestDeleteDraftNode = (c, draftId) => {
     if (!c || !canDeleteDraft(c)) return;
     const v = ensureCaseVersioning(c);
-    const target = v.drafts.find((d) => d.id === draftId);
+    const target = v.drafts.find(d => d.id === draftId);
     if (!target) return;
 
-    const childCount = v.drafts.filter((d) => d.parentId === target.id).length;
-    const isActive = v.activeNodeId === target.id;
-    let desc = 'This version and its changes will be permanently removed.';
-    if (childCount > 0) {
-      desc += ` ${childCount === 1 ? '1 child draft' : `${childCount} child drafts`} will remain and re-link to the parent version.`;
-    } else if (isActive) {
-      desc += ' You will be switched back to the parent version.';
+    expireDemoEdit(ctx, c);
+    const impact = actionImpact(ctx, c, draftId);
+    if ((draftId === v.activeNodeId || draftId === v.activeDraftId) && finishEditFirst(c)) return;
+    if (showBusy(c, impact)) return;
+    const childCount = v.drafts.filter(d => d.parentId === draftId).length;
+    const destination = deletionDestination(c, draftId);
+    const desc = [];
+    if (draftId === v.activeDraftId) {
+      desc.push(getLatestConfirmed(c) ? 'No draft will be active.' : destination.label + ' will become active.');
     }
-
-    const caseId = c.id;
-    deleteConfirm.open({
+    if (childCount) desc.push(`${childCount === 1 ? '1 child draft' : childCount + ' child drafts'} will remain and re-link to the parent version.`);
+    if (impact.peers || v.activeNodeId === draftId || (draftId === v.activeDraftId && v.activeNodeId !== destination.id)) {
+      desc.push(`${impact.peers ? 'Everyone on this draft' : 'You'} will return to ${destination.label}.`);
+    }
+    desc.push('This action cannot be undone.');
+    confirmAction(impact, {
       title: `Delete ${target.label}?`,
-      description: desc,
+      description: desc.filter(Boolean).join(' '),
       label: `Delete ${target.label}`,
-      onConfirm: () => {
-        const targetCase = getCase(caseId);
-        if (targetCase && targetCase.id === caseId) {
-          deleteDraftNode(targetCase, draftId);
-        }
-      },
+      confirmLabel: impact.peers ? 'Delete anyway' : 'Delete draft',
+      onConfirm: () => deleteDraftNode(c, draftId),
     });
   };
 
   const selectVersionNode = (c, nodeId) => {
     if (!c || !nodeId || nodeId === 'Start') return;
     const v = ensureCaseVersioning(c);
-    if (v.activeNodeId === nodeId) return;
+    if (v.activeNodeId === nodeId || finishEditFirst(c)) return;
     syncActiveDraftFromCase(c);
     if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
     const targetDraft = v.drafts.find((d) => d.id === nodeId) || null;
@@ -704,14 +963,17 @@ export function registerCaseVersioning(ctx) {
     if (!targetDraft && !targetConf) return;
 
     v.activeNodeId = nodeId;
-    const targetSnap = targetDraft ? targetDraft.snapshot : targetConf.snapshot;
+    const targetSnap = targetDraft ? { ...targetDraft.snapshot, ...targetDraft.editedSources } : targetConf.snapshot;
     applyCaseSnapshot(c, targetSnap, { isConfirmed: Boolean(targetConf) });
 
-    const nextStep = clampStepForCase(c, store.activeStep || 1);
+    syncSourceCamera(c);
+    const running = draftAnalysisStep(c);
+    const nextStep = running || clampStepForCase(c, store.activeStep || 1);
+    if (inactiveDraft(c)) ctx.fn.stopAutoRun?.(c, { silent: true });
     syncHeaderVersionChip(c);
     ctx.fn.renderBanners?.(c);
     ctx.fn.syncStepperUI?.(c);
-    ctx.fn.selectStep?.(nextStep);
+    ctx.fn.selectStep?.(nextStep, { switchingDraft: true });
     renderCaseHistoryDock(c);
   };
 
@@ -730,6 +992,8 @@ export function registerCaseVersioning(ctx) {
     chipBtnEl.dataset.tone = tone;
     chipBtnEl.setAttribute('aria-expanded', String(dockOpen));
     chipLabelEl.textContent = label;
+    expireDemoEdit(ctx, c);
+    syncCasePresence(c, info.node, tone, chipBtnEl, ctx);
   };
 
   const buildGraphRows = (c) => {
@@ -944,13 +1208,17 @@ export function registerCaseVersioning(ctx) {
       c.isClosed ? '1' : '0',
       dockOpen ? '1' : '0',
       viewMode,
-      v.activeNodeId || '',
+      v.activeNodeId || '', v.activeDraftId || '',
       v.seqCounter,
       confKey,
       draftKey,
     ].join('|');
   };
 
+  const draftBadge = (draft, v) => {
+    const active = draft.id === v.activeDraftId;
+    return `<ds-badge pill tone="${active ? 'blue' : 'default'}">${esc(draft.label)}${active ? ' · Active' : ''}</ds-badge>`;
+  };
   const renderCaseHistoryDock = (c = getCase()) => {
     if (!dockEl || !c) return;
     const v = ensureCaseVersioning(c);
@@ -988,18 +1256,15 @@ export function registerCaseVersioning(ctx) {
 
     const renderDraftCardHtml = (draft, rootVer) => {
       const isDActive = v.activeNodeId === draft.id;
-      const dRatio = draft.snapshot?.ratioText || '—';
-      const dOur = draft.snapshot?.finalOur ?? null;
       return `
         <div class="ux-ch-card" data-ux-ch-card="${esc(draft.id)}" data-kind="draft" data-col-ver="${esc(rootVer)}" data-parent-node="${esc(draft.parentId)}" data-state="${isDActive ? 'active' : 'idle'}" role="button" tabindex="0">
           <div class="ux-ch-card__top">
-            <ds-badge pill tone="blue">${esc(draft.label)}</ds-badge>
+            ${draftBadge(draft, v)}
             <span class="ux-ch-card__title">${esc(draft.originReason)}</span>
             ${allowDelete ? `<ds-button variant="ghost" icon-only class="ux-ch-card__close" data-ux-ch-del-draft="${esc(draft.id)}" aria-label="Delete ${esc(draft.label)}">${ICON_CLOSE_SM}</ds-button>` : ''}
           </div>
           <div class="ux-ch-card__foot">
             <span class="ux-ch-card__meta">${esc(`${shortTime(draft.time)}${draft.pdfExportedAt ? ' · PDF' : ''}`)}</span>
-            ${renderCardRatioHtml(dRatio, dOur)}
           </div>
         </div>
       `;
@@ -1066,12 +1331,12 @@ export function registerCaseVersioning(ctx) {
             return `
               <div class="ux-ch-card ux-ch-card--row" data-ux-ch-card="${esc(n.id)}" data-kind="${n.kind}" data-state="${cardState}" role="button" tabindex="0">
                 <div class="ux-ch-row-main">
-                  <ds-badge pill tone="${n.kind === 'confirmed' ? 'green' : 'blue'}">${n.kind === 'confirmed' ? `${esc(n.label)} · Confirmed` : esc(n.label)}</ds-badge>
+                  ${n.kind === 'confirmed' ? `<ds-badge pill tone="green">${esc(n.label)} · Confirmed</ds-badge>` : draftBadge(n, v)}
                   <span class="ux-ch-card__title">${esc(n.title)}</span>
                   <span class="ux-ch-card__meta">${esc(`${n.time}${n.pdfExportedAt ? ' · PDF' : ''}`)}</span>
                 </div>
                 <div class="ux-ch-card__btns">
-                  ${renderCardRatioHtml(n.ratioText, n.finalOur)}
+                  ${n.kind === 'draft' ? '' : renderCardRatioHtml(n.ratioText, n.finalOur)}
                   ${n.kind === 'draft' ? `
                     ${allowDelete ? `<ds-button variant="ghost" icon-only data-ux-ch-del-draft="${esc(n.id)}" aria-label="Delete ${esc(n.label)}">${ICON_CLOSE_SM}</ds-button>` : ''}
                   ` : `
@@ -1199,6 +1464,9 @@ export function registerCaseVersioning(ctx) {
     }
   });
 
+  ctx.fn.sourceBranchLabel = sourceBranchLabel;
+  ctx.fn.branchForSourceEdit = branchForSourceEdit;
+  ctx.fn.startSourceAnalysis = startSourceAnalysis;
   ctx.fn.ensureCaseVersioning = ensureCaseVersioning;
   ctx.fn.getActiveVersionNode = getActiveVersionNode;
   ctx.fn.syncActiveDraftFromCase = syncActiveDraftFromCase;
@@ -1211,6 +1479,7 @@ export function registerCaseVersioning(ctx) {
   ctx.fn.promoteActiveDraftToConfirmed = promoteActiveDraftToConfirmed;
   ctx.fn.recordPdfExportOnActiveNode = recordPdfExportOnActiveNode;
   ctx.fn.createDraftFromConfirmed = createDraftFromConfirmed;
+  ctx.fn.previewDraftDeleted = previewDraftDeleted;
   ctx.fn.deleteDraftNode = deleteDraftNode;
   ctx.fn.requestDeleteDraftNode = requestDeleteDraftNode;
   ctx.fn.selectVersionNode = selectVersionNode;

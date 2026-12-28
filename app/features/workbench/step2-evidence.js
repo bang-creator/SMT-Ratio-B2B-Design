@@ -1,3 +1,4 @@
+import { isAnalysing, analysisPresence, warnIfBusy } from './analysis-presence.js';
 import { KNIA_CHART_CATALOG, getSimilarResolvedCases, scenarioLabel } from '../../data/knia-catalog.js';
 import {
   clampRatioUnit,
@@ -68,7 +69,7 @@ export function registerStep2Evidence(ctx) {
     if (!c || uiState.caseId !== c.id || !chartCode) return false;
     const prefix = `${chartCode}:`;
     for (const key of uiState.pendingOverrideByFact.keys()) {
-      if (key.startsWith(prefix)) return true;
+      if (key.startsWith(prefix) && c.selectedFactMap?.[key]) return true;
     }
     return false;
   };
@@ -294,7 +295,7 @@ export function registerStep2Evidence(ctx) {
       : null;
     ctx.fn.step2BodyEl.hidden = false;
     resetUiStateIfCaseChanged(c.id, c.caseVersioning?.activeNodeId || '');
-    const isReadOnly = Boolean(c.isClosed);
+    const isReadOnly = ctx.fn.isViewOnly(c);
 
     const hasReport = c.versions.length > 0;
     const latest = hasReport ? c.versions[c.versions.length - 1] : null;
@@ -337,7 +338,7 @@ export function registerStep2Evidence(ctx) {
     const renderSourceRowHtml = (src, evIdx = 0, { hideVideoConf = false, fact = null } = {}) => {
       if (src.kind === 'video') {
         const showConf = !hideVideoConf && typeof src.conf === 'number';
-        const canEditVideo = Boolean(!c.isClosed && src.videoEv);
+        const canEditVideo = Boolean(!ctx.fn.isViewOnly(c) && src.videoEv);
         return `
           <div class="ux-fact-source ux-fact-source--video">
             <div class="ux-fact-source__head">
@@ -359,7 +360,7 @@ export function registerStep2Evidence(ctx) {
         `;
       }
       if (src.kind === 'manual') {
-        const canModifyManual = Boolean(!c.isClosed && fact?.manual);
+        const canModifyManual = Boolean(!ctx.fn.isViewOnly(c) && fact?.manual);
         return `
           <div class="ux-fact-source ux-fact-source--manual">
             <div class="ux-fact-source__head">
@@ -401,7 +402,7 @@ export function registerStep2Evidence(ctx) {
               <span class="ux-fact-source__title">${esc(src.title || src.roleLabel)}</span>
               <ds-badge pill tone="default" class="ux-fact-source__party-badge">${esc(src.roleLabel)}</ds-badge>
             </span>
-            ${!c.isClosed ? `
+            ${!ctx.fn.isViewOnly(c) ? `
               <span class="ux-fact-source__aside">
                 <ds-button variant="ghost" size="sm" icon-only class="ux-ev-item__edit-btn" data-ux-stmt-edit="${esc(src.id)}" data-ux-fact-id="${esc(fact?.id || '')}" aria-label="Edit ${esc(src.roleLabel)} statement" title="Edit">${ICON_EDIT_SM}</ds-button>
               </span>
@@ -458,7 +459,7 @@ export function registerStep2Evidence(ctx) {
       const pending = isReadOnly ? null : (uiState.pendingOverrideByFact.get(factKey) || null);
       const resolution = getFactResolution(c, chart.code, fact.id);
       const activeOption = getFactActiveOption(c, chart.code, fact);
-      const isSelected = isFactSelected(c, chart.code, fact);
+      const isSelected = fact.hasConflict ? Boolean(c.selectedFactMap?.[factKey]) : isFactSelected(c, chart.code, fact);
       const needsResolve = fact.hasConflict;
       const gated = fact.hasConflict && !isResolved;
       const evIdx = fact.rawVideoEv
@@ -487,7 +488,7 @@ export function registerStep2Evidence(ctx) {
         const currentPickId = pending?.optionId || resolution?.optionId || '';
         bodyHtml = `
           <div class="ux-fact-resolve">
-            <div class="ux-fact-resolve__bar" data-ux-fact-prompt-bar hidden>
+            <div class="ux-fact-resolve__bar" data-ux-fact-prompt-bar ${!isSelected || isResolved || pending || isReadOnly ? 'hidden' : ''}>
               <span class="ux-fact-card__prompt" data-ux-fact-prompt>Select an option to include this fact</span>
             </div>
             <div class="ux-fact-options" role="radiogroup" aria-label="Conflicting options for ${esc(fact.title)}">
@@ -893,7 +894,7 @@ export function registerStep2Evidence(ctx) {
       const isResolved = isFactResolved(c, chart.code, fact);
       const pending = isReadOnly ? null : (uiState.pendingOverrideByFact.get(factKey) || null);
       const resolution = getFactResolution(c, chart.code, fact.id);
-      const isSelected = isFactSelected(c, chart.code, fact);
+      const isSelected = fact.hasConflict ? Boolean(c.selectedFactMap?.[factKey]) : isFactSelected(c, chart.code, fact);
       const gated = fact.hasConflict && !isResolved;
       const currentPickId = pending?.optionId || resolution?.optionId || '';
 
@@ -906,7 +907,7 @@ export function registerStep2Evidence(ctx) {
       }
       delete cardEl.dataset.gateWarn;
       const promptBar = cardEl.querySelector('[data-ux-fact-prompt-bar]');
-      if (promptBar) promptBar.hidden = true;
+      if (promptBar) promptBar.hidden = !isSelected || isResolved || Boolean(pending) || isReadOnly;
 
       for (const opt of fact.options || []) {
         const isPicked = currentPickId === opt.id;
@@ -948,7 +949,7 @@ export function registerStep2Evidence(ctx) {
 
     const resolveAndSelectFactOption = (fact, opt, reasonText = '') => {
       if (isReadOnly) return;
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
+      if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;
       const factKey = `${chart.code}:${fact.id}`;
       setFactResolution(c, chart.code, fact.id, {
         optionId: opt.id,
@@ -975,14 +976,21 @@ export function registerStep2Evidence(ctx) {
 
       supportingPanel.querySelectorAll('[data-ux-fact-toggle]').forEach((inp) => {
         inp.addEventListener('change', () => {
-          if (c.isClosed) return;
+          if (ctx.fn.isViewOnly(c)) return;
           const factId = inp.dataset.uxFactToggle;
           const fact = facts.find((f) => String(f.id) === String(factId));
           if (!fact) return;
           const cardEl = inp.closest('.ux-fact-card');
 
+          const nextSelected = Boolean(inp.checked);
+          const factKey = `${chart.code}:${fact.id}`;
+          if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;
+          c.selectedFactMap ??= {};
+          c.selectedFactMap[factKey] = nextSelected;
+          if (!nextSelected) uiState.pendingOverrideByFact.delete(factKey);
           if (fact.hasConflict && !isFactResolved(c, chart.code, fact)) {
-            inp.checked = false;
+            syncConflictCardInPlace(fact);
+            if (!nextSelected) return;
             if (cardEl) {
               const promptBar = cardEl.querySelector('[data-ux-fact-prompt-bar]');
               if (promptBar) promptBar.hidden = false;
@@ -1006,10 +1014,6 @@ export function registerStep2Evidence(ctx) {
             return;
           }
 
-          const nextSelected = Boolean(inp.checked);
-          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
-          if (!c.selectedFactMap) c.selectedFactMap = {};
-          c.selectedFactMap[`${chart.code}:${fact.id}`] = nextSelected;
           c.step3AnalysedKey = null;
           if (ctx.fn.step3AnalysingEl) delete ctx.fn.step3AnalysingEl.dataset.renderedKey;
 
@@ -1020,6 +1024,10 @@ export function registerStep2Evidence(ctx) {
             logActivity(c.id, 'ANALYSIS', `Included case fact: ${fact.title}`, 'Adjuster');
           }
 
+          if (fact.hasConflict) {
+            syncConflictCardInPlace(fact);
+            return;
+          }
           if (cardEl) cardEl.dataset.selected = String(nextSelected);
           const nextSelectedCount = facts.filter((f) => isFactSelected(c, chart.code, f)).length;
           const tabCountBadge = ctx.fn.step2BodyEl.querySelector('[data-ux-s2-ev-count]');
@@ -1071,6 +1079,8 @@ export function registerStep2Evidence(ctx) {
             syncConflictCardInPlace(fact);
             return;
           }
+          c.selectedFactMap ??= {};
+          c.selectedFactMap[factKey] = true;
           const seedReason = prevRes?.optionId === opt.id ? prevRes.reason : '';
           uiState.pendingOverrideByFact.set(factKey, { optionId: opt.id, reason: seedReason });
           syncConflictCardInPlace(fact, { focusOverride: true });
@@ -1139,8 +1149,8 @@ export function registerStep2Evidence(ctx) {
       supportingPanel.querySelectorAll('[data-ux-fact-delete]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (c.isClosed) return;
-          ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 });
+          if (ctx.fn.isViewOnly(c)) return;
+          if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 2', { invalidateFromStep: 2 }) === false) return;
           const factId = String(btn.dataset.uxFactDelete || '');
           const list = c.customEvidenceByChart?.[chart.code];
           if (!Array.isArray(list)) return;
@@ -1198,45 +1208,40 @@ export function registerStep2Evidence(ctx) {
     const chart = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
     if (ctx.fn.step2WrapEl) ctx.fn.step2WrapEl.hidden = false;
 
-    if (c.evidenceAnalysedChart !== chart.code || forceRun) {
-      const targetKey = `${c.id}:${chart.code}:live:${forceRun ? Date.now() : 'init'}`;
-      if (ctx.fn.step2AnalysingEl?.dataset.renderedKey === targetKey && !forceRun) return;
+    if (!ctx.fn.inactiveDraft(c) && (c.evidenceAnalysedChart !== chart.code || forceRun || isAnalysing(c, 2))) {
+      const targetKey = `${c.id}:${c.versioning.activeNodeId}:step2:live`;
+      if (ctx.fn.step2AnalysingEl?.dataset.renderedKey === targetKey && isAnalysing(c, 2)) return;
       if (ctx.fn.step2AnalysingEl) ctx.fn.step2AnalysingEl.dataset.renderedKey = targetKey;
       if (ctx.fn.step2BodyEl) {
         ctx.fn.step2BodyEl.innerHTML = '';
         ctx.fn.step2BodyEl.hidden = true;
       }
       ctx.fn.runningStepState[2] = true;
+      if (ctx.fn.step2AnalysingEl) ctx.fn.step2AnalysingEl.dataset.runDraft = c.versioning?.activeNodeId;
       ctx.fn.renderFloatBar(c);
       ctx.fn.renderVideoTimeline(c);
       bridge.startStep2Analysis?.(buildStep2AnalysisRecord(c, chart), {
-        instantCollapsed: false,
+        presence: analysisPresence(ctx, c, 2, forceRun, target => {
+          target.evidenceAnalysedChart = chart.code;
+        }),
         overlayPlan: caseHasVideo(c)
           ? buildStep2OverlayPlan(c, chart, getVideoEvidenceList(c, chart), getSimilarResolvedCases(chart))
           : null,
-        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+        onRerun: (guidance) => warnIfBusy(ctx, c, { reanalyseStep: 2 }) || ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse corroboration?',
           description: ctx.fn.hasNextStepDataForCase?.(c, 2)
             ? 'Step 3 already has data. A new Draft branch will be created and your previous work will be preserved.'
             : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: ctx.fn.isViewOnly(c),
         onComplete: () => {
           ctx.fn.runningStepState[2] = false;
-          c.evidenceAnalysedChart = chart.code;
+          if (c.versioning?.activeNodeId !== ctx.fn.step2AnalysingEl?.dataset.runDraft) return;
           if (ctx.fn.step2AnalysingEl) ctx.fn.step2AnalysingEl.dataset.renderedKey = `${c.id}:${chart.code}:done`;
-          if (c.pendingSourceReanalyse) {
-            const stopAuto = Boolean(c.pendingSourceReanalyse.stopAuto);
-            c.pendingSourceReanalyse = null;
-            if (stopAuto) ctx.fn.stopAutoRun?.(c, { silent: true });
-            ctx.fn.forkDraftIfConfirmed?.(c, 'Field report updated', { invalidateFromStep: 1 });
-            c.analysisDone = false;
-            c.evidenceAnalysedChart = null;
-            c.step3AnalysedKey = null;
-            if (ctx.fn.analysingEl) delete ctx.fn.analysingEl.dataset.renderedKey;
-            showUxToast?.('Running Step 1 with updated field report.', 3200, 'info');
-            ctx.fn.selectStep?.(1);
+          if (ctx.store.activeStep !== 2) {
+            ctx.fn.syncStepperUI(c);
+            ctx.fn.syncActiveDraftFromCase?.(c);
             return;
           }
           renderStep2Body(c, chart, true);
@@ -1251,19 +1256,19 @@ export function registerStep2Evidence(ctx) {
     }
 
     ctx.fn.runningStepState[2] = false;
-    const doneKey = `${c.id}:${chart.code}:done`;
+    const doneKey = `${c.id}:${c.versioning.activeNodeId}:${Boolean(ctx.fn.inactiveDraft(c))}:${chart.code}:done`;
     if (ctx.fn.step2AnalysingEl && ctx.fn.step2AnalysingEl.dataset.renderedKey !== doneKey) {
       ctx.fn.step2AnalysingEl.dataset.renderedKey = doneKey;
       bridge.startStep2Analysis?.(buildStep2AnalysisRecord(c, chart), {
         instantCollapsed: true,
-        onRerun: (guidance) => ctx.fn.openRerunConfirmModal({
+        onRerun: (guidance) => warnIfBusy(ctx, c, { reanalyseStep: 2 }) || ctx.fn.openRerunConfirmModal({
           title: 'Re-analyse corroboration?',
           description: ctx.fn.hasNextStepDataForCase?.(c, 2)
             ? 'Step 3 already has data. A new Draft branch will be created and your previous work will be preserved.'
             : 'Step 3 is still locked. Re-analysing updates the current Draft in place without creating a new branch.',
           onConfirm: () => ctx.fn.rerunStep2(c, chart, guidance),
         }),
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: ctx.fn.isViewOnly(c),
       });
     }
     renderStep2Body(c, chart, false);

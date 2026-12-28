@@ -18,6 +18,7 @@
   }
 
   .ds-video-panel {
+    max-width: none;
     height: auto;
   }
 

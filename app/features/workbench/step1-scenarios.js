@@ -1,3 +1,4 @@
+import { isAnalysing, analysisPresence } from './analysis-presence.js';
 import { bindStep1Facts, renderStep1FactsHtml } from './step1-facts.js';
 import { createDemoStep1Result } from '../../data/step1-results.js';
 import { renderApplicabilityCriteriaHtml, renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
@@ -371,7 +372,7 @@ export function registerStep1Scenarios(ctx) {
       setScenarioItemExpanded(c, itemEl, itemEl.dataset.uxScenarioCode === code);
     });
 
-    if (!c.isClosed) {
+    if (!ctx.fn.isViewOnly(c)) {
       handleSelectChart(c, code, { preserveExpand: true, goToStep2: false });
     }
 
@@ -432,7 +433,7 @@ export function registerStep1Scenarios(ctx) {
             </div>
             <div class="ux-toolbar-group">
               <ds-button type="submit" variant="primary" size="sm">Resume</ds-button>
-              <ds-button variant="ghost" size="sm" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add scenario</ds-button>
+              <ds-button variant="ghost" size="sm" data-ux-open-library ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>Add scenario</ds-button>
             </div>
           </form>
         </div>
@@ -478,7 +479,7 @@ export function registerStep1Scenarios(ctx) {
           ${candidates.length === 0 ? `
             <ds-callout tone="danger" title="No match &ge;20%" class="ux-callout">
           <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
-          <ds-button slot="action" variant="primary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>Add accident case</ds-button>
+          <ds-button slot="action" variant="primary" data-ux-open-library ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>Add accident case</ds-button>
         </ds-callout>
           ` : `
             <div class="ux-canvas-head">
@@ -490,7 +491,7 @@ export function registerStep1Scenarios(ctx) {
                 <ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${Boolean(store.compareOpenByCase[c.id])}">
                   <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
                 </ds-button>
-                <ds-button variant="secondary" data-ux-open-library ${c.isClosed ? 'disabled' : ''}>
+                <ds-button variant="secondary" data-ux-open-library ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>
                   ${ICON_PLUS}
                   <span>Add accident case</span>
                 </ds-button>
@@ -511,7 +512,7 @@ export function registerStep1Scenarios(ctx) {
                 const itemHtml = `
                   <div class="ux-scenario-item" data-ux-scenario-code="${esc(ch.code)}" data-selected="${active}" data-expanded="${isExpanded}"${isFeatured ? ' data-featured="true"' : ''}>
                     <div class="ux-scenario-row">
-                      <ds-radio class="ux-scenario-row__radio" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${c.isClosed ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}"></ds-radio>
+                      <ds-radio class="ux-scenario-row__radio" value="${esc(ch.code)}" data-ux-select-as="${esc(ch.code)}" ${active ? 'checked' : ''} ${ctx.fn.isViewOnly(c) ? 'disabled' : ''} aria-label="Select ${esc(label)}: ${esc(ch.title)}"></ds-radio>
                       <button type="button" class="ux-chart-card" data-ux-toggle-as="${esc(ch.code)}" aria-expanded="${isExpanded}" data-selected="${active}" data-fit="${esc(ch.fit)}" data-our="${esc(ch.insuredFault)}" data-opp="${esc(ch.counterpartyFault)}">
                         <div class="ux-chart-card__info">
                           <span class="ux-chart-card__title">${esc(ch.title)}</span>
@@ -530,7 +531,7 @@ export function registerStep1Scenarios(ctx) {
                     </div>
                     <div class="ux-collapse" data-open="${isExpanded}" ${isExpanded ? '' : 'inert'}>
                       <div class="ux-collapse__inner">
-                        ${renderScenarioDetailHtml(ch, active, c.isClosed, isExpanded, c)}
+                        ${renderScenarioDetailHtml(ch, active, ctx.fn.isViewOnly(c), isExpanded, c)}
                       </div>
                     </div>
                   </div>
@@ -671,19 +672,33 @@ export function registerStep1Scenarios(ctx) {
     if (otherCtxCount > 0) labelParts.push(`${otherCtxCount} context${otherCtxCount === 1 ? '' : 's'}`);
     const step1DoneLabel = labelParts.join(' · ') || 'Case intake';
 
-    if (!c.analysisDone || forceRun) {
-      const targetKey = `${c.id}:live:${forceRun ? Date.now() : 'init'}`;
-      if (ctx.fn.analysingEl?.dataset.renderedKey === targetKey && !forceRun) return;
+    if (!ctx.fn.inactiveDraft(c) && (!c.analysisDone || forceRun || isAnalysing(c, 1))) {
+      const targetKey = `${c.id}:${c.versioning.activeNodeId}:step1:live`;
+      if (ctx.fn.analysingEl?.dataset.renderedKey === targetKey && isAnalysing(c, 1)) return;
       if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = targetKey;
       if (ctx.fn.step1ChartsEl) {
         ctx.fn.step1ChartsEl.innerHTML = '';
         ctx.fn.step1ChartsEl.hidden = true;
       }
+      if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.runDraft = c.versioning.activeNodeId;
       ctx.fn.runningStepState[1] = true;
       ctx.fn.renderVideoTimeline(c);
       ctx.fn.renderFloatBar(c);
+      const pending = ctx.state.pendingStep1Answers;
+      const result = hasVid ? (c.step1Result ?? createDemoStep1Result(c)) : c.step1Result;
+      const step1Result = structuredClone(result);
+      if (pending?.caseId === c.id) {
+        step1Result?.clarifications?.forEach(q => {
+          if (pending.answers[q.id] && pending.answers[q.id] !== 'Unclear') q.answer = pending.answers[q.id];
+        });
+        delete ctx.state.pendingStep1Answers;
+      }
       bridge.startCaseAnalysis(c.id, {
-        instantCollapsed: false,
+        presence: analysisPresence(ctx, c, 1, forceRun, target => {
+          target.analysisDone = true;
+          target.step1Result = structuredClone(step1Result);
+          if (target.stage === 'analyzing' || target.stage === 'pending_analysis') target.stage = 'pending_chart';
+        }),
         hasVideo: hasVid,
         fieldReportName: hasReadableReport ? c.fieldReport.fileName : '',
         statements: reportExcerpts,
@@ -696,23 +711,11 @@ export function registerStep1Scenarios(ctx) {
           if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
           else ctx.fn.openStep1ReanalyseSheet(c, 'context');
         },
-        rerunDisabled: Boolean(c.isClosed),
+        rerunDisabled: ctx.fn.isViewOnly(c),
         onComplete: () => {
           ctx.fn.runningStepState[1] = false;
-          c.analysisDone = true;
-          if (hasVid) c.step1Result ??= createDemoStep1Result(c);
-          const pending = ctx.state.pendingStep1Answers;
-          if (pending?.caseId === c.id) {
-            c.step1Result = structuredClone(c.step1Result);
-            c.step1Result?.clarifications.forEach(q => {
-              if (pending.answers[q.id] && pending.answers[q.id] !== 'Unclear') q.answer = pending.answers[q.id];
-            });
-            delete ctx.state.pendingStep1Answers;
-            if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
-          }
-          if (c.stage === 'analyzing' || c.stage === 'pending_analysis') {
-            c.stage = 'pending_chart';
-          }
+          if (store.step1ReanalyseDraft?.caseId === c.id) store.step1ReanalyseDraft = null;
+          if (store.activeStep !== 1) return;
           if (ctx.fn.analysingEl) ctx.fn.analysingEl.dataset.renderedKey = `${c.id}:done`;
           if (hasVid && !bridge.getVideoPlayheadState?.()?.isPlaying) {
             ctx.state.lastCam1RefSec = 12.4;
@@ -721,7 +724,6 @@ export function registerStep1Scenarios(ctx) {
           ctx.fn.renderVideoTimeline(c);
           ctx.fn.renderBanners(c);
           ctx.fn.syncStepperUI(c);
-          ctx.fn.renderCaseQueueRows();
           renderStep1Charts(c, true);
           ctx.fn.renderFloatBar(c);
           ctx.fn.onAutoStepReady?.(c, 1);
@@ -730,7 +732,7 @@ export function registerStep1Scenarios(ctx) {
     } else {
       ctx.fn.runningStepState[1] = false;
       ctx.fn.renderVideoTimeline(c);
-      const doneKey = `${c.id}:done`;
+      const doneKey = `${c.id}:${c.versioning.activeNodeId}:${Boolean(ctx.fn.inactiveDraft(c))}:done`;
       if (ctx.fn.analysingEl && ctx.fn.analysingEl.dataset.renderedKey !== doneKey) {
         ctx.fn.analysingEl.dataset.renderedKey = doneKey;
         bridge.startCaseAnalysis(c.id, {
@@ -746,7 +748,7 @@ export function registerStep1Scenarios(ctx) {
             if (ctx.fn.isStep1ReanalyseOpen()) ctx.fn.closeStep1ReanalyseSheet({ discardDraft: false });
             else ctx.fn.openStep1ReanalyseSheet(c, 'context');
           },
-          rerunDisabled: Boolean(c.isClosed),
+          rerunDisabled: ctx.fn.isViewOnly(c),
         });
       }
       renderStep1Charts(c, false);
@@ -771,10 +773,10 @@ export function registerStep1Scenarios(ctx) {
     }
 
     const isConfirming = Boolean(opts.goToStep2 || opts.confirmScenario);
-    const chartChanged = !c.isClosed && c.selectedChart !== ch.code;
+    const chartChanged = !ctx.fn.isViewOnly(c) && c.selectedChart !== ch.code;
     if (chartChanged) {
       c.autoHaltReason = null;
-      ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1', { invalidateFromStep: 1 });
+      if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 1', { invalidateFromStep: 1 }) === false) return;
       c.selectedChart = ch.code;
       c.baseRatio = ch.baseRatio;
       c.baseInsuredPct = ch.insuredFault;
@@ -791,7 +793,7 @@ export function registerStep1Scenarios(ctx) {
       ctx.fn.clearTimelineRangeFocus(c, true);
       logActivity(c.id, 'ANALYSIS', `Selected ${scenarioLabel(ch)} (${ch.baseRatio})`, 'Adjuster');
     }
-    if (!c.isClosed && isConfirming && (c.stage === 'pending_chart' || c.stage === 'analyzing')) {
+    if (!ctx.fn.isViewOnly(c) && isConfirming && (c.stage === 'pending_chart' || c.stage === 'analyzing')) {
       c.analysisDone = true;
       c.stage = 'pending_report';
       if (!chartChanged) {

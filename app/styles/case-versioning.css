@@ -121,9 +121,13 @@
   }
 }
 
+body:has(.ux-ch-dock:not([hidden])) {
+  --ux-version-dock-height: clamp(284px, 36vh, 344px);
+}
+
 .ux-ch-dock {
-  flex: 0 0 clamp(284px, 36vh, 344px);
-  height: clamp(284px, 36vh, 344px);
+  flex: 0 0 var(--ux-version-dock-height);
+  height: var(--ux-version-dock-height);
   min-height: 284px;
   max-height: 344px;
   display: flex;

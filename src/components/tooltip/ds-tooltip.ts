@@ -161,7 +161,7 @@ export class DsTooltip extends DsElement {
         <slot></slot>
       </div>
       <div part="content" class="bubble" role="tooltip" popover="manual">
-        ${this.text}
+        <slot name="content">${this.text}</slot>
       </div>
     `;
   }

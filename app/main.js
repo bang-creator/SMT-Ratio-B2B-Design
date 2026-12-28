@@ -5,6 +5,7 @@ import { mountSolvingOrb } from './features/analysing/solving-orb.js';
 import { initAnalysingControllers } from './features/analysing/controller.js';
 import { initVideoTimeline } from './features/video-timeline/controller.js';
 import { initAgentPanelShell } from './features/agent/panel-shell.js';
+import { initNotifications } from './features/administration/notifications.js';
 
 const SMT_RATIO_APP = {
   productName: 'SMT Ratio',
@@ -23,6 +24,7 @@ const SMT_RATIO_APP = {
 };
 
 initThemeAndLang(SMT_RATIO_APP);
+initNotifications();
 
 const { getCaseRows, filterCaseTable } = initCasesToolbarFilter();
 

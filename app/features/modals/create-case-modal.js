@@ -1,3 +1,4 @@
+import { previewCaseEdit } from '../workbench/collaboration.js';
 import {
   PARTY_STATEMENT_ROLES,
   POLICY_DIRECTORY,
@@ -83,8 +84,22 @@ export function registerCreateCaseModal(ctx) {
       syncCreateAutoModeUI();
     });
 
+    const sourceNotice = createDlg.querySelector('.ux-source-notice');
+    const videoSignature = () => JSON.stringify(newCaseState.videoRows.filter(r => r.file)
+      .map(({slot, file}) => [slot, file.name, file.sizeMb, file.localFile?.lastModified]));
+    const reportSignature = () => [serializeFieldReport(newCaseState.fieldReport), newCaseState.fieldReport?.uploadedAt].join('|');
+    const sourceChanged = () => summaryInputEl.value.trim() !== newCaseState.initialSummary
+      || reportSignature() !== newCaseState.initialFieldReportSig
+      || videoSignature() !== newCaseState.initialVideos;
+    const updateSourceNotice = () => {
+      if (newCaseState.mode !== 'edit') return;
+      sourceNotice.hidden = !newCaseState.branchLabel || !sourceChanged();
+    };
+
     const setCreateModalMode = (mode) => {
+      sourceNotice.hidden = true;
       newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
+      createDlg.setAttribute('label', mode === 'edit' ? 'Edit case' : 'Create new case');
       if (createTitleEl) createTitleEl.textContent = newCaseState.mode === 'edit' ? 'Edit case' : 'Create new case';
       if (createSubmitBtn) createSubmitBtn.textContent = newCaseState.mode === 'edit' ? 'Save changes' : 'Create case';
       if (autoModeBtn) autoModeBtn.hidden = newCaseState.mode === 'edit';
@@ -97,6 +112,7 @@ export function registerCreateCaseModal(ctx) {
     const summaryAnalyzingTextEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing-text]');
 
     const renderSummaryState = (state, { analyzingText = 'AI analyzing clip...' } = {}) => {
+      updateSourceNotice();
       newCaseState.summaryState = state;
       if (summaryBoxEl) summaryBoxEl.dataset.aiState = state;
       if (summaryAnalyzingTextEl) summaryAnalyzingTextEl.textContent = analyzingText;
@@ -128,6 +144,7 @@ export function registerCreateCaseModal(ctx) {
     };
 
     const triggerCreateSummaryAnalysis = (changedSlotNo, { fromReport = false } = {}) => {
+      updateSourceNotice();
       if (newCaseState.summaryTimer) {
         window.clearTimeout(newCaseState.summaryTimer);
         newCaseState.summaryTimer = null;
@@ -189,6 +206,7 @@ export function registerCreateCaseModal(ctx) {
     });
 
     summaryInputEl?.addEventListener('input', () => {
+      updateSourceNotice();
       if (newCaseState.summaryState === 'analyzing') return;
       if (summaryInputEl.value.trim()) {
         if (newCaseState.summaryState === 'done' || newCaseState.summaryState === 'idle') {
@@ -825,6 +843,7 @@ export function registerCreateCaseModal(ctx) {
     };
 
     const renderCreateReport = () => {
+      updateSourceNotice();
       if (!reportContainerEl) return;
       const report = newCaseState.fieldReport;
       const hasValidVideo = newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
@@ -1078,7 +1097,7 @@ export function registerCreateCaseModal(ctx) {
     ctx.state.openCaseEditModal = (caseId) => {
       if (!createDlg) return;
       const c = getCase(caseId);
-      if (!c) return;
+      if (!c || c.accessRevoked) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
       newCaseState.editingCaseId = c.id;
@@ -1132,7 +1151,11 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
 
       newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
-      newCaseState.initialFieldReportSig = serializeFieldReport(newCaseState.fieldReport);
+      newCaseState.initialFieldReportSig = reportSignature();
+      newCaseState.initialVideos = videoSignature();
+      newCaseState.initialSummary = (c.summary || '').trim();
+      newCaseState.branchLabel = ctx.fn.sourceBranchLabel(c);
+      sourceNotice.textContent = `Saving will start Step 1 in a new draft. ${newCaseState.branchLabel} will keep its original inputs and results.`;
 
       if (summaryInputEl) {
         summaryInputEl.value = c.summary || '';
@@ -1146,6 +1169,7 @@ export function registerCreateCaseModal(ctx) {
       renderCreateSlots();
       renderCreateReport();
       renderCreateStatements();
+      previewCaseEdit(createDlg, c, ctx);
       openDialogSmooth(createDlg);
     };
 
@@ -1200,6 +1224,7 @@ export function registerCreateCaseModal(ctx) {
 
     createDlg?.querySelector('[data-ux-create-form]')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (e.currentTarget.inert) return;
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
 
@@ -1291,7 +1316,10 @@ export function registerCreateCaseModal(ctx) {
       if (newCaseState.mode === 'edit' && newCaseState.editingCaseId) {
         const targetCase = getCase(newCaseState.editingCaseId);
         const statementsChanged = serializePartyStatements(nextStatements) !== newCaseState.initialStatementsSig;
-        const reportChanged = serializeFieldReport(nextReport) !== newCaseState.initialFieldReportSig;
+        const reportChanged = reportSignature() !== newCaseState.initialFieldReportSig;
+        const needsBranch = targetCase && newCaseState.branchLabel && sourceChanged();
+        const branch = needsBranch ? ctx.fn.branchForSourceEdit(targetCase) : null;
+        if (needsBranch && !branch) return;
         const prevHasVideo = Boolean(targetCase?.videos?.some((v) => v.present));
         const nextVideos = normalizeCaseVideosFromRows(validFiles, targetCase?.videos);
         const nextHasVideo = nextVideos.some((v) => v.present);
@@ -1301,7 +1329,7 @@ export function registerCreateCaseModal(ctx) {
           targetCase.plate = plate;
           targetCase.accidentTime = accidentTime;
           targetCase.location = location;
-          targetCase.summary = summary;
+          targetCase.summary = rawSummary === newCaseState.initialSummary ? rawSummary : summary;
           targetCase.videos = nextVideos;
           targetCase.fieldReport = nextReport;
           targetCase.partyStatements = nextStatements;
@@ -1319,8 +1347,8 @@ export function registerCreateCaseModal(ctx) {
           const preservedContexts = (Array.isArray(targetCase.step1Contexts) ? targetCase.step1Contexts : [])
             .filter((item) => item.kind !== 'statement' && item.kind !== 'report');
           const sumCtx = preservedContexts.find((ctxItem) => ctxItem.id === 'case-summary');
-          if (sumCtx) sumCtx.text = summary;
-          else if (summary) preservedContexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: summary });
+          if (sumCtx) sumCtx.text = targetCase.summary;
+          else if (targetCase.summary) preservedContexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: targetCase.summary });
           targetCase.step1Contexts = [...preservedContexts, ...toFieldReportContextItems(nextReport)];
           if (statementsChanged && (store.activeStep === 4 || targetCase.exportState?.reportStatus === 'draft')) {
             targetCase.step4StatementsUpdated = true;
@@ -1336,16 +1364,8 @@ export function registerCreateCaseModal(ctx) {
         setCreateModalMode('create');
         closeDialogSmooth(createDlg);
         ctx.fn.renderCaseQueueRows();
-        const isAiRunning = Boolean(ctx.fn.runningStepState?.[2] || ctx.fn.runningStepState?.[3]);
-        if (targetCase && reportChanged && isAiRunning) {
-          targetCase.pendingSourceReanalyse = {
-            reason: 'Field report updated',
-            stopAuto: Boolean(ctx.fn.isAutoRunningForCase?.(targetCase)),
-          };
-          showUxToast('Field report saved · Step 1 will re-analyse after this run.', 4000, 'info');
-          if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
-            ctx.fn.renderBanners(targetCase);
-          }
+        if (branch) {
+          ctx.fn.startSourceAnalysis(targetCase, branch);
           return;
         }
         if (targetCase && store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {

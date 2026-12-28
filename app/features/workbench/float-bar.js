@@ -1,7 +1,9 @@
+import { peerActivity } from '../../data/recent-changes.js';
+import { requestAnalysisStop, warnIfBusy } from './analysis-presence.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { computeNegotiatedRatio } from '../../shared/ratio-math.js';
 import { ICON_ARROW_RIGHT, ICON_STOP_SM } from '../../data/icons.js';
-import { buildCaseFacts, getSelectedFacts, isFactResolved } from '../../shared/case-facts.js';
+import { buildCaseFacts, getSelectedFacts, needsFactChoice } from '../../shared/case-facts.js';
 import { isReducedMotionPreferred, renderMiniSplitSvg } from '../../shared/formatters.js';
 
 export function registerFloatBar(ctx) {
@@ -92,13 +94,14 @@ export function registerFloatBar(ctx) {
       if (!btn || btn.disabled) return;
       const action = btn.dataset.fabAction;
       if (action === 'stop-analysis') {
-        ctx.fn.stopCurrentAnalysis?.(getCase());
+        requestAnalysisStop(ctx, getCase());
         return;
       }
       if (floatBarCtrl.barEl?.dataset.phase === 'working') return;
       const curCase = getCase();
       if (!curCase) return;
       if (action === 'rerun-stopped') {
+        if (warnIfBusy(ctx, curCase)) return;
         const s = store.activeStep || 1;
         if (ctx.fn.stoppedStepState) ctx.fn.stoppedStepState[s] = null;
         if (s === 1) ctx.fn.renderStep1?.(curCase, true);
@@ -140,7 +143,9 @@ export function registerFloatBar(ctx) {
   function requestStepForward(c, targetStep, { fromStepper = false } = {}) {
     const from = store.activeStep;
     const next = from + 1;
+    if (ctx.fn.inactiveDraft(c)) return ctx.fn.selectStep(targetStep);
     const needsConfirmation = ctx.fn.needsStepReanalysis(c, from);
+    if (needsConfirmation && ctx.fn.draftBusy(c)) return;
     if (fromStepper && !needsConfirmation) {
       ctx.fn.selectStep(targetStep);
       return;
@@ -168,9 +173,16 @@ export function registerFloatBar(ctx) {
     };
 
     if (!needsConfirmation) return advance();
+    const draftId = ctx.fn.getActiveVersionNode(c).node?.id;
+    const changes = peerActivity.filter(event =>
+      event.target === c.id && event.draftId === draftId && event.step === from
+    ).slice(0, 3);
     ctx.fn.openRerunConfirmModal({
+      changes,
       title: `Re-analyse Step ${next}?`,
-      description: `Your changes will trigger a new analysis and create a new draft branch. Your previous version will be preserved.`,
+      description: changes.length
+        ? `Step ${from} changed. Results will open in a new draft.`
+        : `Your changes will trigger a new analysis and create a new draft branch. Your previous version will be preserved.`,
       onConfirm: advance,
     });
   }
@@ -302,7 +314,7 @@ export function registerFloatBar(ctx) {
       const selectedFacts = getSelectedFacts(c, activeChart);
       const totalInputs = facts.length;
       const selectedInputs = selectedFacts.length;
-      const unresolvedCount = facts.filter((f) => f.hasConflict && !isFactResolved(c, activeChart.code, f)).length;
+      const unresolvedCount = facts.filter((f) => needsFactChoice(c, activeChart.code, f)).length;
       const hasPendingOverride = Boolean(ctx.fn.hasStep2PendingOverride?.(c, activeChart.code));
       const conflictBlocked = !c.isClosed && (unresolvedCount > 0 || hasPendingOverride);
       const hasReport = c.versions.length > 0;
@@ -402,20 +414,23 @@ export function registerFloatBar(ctx) {
         ? { action: 'new-report-version', label: 'New report version', ctxPrefix: 'Needs review', tone: 'warning', leadIcon: '', leadKey: '' }
         : { action: 'confirm-report', label: 'Confirm report', ctxPrefix: 'Draft', tone: '', leadIcon: '', leadKey: '' };
 
+    const editing = ['confirm-report', 'send-notice'].includes(step4Action.action)
+      ? ctx.fn.stepPanels[4]?.querySelector(`ds-tab-panel[value="${activeTab}"] [data-peer-focus]`)
+      : null;
     return {
       phase: 'idle',
-      contextVisible: false,
+      contextVisible: Boolean(editing),
       leadKey: '',
       leadTone: '',
       leadOur: calc.finalOur,
       leadHtml: '',
-      ctxText: '',
+      ctxText: editing?.title || '',
       contextTitle: '',
       pips: null,
       ctxSuffix: '',
       ctaVisible: true,
       ctaAction: step4Action.action,
-      ctaDisabled: Boolean(c.isClosed && reportStatus !== 'confirmed'),
+      ctaDisabled: Boolean(editing || (c.isClosed && reportStatus !== 'confirmed')),
       ctaLeadIconKey: step4Action.leadKey,
       ctaLeadIconHtml: step4Action.leadIcon,
       ctaLabel: step4Action.label,
@@ -427,7 +442,8 @@ export function registerFloatBar(ctx) {
   function renderFloatBar(c) {
     if (!ctx.fn.floatBarDockEl || !c) return;
     const isAutoRunning = Boolean(ctx.fn.isAutoRunningForCase?.(c));
-    ctx.fn.floatBarDockEl.hidden = false;
+    ctx.fn.floatBarDockEl.hidden = Boolean(ctx.fn.inactiveDraft(c));
+    if (ctx.fn.floatBarDockEl.hidden) return;
 
     const ctrl = ensureFloatBarMounted();
     if (!ctrl || !ctrl.barEl) return;
