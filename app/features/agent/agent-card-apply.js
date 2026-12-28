@@ -21,6 +21,9 @@ export function registerAgentCardApply(ctx) {
   const applyConfirmedAgentCard = (card, sess) => {
     if (!card || card.status !== 'pending') return { ok: false, text: 'This confirmation card is no longer active.' };
     const p = card.payload || {};
+    if (p.caseId && ctx.fn.inactiveDraft(getCase(p.caseId))) {
+      return { ok: false, text: 'This draft is view only. Open the active draft to make changes.' };
+    }
 
     if (card.uc === 'uc50') {
       const hasClips = Boolean(p.clips?.length);

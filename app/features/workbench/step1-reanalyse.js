@@ -1,3 +1,4 @@
+import { warnIfBusy } from './analysis-presence.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
 import { ICON_CHECK, ICON_ARROW_RIGHT, ICON_CLOCK_SM, ICON_EDIT_SM, ICON_TRASH_SM } from '../../data/icons.js';
 
@@ -211,8 +212,8 @@ export function registerStep1Reanalyse(ctx) {
     }
     if (store.evidenceDraft) {
       store.evidenceDraft = null;
-      const curCase = getCase(store.activeCaseId);
-      if (curCase && store.activeStep === 2) ctx.fn.renderVideoTimeline(curCase);
+      const curCase = store.activeNav === 'video-detail' ? ctx.fn.currentVideoCase() : getCase(store.activeCaseId);
+      if (curCase && (store.activeStep === 2 || store.activeNav === 'video-detail')) ctx.fn.renderVideoTimeline(curCase);
     }
     hideSpotlightLayer();
   };
@@ -571,6 +572,7 @@ export function registerStep1Reanalyse(ctx) {
     });
 
     runBtnEl?.addEventListener('click', () => {
+      if (warnIfBusy(ctx, c, { reanalyseStep: 1 })) return;
       if (draft.text?.trim()) commitComposerContextToDraft(c, draft);
       const finalContexts = (draft.items || []).map((item) => normalizeContextItem(item, item.id));
       if (ctx.fn.runningStepState?.[1]) return;
@@ -582,6 +584,7 @@ export function registerStep1Reanalyse(ctx) {
 
   ctx.fn.runStep1Clarifications = (c, answers) => {
     if (!c || c.isClosed || ctx.fn.runningStepState?.[1]) return false;
+    if (warnIfBusy(ctx, c, { reanalyseStep: 1 })) return false;
     const draft = store.step1ReanalyseDraft?.caseId === c.id ? store.step1ReanalyseDraft : null;
     if (draft?.text?.trim()) commitComposerContextToDraft(c, draft);
     ctx.state.pendingStep1Answers = { caseId: c.id, answers: { ...(draft?.answers || {}), ...answers } };
@@ -667,7 +670,7 @@ export function registerStep1Reanalyse(ctx) {
       return;
     }
     const evDraft = store.evidenceDraft;
-    if (evDraft?.open && store.activeStep === 2) {
+    if (evDraft?.open && (store.activeStep === 2 || evDraft.videoEditor)) {
       const nextCam = Math.max(1, Math.min(4, Number(e.detail?.camId) || evDraft.cam));
       if (evDraft.cam === nextCam) return;
       evDraft.cam = nextCam;
@@ -676,7 +679,7 @@ export function registerStep1Reanalyse(ctx) {
   });
 
   document.addEventListener('ux-timeline-context-marker-click', (e) => {
-    if (store.activeStep === 2 && store.evidenceDraft?.open && store.evidenceDraft.type !== 'range') {
+    if ((store.activeStep === 2 || store.evidenceDraft?.videoEditor) && store.evidenceDraft?.open && store.evidenceDraft.type !== 'range') {
       const evDraft = store.evidenceDraft;
       const item = (evDraft.momentItems || []).find((x) => String(x.id) === String(e.detail?.id));
       if (!item) return;
@@ -710,7 +713,7 @@ export function registerStep1Reanalyse(ctx) {
 
   const rerunStep1 = (c, contextsInput = []) => {
     if (!c || c.isClosed) return;
-    ctx.fn.prepareBranchForReanalyse?.(c, 1);
+    if (ctx.fn.prepareBranchForReanalyse?.(c, 1)?.blocked) return;
     let normalizedContexts = [];
     if (Array.isArray(contextsInput)) {
       normalizedContexts = contextsInput

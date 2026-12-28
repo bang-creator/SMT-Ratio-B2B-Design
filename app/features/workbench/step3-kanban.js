@@ -532,7 +532,7 @@ export function registerStep3Kanban(ctx) {
       if (ev.button !== 0 || activeDrag || pending) return;
       if (ev.target.closest('button, ds-button, input, textarea, select, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, a, summary, [contenteditable]')) return;
       const cardEl = ev.target.closest('.ux-mcard');
-      if (!cardEl || !boardEl.contains(cardEl)) return;
+      if (!cardEl || cardEl.hasAttribute('data-peer-focus') || !boardEl.contains(cardEl)) return;
 
       pending = {
         cardEl,
@@ -563,7 +563,7 @@ export function registerStep3Kanban(ctx) {
 
     boardEl.addEventListener('keydown', (ev) => {
       const cardEl = ev.target.classList?.contains('ux-mcard') ? ev.target : null;
-      if (!cardEl || !boardEl.contains(cardEl) || activeDrag) return;
+      if (!cardEl || cardEl.hasAttribute('data-peer-focus') || !boardEl.contains(cardEl) || activeDrag) return;
       const handle = cardEl;
       const title = getLabel?.(cardEl) || 'Adjustment';
 

@@ -31,6 +31,9 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 #modal-create-case::part(dialog) {
+  outline: var(--case-outline, none);
+  overflow: var(--case-overflow, hidden);
+  max-height: var(--case-max-height, 88dvh);
   height: min(860px, 92vh);
   height: min(860px, 92dvh);
 }
@@ -256,6 +259,15 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
   border: 0;
   border-top: 0;
   flex-shrink: 0;
+}
+
+.ux-dialog__footer:has(.ux-source-notice:not([hidden])) {
+  flex-wrap: wrap;
+}
+
+.ux-source-notice {
+  flex: 1 1 100%;
+  padding-bottom: var(--space-2);
 }
 
 .ux-dialog__footer-error {

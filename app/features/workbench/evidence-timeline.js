@@ -416,7 +416,8 @@ export function registerEvidenceTimeline(ctx) {
         .map((slot) => primaryMoment.frames.find((f) => f.cam === slot))
         .filter(Boolean);
     }
-    const remainingCount = showAll ? 0 : Math.max(0, totalCount - previewFrames.length);
+    if (ev.previewFrames?.length) previewFrames = ev.previewFrames;
+    const remainingCount = showAll || ev.previewFrames ? 0 : Math.max(0, totalCount - previewFrames.length);
     const thumbsHtml = previewFrames.map((pf) => `
       <span class="ux-ev-kf-thumb" aria-hidden="true">
         <img class="ux-ev-kf-thumb__img" src="${pf.imgSrc}" alt="" decoding="async" />
@@ -498,8 +499,8 @@ export function registerEvidenceTimeline(ctx) {
   ctx.state.lastCam1RefSec = 12.4;
 
   const syncCaseClosedControls = (c) => {
-    const isClosed = Boolean(c?.isClosed);
-    document.querySelectorAll('[data-action="manage-videos"]').forEach((btn) => {
+    const isClosed = ctx.fn.isViewOnly(c);
+    document.querySelectorAll('[data-action="manage-videos"], [data-action="edit-current-case"], [data-action="toggle-auto-mode"]').forEach((btn) => {
       btn.disabled = isClosed;
     });
   };
@@ -589,6 +590,8 @@ export function registerEvidenceTimeline(ctx) {
   };
 
   const renderVideoTimeline = (c) => {
+    const videoDetail = store.activeNav === 'video-detail';
+    if (videoDetail && c !== ctx.fn.currentVideoCase()) return;
     const hasVid = caseHasVideo(c);
     if (videoPlayerEl) videoPlayerEl.hidden = !hasVid;
     if (noVideoPanelEl) noVideoPanelEl.hidden = hasVid;
@@ -605,7 +608,9 @@ export function registerEvidenceTimeline(ctx) {
     const isRaw = isRawVideoState(c);
     const hasImpact = Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 
-    if (videoCanvasEl && [1, 2, 3].includes(store.activeStep) && store.activeNav === 'case-detail') {
+    if (videoDetail) {
+      syncCameraPreviews(videoCanvasEl, c.videos, false);
+    } else if (videoCanvasEl && [1, 2, 3].includes(store.activeStep) && store.activeNav === 'case-detail') {
       syncCameraPreviews(videoCanvasEl, c?.videos, ctx.fn.runningStepState[store.activeStep]);
     } else {
       clearCameraPreviews(videoCanvasEl);
@@ -626,7 +631,7 @@ export function registerEvidenceTimeline(ctx) {
       renderStageOverlay(null);
     }
 
-    syncScrubberVisuals(c, ctx.state.lastCam1RefSec);
+    if (!videoDetail) syncScrubberVisuals(c, ctx.state.lastCam1RefSec);
   };
 
   document.addEventListener('ux-range-clear', () => {

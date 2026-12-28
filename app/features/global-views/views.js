@@ -1,3 +1,4 @@
+import { ICON_TRASH_SM } from '../../data/icons.js';
 import {
   ASK_AI_BUTTON_HTML,
   clampRatioUnit,
@@ -284,7 +285,7 @@ export function registerGlobalViews(ctx) {
     tableEl.hidden = isGrid;
     gridEl.hidden = !isGrid;
 
-    const allArchived = store.cases.filter((c) => c.archived);
+    const allArchived = store.cases.filter((c) => c.archived && !c.accessRevoked);
     const filtered = allArchived.filter((c) => {
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
@@ -294,6 +295,9 @@ export function registerGlobalViews(ctx) {
       return matchesStage && matchesSearch;
     });
 
+    const deleteButton = (id, grid = false) => `<ds-button variant="ghost" size="sm" icon-only
+      class="${grid ? 'ux-case-grid-card__action' : ''}" data-ux-delete-case="${esc(id)}"
+      aria-label="Delete ${esc(id)}" title="Delete case">${ICON_TRASH_SM}</ds-button>`;
     const restoreBtnHtml = (caseId) => `
       <ds-button variant="ghost" size="sm" icon-only data-ux-restore="${esc(caseId)}" aria-label="Restore ${esc(caseId)}" title="Restore">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.2716 2 18.1763 3.57111 20.0007 6V2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
@@ -345,7 +349,7 @@ export function registerGlobalViews(ctx) {
             <span class="ds-ratio-cell__value">${esc(c.baseRatio)}</span>
           </div>
         </td>
-        <td class="ds-table__col-actions">${restoreBtnHtml(c.id)}</td>
+        <td class="ds-table__col-actions">${restoreBtnHtml(c.id)}${deleteButton(c.id)}</td>
       `;
       tr.querySelector('.ux-ratio-bar')?.style.setProperty('--ratio-a', String(clampRatioUnit(c.baseInsuredPct)));
       tbodyEl.insertBefore(tr, emptyRowEl || null);
@@ -354,7 +358,7 @@ export function registerGlobalViews(ctx) {
         c,
         thumbSrc,
         stageInfo,
-        actionBtnHtml: cardRestoreBtnHtml(c.id),
+        actionBtnHtml: cardRestoreBtnHtml(c.id) + deleteButton(c.id, true),
         cardAttr: 'data-arch-card',
         includeFilters: false,
       }));
@@ -375,6 +379,13 @@ export function registerGlobalViews(ctx) {
       gridEmptyEl.textContent = emptyLabel;
       gridEmptyEl.hidden = !isGrid || filtered.length > 0;
     }
+
+    sec.querySelectorAll('[data-ux-delete-case]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        ctx.fn.requestCaseAction(getCase(btn.dataset.uxDeleteCase), 'delete');
+      });
+    });
 
     sec.querySelectorAll('[data-ux-restore]').forEach((btn) => {
       btn.addEventListener('click', (e) => {

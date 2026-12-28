@@ -432,10 +432,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
   min-width: 0;
 }
 
-.ux-s4-aside-sec:first-child {
-  margin-bottom: var(--space-6);
-}
-
 .ux-s4-aside-sec + .ux-s4-aside-sec {
   border-top: 1px solid color-mix(in srgb, var(--color-semantic-border-subtle) 75%, transparent);
   padding-top: var(--space-10);
@@ -498,15 +494,6 @@ ds-tabs.ux-s4-tabs::part(panels) {
   font-size: var(--font-size-heading-md);
   line-height: 1.3;
   font-weight: var(--font-weight-normal);
-}
-
-.ux-s4-aside-desc {
-  margin: 0;
-  padding-bottom: var(--space-7);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-normal);
-  line-height: 1.45;
-  color: var(--color-semantic-text-secondary);
 }
 
 .ux-s4-rows {
@@ -787,6 +774,11 @@ ds-tabs.ux-s4-tabs::part(panels) {
 }
 
 /* ── Notice Compose Checkboxes & Link Box ── */
+.ux-s4-card__head:has(+ .ux-s4-check-compose) {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
 .ux-s4-check-compose {
   display: flex;
   flex-direction: column;
@@ -2315,34 +2307,4 @@ ds-tabs.ux-s4-tabs::part(panels) {
     overflow-wrap: anywhere;
     text-align: center;
   }
-}
-
-
-/* ── Step 4 Linked Field Report Strip (CR-2026-018) ── */
-.ux-s4-report-link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-semantic-background-surface-elevated);
-  min-width: 0;
-}
-
-.ux-s4-report-link__icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--color-semantic-text-secondary);
-}
-
-.ux-s4-report-link__name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-semantic-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

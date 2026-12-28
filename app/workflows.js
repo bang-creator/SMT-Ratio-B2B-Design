@@ -1,3 +1,6 @@
+import { previewRecentChanges } from './data/recent-changes.js';
+import { previewAccessChange } from './features/workbench/workspace-notice.js';
+import { warnIfBusy } from './features/workbench/analysis-presence.js';
 // SMT Ratio — Modular Workflow Engine Orchestrator
 import { POLICY_DIRECTORY } from './data/constants.js';
 import { createWorkflowContext } from './store.js';
@@ -29,6 +32,8 @@ import { registerAgentController } from './features/agent/agent-controller.js';
 import { registerGlobalViews } from './features/global-views/views.js';
 import { registerRuleManagement } from './features/rules/rule-management.js';
 import { registerAiQuality } from './features/rules/ai-quality.js';
+import { registerAdministration } from './features/administration/accounts.js';
+import { registerVideoUnderstanding } from './features/video-understanding.js';
 
 export { POLICY_DIRECTORY };
 
@@ -63,11 +68,66 @@ export function initSmtWorkflows(bridge) {
   registerGlobalViews(ctx);
   registerRuleManagement(ctx);
   registerAiQuality(ctx);
+  registerAdministration(ctx);
+  registerVideoUnderstanding(ctx);
 
   ctx.fn.renderCaseQueueRows();
   ctx.fn.wireCreateCaseModal();
   ctx.fn.wireCaseDialogs();
   ctx.fn.syncAgentWelcomePrompts(ctx.store.activeNav);
+
+  // Review-only entry point for the simultaneous request, without a second user.
+  const preview = new URLSearchParams(location.search).get('preview');
+  if (preview === 'draft-switch' || preview === 'draft-switched') {
+    requestAnimationFrame(() => ctx.fn.previewDraftSwitch(preview === 'draft-switched'));
+  } else if (preview === 'recent-changes') {
+    requestAnimationFrame(() => previewRecentChanges(ctx));
+  } else if (preview === 'link-revoked') {
+    requestAnimationFrame(() => {
+      ctx.fn.openCaseWorkbench('CASE-2026-0145', false);
+      ctx.fn.previewLinkRevoked(ctx.getCase());
+    });
+  } else if (['case-close', 'case-archive', 'case-delete', 'case-closed', 'case-archived', 'case-deleted'].includes(preview)) {
+    requestAnimationFrame(() => {
+      const action = preview.slice(5);
+      ctx.fn.openCaseWorkbench(action.endsWith('d') ? 'CASE-2026-0143' : 'CASE-2026-0142', false);
+      const c = ctx.getCase();
+      if (action.endsWith('d')) {
+        setTimeout(() => ctx.fn.previewCaseAction(c, action.slice(0, -1), 'Lan Pham'), 6000);
+      } else {
+        ctx.fn.requestCaseAction(c, action);
+      }
+    });
+  } else if (['draft-delete', 'draft-deleted', 'draft-viewers'].includes(preview)) {
+    requestAnimationFrame(() => {
+      ctx.fn.openCaseWorkbench('CASE-2026-0142', false);
+      const c = ctx.getCase();
+      if (preview === 'draft-deleted') {
+        ctx.fn.selectVersionNode(c, 'draft-2');
+        setTimeout(() => {
+          if (ctx.store.activeNav === 'case-detail' && ctx.getCase() === c) {
+            ctx.fn.previewDraftDeleted(c, 'draft-2', 'Lan Pham');
+          }
+        }, 6000);
+      } else {
+        ctx.fn.openCaseHistoryDock();
+        ctx.fn.requestDeleteDraftNode(c, preview === 'draft-viewers' ? 'draft-2' : 'draft-1');
+      }
+    });
+  } else if (['access-revoked', 'account-disabled', 'account-deleted'].includes(preview)) {
+    requestAnimationFrame(() => {
+      ctx.fn.openCaseWorkbench('CASE-2026-0147', false);
+      setTimeout(() => previewAccessChange(ctx, preview), 6000);
+    });
+  } else if (preview === 'analysis-busy') {
+    requestAnimationFrame(() => {
+      ctx.fn.openCaseWorkbench('CASE-2026-0147', false);
+      ctx.fn.selectStep(2);
+      warnIfBusy(ctx, ctx.getCase());
+    });
+  } else if (['video-understanding', 'vu-unreadable', 'vu-out-of-scope', 'vu-viewer', 'vu-stale', 'vu-analysis', 'vu-analysing', 'vu-negotiation', 'vu-conflict', 'vu-export', 'vu-confirmed'].includes(preview)) {
+    requestAnimationFrame(() => ctx.fn.openVideoUnderstandingPreview(preview));
+  }
 
   return {
     openCaseWorkbench: ctx.fn.openCaseWorkbench,

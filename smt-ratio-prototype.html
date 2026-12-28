@@ -53,7 +53,11 @@
               <path d="M11.3679 1.97404C11.7375 1.67532 12.2625 1.67532 12.6321 1.97404L22.75 10.1533L21.4859 11.75L20.7402 11.1472V22.2503H3.24023V11.163L2.51413 11.75L1.25 10.1533L11.3679 1.97404ZM12.9992 16.0005H10.9902V18.0005H12.9992V16.0005Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
             </svg>
           </span>
-          <span class="ds-nav__label">Home</span>
+          <span class="ds-nav__label">Case analysis</span>
+        </a>
+        <a class="ds-nav__item" href="#video-understanding" data-nav-id="video-understanding">
+          <span class="ds-nav__icon" data-vu-nav-icon aria-hidden="true"></span>
+          <span class="ds-nav__label">Video Understanding</span>
         </a>
         <a class="ds-nav__item" href="#history" data-nav-id="history">
           <span class="ds-nav__icon" aria-hidden="true">
@@ -101,6 +105,10 @@
           </span>
           <span class="ds-nav__label">Ratio Config</span>
         </a>
+        <a class="ds-nav__item" href="#administration" data-nav-id="administration">
+          <span class="ds-nav__icon" data-administration-icon aria-hidden="true"></span>
+          <span class="ds-nav__label">Administration</span>
+        </a>
       </nav>
 
       <div class="ds-sidebar__footer">
@@ -147,24 +155,26 @@
           <ds-menu-item value="vi">Tiếng Việt</ds-menu-item>
         </ds-menu>
 
-        <ds-menu block placement="top-start" data-ux-account-menu label="Account">
-          <button slot="trigger" type="button" class="ds-sidebar__account" data-ux-account-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Thai Bang Organization">
-            <span class="ds-avatar" aria-hidden="true">T</span>
-            <span class="ds-sidebar__account-info">
-              <span class="ds-sidebar__account-title">Thai Bang</span>
-              <span class="ds-sidebar__account-support">Organization</span>
-            </span>
-          </button>
-          <div class="ux-account-menu__profile">
-            <span class="ds-avatar" aria-hidden="true">T</span>
-            <span class="ux-account-menu__meta">
-              <span class="ux-account-menu__name">Thai Bang</span>
-              <span class="ux-account-menu__sub">Organization</span>
-            </span>
-          </div>
-          <div class="ux-account-menu__sep" role="separator"></div>
-          <ds-menu-item value="logout" danger>Log out</ds-menu-item>
-        </ds-menu>
+        <div class="ux-sidebar-profile">
+          <ds-menu block placement="top-start" data-ux-account-menu label="Account">
+            <button slot="trigger" type="button" class="ds-sidebar__account" data-ux-account-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Thai Bang, Admin">
+              <img class="ds-avatar" alt="">
+              <span class="ds-sidebar__account-info">
+                <span class="ds-sidebar__account-title">Thai Bang</span>
+                <span class="ds-sidebar__account-support">Admin</span>
+              </span>
+            </button>
+            <div class="ux-account-menu__profile">
+              <img class="ds-avatar" alt="">
+              <span class="ux-account-menu__meta">
+                <span class="ux-account-menu__name">Thai Bang</span>
+                <span class="ux-account-menu__sub">Admin</span>
+              </span>
+            </div>
+            <div class="ux-account-menu__sep" role="separator"></div>
+            <ds-menu-item value="logout" danger>Log out</ds-menu-item>
+          </ds-menu>
+        </div>
       </div>
     </aside>
 
@@ -173,7 +183,7 @@
     <main class="ds-main" id="smt-ratio-main" aria-label="SMT Ratio workspace canvas">
       <section class="ds-workspace-view" data-view="cases" aria-label="Accident cases list">
       <header class="ds-workspace-header">
-        <h1 class="ds-workspace-header__title">Accident case</h1>
+        <h1 class="ds-workspace-header__title">Case analysis</h1>
         <div class="ds-workspace-header__actions">
           <ds-button variant="ghost" icon-only data-action="reload-cases" aria-label="Reload cases" title="Reload">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.9686 1.25098L16.6528 3.9152C16.7487 4.28871 16.6213 4.6841 16.3254 4.93135C16.0294 5.1786 15.6177 5.23366 15.2672 5.07284C14.2759 4.61801 13.1696 4.36336 12 4.36336C7.70743 4.36336 4.25 7.79455 4.25 11.9997C4.25 13.4732 4.67255 14.847 5.40528 16.0131L3.71183 17.0772C2.7854 15.6028 2.25 13.8619 2.25 11.9997C2.25 6.66542 6.62759 2.36336 12 2.36336C12.7758 2.36336 13.5313 2.4531 14.256 2.62284L14.0314 1.74846L15.9686 1.25098ZM19.75 11.9997C19.75 10.5263 19.3275 9.15243 18.5947 7.9863L20.2882 6.92223C21.2146 8.39664 21.75 10.1376 21.75 11.9997C21.75 17.334 17.3724 21.6361 12 21.6361C11.2242 21.6361 10.4687 21.5463 9.74402 21.3766L9.96857 22.251L8.03143 22.7485L7.34722 20.0842C7.2513 19.7107 7.37869 19.3153 7.67463 19.0681C7.97057 18.8208 8.38231 18.7658 8.73281 18.9266C9.72411 19.3814 10.8304 19.6361 12 19.6361C16.2926 19.6361 19.75 16.2049 19.75 11.9997Z" fill="currentColor"/></svg>
@@ -393,11 +403,34 @@
       </div>
       </section>
 
+      <section class="ds-workspace-view" data-view="video-understanding" aria-label="Video Understanding" hidden>
+        <header class="ds-workspace-header">
+          <h1 class="ds-workspace-header__title">Video Understanding</h1>
+        </header>
+        <div class="ds-filter-bar ds-workspace-toolbar" role="toolbar" aria-label="Video cases">
+          <div class="ds-filter-bar__group">
+            <ds-input type="search" pill clearable data-vu-search placeholder="Search cases..." aria-label="Search by case ID or video"></ds-input>
+            <ds-select variant="filter" clearable data-vu-status placeholder="Status" aria-label="Filter by status"></ds-select>
+            <ds-button variant="ghost" icon-only data-vu-reset aria-label="Clear filters" title="Clear filters" hidden><ds-icon name="close" size="14"></ds-icon></ds-button>
+          </div>
+          <div class="ds-filter-bar__actions">
+            <ds-button variant="primary" data-vu-new-case><span data-vu-plus aria-hidden="true"></span><span>Create new case</span></ds-button>
+          </div>
+        </div>
+        <div class="ds-table-wrap ds-workspace-table" tabindex="0" role="region" aria-label="Video cases">
+          <table class="ds-table" data-vu-table aria-label="Video Understanding cases">
+            <thead><tr><th>Case ID</th><th>Video</th><th>Status</th><th>Updated</th></tr></thead>
+            <tbody data-vu-rows></tbody>
+          </table>
+          <div class="ux-case-grid-empty" data-vu-empty hidden>No matching cases</div>
+        </div>
+      </section>
+
       <section class="ds-workspace-view" data-view="case-detail" aria-label="Accident case detail" hidden>
         <header class="ds-workspace-header ds-detail-header">
           <div class="ds-detail-header__left">
             <nav class="ds-breadcrumb" aria-label="Breadcrumb">
-              <a href="#cases" class="ds-breadcrumb__link" data-action="back-to-cases">Accident case</a>
+              <a href="#cases" class="ds-breadcrumb__link" data-action="back-to-cases">Case analysis</a>
               <span class="ds-breadcrumb__separator" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M9.00005 6L15 12L9 18" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/></svg>
               </span>
@@ -412,6 +445,7 @@
                 <span class="ux-ver-chip__label" data-ux-version-chip-label>Draft 1</span>
                 <svg class="ux-ver-chip__chev" viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
+              <span data-draft-presence hidden></span>
             </nav>
           </div>
 
@@ -442,6 +476,20 @@
           </div>
         </header>
 
+        <header class="ds-workspace-header ds-detail-header" data-vu-header hidden>
+          <nav class="ds-breadcrumb" aria-label="Breadcrumb">
+            <a href="#video-understanding" class="ds-breadcrumb__link" data-vu-back>Video Understanding</a>
+            <span class="ds-breadcrumb__separator" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M9.00005 6L15 12L9 18" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="16"/></svg>
+              </span>
+            <span class="ds-breadcrumb__current" data-vu-case-id></span>
+            <span class="ux-ver-chip" data-vu-version>
+              <span class="ux-ver-chip__dot" aria-hidden="true"></span>
+              <span class="ux-ver-chip__label"></span>
+            </span>
+          </nav>
+        </header>
+
         <div class="ds-detail-workspaces" aria-label="Case detail workspaces">
           <div id="case-video-panel" class="ds-detail-workspace ds-detail-workspace--secondary ds-scrollbar" aria-label="Video inspection panel">
             <div class="ds-video-panel ds-scrollbar" data-video-panel>
@@ -450,6 +498,7 @@
                   <div class="ds-video-panel__title-group">
                     <h2 class="ds-video-panel__title">Videos</h2>
                   </div>
+                  <ds-button variant="secondary" data-vu-sources hidden>Edit sources</ds-button>
                   <ds-button variant="secondary" data-action="manage-videos">
                     <span>Manage</span>
                   </ds-button>
@@ -549,7 +598,7 @@
               </div>
             </div>
           </div>
-          <div class="ux-split-resizer" data-ux-split-resizer role="separator" aria-orientation="vertical" aria-label="Resize video panel" aria-valuemin="25" aria-valuemax="65" aria-valuenow="40" tabindex="0"></div>
+          <div class="ux-split-resizer" data-ux-split-resizer role="separator" aria-orientation="vertical" aria-label="Resize video panel" aria-valuemin="25" aria-valuemax="65" aria-valuenow="48" tabindex="0"></div>
           <div class="ds-detail-workspace ds-detail-workspace--primary ds-scrollbar" aria-label="Primary workspace">
             <div class="ux-primary-shell" data-ux-primary-shell>
               <nav class="ux-stepper ds-scrollbar" aria-label="Case workflow steps" data-ux-stepper>
@@ -579,6 +628,15 @@
               </div>
               <div class="ux-float-bar-dock" data-ux-float-bar-dock></div>
             </div>
+            <div class="ux-primary-shell" data-vu-workbench hidden>
+              <nav class="ux-stepper ds-scrollbar" aria-label="Video workflow">
+                <ds-stepper class="ux-stepper__control" variant="workflow" active="1" instant></ds-stepper>
+              </nav>
+              <div class="ux-step-panels">
+                <section class="ux-step-panel" data-vu-body tabindex="-1"></section>
+              </div>
+              <div class="ux-float-bar-dock" data-vu-actions></div>
+            </div>
           </div>
 
           <div class="ux-reanalyse-layer" data-ux-reanalyse-layer hidden>
@@ -592,6 +650,7 @@
       <section class="ds-workspace-view" data-view="history" aria-label="Global activity history" hidden></section>
       <section class="ds-workspace-view" data-view="archived" aria-label="Archived cases" hidden></section>
       <section class="ds-workspace-view" data-view="rule-management" aria-label="Ratio Config and TFT governance" hidden></section>
+      <section class="ds-workspace-view" data-view="administration" aria-label="Administration" hidden></section>
 
       <aside id="smt-agent-panel" class="ds-agent-panel" data-agent-panel role="dialog" aria-label="SMT Case Agent" hidden>
           <div class="ux-agent-aura" aria-hidden="true">
@@ -647,7 +706,7 @@
                 <span class="ux-agent-context-bar__icon" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M3 9H21" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 4V9" stroke="currentColor" stroke-width="1.5"/></svg>
                 </span>
-                <span class="ux-agent-context-bar__label" data-agent-context-label>Sharing “Home · Accident cases”</span>
+                <span class="ux-agent-context-bar__label" data-agent-context-label>Sharing “Case analysis”</span>
                 <ds-button variant="ghost" size="xs" icon-only class="ux-agent-context-bar__dismiss" data-action="detach-agent-context" aria-label="Remove screen context" title="Remove screen context (apply across entire system)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                 </ds-button>
@@ -676,6 +735,7 @@
   <ds-dialog id="modal-create-case" class="ux-dialog" size="lg" closedby="none" hide-close label="Create new case">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-create-title" class="ux-dialog__title">Create new case</h2>
+      <p class="ux-dialog__desc" data-edit-message role="status" hidden></p>
     </div>
     <ds-tooltip slot="header-actions" placement="bottom" text="Runs Steps 1–4 automatically using recommended defaults.">
       <button type="button" role="switch" aria-checked="false" class="ux-auto-toggle" data-ux-cc-auto-mode data-checked="false" aria-label="Auto mode">
@@ -754,7 +814,7 @@
           </div>
           <div class="ux-field ux-cc-report-field">
             <div class="ux-section-row-head">
-              <div class="ux-clips-head">
+              <div class="ux-clips-head ux-clips-head--inline">
                 <span class="ux-label">Field report</span>
               </div>
             </div>
@@ -800,8 +860,10 @@
           </div>
     </form>
     <div class="ux-dialog__footer" slot="footer">
+      <p class="ux-dialog__desc ux-source-notice" role="status" hidden></p>
       <p class="ux-dialog__footer-error ux-error" role="alert" data-ux-create-error></p>
       <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
+      <ds-button variant="primary" type="button" data-resume-edit hidden></ds-button>
       <ds-button type="submit" form="ux-create-case-form" variant="primary" data-ux-create-submit>Create case</ds-button>
     </div>
   </ds-dialog>
@@ -823,7 +885,9 @@
     </div>
     <div class="ux-dialog__body-inner" data-ux-manage-videos-body></div>
     <div class="ux-dialog__footer" slot="footer">
+      <p class="ux-dialog__desc ux-source-notice" role="status" hidden></p>
       <ds-button variant="secondary" data-ux-dialog-close>Close</ds-button>
+      <ds-button variant="primary" data-ux-mv-save hidden>Save changes</ds-button>
     </div>
   </ds-dialog>
 
@@ -958,10 +1022,21 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-access-change" class="ux-dialog ux-dialog--compact" size="sm" closedby="none" hide-close>
+    <div slot="header" class="ux-dialog__title-wrap">
+      <h2 class="ux-dialog__title" data-ux-confirm-title></h2>
+      <p class="ux-dialog__desc" data-ux-confirm-desc></p>
+    </div>
+    <div slot="footer" class="ux-dialog__footer">
+      <ds-button variant="primary" data-ux-confirm-submit></ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-rerun-confirm" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Re-analyse">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-rerun-title" class="ux-dialog__title" data-ux-rerun-title>Re-analyse?</h2>
       <p class="ux-dialog__desc" data-ux-rerun-desc>Re-analysing will discard data from the previous analysis.</p>
+      <section class="ux-recent-changes ds-scrollbar" data-ux-recent-changes hidden></section>
     </div>
     <div class="ux-dialog__footer" slot="footer">
       <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
@@ -969,9 +1044,43 @@
     </div>
   </ds-dialog>
 
+  <ds-dialog id="modal-peer-stop" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close>
+    <div slot="header" class="ux-dialog__title-wrap">
+      <h2 class="ux-dialog__title" data-ux-confirm-title></h2>
+      <p class="ux-dialog__desc" data-ux-confirm-desc></p>
+    </div>
+    <div slot="footer" class="ux-dialog__footer">
+      <ds-button variant="secondary" data-ux-dialog-close>Keep running</ds-button>
+      <ds-button variant="danger-solid" data-ux-confirm-submit>Stop analysis</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-vu-stop" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close>
+    <div slot="header" class="ux-dialog__title-wrap">
+      <h2 class="ux-dialog__title" data-ux-confirm-title></h2>
+      <p class="ux-dialog__desc" data-ux-confirm-desc></p>
+    </div>
+    <div slot="footer" class="ux-dialog__footer">
+      <ds-button variant="secondary" data-ux-dialog-close autofocus>Cancel</ds-button>
+      <ds-button variant="danger-solid" data-ux-confirm-submit>Stop analysis</ds-button>
+    </div>
+  </ds-dialog>
+
+  <ds-dialog id="modal-draft-access" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Draft is in use">
+    <div class="ux-dialog__title-wrap" slot="header">
+      <h2 class="ux-dialog__title">Draft is in use</h2>
+      <p class="ux-dialog__desc"></p>
+    </div>
+    <div class="ux-dialog__footer" slot="footer">
+      <ds-button variant="secondary" data-ux-dialog-close hidden>Cancel</ds-button>
+      <ds-button variant="primary" data-dismiss-draft-access>Got it</ds-button>
+    </div>
+  </ds-dialog>
+
   <ds-dialog id="modal-delete-version" class="ux-dialog ux-dialog--compact" size="sm" closedby="any" hide-close label="Delete version">
     <div class="ux-dialog__title-wrap" slot="header">
       <h2 id="dlg-del-ver-title" class="ux-dialog__title" data-ux-del-ver-title>Delete version?</h2>
+      <div class="ux-draft-impact" data-draft-impact hidden></div>
       <p class="ux-dialog__desc" data-ux-del-ver-desc>This version and its changes will be permanently removed.</p>
     </div>
     <div class="ux-dialog__footer" slot="footer">

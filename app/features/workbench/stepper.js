@@ -1,8 +1,9 @@
+import { draftAnalysisStep, isAnalysing, warnIfBusy } from './analysis-presence.js';
 import { esc } from '../../shared/formatters.js';
 import { ICON_ALERT_CIRCLE, ICON_ALERT_TRIANGLE } from '../../data/icons.js';
 import { KNIA_CHART_CATALOG } from '../../data/knia-catalog.js';
 import { STAGE_META } from '../../data/constants.js';
-import { buildCaseFacts, isFactResolved } from '../../shared/case-facts.js';
+import { buildCaseFacts, needsFactChoice } from '../../shared/case-facts.js';
 
 export function registerStepper(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
@@ -83,7 +84,7 @@ export function registerStepper(ctx) {
     const hasUnresolvedConflict = Boolean(
       step1Confirmed
       && !c.isClosed
-      && buildCaseFacts(c, activeChart).some((f) => f.hasConflict && !isFactResolved(c, activeChart.code, f)),
+      && buildCaseFacts(c, activeChart).some((f) => needsFactChoice(c, activeChart.code, f)),
     );
     const hasPendingOverride = Boolean(
       step1Confirmed
@@ -134,7 +135,24 @@ export function registerStepper(ctx) {
     ];
   };
 
+  const detachAnalysisView = step => {
+    const panel = [null, analysingEl, step2AnalysingEl, step3AnalysingEl][step];
+    if (step === 1) bridge.stopCaseAnalysis();
+    else if (step === 2) bridge.stopStep2Analysis?.();
+    else if (step === 3) bridge.stopStep3Analysis?.();
+    runningStepState[step] = false;
+    if (panel) delete panel.dataset.renderedKey;
+  };
+
   const syncStepperUI = (c) => {
+    for (const step of [1, 2, 3]) {
+      const panel = step === 1 ? analysingEl : step === 2 ? step2AnalysingEl : step3AnalysingEl;
+      if (panel?.dataset.runDraft && panel.dataset.runDraft !== c?.versioning?.activeNodeId) {
+        detachAnalysisView(step);
+        delete panel.dataset.runDraft;
+        stoppedStepState[step] = null;
+      }
+    }
     const isCaseSwitch = Boolean(c?.id && c.id !== lastStepperCaseId);
     if (stepperControlEl) {
       if (isCaseSwitch) stepperControlEl.instant = true;
@@ -152,6 +170,7 @@ export function registerStepper(ctx) {
         return {
           id: String(s),
           label,
+          description: !selected && isAnalysing(c, s) ? 'Analysing…' : '',
           status,
           done,
           locked: locks[idx].locked,
@@ -175,6 +194,17 @@ export function registerStepper(ctx) {
     if (!bannersEl) return;
 
     const parts = [];
+    const inactive = ctx.fn.inactiveDraft(c);
+    if (inactive && !c.isClosed) {
+      const active = c.versioning.drafts.find(d => d.id === c.versioning.activeDraftId);
+      parts.push(`
+        <ds-callout tone="info" title="${esc(inactive.label)} · View only" class="ux-callout">
+          <div slot="action" class="ux-oos-callout__actions">
+            ${active ? `<ds-button variant="ghost" data-open-active>Open ${esc(active.label)}</ds-button>` : ''}
+            <ds-button variant="secondary" data-activate-draft>Set as active</ds-button>
+          </div>
+        </ds-callout>`);
+    }
     if (c.isClosed && store.activeStep !== 4) {
       parts.push(`
         <ds-callout tone="warning" title="Closed (${esc(c.closeReason || 'Mutual settlement')}) · Read-only" class="ux-callout">
@@ -188,17 +218,6 @@ export function registerStepper(ctx) {
         <ds-callout tone="danger" title="Paused · ${esc(c.haltStage || 'Unclear lane marking')}" class="ux-callout">
           <span slot="icon" aria-hidden="true">${ICON_ALERT_CIRCLE}</span>
           <ds-button slot="action" variant="secondary" data-ux-go-step1>Resume in Step 1</ds-button>
-        </ds-callout>
-      `);
-    }
-    if (c.pendingSourceReanalyse) {
-      const stopNote = c.pendingSourceReanalyse.stopAuto
-        ? ' Auto mode will pause after this run so the updated field report can be processed.'
-        : ' Step 1 will re-analyse after the current run finishes.';
-      parts.push(`
-        <ds-callout tone="info" title="Field report update queued" class="ux-callout">
-          <span slot="icon" aria-hidden="true">${ICON_ALERT_TRIANGLE}</span>
-          ${esc(stopNote.trim())}
         </ds-callout>
       `);
     }
@@ -236,6 +255,8 @@ export function registerStepper(ctx) {
       `);
     }
     bannersEl.innerHTML = parts.join('');
+    bannersEl.querySelector('[data-activate-draft]')?.addEventListener('click', () => ctx.fn.setActiveDraft(c));
+    bannersEl.querySelector('[data-open-active]')?.addEventListener('click', () => ctx.fn.selectVersionNode(c, c.versioning.activeDraftId));
     bannersEl.querySelector('[data-ux-reopen-case]')?.addEventListener('click', () => reopenCase(c));
     bannersEl.querySelector('[data-ux-go-step1]')?.addEventListener('click', () => selectStep(1));
     bannersEl.querySelector('[data-ux-halt-replace-report]')?.addEventListener('click', () => {
@@ -276,8 +297,9 @@ export function registerStepper(ctx) {
     ctx.fn.ensureCaseVersioning?.(c);
     if (stepNum === 4 && c) {
       const vInfo = ctx.fn.getActiveVersionNode?.(c);
-      if (vInfo?.isDraft) c.step4AiGenerated = true;
+      if (vInfo?.isDraft && !vInfo.isReadOnly) c.step4AiGenerated = true;
     }
+    ctx.fn.syncCaseClosedControls(c);
     renderBanners(c);
     ctx.fn.renderVideoTimeline(c);
     if (stepNum === 1) ctx.fn.renderStep1(c, false);
@@ -290,7 +312,7 @@ export function registerStepper(ctx) {
     ctx.fn.renderCaseHistoryDock?.(c);
   };
 
-  const selectStep = (stepNum) => {
+  const selectStep = (stepNum, { switchingDraft = false } = {}) => {
     const c = getCase();
     const locks = getStepLockInfo(c);
     const lockInfo = locks[stepNum - 1];
@@ -301,34 +323,22 @@ export function registerStepper(ctx) {
     }
 
     const prevStep = store.activeStep;
-    if (c && prevStep >= 1 && prevStep <= 3 && stepNum === prevStep + 1) {
-      ctx.fn.forkBranchOnStepForward?.(c, prevStep);
+    if (!switchingDraft && c && !ctx.fn.inactiveDraft(c) && prevStep >= 1 && prevStep <= 3 && stepNum === prevStep + 1) {
+      if (ctx.fn.forkBranchOnStepForward?.(c, prevStep)?.blocked) return syncStepperUI(c);
     }
-    if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
-    if (prevStep === 1 && stepNum !== 1 && (!c.analysisDone || runningStepState[1])) {
-      runningStepState[1] = false;
-      bridge.stopCaseAnalysis();
-      if (analysingEl) delete analysingEl.dataset.renderedKey;
-    }
-    if (prevStep === 2 && stepNum !== 2 && (c.evidenceAnalysedChart !== (c.selectedChart || 'KNIA-205') || runningStepState[2])) {
-      runningStepState[2] = false;
-      bridge.stopStep2Analysis?.();
-      if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
-    }
-    if (prevStep === 3 && stepNum !== 3) {
-      const ch = KNIA_CHART_CATALOG.find((x) => x.code === (c.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
-      const sig = ctx.fn.getStep3Signature(
-        ch,
-        ctx.fn.getSelectedEvidenceList(c, ch),
-        ctx.fn.getSelectedStatementsList ? ctx.fn.getSelectedStatementsList(c) : [],
-        c
-      );
-      if (c.step3AnalysedKey !== sig || runningStepState[3]) {
-        runningStepState[3] = false;
-        bridge.stopStep3Analysis?.();
-        if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;
+    // Check the destination draft after the existing branch decision.
+    if (c && !ctx.fn.inactiveDraft(c) && stepNum > prevStep && !isAnalysing(c, stepNum)) {
+      const startsAnalysis = (stepNum === 2 && c.evidenceAnalysedChart !== c.selectedChart)
+        || (stepNum === 3 && !c.step3AnalysedKey);
+      if (startsAnalysis && warnIfBusy(ctx, c)) {
+        syncStepperUI(c);
+        return;
       }
     }
+    if (c && stepNum !== prevStep) delete store.compareOpenByCase[c.id];
+    // Only the current step owns the shared video overlay. Detach its view
+    // on navigation while the draft clock keeps running independently.
+    if (prevStep !== stepNum && runningStepState[prevStep]) detachAnalysisView(prevStep);
     if (prevStep !== stepNum) {
       if (prevStep in stoppedStepState) stoppedStepState[prevStep] = null;
       ctx.fn.hideCondThumbTip();
@@ -403,6 +413,14 @@ export function registerStepper(ctx) {
   const openCaseWorkbench = (caseId, respectClosedPrompt = true) => {
     const c = getCase(caseId);
     if (!c) return;
+    if (c.id !== caseId) {
+      showUxToast('This case is no longer available.', 4000, 'info');
+      return;
+    }
+    if (c.accessRevoked) {
+      showUxToast('You no longer have access to this case.', 5200, 'warning');
+      return;
+    }
     if (respectClosedPrompt && c.isClosed) {
       const dlg = dialogs.closedEntry;
       if (dlg) {
@@ -440,6 +458,10 @@ export function registerStepper(ctx) {
     bridge.setScrubberValue(targetInitialSec);
     if (bridge.detailCaseIdEl) bridge.detailCaseIdEl.textContent = c.id;
 
+    if (ctx.fn.inactiveDraft(c) && c.versioning.activeDraftId) {
+      ctx.fn.selectVersionNode(c, c.versioning.activeDraftId);
+      return;
+    }
     const locks = getStepLockInfo(c);
     const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
     let initialStep = (!c.analysisDone || ctx.fn.getDisabledChartRuleForCase?.(c)) ? 1 : (stageInfo.step || 1);
@@ -449,7 +471,7 @@ export function registerStepper(ctx) {
     if (analysingEl) delete analysingEl.dataset.renderedKey;
     if (step2AnalysingEl) delete step2AnalysingEl.dataset.renderedKey;
     if (step3AnalysingEl) delete step3AnalysingEl.dataset.renderedKey;
-    selectStep(initialStep);
+    selectStep(draftAnalysisStep(c) || initialStep, { switchingDraft: true });
     ctx.fn.syncAutoModeToggle?.(c);
     ctx.fn.syncHeaderVersionChip?.(c);
     ctx.fn.renderCaseHistoryDock?.(c);

@@ -61,7 +61,8 @@
 
 .ds-detail-workspaces {
   --agent-panel-w: min(500px, 46vw);
-  --video-panel-w: 600px;
+  --video-panel-w: 48%;
+  --video-panel-size: clamp(280px, var(--video-panel-w), min(760px, calc(100% - 360px)));
   position: relative;
   display: flex;
   flex-direction: row;
@@ -79,8 +80,8 @@
 }
 
 .ds-detail-workspace--secondary {
-  flex: 0 0 clamp(280px, var(--video-panel-w, 600px), min(760px, calc(100% - 360px)));
-  width: clamp(280px, var(--video-panel-w, 600px), min(760px, calc(100% - 360px)));
+  flex: 0 0 var(--video-panel-size);
+  width: var(--video-panel-size);
   max-width: 760px;
   min-width: 0;
   min-height: 0;
@@ -92,8 +93,6 @@
   transform: translateX(0);
   visibility: visible;
   transition:
-    flex-basis 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    width 280ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
     border-right-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -172,6 +171,12 @@
 }
 
 @media (min-width: 901px) {
+  /* Only animate the explicit Step 4 reveal, never viewport or splitter changes. */
+  .ds-detail-workspaces[data-s4-video-open="true"]:not([data-resizing="true"]) > .ds-detail-workspace--secondary {
+    transition-property: opacity, transform, border-right-color, border-right-width, visibility, flex-basis, width;
+    transition-duration: 220ms, 280ms, 220ms, 220ms, 0s, 280ms, 280ms;
+  }
+
   .ds-main[data-agent-open="true"] .ds-workspace-view:not([data-view="case-detail"]) > :not(.ds-workspace-header) {
     width: auto;
     margin-right: var(--agent-panel-w);

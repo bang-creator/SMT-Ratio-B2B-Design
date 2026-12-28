@@ -13,7 +13,7 @@ import { ICON_ARCHIVE_CASE, ICON_EDIT_CASE } from '../../data/icons.js';
 import { createTablePagination } from '../../shared/table-pagination.js';
 
 export function registerCaseQueue(ctx) {
-  const { bridge, getCase, logActivity, store } = ctx;
+  const { bridge, getCase, store } = ctx;
 
   const hydrateStaticRatioBars = () => {
     document.querySelectorAll('[data-ux-static-ratio]').forEach((barEl) => {
@@ -194,6 +194,7 @@ export function registerCaseQueue(ctx) {
     const gridCardsHtml = [];
 
     store.cases.forEach((c, idx) => {
+      if (c.accessRevoked) return;
       const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
       const thumbSrc = c.thumb || `./assets/video-thumbs/cam-0${(idx % 4) + 1}.jpg`;
       const scenarioTitle = getCaseScenarioTitle(c);
@@ -312,7 +313,7 @@ export function registerCaseQueue(ctx) {
       const row = archBtn.closest('tr[data-case-row]');
       const caseId = row?.dataset.caseId || row?.querySelector('code')?.textContent?.trim();
       const c = getCase(caseId);
-      if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
+      ctx.fn.requestCaseAction(c, 'archive');
       return;
     }
     if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
@@ -346,7 +347,7 @@ export function registerCaseQueue(ctx) {
       const card = archBtn.closest('[data-case-card]');
       const caseId = card?.dataset.caseId;
       const c = getCase(caseId);
-      if (c) { c.archived = true; logActivity(c.id, 'OTHER', 'Archived case', 'Adjuster'); renderCaseQueueRows(); }
+      ctx.fn.requestCaseAction(c, 'archive');
       return;
     }
     if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;

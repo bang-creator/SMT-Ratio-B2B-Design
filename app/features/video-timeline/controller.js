@@ -1081,6 +1081,7 @@ export function initVideoTimeline({ detailView } = {}) {
     setVideoFullView,
     isVideoFullView: () => isVideoFullView,
     setScrubberValue,
+    getCameraStart: camId => CAM_SOURCES[camId]?.masterStartSec ?? 0,
     seekCamera(camId, masterSec) {
       setVideoPlaying(false);
       setMasterTime(masterSec);

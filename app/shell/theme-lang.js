@@ -1,3 +1,4 @@
+import { avatarSrc } from '../shared/avatar.js';
 export function initThemeAndLang(SMT_RATIO_APP) {
   const THEME_STORAGE_KEY = 'smt-theme-pref';
   const urlParams = new URLSearchParams(window.location.search);
@@ -97,6 +98,9 @@ export function initThemeAndLang(SMT_RATIO_APP) {
   });
 
   const accountMenu = document.querySelector('[data-ux-account-menu]');
+  accountMenu?.querySelectorAll('img.ds-avatar').forEach((avatar) => {
+    avatar.src = avatarSrc(accountMenu.querySelector('.ds-sidebar__account-title').textContent);
+  });
   accountMenu?.addEventListener('ds-select', (event) => {
     if (event.detail?.value === 'logout') {
       window.location.assign('./login.html');

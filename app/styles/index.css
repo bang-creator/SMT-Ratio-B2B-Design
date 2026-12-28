@@ -21,10 +21,13 @@
 @import "./agent-qpop.css";
 @import "./rule-management.css";
 @import "./ai-quality.css";
+@import "./administration.css";
 @import "./reduced-motion.css";
 @import "./shell-sidebar.css";
 @import "./shell-home.css";
 @import "./shell-detail-video.css";
 @import "./case-versioning.css";
+@import "./collaboration.css";
 @import "./shell-agent.css";
 @import "./shell-responsive.css";
+@import "./video-understanding.css";

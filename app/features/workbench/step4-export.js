@@ -49,6 +49,7 @@ import {
   renderReferenceStatementsListHtml,
 } from '../../shared/party-statements.js';
 import { buildCaseFacts, caseHasVideo, getSelectedFacts } from '../../shared/case-facts.js';
+import { syncExportEdit } from './collaboration.js';
 
 export function registerStep4Export(ctx) {
   const {
@@ -63,7 +64,7 @@ export function registerStep4Export(ctx) {
   let editDialogBound = false;
   let pendingConfirmation = null;
 
-  const getChartForCase = (c) =>
+  const getChartForCase = (c) => c?.videoChart ||
     KNIA_CHART_CATALOG.find((x) => x.code === (c?.selectedChart || 'KNIA-205')) || KNIA_CHART_CATALOG[0];
 
   const getSelectedEvidence = (c, chart) =>
@@ -530,6 +531,7 @@ export function registerStep4Export(ctx) {
 
   const AI_RUN_MS = 1800;
   const aiTimers = new Map();
+  ctx.fn.exportRunning = (c, id) => [...aiTimers.keys()].some(key => key.startsWith(`${c.id}:${id}:`));
 
   const renderAiStatusHtml = (st, key) => {
     const done = st?.aiRun?.[key] === 'done';
@@ -540,16 +542,19 @@ export function registerStep4Export(ctx) {
   };
 
   const scheduleAiRuns = (c, st, rootEl) => {
-    st.aiRun = st.aiRun || {};
+    if (ctx.fn.inactiveDraft(c)) return;
+    const draft = c.versioning.activeNodeId;
+    const status = st.aiRun;
     rootEl.querySelectorAll('[data-ux-s4-ai-key]').forEach((el) => {
       const key = el.dataset.uxS4AiKey;
       if (st.aiRun[key] === 'done') return;
-      const timerKey = `${c.id}:${key}`;
+      const timerKey = `${c.id}:${draft}:${key}`;
       if (aiTimers.has(timerKey)) return;
       aiTimers.set(timerKey, setTimeout(() => {
         aiTimers.delete(timerKey);
-        st.aiRun[key] = 'done';
-        if (ctx.getCase && ctx.getCase()?.id !== c.id) return;
+        if (!ctx.fn.exportRunning(c, draft)) ctx.fn.dismissFinishedProgress(c, draft);
+        status[key] = 'done';
+        if (ctx.store.activeCaseId !== c.id || c.versioning.activeNodeId !== draft || ctx.store.activeStep !== 4) return;
         ctx.fn.stepPanels[4]?.querySelectorAll(`[data-ux-s4-ai-key="${key}"]`).forEach((live) => {
           live.outerHTML = renderAiStatusHtml(st, key);
         });
@@ -677,13 +682,10 @@ export function registerStep4Export(ctx) {
     });
 
     saveBtn?.addEventListener('click', () => {
-      if (!activeEditTarget) {
-        closeDialogSmooth(dlg);
-        return;
-      }
+      if (!activeEditTarget || (ctx.store.activeNav === 'video-detail') !== Boolean(activeEditTarget.caseRef?.videoChart)) return;
       const { caseRef, scope, key, label, mode } = activeEditTarget;
       const st = ensureExportState(caseRef);
-      if (scope === 'report' && (caseRef.isClosed || st.reportStatus !== 'draft')) {
+      if (scope === 'report' && (ctx.fn.isViewOnly(caseRef) || st.reportStatus !== 'draft')) {
         activeEditTarget = null;
         closeDialogSmooth(dlg);
         showUxToast('Create a new report version before editing.');
@@ -979,7 +981,7 @@ export function registerStep4Export(ctx) {
                     <ds-button variant="secondary" data-ux-s4-events-cancel>Cancel</ds-button>
                     <ds-button variant="primary" data-ux-s4-events-save>Save</ds-button>
                   </div>
-                ` : (!c.isClosed ? `<ds-button variant="secondary" data-ux-s4-events-edit aria-label="Edit main events">Edit</ds-button>` : '')}
+                ` : (!ctx.fn.isViewOnly(c) ? `<ds-button variant="secondary" data-ux-s4-events-edit aria-label="Edit main events">Edit</ds-button>` : '')}
               </div>
               ${editing ? `
                 <div class="ux-s4-inline-editor">
@@ -1210,7 +1212,7 @@ export function registerStep4Export(ctx) {
                     </div>
                   ` : `
                     <span class="ux-s4-detail-item__val">${esc(item.value)}</span>
-                    ${c.isClosed ? '' : `<div class="ux-s4-detail-item__actions"><ds-button variant="secondary" data-ux-s4-uncertainty-edit="${item.key}" aria-label="${esc(item.label)}">Edit</ds-button></div>`}
+                    ${ctx.fn.isViewOnly(c) ? '' : `<div class="ux-s4-detail-item__actions"><ds-button variant="secondary" data-ux-s4-uncertainty-edit="${item.key}" aria-label="${esc(item.label)}">Edit</ds-button></div>`}
                   `}
                 </div>
               `).join('')}
@@ -1567,6 +1569,40 @@ export function registerStep4Export(ctx) {
     openDialogSmooth(dialogs.exportConfirm);
   };
 
+  const markLinkRevoked = (link, actor) => {
+    link.status = 'revoked';
+    link.revokedBy = actor;
+    link.revokedAt = new Date().toTimeString().slice(0, 5);
+  };
+
+  const handleLinkAction = (c, val) => {
+    const st = syncExportStaleness(c);
+    const linkObj = getActiveLink(st);
+    const canMutateLink = !c.isClosed && isReportConfirmed(c, st);
+    if (val === 'revoke-link' && linkObj && canMutateLink && linkObj.status !== 'revoked') {
+      markLinkRevoked(linkObj, 'You');
+      logActivity(c.id, 'REPORT', `Revoked customer result link ${linkObj.id}`, 'Adjuster');
+      showUxToast('Result link revoked. Create a new link before sharing.');
+      renderStep4(c);
+    } else if (val === 'regen-link' && canMutateLink && st.notice.status === 'draft') {
+      st.notice.links.forEach((lk) => {
+        if (lk.status === 'active') lk.status = 'revoked';
+      });
+      const nextId = `v${st.notice.links.length + 1}`;
+      st.notice.links.unshift({
+        id: nextId,
+        url: `https://result.smtratio.app/r/${String(c.id || 'case').toLowerCase()}-${Math.random().toString(36).slice(2, 6)}`,
+        status: 'active',
+        createdAt: nowStamp(),
+        expiresAt: '2026-12-23 23:59',
+      });
+      st.notice.validationError = '';
+      logActivity(c.id, 'REPORT', `Created new customer result link ${nextId}`, 'Adjuster');
+      showUxToast('New link created. Review the notice before sending.');
+      renderStep4(c);
+    }
+  };
+
   const validateStep4NoticeReady = (c, st) => {
     const n = st.notice;
     const linkObj = getActiveLink(st);
@@ -1627,18 +1663,48 @@ export function registerStep4Export(ctx) {
         </div>
       </div>
     `;
-    pendingConfirmation = { type: 'notice', caseObj: c };
+    pendingConfirmation = { type: 'notice', caseObj: c, link: n.blocks.resultLink ? getActiveLink(st) : null };
     openDialogSmooth(dialogs.exportConfirm);
     bindPhoneCustomScrollbars(summary);
   };
 
+  const showRevokedLink = (c, link) => {
+    const dlg = dialogs.exportConfirm;
+    dlg.classList.remove('ux-dialog--notice-confirm');
+    setExportConfirmChrome('Result link revoked', 'Create new link');
+    const message = document.createElement('p');
+    message.className = 'ux-dialog__desc';
+    message.setAttribute('role', 'alert');
+    const reason = link.revokedBy
+      ? `${link.revokedBy} revoked the result link at ${link.revokedAt}.`
+      : 'The result link was revoked.';
+    message.textContent = `${reason} Your notice hasn’t been sent. Create a new link, then review the notice before sending.`;
+    dlg.querySelector('[data-ux-export-confirm-summary]').replaceChildren(message);
+    pendingConfirmation = { type: 'replace-link', caseObj: c };
+    dlg.querySelector('[data-ux-dialog-close]').focus();
+    renderStep4(c);
+  };
+
   dialogs.exportConfirm?.querySelector('[data-ux-export-confirm-submit]')?.addEventListener('click', () => {
     const pending = pendingConfirmation;
+    if (!pending || (ctx.store.activeNav === 'video-detail') !== Boolean(pending.caseObj?.videoChart)) return;
     pendingConfirmation = null;
-    closeDialogSmooth(dialogs.exportConfirm);
     const c = pending?.caseObj;
+    if (pending?.type === 'notice' && pending.link && !c.isClosed) {
+      // Simulate a single concurrent revocation at the final Send click.
+      if (pending.previewRevoke) markLinkRevoked(pending.link, 'Minh Tran');
+      if (pending.link.status === 'revoked') {
+        showRevokedLink(c, pending.link);
+        return;
+      }
+    }
+    closeDialogSmooth(dialogs.exportConfirm);
     if (!c || c.isClosed) return;
     const st = syncExportStaleness(c);
+    if (pending.type === 'replace-link') {
+      handleLinkAction(c, 'regen-link');
+      return;
+    }
     if (pending.type === 'notice') {
       if (!isReportConfirmed(c, st)) return;
       sendStep4Notice(c, false);
@@ -1782,7 +1848,7 @@ export function registerStep4Export(ctx) {
     const isConfirmed = isReportConfirmed(c, st);
     const isStale = !isConfirmed && st.reportStatus === 'stale';
     const isDraft = !isConfirmed && !isStale;
-    const canEdit = isDraft && !c.isClosed;
+    const canEdit = isDraft && !c.isClosed && !ctx.fn.inactiveDraft(c);
     const netDeltaText = formatDeltaText(snap.netModDelta);
     const liveChart = getChartForCase(c);
     const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';
@@ -1824,10 +1890,6 @@ export function registerStep4Export(ctx) {
     const refStatements = useFrozenSnap && Array.isArray(activeVerObj.snapshot.partyStatements)
       ? activeVerObj.snapshot.partyStatements
       : normalizePartyStatements(c.partyStatements);
-    const activeFieldReport = useFrozenSnap && 'fieldReport' in activeVerObj.snapshot
-      ? activeVerObj.snapshot.fieldReport
-      : c.fieldReport;
-
     return `
       <div class="ux-s4-stack">
         ${bannerHtml}
@@ -1985,14 +2047,6 @@ export function registerStep4Export(ctx) {
                     </div>
                   </div>
                 ` : `
-                  <p class="ux-s4-aside-desc">${isConfirmed ? 'Confirmed version saved to Case history. Export PDF does not create a new version.' : 'Export PDF anytime without creating a version. Click Confirm report to save a Confirmed version.'}</p>
-                  ${activeFieldReport?.fileName ? `
-                    <div class="ux-s4-report-link">
-                      <span class="ux-s4-report-link__icon" aria-hidden="true">${ICON_FIELD_REPORT}</span>
-                      <span class="ux-s4-report-link__name">${esc(activeFieldReport.fileName)}</span>
-                      ${activeFieldReport.status === 'ready' ? '<ds-button variant="secondary" data-ux-s4-act="open-field-report">Open</ds-button>' : ''}
-                    </div>
-                  ` : ''}
                   <div class="ux-s4-status-actions">
                     <ds-button variant="secondary" block data-ux-s4-act="preview-report">Preview report</ds-button>
                     <ds-button variant="secondary" block data-ux-s4-act="export-pdf">${ICON_EXPORT_DOC}<span>Export PDF</span></ds-button>
@@ -2071,7 +2125,7 @@ export function registerStep4Export(ctx) {
                     ? (!c.isClosed && n.status === 'draft'
                       ? `<ds-button variant="secondary" data-ux-s4-act="regen-link">Create new link</ds-button>`
                       : '')
-                    : `<ds-button variant="ghost" class="ux-s4-link-revoke" data-ux-s4-act="revoke-link" ${editAttr ? 'disabled' : ''}>Revoke access</ds-button>`}
+                    : `<ds-button variant="ghost" class="ux-s4-link-revoke" data-ux-s4-act="revoke-link" ${c.isClosed ? 'disabled' : ''}>Revoke access</ds-button>`}
                 </div>
                 <div class="ux-s4-link-box__meta ux-num">
                   ${linkBad ? `Link ${esc(linkLabel.toLowerCase())}` : `Expires ${esc(link?.expiresAt || '')}`}
@@ -2143,6 +2197,9 @@ export function registerStep4Export(ctx) {
     const snap = computeSourceSnapshot(c);
     const closeDisposition = c.closeReason || 'Mutual settlement';
     const vInfo = ctx.fn.getActiveVersionNode?.(c);
+    st.aiByVersion ??= {};
+    st.aiRun = st.aiByVersion[c.versioning.activeNodeId] ??= {};
+    if (ctx.fn.inactiveDraft(c)) st.aiRun = { mainEvents: 'done', noticeResult: 'done' };
     const reportTabBadge = vInfo?.isConfirmed && st.reportStatus === 'confirmed' ? vInfo.node.ver : (st.reportStatus === 'stale' ? st.currentVer : (vInfo?.node?.label || st.currentVer));
     const noticeUnlocked = isReportConfirmed(c, st);
     const reportTabTone = noticeUnlocked ? 'green' : (st.reportStatus === 'stale' ? 'yellow' : 'blue');
@@ -2182,6 +2239,7 @@ export function registerStep4Export(ctx) {
       </div>
     `;
 
+    syncExportEdit(ctx, c, panel, st.activeTab);
     const stepperH = Math.round(document.querySelector('.ux-stepper')?.getBoundingClientRect().height || 118);
     panel.style.setProperty('--ux-s4-sticky-top', `${stepperH}px`);
 
@@ -2244,6 +2302,7 @@ export function registerStep4Export(ctx) {
       }
       if ((next === 'report' || next === 'notice') && next !== st.activeTab) {
         st.activeTab = next;
+        syncExportEdit(ctx, c, panel, next);
         ctx.fn.renderFloatBar(c);
       }
     });
@@ -2252,7 +2311,7 @@ export function registerStep4Export(ctx) {
       btn.addEventListener('click', () => openReadOnlySectionModal(c, btn.dataset.uxS4ViewSection));
     });
 
-    const canEdit = !c.isClosed && st.reportStatus === 'draft';
+    const canEdit = !c.isClosed && !ctx.fn.inactiveDraft(c) && st.reportStatus === 'draft';
     const syncKniaBody = () => {
       const kniaRoot = panel.querySelector('[data-ux-s4-knia]');
       if (!kniaRoot) return;
@@ -2474,33 +2533,6 @@ export function registerStep4Export(ctx) {
       });
     });
 
-    const handleLinkAction = (val) => {
-      const linkObj = getActiveLink(st);
-      const canMutateLink = !c.isClosed && isReportConfirmed(c, st) && st.notice.status === 'draft';
-      if (val === 'revoke-link' && linkObj && canMutateLink && linkObj.status !== 'revoked') {
-        linkObj.status = 'revoked';
-        logActivity(c.id, 'REPORT', `Revoked customer result link ${linkObj.id}`, 'Adjuster');
-        showUxToast('Result link revoked. Create a new link before sharing.');
-        renderStep4(c);
-      } else if (val === 'regen-link' && canMutateLink) {
-        st.notice.links.forEach((lk) => {
-          if (lk.status === 'active') lk.status = 'revoked';
-        });
-        const nextId = `v${st.notice.links.length + 1}`;
-        st.notice.links.unshift({
-          id: nextId,
-          url: `https://result.smtratio.app/r/${String(c.id || 'case').toLowerCase()}-${Math.random().toString(36).slice(2, 6)}`,
-          status: 'active',
-          createdAt: nowStamp(),
-          expiresAt: '2026-12-23 23:59',
-        });
-        st.notice.validationError = '';
-        logActivity(c.id, 'REPORT', `Created new customer result link ${nextId}`, 'Adjuster');
-        showUxToast(`Created new active result link (${nextId}).`);
-        renderStep4(c);
-      }
-    };
-
     panel.querySelectorAll('[data-ux-s4-act]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const act = btn.dataset.uxS4Act;
@@ -2528,9 +2560,7 @@ export function registerStep4Export(ctx) {
         } else if (act === 'new-version') createNewStep4ReportVersion(c);
         else if (act === 'export-pdf') exportStep4Pdf(c, false);
         else if (act === 'open-case-history') ctx.fn.openCaseHistoryDock?.();
-        else if (act === 'open-field-report') {
-          if (c.fieldReport) ctx.fn.openFieldReportPreview?.(c.fieldReport);
-        } else if (act === 'mark-stmt-reviewed') {
+        else if (act === 'mark-stmt-reviewed') {
           c.step4StatementsUpdated = false;
           renderStep4(c);
         }
@@ -2547,8 +2577,8 @@ export function registerStep4Export(ctx) {
           else renderStep4(c);
           ctx.fn.renderFloatBar(c);
         } else if (act === 'copy-link' && linkObj) copySecureLink(linkObj.url);
-        else if (act === 'revoke-link') handleLinkAction('revoke-link');
-        else if (act === 'regen-link') handleLinkAction('regen-link');
+        else if (act === 'revoke-link') handleLinkAction(c, 'revoke-link');
+        else if (act === 'regen-link') handleLinkAction(c, 'regen-link');
         else if (act === 'preview-notice') openStep4PreviewModal(c, 'notice');
         else if (act === 'approve-notice') approveStep4Notice(c);
         else if (act === 'cancel-send') {
@@ -2615,6 +2645,10 @@ export function registerStep4Export(ctx) {
     const st = syncExportStaleness(c);
     if (!isReportConfirmed(c, st)) return;
     const n = st.notice;
+    if (!validateStep4NoticeReady(c, st)) {
+      renderStep4(c);
+      return;
+    }
     const isPartialFail = Boolean(allowPartialFail && n.channels.kakao);
     const chList = [n.channels.email ? 'Email' : '', n.channels.kakao ? 'Kakao' : ''].filter(Boolean).join(' + ');
     n.channelResults = {
@@ -2671,6 +2705,11 @@ export function registerStep4Export(ctx) {
   ctx.fn.openExportReportPreview = (c, _heading) => openStep4PreviewModal(c, 'report');
   ctx.fn.confirmStep4Report = confirmStep4Report;
   ctx.fn.confirmStep4Notice = confirmStep4Notice;
+  ctx.fn.previewLinkRevoked = (c) => {
+    ctx.fn.goToStep4Notice(c);
+    confirmStep4Notice(c);
+    if (pendingConfirmation?.type === 'notice') pendingConfirmation.previewRevoke = true;
+  };
   ctx.fn.createNewStep4ReportVersion = createNewStep4ReportVersion;
   ctx.fn.approveStep4Notice = approveStep4Notice;
   ctx.fn.sendStep4Notice = sendStep4Notice;

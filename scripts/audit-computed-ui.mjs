@@ -325,8 +325,8 @@ async function auditTheme(browser, baseUrl, theme) {
       check(!dockStats.cardClippedRightOrBottom, '.ux-ch-card clipping', String(dockStats.cardClippedRightOrBottom), 'false');
     }
 
-    // 4. Delete confirmation modal audit
-    await page.locator('[data-ux-ch-del-draft="draft-1"]').click();
+    // 4. Draft 1 is busy. Use the view-only draft for the delete confirmation audit.
+    await page.locator('[data-ux-ch-del-draft="draft-2"]').click();
     await page.waitForTimeout(200);
     const modalStats = await page.evaluate(() => {
       const { contrast, resolveTextColor, getInnerBtn } = window.__dsAudit;

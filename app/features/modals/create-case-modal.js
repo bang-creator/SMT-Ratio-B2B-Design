@@ -1,3 +1,4 @@
+import { previewCaseEdit } from '../workbench/collaboration.js';
 import {
   PARTY_STATEMENT_ROLES,
   POLICY_DIRECTORY,
@@ -83,8 +84,25 @@ export function registerCreateCaseModal(ctx) {
       syncCreateAutoModeUI();
     });
 
+    const sourceNotice = createDlg.querySelector('.ux-source-notice');
+    const videoSignature = () => JSON.stringify(newCaseState.videoRows.filter(r => r.file)
+      .map(({slot, file}) => [slot, file.name, file.sizeMb, file.localFile?.lastModified]));
+    const reportSignature = () => [serializeFieldReport(newCaseState.fieldReport), newCaseState.fieldReport?.uploadedAt].join('|');
+    const sourceChanged = () => summaryInputEl.value.trim() !== newCaseState.initialSummary
+      || reportSignature() !== newCaseState.initialFieldReportSig
+      || videoSignature() !== newCaseState.initialVideos;
+    const updateSourceNotice = () => {
+      if (newCaseState.mode !== 'edit') return;
+      sourceNotice.hidden = !newCaseState.branchLabel || !sourceChanged();
+    };
+
     const setCreateModalMode = (mode) => {
+      // Programmatic dialog closes need not emit ds-close. Reset the shared form on every entry.
+      videoSubmit = null;
+      autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Runs Steps 1–4 automatically using recommended defaults.');
+      sourceNotice.hidden = true;
       newCaseState.mode = mode === 'edit' ? 'edit' : 'create';
+      createDlg.setAttribute('label', mode === 'edit' ? 'Edit case' : 'Create new case');
       if (createTitleEl) createTitleEl.textContent = newCaseState.mode === 'edit' ? 'Edit case' : 'Create new case';
       if (createSubmitBtn) createSubmitBtn.textContent = newCaseState.mode === 'edit' ? 'Save changes' : 'Create case';
       if (autoModeBtn) autoModeBtn.hidden = newCaseState.mode === 'edit';
@@ -92,11 +110,13 @@ export function registerCreateCaseModal(ctx) {
 
     const summaryBoxEl = createDlg?.querySelector('[data-ux-cc-summary-box]');
     const summaryInputEl = createDlg?.querySelector('#ux-cc-summary');
+    let videoSubmit = null;
     const summaryDoneBtn = createDlg?.querySelector('[data-ux-cc-summary-done]');
     const summaryAnalyzingEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing]');
     const summaryAnalyzingTextEl = createDlg?.querySelector('[data-ux-cc-summary-analyzing-text]');
 
     const renderSummaryState = (state, { analyzingText = 'AI analyzing clip...' } = {}) => {
+      updateSourceNotice();
       newCaseState.summaryState = state;
       if (summaryBoxEl) summaryBoxEl.dataset.aiState = state;
       if (summaryAnalyzingTextEl) summaryAnalyzingTextEl.textContent = analyzingText;
@@ -128,6 +148,7 @@ export function registerCreateCaseModal(ctx) {
     };
 
     const triggerCreateSummaryAnalysis = (changedSlotNo, { fromReport = false } = {}) => {
+      updateSourceNotice();
       if (newCaseState.summaryTimer) {
         window.clearTimeout(newCaseState.summaryTimer);
         newCaseState.summaryTimer = null;
@@ -166,7 +187,9 @@ export function registerCreateCaseModal(ctx) {
           renderSummaryState(newCaseState.lastGoodSummary ? 'ready' : 'idle');
           return;
         }
-        const nextSummary = buildAiSummaryFromSlots(latestValid, latestReport);
+        const nextSummary = videoSubmit
+          ? [...latestValid.map(row => row.file.name), latestReport?.fileName].filter(Boolean).join(' · ')
+          : buildAiSummaryFromSlots(latestValid, latestReport);
         newCaseState.lastGoodSummary = nextSummary;
         if (summaryInputEl) {
           summaryInputEl.value = nextSummary;
@@ -189,6 +212,7 @@ export function registerCreateCaseModal(ctx) {
     });
 
     summaryInputEl?.addEventListener('input', () => {
+      updateSourceNotice();
       if (newCaseState.summaryState === 'analyzing') return;
       if (summaryInputEl.value.trim()) {
         if (newCaseState.summaryState === 'done' || newCaseState.summaryState === 'idle') {
@@ -635,7 +659,6 @@ export function registerCreateCaseModal(ctx) {
       const container = createDlg?.querySelector('[data-ux-create-slots]');
       if (!container) return;
       syncAddVideoBtn();
-
       if (newCaseState.videoRows.length === 0) {
         container.innerHTML = renderUploadZoneHtml({
           action: 'camera-clips',
@@ -825,6 +848,7 @@ export function registerCreateCaseModal(ctx) {
     };
 
     const renderCreateReport = () => {
+      updateSourceNotice();
       if (!reportContainerEl) return;
       const report = newCaseState.fieldReport;
       const hasValidVideo = newCaseState.videoRows.some((r) => r.file && r.valid && Number(r.slot) > 0);
@@ -1075,14 +1099,41 @@ export function registerCreateCaseModal(ctx) {
       if (errBox) errBox.textContent = '';
     });
 
-    ctx.state.openCaseEditModal = (caseId) => {
+    const loadSources = (c) => {
+      const presentVids = (c.videos || []).filter((v) => v.present && v.name && v.name !== 'Empty slot');
+      if (presentVids.length > 0) {
+        newCaseState.videoRows = presentVids.map((v, idx) => ({
+          rowId: `v-edit-${v.slot}-${idx}`,
+          slot: Number(v.slot),
+          isDefault: false,
+          file: {
+            localFile: v.localFile,
+            name: v.name,
+            durationSec: Number(v.durationSec) || 24,
+            sizeMb: Number(v.sizeMb) || 35,
+          },
+          valid: true,
+          error: '',
+        }));
+      } else {
+        newCaseState.videoRows = makeDefaultVideoRows();
+      }
+
+      const clonedStmts = normalizePartyStatements(c.partyStatements).map((s) => ({ ...s }));
+      newCaseState.statements = clonedStmts;
+      newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
+
+      newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
+    };
+
+    const openCaseEdit = (c, submit = null) => {
       if (!createDlg) return;
-      const c = getCase(caseId);
-      if (!c) return;
+      if (!c || c.accessRevoked) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
       newCaseState.editingCaseId = c.id;
       setCreateModalMode('edit');
+      videoSubmit = submit;
 
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
@@ -1108,31 +1159,12 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.draftAccidentMinute = newCaseState.accidentMinute;
       syncCreateDateTimeUI();
 
-      const presentVids = (c.videos || []).filter((v) => v.present && v.name && v.name !== 'Empty slot');
-      if (presentVids.length > 0) {
-        newCaseState.videoRows = presentVids.map((v, idx) => ({
-          rowId: `v-edit-${v.slot}-${idx}`,
-          slot: Number(v.slot),
-          isDefault: false,
-          file: {
-            localFile: v.localFile,
-            name: v.name,
-            durationSec: Number(v.durationSec) || 24,
-            sizeMb: Number(v.sizeMb) || 35,
-          },
-          valid: true,
-          error: '',
-        }));
-      } else {
-        newCaseState.videoRows = makeDefaultVideoRows();
-      }
-
-      const clonedStmts = normalizePartyStatements(c.partyStatements).map((s) => ({ ...s }));
-      newCaseState.statements = clonedStmts;
-      newCaseState.initialStatementsSig = serializePartyStatements(clonedStmts);
-
-      newCaseState.fieldReport = c.fieldReport ? JSON.parse(JSON.stringify(c.fieldReport)) : null;
-      newCaseState.initialFieldReportSig = serializeFieldReport(newCaseState.fieldReport);
+      loadSources(c);
+      newCaseState.initialFieldReportSig = reportSignature();
+      newCaseState.initialVideos = videoSignature();
+      newCaseState.initialSummary = (c.summary || '').trim();
+      newCaseState.branchLabel = submit ? '' : ctx.fn.sourceBranchLabel(c);
+      sourceNotice.textContent = `Saving will start Step 1 in a new draft. ${newCaseState.branchLabel} will keep its original inputs and results.`;
 
       if (summaryInputEl) {
         summaryInputEl.value = c.summary || '';
@@ -1146,10 +1178,16 @@ export function registerCreateCaseModal(ctx) {
       renderCreateSlots();
       renderCreateReport();
       renderCreateStatements();
+      if (submit) {
+        createDlg.querySelector('[data-edit-message]').hidden = true;
+        createSubmitBtn.textContent = 'Re-analyse';
+      } else previewCaseEdit(createDlg, c, ctx);
       openDialogSmooth(createDlg);
     };
 
-    document.querySelector('[data-action="create-case"]')?.addEventListener('click', () => {
+    ctx.state.openCaseEditModal = caseId => openCaseEdit(getCase(caseId));
+
+    const openNewCase = (submit = null) => {
       if (!createDlg) return;
       closeCcDateTimePicker();
       resetNewCaseSlots();
@@ -1174,13 +1212,21 @@ export function registerCreateCaseModal(ctx) {
       newCaseState.draftAccidentHour = '';
       newCaseState.draftAccidentMinute = '';
       syncCreateDateTimeUI();
+      videoSubmit = submit;
+      if (submit) {
+        createDlg.querySelector('[data-edit-message]').hidden = true;
+        autoModeBtn?.closest('ds-tooltip')?.setAttribute('text', 'Opens Negotiation after analysis when no input is needed.');
+      }
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
       renderCreateSlots();
       renderCreateReport();
       renderCreateStatements();
       openDialogSmooth(createDlg);
-    });
+    };
+
+    ctx.fn.openVideoUnderstandingCreateModal = (source, submit) => source ? openCaseEdit(source, submit) : openNewCase(submit);
+    document.querySelector('[data-action="create-case"]')?.addEventListener('click', () => openNewCase());
 
     createDlg?.querySelector('#ux-cc-policy')?.addEventListener('input', () => {
       newCaseState.policyVerified = false;
@@ -1200,6 +1246,7 @@ export function registerCreateCaseModal(ctx) {
 
     createDlg?.querySelector('[data-ux-create-form]')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (e.currentTarget.inert) return;
       const errBox = createDlg.querySelector('[data-ux-create-error]');
       if (errBox) errBox.textContent = '';
 
@@ -1228,6 +1275,25 @@ export function registerCreateCaseModal(ctx) {
             ? newCaseState.fieldReport.excerpts
             : buildDefaultExcerptsFromReport(cleanName, { id: cidFallback, location: locFallback }),
         };
+      }
+
+      if (videoSubmit) {
+        const submit = videoSubmit;
+        const sources = {
+          autoMode: newCaseState.autoMode,
+          policyNo: createDlg.querySelector('#ux-cc-policy').value.trim(),
+          customerName: createDlg.querySelector('#ux-cc-customer').value.trim(),
+          plate: createDlg.querySelector('#ux-cc-plate').value.trim(),
+          location: createDlg.querySelector('#ux-cc-location').value.trim(),
+          accidentTime: ccTimeHiddenEl?.value || '',
+          videos: normalizeCaseVideosFromRows(validFiles),
+          fieldReport: newCaseState.fieldReport,
+          partyStatements: normalizePartyStatements(newCaseState.statements.filter(s => s.statement?.trim())),
+          summary: summaryInputEl.value.trim(),
+        };
+        closeDialogSmooth(createDlg);
+        submit(sources);
+        return;
       }
 
       const nextNum = 149 + store.cases.length - 8;
@@ -1291,7 +1357,10 @@ export function registerCreateCaseModal(ctx) {
       if (newCaseState.mode === 'edit' && newCaseState.editingCaseId) {
         const targetCase = getCase(newCaseState.editingCaseId);
         const statementsChanged = serializePartyStatements(nextStatements) !== newCaseState.initialStatementsSig;
-        const reportChanged = serializeFieldReport(nextReport) !== newCaseState.initialFieldReportSig;
+        const reportChanged = reportSignature() !== newCaseState.initialFieldReportSig;
+        const needsBranch = targetCase && newCaseState.branchLabel && sourceChanged();
+        const branch = needsBranch ? ctx.fn.branchForSourceEdit(targetCase) : null;
+        if (needsBranch && !branch) return;
         const prevHasVideo = Boolean(targetCase?.videos?.some((v) => v.present));
         const nextVideos = normalizeCaseVideosFromRows(validFiles, targetCase?.videos);
         const nextHasVideo = nextVideos.some((v) => v.present);
@@ -1301,7 +1370,7 @@ export function registerCreateCaseModal(ctx) {
           targetCase.plate = plate;
           targetCase.accidentTime = accidentTime;
           targetCase.location = location;
-          targetCase.summary = summary;
+          targetCase.summary = rawSummary === newCaseState.initialSummary ? rawSummary : summary;
           targetCase.videos = nextVideos;
           targetCase.fieldReport = nextReport;
           targetCase.partyStatements = nextStatements;
@@ -1319,8 +1388,8 @@ export function registerCreateCaseModal(ctx) {
           const preservedContexts = (Array.isArray(targetCase.step1Contexts) ? targetCase.step1Contexts : [])
             .filter((item) => item.kind !== 'statement' && item.kind !== 'report');
           const sumCtx = preservedContexts.find((ctxItem) => ctxItem.id === 'case-summary');
-          if (sumCtx) sumCtx.text = summary;
-          else if (summary) preservedContexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: summary });
+          if (sumCtx) sumCtx.text = targetCase.summary;
+          else if (targetCase.summary) preservedContexts.unshift({ id: 'case-summary', kind: 'text', label: 'Case summary', text: targetCase.summary });
           targetCase.step1Contexts = [...preservedContexts, ...toFieldReportContextItems(nextReport)];
           if (statementsChanged && (store.activeStep === 4 || targetCase.exportState?.reportStatus === 'draft')) {
             targetCase.step4StatementsUpdated = true;
@@ -1336,16 +1405,8 @@ export function registerCreateCaseModal(ctx) {
         setCreateModalMode('create');
         closeDialogSmooth(createDlg);
         ctx.fn.renderCaseQueueRows();
-        const isAiRunning = Boolean(ctx.fn.runningStepState?.[2] || ctx.fn.runningStepState?.[3]);
-        if (targetCase && reportChanged && isAiRunning) {
-          targetCase.pendingSourceReanalyse = {
-            reason: 'Field report updated',
-            stopAuto: Boolean(ctx.fn.isAutoRunningForCase?.(targetCase)),
-          };
-          showUxToast('Field report saved · Step 1 will re-analyse after this run.', 4000, 'info');
-          if (store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {
-            ctx.fn.renderBanners(targetCase);
-          }
+        if (branch) {
+          ctx.fn.startSourceAnalysis(targetCase, branch);
           return;
         }
         if (targetCase && store.activeNav === 'case-detail' && store.activeCaseId === targetCase.id) {

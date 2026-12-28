@@ -432,7 +432,7 @@ export function registerAgentStream(ctx) {
           ? 'Archived'
           : store.activeNav === 'rule-management'
             ? 'Ratio Config'
-            : 'Home');
+            : 'Case analysis');
 
     ctx.fn.agentHistoryMenuEl.innerHTML = `
       <div class="ux-agent-history-list ds-scrollbar" role="none">
@@ -441,7 +441,7 @@ export function registerAgentStream(ctx) {
           return `
           <button type="button" class="ux-agent-history-item" role="menuitemradio" aria-checked="${s.id === store.activeAgentSessionId}" data-active="${s.id === store.activeAgentSessionId}" data-agent-session-id="${esc(s.id)}">
             <span class="ux-agent-history-item__icon" aria-hidden="true">${ICON_CHAT_ALIGN}</span>
-            <span class="ux-agent-history-item__title">${esc(s.title)}</span>
+            <span class="ux-agent-history-item__title">${esc((s.title || '').replace(/^Home · /, 'Case analysis · '))}</span>
             ${relTime ? `<span class="ux-agent-history-item__time">${esc(relTime)}</span>` : ''}
           </button>
         `;
@@ -617,7 +617,7 @@ export function registerAgentStream(ctx) {
       const cleanSnippet = snippetText.length > 26 ? `${snippetText.slice(0, 26).trimEnd()}…` : snippetText;
       const viewPrefixMap = {
         global: 'System · ',
-        home: 'Home · ',
+        home: 'Case analysis · ',
         history: 'History · ',
         archived: 'Archived · ',
         'rule-management': 'Rules · ',
