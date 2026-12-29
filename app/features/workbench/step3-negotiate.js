@@ -74,6 +74,23 @@ function speedControls(f, locked) {
   return `${badge}<ds-select data-speed-level placeholder="Choose level" aria-label="Speeding level"></ds-select>`;
 }
 
+// Keep a read-only counterpart for each visible adjustment, including manual additions.
+function kniaComparison(factor, rules, chartCode) {
+  const { id, title, side, reference, category } = factor;
+  const card = { id: `knia-${id}`, title, side };
+  const ruleId = factor.catalogId === 'mod-speed-20' ? 'knia-32-1-severe' : reference?.ruleId;
+  const rule = ruleId ? rules.find(r => r.id === ruleId)
+    : rules.find(r => r.name === title) || rules.find(r =>
+      (category === 'substantial' || category === 'severe') && r.adjustmentType === category);
+  if (!rule?.enabled) {
+    return { ...card, referenceStatus: rule ? 'Disabled' : 'Needs review',
+      note: rule ? 'This KNIA rule is disabled in Ratio Config.' : 'No KNIA rule is mapped to this adjustment.' };
+  }
+  const detail = reference?.ruleId === rule.id ? reference.note : rule.details.condition;
+  const note = rule.chartCodes.includes(chartCode) ? detail : `Sample reference from ${rule.scopeLabel}. ${detail}`;
+  return { ...card, signedPct: rule.signedPct, category: rule.adjustmentType, note };
+}
+
 export function negotiationBoardHtml(ctx, c) {
   const { store } = ctx;
   const activeFactors = c.factors.filter((f) => !f.archivedUnder);
@@ -91,8 +108,10 @@ export function negotiationBoardHtml(ctx, c) {
       factor: f,
       sideKey,
       partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
-      signedLabel: f.manualSpeed && !f.catalogId ? '' : signedLabel,
-      badgesHtml: f.manualSpeed ? speedControls(f, ctx.fn.isViewOnly(c) || adjustmentEditor(f.id)) : renderModifierBadgesHtml(f),
+      signedLabel: f.referenceStatus || (f.manualSpeed && !f.catalogId) ? '' : signedLabel,
+      badgesHtml: f.referenceStatus
+        ? `<ds-badge pill tone="neutral">${f.referenceStatus}</ds-badge>`
+        : f.manualSpeed ? speedControls(f, ctx.fn.isViewOnly(c) || adjustmentEditor(f.id)) : renderModifierBadgesHtml(f),
       detailText,
       noteOpen,
       isClosed: reference || ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
@@ -118,10 +137,9 @@ export function negotiationBoardHtml(ctx, c) {
     `;
   };
   const refOpen = Boolean(c.kniaReferenceOpen);
-  const references = (c.kniaComparisons || []).flatMap(item => {
-    const rule = store.kniaAdjustments.find(rule => rule.id === item.ruleId);
-    return rule?.enabled ? [{ ...item, signedPct: rule.signedPct, category: rule.adjustmentType }] : [];
-  });
+  const references = c.videoChart
+    ? activeFactors.map(f => kniaComparison(f, store.kniaAdjustments, c.videoChart.code))
+    : [];
   return `
     <section class="ux-info-canvas ux-s4-stack" aria-label="Adjustments negotiation board">
       <div class="ux-kb-topbar">
@@ -139,7 +157,7 @@ export function negotiationBoardHtml(ctx, c) {
           <div class="ux-compare-collapse__inner">
             ${references.length ? `<div class="ux-ev-list" role="list" aria-label="KNIA reference">
               ${references.map(f => renderMatrixCardHtml(f, true)).join('')}
-            </div>` : '<p class="ux-subtitle">No enabled KNIA references for this scenario.</p>'}
+            </div>` : '<p class="ux-subtitle">No adjustments to compare.</p>'}
           </div>
         </div>` : ''}
       <div class="ux-kanban" data-ux-kanban aria-label="Negotiation adjustments board">

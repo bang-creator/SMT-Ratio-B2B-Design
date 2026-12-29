@@ -606,7 +606,9 @@ export function registerEvidenceTimeline(ctx) {
     }
 
     const isRaw = isRawVideoState(c);
-    const hasImpact = Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
+    const hasImpact = videoDetail
+      ? ctx.fn.hasVideoImpact(c)
+      : Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 
     if (videoDetail) {
       syncCameraPreviews(videoCanvasEl, c.videos, false);

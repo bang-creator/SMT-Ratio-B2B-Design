@@ -32,52 +32,72 @@ const sampleVideos = name => normalizeCaseVideosFromRows([{ slot: 1, file: { nam
 const clip = c => c.videos.find(v => v.present);
 const sample = c => !c.videos.some(v => v.localFile) && clip(c)?.slot === 1;
 const canExport = c => c.status === 'ready' || c.status === 'confirmed';
+const surfaceStatement = 'The road was dry where we passed each other.';
+const speedStatement = 'I accelerated as I entered the bend.';
 const sampleCase = id => ({
   id, plate: '12가 3456', step: 1, updated: '10:42', status: 'ready', conflict: true,
   videos: sampleVideos('front-snow.mp4'),
   fieldReport: {
     sample: true, fileName: 'Field report.pdf', fileType: 'pdf', sizeKb: 186, status: 'ready',
-    excerpts: [{ text: 'Narrow road with no center line.' }],
+    excerpts: [{ text: 'The road curves left before the tunnel. No center line is marked.' }],
   },
   partyStatements: [
-    { id: 'statement-1', party: 'counterparty', factType: '1-4', title: 'Road conditions', statement: 'There was no snow beside the road.' },
-    { id: 'stmt-driver', party: 'insured', factType: '3-3', title: 'Driver response', statement: 'I accelerated as I entered the bend.' },
+    { id: 'statement-1', party: 'counterparty', factType: '1-4', title: 'Road surface', statement: surfaceStatement },
+    { id: 'stmt-driver', party: 'insured', factType: '3-3', title: 'Speed change', statement: speedStatement },
   ],
-  manualFacts: [{ id: 'manual-bend', type: 'text', factType: '1-1', title: 'Roadside barrier',
-    supportText: 'A barrier runs along the outside of the bend.' }],
+  manualFacts: [{ id: 'manual-bend', type: 'text', factType: '1-1', title: 'Tunnel entrance',
+    supportText: 'A tunnel entrance is visible beyond the left bend.' }],
 });
 
 // Example observations from the existing Front demo. No inference from uploaded footage.
 function factsFor(c) {
-  if (c.unreadable || c.status === 'analysing' || c.stopped) return [];
-  if (!sample(c)) return [];
+  if (c.unreadable || c.status === 'analysing' || c.stopped || !sample(c)) return {};
   const { facts: [, road, approach] } = c.step1Result;
-  const close = { ...approach, timeRange: { ...approach.timeRange, endMasterSec: 12 }, keyframes: approach.keyframes.slice(0, 2) };
-  const observation = (frame, shortName, description, confidence, reading = 'Present') =>
-    ({ ...frame, shortName, description, confidence, reading, evidence: [] });
-  const markings = observation(close, 'Center line', 'Snow obscures the markings. Check the field report for the center line.', null, 'Unreadable');
-  const layout = observation(road, road.shortName, road.description, road.confidence);
+  const range = (...keyframes) => ({
+    keyframes, timeRange: { ...road.timeRange, startMasterSec: keyframes[0].masterSec, endMasterSec: keyframes.at(-1).masterSec },
+  });
+  const sighting = range(...road.keyframes.slice(1), approach.keyframes[0]);
+  const closing = range(road.keyframes.at(-1), ...approach.keyframes.slice(0, 2));
+  const observation = (frame, shortName, summary, description, confidence, reading = 'Present') =>
+    ({ ...frame, shortName, summary, description, confidence, reading, evidence: [] });
+  const facts = {
+    '1-1': observation(road, 'Road form', 'Ordinary road · left bend',
+      'A narrow road curves left toward a tunnel.', road.confidence),
+    '1-2': observation(road, 'Center line', 'Unreadable',
+      'Snow covers the pavement. The video alone cannot establish whether a center line is marked.', null, 'Unreadable'),
+    '1-3': observation(road, 'Traffic control', 'Unreadable',
+      'The camera does not show the signs or signals on the far side of the bend.', null, 'Unreadable'),
+    '1-4': observation(road, 'Light and surface', 'Daylight · snow on road',
+      'The road is visible in daylight. Snow covers the pavement, with tire tracks through the bend.', 96),
+    '1-5': observation(road, 'Obstacle in path', 'No obstacle',
+      'No stopped vehicle or debris blocks the path through the bend.', 89, 'Absent'),
+    '2-1': observation(closing, 'Oncoming vehicle', 'Passenger car',
+      'The red vehicle approaching from the tunnel is a passenger car.', 94),
+    '2-2': observation(sighting, 'Vehicles involved', '1 → 2 vehicles',
+      'The count rises from one to two when the red car appears near the tunnel.', 94),
+    '3-1': observation(road, 'Camera vehicle', 'Following the bend',
+      'The camera vehicle follows the road to the left without turning onto another road.', 89),
+    '3-2': observation(closing, 'Center line crossing', 'Unreadable',
+      'The road midpoint is obscured by snow. The red car’s position relative to it cannot be verified.', null, 'Unreadable'),
+    '3-3': observation(road, 'Camera vehicle', 'Accelerating',
+      'The camera vehicle speeds up as it enters the bend.', 86),
+    '3-4': observation(closing, 'Turn signal', 'Indicator unclear',
+      'The red car’s front lights are visible, but it is unclear whether a turn signal is flashing.', 39),
+    '4-1': observation(closing, 'Relative direction', 'Oncoming',
+      'The red car travels from the tunnel toward the camera vehicle.', approach.confidence),
+    '4-2': observation(closing, 'Gap between vehicles', 'Closing',
+      'The gap closes as the two vehicles approach each other on the bend.', 94),
+    '4-3': observation(sighting, 'First sighting', 'Visible near tunnel',
+      'The red car first appears in the sampled frames near the tunnel entrance.', 94),
+    '4-4': observation(range(...approach.keyframes.slice(1)), 'Contact inferred from camera movement', 'Inferred contact',
+      'The camera jolts as the red car passes. The point of contact is outside the frame.', approach.confidence, 'Inferred'),
+  };
   if (c.fieldReport?.sample) {
-    layout.evidence.push(['Field report', 'The vehicles were on a narrow road.']);
-    layout.match = 'Matched';
-    markings.evidence.push(['Field report', 'There was no center line.']);
+    facts['1-1'].evidence.push(['Field report', 'The road curves left before the tunnel.']);
+    facts['1-1'].match = 'Matched';
+    facts['1-2'].evidence.push(['Field report', 'No center line is marked.']);
   }
-  return [
-    markings, layout,
-    observation(approach, 'Approach', 'The insured and the red car approach from opposite directions.', approach.confidence),
-    observation(road, 'Signs & signals', 'The camera does not show whether signals apply here.', null, 'Unreadable'),
-    observation(road, 'Road conditions', 'Daylight. Snow covers the road edges.', 96),
-    observation(road, 'Traffic queue', 'No queue is visible on the bend.', 89, 'Absent'),
-    observation(close, 'Vehicle type', 'The oncoming vehicle is a red passenger car.', 94),
-    observation(close, 'Vehicle count', 'One oncoming vehicle is visible ahead of the insured.', 94),
-    observation(road, 'Movement', 'The insured follows the left bend.', 89),
-    observation(close, 'Road position', 'The red car’s position relative to the road midpoint is unclear.', null, 'Unreadable'),
-    observation(road, 'Insured (A)', 'Vehicle A accelerates on entering the bend.', 86),
-    observation(close, 'Signalling', 'Glare makes the red car’s indicators hard to distinguish.', 54),
-    observation(close, 'Distance', 'The distance between the two vehicles decreases.', 94),
-    observation(close, 'Visibility of the other car', 'The red car is in view as the vehicles approach.', 94),
-    observation(approach, 'Contact', 'The view blurs. The point of contact is unclear.', null, 'Unreadable'),
-  ];
+  return facts;
 }
 
 const defaultChart = {
@@ -114,17 +134,14 @@ const needsClarification = c => !readOnly(c) && !c.manualScenario &&
 
 function prepareAdjustments(c, demo) {
   const examples = demo ? adjustmentExamples : adjustmentExamples.filter(item => item.id === 'midpoint');
-  c.kniaComparisons = (c.manualScenario ? [] : examples).map(({ id, title, side, reference }) => ({
-    id: `knia-${id}`, title, side, ...reference,
-  }));
-  c.factors = examples.map(({ id, title, side, signedPct, conf, note }) => {
+  c.factors = examples.map(({ id, title, side, signedPct, conf, note, reference }) => {
     if (id === 'bend' && !readOnly(c) && c.step !== 3) {
-      return { id, side, title: 'Speeding', status: 'negotiating', manualSpeed: true, conf };
+      return { id, side, reference, title: 'Speeding', status: 'negotiating', manualSpeed: true, conf };
     }
     const threshold = c.thresholds.adjustments.get(title) ?? DEFAULT_CONFIDENCE_THRESHOLD;
     return {
       id: id === 'midpoint' ? `${c.id}-midpoint` : id,
-      title, side, signedPct, delta: signedPct, category: 'Aggravating', conf, note,
+      title, side, reference, signedPct, delta: signedPct, category: 'Aggravating', conf, note,
       status: conf >= threshold ? 'agreed' : 'negotiating',
     };
   });
@@ -136,8 +153,8 @@ const readOnly = c => c.archived || c.isClosed || c.viewer || c.status === 'conf
 
 function caseFacts(c, observations) {
   if (c.unreadable || c.stopped || c.status === 'analysing') return [];
-  return factTypes.map(({ id, title, index, methods, group }) => {
-    const f = observations[index];
+  return factTypes.map(({ id, title, methods, group }) => {
+    const f = observations[id];
     const sources = [];
     const fact = { id, title, group, videoReading: f?.reading, methods: [], options: [{ id: 'observed', sources }] };
     if (f && f.reading !== 'Unreadable') {
@@ -151,11 +168,6 @@ function caseFacts(c, observations) {
       Object.assign(fact, { rawVideoEv: ev, observation: f, conf: f.confidence, methods: methods.split(' '),
         status: f.match === 'Matched' ? 'matched' : '',
         readingLabel: f.reading === 'Present' ? '' : f.reading });
-      if (id === '3-3') {
-        sources.push({ kind: 'video', roleLabel: 'Video', title: 'Counterparty (B)',
-          text: 'Vehicle B slows down as it approaches the bend.',
-          videoEv: { ...ev, id: '3-3-b', title: 'Counterparty (B)', supportText: 'Vehicle B slows down as it approaches the bend.' } });
-      }
     } else {
       fact.unknownNote = f?.description || 'No observation available. Add evidence to complete this fact.';
     }
@@ -189,11 +201,11 @@ function caseFacts(c, observations) {
       const stmt = c.partyStatements.find(x => x.id === 'statement-1');
       fact.extraSources = sources.slice(1);
       fact.options = [
-        { id: 'video', label: 'Snow along the road', sources: [sources[0]] },
-        { id: 'statement', label: 'No snow along the road', sources: [statementSource(stmt)], overridesVideo: true },
+        { id: 'video', label: 'Snow-covered pavement', sources: [sources[0]] },
+        { id: 'statement', label: 'Dry pavement', sources: [statementSource(stmt)], overridesVideo: true },
       ];
     }
-    if (id === '3-3' && fact.rawVideoEv && sources.some(s => s.statement === 'I accelerated as I entered the bend.')) {
+    if (id === '3-3' && fact.rawVideoEv && sources.some(s => s.statement === speedStatement)) {
       fact.status = 'matched';
     }
     const threshold = c.thresholds.saved.get(`fact-${id}`) ?? DEFAULT_CONFIDENCE_THRESHOLD;
@@ -212,14 +224,6 @@ function statementSource(stmt) {
     title: [roleLabel, stmt.title].filter(Boolean).join(' · '), text: stmt.statement };
 }
 
-// Short labels for the Front sample only. Keep the original evidence in the list.
-const videoValues = {
-  '1-1': 'Narrow road', '1-4': 'Snow at edges', '1-5': 'No queue',
-  '2-1': 'Passenger car', '2-2': '2 vehicles', '3-1': 'A follows bend',
-  '3-3': 'A speeds up · B slows', '3-4': 'Indicator unclear',
-  '4-1': 'Opposite directions', '4-2': 'Closing gap', '4-3': 'B in view',
-};
-
 const factSources = f => [...f.options.flatMap(opt => opt.sources), ...(f.extraSources || [])];
 
 function factStatus(f) {
@@ -231,7 +235,7 @@ function factStatus(f) {
   return factSources(f).some(s => s.kind === 'statement') ? 'Unverified' : 'Present';
 }
 
-const filterStatuses = ['Unmatched', 'Need review', 'Matched', 'Absent', 'Unreadable'];
+const filterStatuses = ['Unmatched', 'Need review', 'Matched', 'Present', 'Absent', 'Unreadable', 'Inferred'];
 const filterLabels = { status: 'Status', group: 'Fact group', method: 'Method', source: 'Source' };
 
 function compareFacts(items) {
@@ -239,11 +243,11 @@ function compareFacts(items) {
     const sources = factSources(f);
     const reports = sources.filter(s => s.kind === 'report');
     const statements = sources.filter(s => s.kind === 'statement');
-    const video = f.rawVideoEv ? videoValues[f.id] : f.videoReading === 'Unreadable' ? 'Unreadable' : '';
-    const report = reports.map(s => f.id === '1-1' ? 'Narrow road' : f.id === '1-2' ? 'No center line' : s.text).join(' · ');
+    const video = f.rawVideoEv ? f.observation.summary : f.videoReading === 'Unreadable' ? 'Unreadable' : '';
+    const report = reports.map(s => f.id === '1-1' ? 'Left bend before tunnel' : f.id === '1-2' ? 'No center line' : s.text).join(' · ');
     const statement = statements.map(s => {
-      if (s.statement === 'There was no snow beside the road.') return 'No snow';
-      if (s.statement === 'I accelerated as I entered the bend.') return 'A speeds up';
+      if (s.statement === surfaceStatement) return 'Dry pavement';
+      if (s.statement === speedStatement) return 'Accelerating';
       return s.text;
     }).join(' · ');
     const label = factStatus(f);
@@ -499,6 +503,9 @@ export function registerVideoUnderstanding(ctx) {
     };
   });
   fn.currentVideoCase = () => active;
+  // Only the sample footage has a known impact point on the shared timeline.
+  fn.hasVideoImpact = c => sample(c) && !c.stopped && !c.unreadable &&
+    (canExport(c) || c.status === 'needs');
   fn.toggleVideoWorkbench = visible => {
     // Keep the original four panels, player and resizer mounted with their event handlers intact.
     const workspaces = fn.detailWorkspacesEl;
@@ -583,8 +590,10 @@ export function registerVideoUnderstanding(ctx) {
       c.hint = 'Add a clear view of the bend or a field report confirming whether a center line was present.';
     }
     c.step = 1;
-    if (active === c) showStep(c.step);
-    else if (store.activeNav === 'video-understanding') renderList();
+    if (active === c) {
+      fn.renderVideoTimeline(c);
+      showStep(c.step);
+    } else if (store.activeNav === 'video-understanding') renderList();
   }
 
   function openSources(c) {
@@ -601,7 +610,7 @@ export function registerVideoUnderstanding(ctx) {
       }
       Object.assign(target, sources, { step1Result: null, manualScenario: false, videoChart: null, step1Contexts: [], pendingAnswers: null, factUi: null, factResolutionMap: {}, selectedFactMap: {}, factors: null, stopped: false, exportState: null, unreadable: false, missing: false, problem: '' });
       target.conflict = Boolean(sample(target)
-        && target.partyStatements.some(s => s.id === 'statement-1' && s.statement === 'There was no snow beside the road.'));
+        && target.partyStatements.some(s => s.id === 'statement-1' && s.statement === surfaceStatement));
       if (!c) {
         target.thresholds = snapshotThresholds(store);
         cases.unshift(target);
@@ -647,7 +656,7 @@ export function registerVideoUnderstanding(ctx) {
         if (statement) {
           Object.assign(statement, { title: payload.title, statement: payload.supportText, factType });
           if (c.conflict && statement.id === 'statement-1') {
-            c.conflict = statement.statement === 'There was no snow beside the road.';
+            c.conflict = statement.statement === surfaceStatement;
             c.status = c.conflict ? 'needs' : 'ready';
             setFactResolution(c, chart.code, '1-4', null);
             factUi(c).pendingOverrideByFact.clear();
@@ -808,7 +817,6 @@ export function registerVideoUnderstanding(ctx) {
         c.manualScenario = true;
         c.videoChart = next;
         c.versions[0].chartCode = next.code;
-        c.kniaComparisons = [];
         c.step3AnalysedKey = null;
         c.finalOverrideInsuredPct = null;
         showStep(2);
@@ -982,7 +990,7 @@ export function registerVideoUnderstanding(ctx) {
       c.step1Result = createDemoStep1Result(c);
       const limit = store.questionLimit ?? DEFAULT_QUESTION_LIMIT;
       const ids = sample(c)
-        ? ['markings', 'indicator', 'braking', 'approach', 'movement', 'entry', 'signal']
+        ? ['centreLine', 'crossing', 'indicator', 'response', 'surface', 'contact', 'obstacle']
         : ['markings', 'indicator', 'braking'];
       c.step1Result.scenarioOnly = limit === 0 && step === 1;
       c.step1Result.clarifications = ids.map((id, index) => ({
@@ -992,8 +1000,11 @@ export function registerVideoUnderstanding(ctx) {
     c.step = step;
     c.isClosed ??= false;
     c.versions ??= [{ chartCode: chart.code }];
-    c.events = sample(c) ? [{ name: 'The insured follows the bend' }, { name: 'An oncoming vehicle approaches on the narrow road' }]
-      : [{ name: clip(c)?.name || 'Uploaded video' }];
+    c.events = sample(c) ? [
+      { name: 'The camera vehicle approaches a snow-covered bend' },
+      { name: 'A red car appears near the tunnel and the gap closes' },
+      { name: 'Camera movement suggests contact as the vehicles pass' },
+    ] : [{ name: clip(c)?.name || 'Uploaded video' }];
     shared.store.activeCaseId = c.id;
     shared.store.activeStep = step + 1;
     c.versioning ??= { activeNodeId: 'draft-1', activeDraftId: 'draft-1' };
