@@ -184,6 +184,8 @@ export function registerGlobalViews(ctx) {
     onChange: () => renderArchivedView(),
   });
 
+  const getArchiveStage = c => c.archiveStage || STAGE_META[c.stage] || STAGE_META.pending_chart;
+
   const renderArchivedView = () => {
     const sec = ctx.fn.viewSections.archived;
     if (!sec) return;
@@ -241,7 +243,7 @@ export function registerGlobalViews(ctx) {
       const archStageEl = sec.querySelector('[data-ux-arch-stage]');
       const archViewEl = sec.querySelector('[data-ux-arch-view]');
       archivedPager.bind(sec.querySelector('[data-ux-arch-pagination]'), sec.querySelector('.ds-workspace-table'));
-      ctx.fn.setFilterSelectOptions(archStageEl, ARCHIVED_STAGE_OPTIONS, archivedStageFilter);
+      ctx.fn.setFilterSelectOptions(archStageEl, [...ARCHIVED_STAGE_OPTIONS, ...(ctx.fn.videoArchiveStages || [])], archivedStageFilter);
 
       archSearchEl?.addEventListener('input', (e) => {
         archivedSearchQ = (e.target.value || '').trim().toLowerCase();
@@ -285,9 +287,10 @@ export function registerGlobalViews(ctx) {
     tableEl.hidden = isGrid;
     gridEl.hidden = !isGrid;
 
-    const allArchived = store.cases.filter((c) => c.archived && !c.accessRevoked);
+    const videoCases = new Map((ctx.fn.archivedVideoCases?.() || []).map(c => [c.id, c]));
+    const allArchived = [...videoCases.values(), ...store.cases.filter(c => c.archived && !c.accessRevoked)];
     const filtered = allArchived.filter((c) => {
-      const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
+      const stageInfo = getArchiveStage(c);
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
       const matchesStage = archivedStageFilter === 'all' || c.stage === archivedStageFilter || String(stageInfo.step) === archivedStageFilter;
       const haystack = `${c.id} ${c.plate} ${c.scenario || ''} ${c.selectedChart || ''} ${formatKniaScenarioPill(c)} ${scenarioTitle} ${stageInfo.label} ${c.baseRatio}`.toLowerCase();
@@ -312,7 +315,7 @@ export function registerGlobalViews(ctx) {
     const gridCardsHtml = [];
     const { pageItems: archPageItems } = archivedPager.paginate(filtered, sec.querySelector('[data-ux-arch-pagination]'));
     archPageItems.forEach((c, idx) => {
-      const stageInfo = STAGE_META[c.stage] || STAGE_META.pending_chart;
+      const stageInfo = getArchiveStage(c);
       const scenarioTitle = ctx.fn.getCaseScenarioTitle(c);
       const thumbSrc = c.thumb || `./assets/video-thumbs/cam-0${(idx % 4) + 1}.jpg`;
       const tr = document.createElement('tr');
@@ -383,6 +386,8 @@ export function registerGlobalViews(ctx) {
     sec.querySelectorAll('[data-ux-delete-case]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
+        const video = videoCases.get(btn.dataset.uxDeleteCase);
+        if (video) return video.remove();
         ctx.fn.requestCaseAction(getCase(btn.dataset.uxDeleteCase), 'delete');
       });
     });
@@ -390,6 +395,8 @@ export function registerGlobalViews(ctx) {
     sec.querySelectorAll('[data-ux-restore]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        const video = videoCases.get(btn.dataset.uxRestore);
+        if (video) return video.restore();
         const c = getCase(btn.dataset.uxRestore);
         if (!c) return;
         c.archived = false;
@@ -400,14 +407,17 @@ export function registerGlobalViews(ctx) {
     });
 
     sec.querySelectorAll('tr[data-arch-row], [data-arch-card]').forEach((el) => {
+      const video = videoCases.get(el.dataset.caseId);
       el.addEventListener('click', (e) => {
         if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
+        if (video) return video.open();
         if (el.dataset.caseId) ctx.fn.openCaseWorkbench(el.dataset.caseId, true);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         if (e.target.closest('button, ds-button, ds-badge, ds-tooltip, a, input, select, textarea, ds-input, ds-textarea, ds-select, ds-checkbox, ds-radio, label, [role="tooltip"], .ux-case-knia-pill')) return;
         e.preventDefault();
+        if (video) return video.open();
         if (el.dataset.caseId) ctx.fn.openCaseWorkbench(el.dataset.caseId, true);
       });
     });

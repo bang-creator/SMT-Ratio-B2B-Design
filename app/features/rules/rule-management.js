@@ -1,3 +1,4 @@
+import { mountThresholds } from './confidence-thresholds.js';
 import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { ICON_ALERT_CIRCLE, ICON_ARROW_RIGHT, ICON_CHEVRON_DOWN_SM, ICON_CLOSE_SM, ICON_INFO_CIRCLE } from '../../data/icons.js';
 import {
@@ -48,6 +49,7 @@ const formatRuleFooterAction = (rule, action) => (
 const RULE_MODULE_TABS = [
   ['chart_selection', 'Accident scenarios'],
   ['adjustment', 'Adjustments'],
+  ['thresholds', 'Confidence thresholds'],
 ];
 
 const ADJUSTMENT_TYPE_OPTIONS = [
@@ -113,7 +115,12 @@ export function registerRuleManagement(ctx) {
     || statusFilter !== 'all',
   );
 
-  const getActiveRuleTab = () => store.ruleModuleTab === 'adjustment' ? 'adjustment' : 'chart_selection';
+  const canEditThresholds = () => ['admin', 'manager'].includes(store.demoRole);
+  const getActiveRuleTab = () => {
+    if (store.ruleModuleTab === 'thresholds' && canEditThresholds()) return 'thresholds';
+    return store.ruleModuleTab === 'adjustment' ? 'adjustment' : 'chart_selection';
+  };
+  let thresholds;
 
   const rulesForScope = () => (Array.isArray(store.rules) ? store.rules : []);
 
@@ -261,14 +268,22 @@ export function registerRuleManagement(ctx) {
 
     const rules = rulesForScope();
 
-    if (store.ruleModuleTab !== 'adjustment' && store.ruleModuleTab !== 'chart_selection') {
-      store.ruleModuleTab = 'chart_selection';
-    }
+    store.ruleModuleTab = getActiveRuleTab();
 
     const syncModulePane = () => {
       const activeTab = getActiveRuleTab();
       const tabsEl = sec.querySelector('[data-ux-rule-module-tabs]');
       if (tabsEl && tabsEl.value !== activeTab) tabsEl.value = activeTab;
+      const showThresholds = activeTab === 'thresholds';
+      sec.querySelector('[data-ux-rule-pane="rules"]').hidden = showThresholds;
+      const thresholdPane = sec.querySelector('[data-thresholds]');
+      thresholdPane.hidden = !showThresholds;
+      sec.querySelector('[data-ux-rule-reload]').hidden = showThresholds;
+      if (showThresholds) {
+        thresholds ??= mountThresholds(thresholdPane, ctx, getAdjustments, renderStatusHtml);
+        thresholds.refresh();
+        return;
+      }
       const tableLabel = activeTab === 'adjustment' ? 'Adjustments table' : 'Accident scenarios table';
       const searchEl = sec.querySelector('[data-ux-rule-search]');
       if (searchEl) {
@@ -1217,6 +1232,7 @@ export function registerRuleManagement(ctx) {
     };
 
     const renderRuleRows = () => {
+      if (getActiveRuleTab() === 'thresholds') return;
       syncErrorBanner();
       const tbodyEl = sec.querySelector('[data-ux-rule-tbody]');
       if (!tbodyEl) return;
@@ -1557,10 +1573,11 @@ export function registerRuleManagement(ctx) {
           <div class="ux-rule-workspace__main">
             <div class="ux-rule-tabs-bar">
               <ds-tabs class="ux-rule-tabs" data-ux-rule-module-tabs value="${esc(getActiveRuleTab())}" label="Ratio Config sections">
-                ${RULE_MODULE_TABS.map(([value, label]) => `<ds-tab slot="tab" value="${value}">${label}</ds-tab>`).join('')}
+                ${RULE_MODULE_TABS.filter(([id]) => id !== 'thresholds' || canEditThresholds()).map(([value, label]) => `<ds-tab slot="tab" value="${value}">${label}</ds-tab>`).join('')}
               </ds-tabs>
             </div>
 
+            <div class="ux-rule-pane" data-thresholds hidden></div>
             <div class="ux-rule-pane" data-ux-rule-pane="rules">
               <div class="ds-filter-bar ds-workspace-toolbar ux-rule-toolbar" role="toolbar" aria-label="Ratio Config controls" data-ux-rule-shell>
                 <div class="ds-filter-bar__group">
@@ -1619,7 +1636,7 @@ export function registerRuleManagement(ctx) {
 
       const tabsEl = sec.querySelector('[data-ux-rule-module-tabs]');
       tabsEl?.addEventListener('ds-change', (e) => {
-        const nextTab = e.detail?.value === 'adjustment' ? 'adjustment' : 'chart_selection';
+        const nextTab = e.detail.value;
         resetForTabSwitch(nextTab);
         renderRuleRowsFn = renderRuleRows;
         syncModulePane();

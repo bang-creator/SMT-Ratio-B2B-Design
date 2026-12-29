@@ -1,3 +1,5 @@
+import { groups, factTypes } from '../data/fact-types.js';
+import { bindCaseTableSort, renderCaseRowCells } from './cases/case-queue.js';
 import { createWorkflowStepper } from './workbench/stepper.js';
 import { bindClarification, renderClarificationHtml } from './workbench/step1-facts.js';
 import { analysisSummary, bindCompareHover } from './workbench/step1-scenarios.js';
@@ -5,7 +7,7 @@ import { buildStep3OverlayPlan } from './analysing/video-overlay.js';
 import { ICON_FILE_VIDEO, ICON_PLUS } from '../data/icons.js';
 import { STAGE_META } from '../data/constants.js';
 import { createDemoStep1Result } from '../data/step1-results.js';
-import { esc, formatSecMMSS, renderCaseScenarioCellHtml, renderBaseRatioCellHtml } from '../shared/formatters.js';
+import { esc, formatSecMMSS } from '../shared/formatters.js';
 import { getPartyRoleLabel, normalizeCaseVideosFromRows } from '../shared/party-statements.js';
 import { caseHasReadableFieldReport } from '../shared/field-report.js';
 import { createTablePagination, renderWorkspacePaginationHtml } from '../shared/table-pagination.js';
@@ -14,7 +16,7 @@ import { renderEmptyStateHtml } from '../shared/ui-patterns.js';
 import { createEvidenceCards } from './workbench/step2-evidence.js';
 import { registerFloatBar } from './workbench/float-bar.js';
 import { registerStep4Export } from './workbench/step4-export.js';
-import { isFactResolved, needsFactChoice, setFactResolution } from '../shared/case-facts.js';
+import { needsFactChoice, setFactResolution } from '../shared/case-facts.js';
 import { clearCameraPreviews } from './analysing/step1-media.js';
 
 // One in-memory queue for the video prototype. The fixtures never enter the four-step workflow.
@@ -79,25 +81,6 @@ function factsFor(c) {
   ];
 }
 
-// Product standard section 1.1. IDs are stable across sources and edits.
-const groups = ['Location', 'Participants', 'Actions', 'Relationships'];
-const factTypes = [
-  ['1-1', 'Road layout', 1, 'VLM'],
-  ['1-2', 'Lanes & markings', 0, 'CV VLM'],
-  ['1-3', 'Signs & signals', 3, 'CV VLM'],
-  ['1-4', 'Road conditions', 4, 'VLM'],
-  ['1-5', 'Visibility & traffic', 5, 'CV VLM'],
-  ['2-1', 'Participant type', 6, 'VLM'],
-  ['2-2', 'Participant count', 7, 'CV'],
-  ['3-1', 'Movement', 8, 'CV VLM'],
-  ['3-2', 'Road position', 9, 'CV VLM'],
-  ['3-3', 'Speed change', 10, 'CV'],
-  ['3-4', 'Signalling & status', 11, 'CV VLM'],
-  ['4-1', 'Approach direction', 2, 'CV VLM'],
-  ['4-2', 'Distance change', 12, 'CV'],
-  ['4-3', 'First visibility', 13, 'CV'],
-  ['4-4', 'Contact', 14, 'CV VLM'],
-].map(([id, title, index, methods]) => ({ id, title, index, methods, group: groups[Number(id[0]) - 1] }));
 const chart = {
   code: '차32-1', short: 'Scenario 차32-1', title: 'Oncoming vehicles on a narrow road',
   baseRatio: '50 : 50', criteria: ['Narrow road', 'Opposing directions'], kniaBasis: [], evidenceTemplate: [],
@@ -108,7 +91,7 @@ const chart = {
 const kniaReference = { ...chart, baseRatio: '50 : 50', insuredFault: 50, counterpartyFault: 50 };
 const key = id => `${chart.code}:${id}`;
 const factUi = c => c.factUi ??= { expandedOverrideByFact: new Map(), pendingOverrideByFact: new Map() };
-const readOnly = c => c.isClosed || c.viewer || c.status === 'confirmed';
+const readOnly = c => c.archived || c.isClosed || c.viewer || c.status === 'confirmed';
 
 function caseFacts(c, observations) {
   if (c.unreadable || c.stopped || c.status === 'analysing') return [];
@@ -202,15 +185,7 @@ function factStatus(f) {
   return factSources(f).some(s => s.kind === 'statement') ? 'Unverified' : 'Present';
 }
 
-function needsAttention(c, f) {
-  if (readOnly(c)) return false;
-  if (f.hasConflict) return !isFactResolved(c, chart.code, f);
-  if (f.id === '1-2' && c.missing) return true;
-  const questions = { '1-2': ['markings'], '3-4': ['indicator', 'braking'] }[f.id];
-  if (questions && c.step1Result.clarifications.some(q => questions.includes(q.id) && q.answer == null)) return true;
-  return f.readingLabel === 'Needs review' || f.readingLabel === 'Unverified';
-}
-
+const filterStatuses = ['Unmatched', 'Needs review', 'Matched', 'Absent', 'Unreadable'];
 const filterLabels = { status: 'Status', group: 'Fact group', method: 'Method', source: 'Source' };
 
 function compareFacts(items) {
@@ -349,35 +324,65 @@ export function registerVideoUnderstanding(ctx) {
     openDialogSmooth: ctx.openDialogSmooth, closeDialogSmooth: ctx.closeDialogSmooth,
   });
 
-  document.querySelector('[data-vu-nav-icon]').innerHTML = ICON_FILE_VIDEO;
   list.querySelector('[data-vu-plus]').innerHTML = ICON_PLUS;
   filter.options = Object.entries(statuses).map(([value, [label]]) => ({ value, label }));
   list.insertAdjacentHTML('beforeend', renderWorkspacePaginationHtml({ attr: 'data-vu-pagination', label: 'Video cases' }));
   const pager = list.querySelector('[data-vu-pagination]');
   const pagination = createTablePagination({ onChange: renderList });
   pagination.bind(pager, table);
+  const videoTable = rows.closest('table');
+  const grid = list.querySelector('[data-vu-grid]');
+  list.querySelector('[data-vu-view-tabs]').addEventListener('ds-change', event => {
+    videoTable.hidden = event.detail.value === 'grid';
+    grid.hidden = !videoTable.hidden;
+    table.scrollTop = listTop = 0;
+    renderList();
+  });
+  const heading = document.querySelector('#accident-case-table thead').cloneNode(true);
+  heading.querySelector('[data-case-stage-heading]').textContent = 'Status';
+  videoTable.prepend(heading);
+  let idSort = null;
+  bindCaseTableSort(videoTable, direction => {
+    idSort = direction;
+    filterList();
+  });
 
+  const queueThumbnail = c => `./assets/analysis/keyframes/front-${c.conflict ? '8.5' : '5.5'}.jpg`;
   const queueChart = c => sample(c) && canExport(c) && !c.problem ? c.videoChart || chart : null;
 
   function renderList() {
-    const query = search.value.trim().toLowerCase();
-    const matches = cases.filter(c => (!filter.value || c.status === filter.value)
-      && [c.id, c.plate, queueChart(c)?.code, queueChart(c)?.title, ...c.videos.filter(v => v.present).map(v => v.name)]
-        .some(s => s?.toLowerCase().includes(query)));
-    const { pageItems } = pagination.paginate(matches, pager);
-    rows.innerHTML = pageItems.map(c => {
+    const query = (search.value || '').trim().toLowerCase();
+    const matches = cases.filter(c => {
+      if (c.archived || (filter.value && c.status !== filter.value)) return false;
+      if (!query) return true;
       const scenario = queueChart(c);
-      const src = c.conflict ? '8.5' : '5.5';
-      const thumb = sample(c) && !c.unreadable ? `<img class="ux-case-row-thumb__img" src="./assets/analysis/keyframes/front-${src}.jpg" alt="">` : ICON_FILE_VIDEO;
-      return `<tr tabindex="0" data-vu-id="${c.id}">
-        <td><div class="ux-case-id-cell"><span class="ux-case-row-thumb" aria-hidden="true">${thumb}</span><code>${c.id}</code></div></td>
-        <td>${esc(c.plate || '—')}</td>
-        <td title="${esc(clip(c).name)}">${esc(clip(c).name)}</td>
-        <td>${badge(...statuses[c.status])}</td>
-        <td>${scenario ? renderCaseScenarioCellHtml({ videoChart: scenario }, { title: scenario.title }) : '—'}</td>
-        <td>${scenario ? renderBaseRatioCellHtml({ baseInsuredPct: scenario.insuredFault, baseRatio: scenario.baseRatio }) : '—'}</td>
-        <td class="ux-num">${esc(c.updated)}</td>
-      </tr>`;
+      const names = c.videos.filter(v => v.present).map(v => v.name);
+      return [c.id, c.plate, scenario?.code, scenario?.title, ...names]
+        .some(value => value?.toLowerCase().includes(query));
+    });
+    if (idSort) matches.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }) * (idSort === 'asc' ? 1 : -1));
+    const { pageItems } = pagination.paginate(matches, pager);
+    const isGrid = videoTable.hidden;
+    const target = isGrid ? grid : rows;
+    (isGrid ? rows : grid).replaceChildren();
+    target.innerHTML = pageItems.map(c => {
+      const scenario = queueChart(c);
+      const [label, badge] = statuses[c.status];
+      const item = {
+        id: c.id, plate: c.plate || '—', videoChart: scenario,
+        baseInsuredPct: scenario?.insuredFault, baseRatio: scenario?.baseRatio,
+        videos: c.videos, summary: c.summary || scenario?.title || clip(c)?.name,
+      };
+      const presentation = {
+        thumbSrc: sample(c) && !c.unreadable ? queueThumbnail(c) : null,
+        thumbFallback: ICON_FILE_VIDEO, stageInfo: { label, badge },
+        scenarioTitle: scenario?.title, hasScenario: Boolean(scenario),
+        editDisabled: readOnly(c) || c.status === 'analysing',
+      };
+      if (isGrid) return fn.renderCaseGridCardHtml({
+        c: item, ...presentation, includeFilters: false, cardAttr: 'data-vu-card',
+      });
+      return `<tr tabindex="0" data-vu-id="${esc(c.id)}">${renderCaseRowCells(item, presentation)}</tr>`;
     }).join('');
     list.querySelector('[data-vu-empty]').hidden = Boolean(matches.length);
     reset.hidden = !search.value && !filter.value;
@@ -396,23 +401,56 @@ export function registerVideoUnderstanding(ctx) {
     search.focus();
   });
   const openRow = event => {
-    const row = event.target.closest('[data-vu-id]');
+    const row = event.target.closest('[data-vu-id], [data-vu-card]');
     if (!row) return;
     event.preventDefault();
-    const c = cases.find(item => item.id === row.dataset.vuId);
+    const c = cases.find(item => item.id === (row.dataset.vuId || row.dataset.caseId));
     if (!c) return ctx.showUxToast('This case is unavailable.', 3000, 'warning');
     listTop = table.scrollTop;
+    const action = event.target.closest('ds-button');
+    if (action?.disabled) return;
+    if (action?.dataset.action === 'edit-case') return openSources(c);
+    if (action?.dataset.action === 'archive-case') {
+      c.archived = true;
+      renderList();
+      ctx.showUxToast(`${c.id} moved to Archived`, 3000);
+      return;
+    }
     openCase(c);
   };
-  rows.addEventListener('click', openRow);
-  rows.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') openRow(e);
+  table.addEventListener('click', openRow);
+  table.addEventListener('keydown', e => {
+    if (e.target.matches('[data-vu-id], [data-vu-card]') && (e.key === 'Enter' || e.key === ' ')) openRow(e);
   });
 
   fn.renderVideoUnderstandingList = () => {
     renderList();
     table.scrollTop = listTop;
   };
+  // Project archived video cases into the shared table without adding them to Case analysis.
+  fn.videoArchiveStages = Object.entries(statuses).filter(([id]) => id !== 'analysing').map(([id, [label]]) => [id, label]);
+  fn.archivedVideoCases = () => cases.filter(c => c.archived).map(c => {
+    const scenario = queueChart(c);
+    const [label, badge] = statuses[c.status];
+    return {
+      ...c, stage: c.isClosed ? 'closed' : c.status === 'analysing' ? 'analyzing' : c.status,
+      archiveStage: c.isClosed ? STAGE_META.closed : { label, badge },
+      videoChart: scenario, selectedChart: scenario?.code, summary: scenario?.title || '—',
+      baseRatio: scenario?.baseRatio || '—', baseInsuredPct: scenario?.insuredFault ?? 0,
+      thumb: sample(c) ? queueThumbnail(c) : undefined,
+      open: () => openCase(c),
+      restore: () => { c.archived = false; fn.renderArchivedView(); },
+      remove: () => stopDialog.open({
+        title: `Delete ${c.id}?`, label: 'Delete case', confirmLabel: 'Delete case',
+        description: 'All drafts and versions will be permanently deleted.',
+        onConfirm: () => {
+          clearTimeout(c.timer);
+          cases.splice(cases.indexOf(c), 1);
+          fn.renderArchivedView();
+        },
+      }),
+    };
+  });
   fn.currentVideoCase = () => active;
   fn.toggleVideoWorkbench = visible => {
     // Keep the original four panels, player and resizer mounted with their event handlers intact.
@@ -444,7 +482,7 @@ export function registerVideoUnderstanding(ctx) {
     e.preventDefault();
     const id = active.id;
     fn.setActiveNavView('video-understanding');
-    rows.querySelector(`[data-vu-id="${id}"]`)?.focus({ preventScroll: true });
+    table.querySelector(`[data-vu-id="${id}"], [data-vu-card][data-case-id="${id}"]`)?.focus({ preventScroll: true });
   });
 
   function openCase(c) {
@@ -595,14 +633,14 @@ export function registerVideoUnderstanding(ctx) {
     const reset = body.querySelector('[data-vu-filter-reset]');
     const selects = [...body.querySelectorAll('[data-vu-filter]')];
     const options = {
-      status: ['Action needed', ...new Set(items.map(factStatus))],
+      status: filterStatuses.filter(status => items.some(f => factStatus(f) === status)),
       group: groups,
       method: ['VLM', 'CV', 'Manual'],
       source: ['Video', 'Field report', 'Party statement'],
     };
     const matches = f => (!filters.group || filters.group === f.group)
       && (!filters.method || f.methods.includes(filters.method))
-      && (!filters.status || (filters.status === 'Action needed' ? needsAttention(c, f) : filters.status === factStatus(f)))
+      && (!filters.status || filters.status === factStatus(f))
       && (!filters.source || factSources(f).some(s => (s.sourceLabel || s.roleLabel) === filters.source));
 
     const sections = [...body.querySelectorAll('[data-vu-group]')];

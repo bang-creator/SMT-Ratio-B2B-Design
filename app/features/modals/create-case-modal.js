@@ -1195,6 +1195,10 @@ export function registerCreateCaseModal(ctx) {
       resetNewCaseSlots();
       newCaseState.editingCaseId = null;
       setCreateModalMode('create', submit);
+      if (!submit && store.defaultMode === 'auto') {
+        newCaseState.autoMode = true;
+        syncCreateAutoModeUI();
+      }
       const idEl = createDlg.querySelector('#ux-cc-id');
       const policyEl = createDlg.querySelector('#ux-cc-policy');
       const customerEl = createDlg.querySelector('#ux-cc-customer');

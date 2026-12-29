@@ -297,6 +297,12 @@ body {
   gap: var(--space-1);
 }
 
+.ds-sidebar .ds-nav__divider {
+  margin: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-semantic-border-subtle);
+  align-self: stretch;
+}
+
 .ds-sidebar .ds-nav a,
 .ds-sidebar .ds-nav__item {
   width: 100%;

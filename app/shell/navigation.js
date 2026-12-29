@@ -1,3 +1,6 @@
+import { ICON_SETTINGS } from '../data/icons.js';
+import { mountSettings } from '../features/settings.js';
+
 export function registerNavigation(ctx) {
   const { bridge, store } = ctx;
 
@@ -8,6 +11,7 @@ export function registerNavigation(ctx) {
     history: document.querySelector('[data-view="history"]'),
     archived: document.querySelector('[data-view="archived"]'),
     'rule-management': document.querySelector('[data-view="rule-management"]'),
+    settings: document.querySelector('[data-view="settings"]'),
     administration: document.querySelector('[data-view="administration"]'),
   };
 
@@ -274,13 +278,14 @@ export function registerNavigation(ctx) {
     });
 
     const activeNavTarget = videoDetail ? 'video-understanding' : navId === 'case-detail' ? 'home' : navId;
-    sidebarEl?.querySelectorAll('.ds-nav a[data-nav-id]').forEach((link) => {
+    sidebarEl?.querySelectorAll('a[data-nav-id]').forEach((link) => {
       const isCurrent = link.dataset.navId === activeNavTarget;
       link.classList.toggle('is-active', isCurrent);
       if (isCurrent) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
 
+    if (navId === 'settings' && prevNav !== 'settings') settings.refresh();
     if (navId === 'history') ctx.fn.renderGlobalHistoryView();
     if (navId === 'archived') ctx.fn.renderArchivedView();
     if (navId === 'rule-management') ctx.fn.renderRuleManagementView();
@@ -298,7 +303,7 @@ export function registerNavigation(ctx) {
     bridge.syncAgentTriggers?.();
   };
 
-  document.querySelector('.ds-sidebar .ds-nav')?.addEventListener('click', (e) => {
+  sidebarEl?.addEventListener('click', (e) => {
     const link = e.target.closest('a.ds-nav__item');
     if (!link) return;
     e.preventDefault();
@@ -311,6 +316,9 @@ export function registerNavigation(ctx) {
     setActiveNavView('home');
     ctx.fn.renderCaseQueueRows();
   });
+
+  const settings = mountSettings(viewSections.settings, ctx, sidebarEl);
+  sidebarEl.querySelector('[data-nav-id="settings"] .ds-nav__icon').innerHTML = ICON_SETTINGS;
 
   ctx.fn.viewSections = viewSections;
   ctx.fn.detailWorkspacesEl = detailWorkspacesEl;

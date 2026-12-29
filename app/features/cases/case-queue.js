@@ -12,6 +12,63 @@ import { getConfirmedKniaBadge } from '../../shared/ratio-math.js';
 import { ICON_ARCHIVE_CASE, ICON_EDIT_CASE } from '../../data/icons.js';
 import { createTablePagination } from '../../shared/table-pagination.js';
 
+function renderCaseActions({ id }, { grid = false, editDisabled = false } = {}) {
+  const actionClass = grid ? 'ux-case-grid-card__action' : '';
+  return `
+    <div class="${grid ? 'ux-case-grid-card__actions' : 'ux-case-row-actions'}">
+      <ds-button variant="ghost" size="sm" icon-only class="${actionClass}" data-action="edit-case" ${editDisabled ? 'disabled' : ''} aria-label="Edit ${esc(id)}" title="Edit">
+        ${ICON_EDIT_CASE}
+      </ds-button>
+      <ds-button variant="ghost" size="sm" icon-only class="${actionClass}" data-action="archive-case" aria-label="Archive ${esc(id)}" title="Archive">
+        ${ICON_ARCHIVE_CASE}
+      </ds-button>
+    </div>
+  `;
+}
+
+export function bindCaseTableSort(table, onSort) {
+  table.querySelectorAll('th.ds-table__sortable').forEach((th) => {
+    if (th.tabIndex < 0) th.tabIndex = 0;
+    th.addEventListener('click', () => {
+      const currentSort = th.dataset.sort;
+      const newSort = currentSort === 'desc' ? 'asc' : 'desc';
+      th.parentNode.querySelectorAll('th.ds-table__sortable').forEach((sibling) => {
+        if (sibling !== th) {
+          delete sibling.dataset.sort;
+          sibling.removeAttribute('aria-sort');
+        }
+      });
+      th.dataset.sort = newSort;
+      th.setAttribute('aria-sort', newSort === 'asc' ? 'ascending' : 'descending');
+
+      onSort(newSort, th.cellIndex);
+    });
+    th.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        th.click();
+      }
+    });
+  });
+}
+
+export function renderCaseRowCells(c, {
+  thumbSrc, thumbFallback = '', stageInfo, scenarioTitle, kniaBadge, hasScenario = true, editDisabled = false,
+}) {
+  const thumb = thumbSrc ? `<img class="ux-case-row-thumb__img" src="${esc(thumbSrc)}" alt="" decoding="async" />` : thumbFallback;
+  return `
+    <td><div class="ux-case-id-cell">
+      <span class="ux-case-row-thumb" aria-hidden="true">${thumb}</span>
+      <code>${esc(c.id)}</code>
+    </div></td>
+    <td>${esc(c.plate)}</td>
+    <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
+    <td>${hasScenario ? renderCaseScenarioCellHtml(c, { title: scenarioTitle, kniaBadge }) : '—'}</td>
+    <td>${hasScenario ? renderBaseRatioCellHtml(c) : '—'}</td>
+    <td class="ds-table__col-actions">${renderCaseActions(c, { editDisabled })}</td>
+  `;
+}
+
 export function registerCaseQueue(ctx) {
   const { bridge, getCase, store } = ctx;
 
@@ -55,10 +112,11 @@ export function registerCaseQueue(ctx) {
   };
 
   // One clip fills a single inset tile; two or more become a 2x2 mosaic with empty tiles for missing clips.
-  const renderCaseGridMediaHtml = (c, thumbSrc) => {
+  const renderCaseGridMediaHtml = (c, thumbSrc, thumbFallback) => {
     const clips = (c.videos || []).filter((v) => v.present).sort((a, b) => a.slot - b.slot).slice(0, 4);
     if (clips.length < 2) {
-      return `<div class="ux-case-grid-card__mosaic" data-clip-count="1"><span class="ux-case-grid-card__tile"><img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" /></span></div>`;
+      const media = thumbSrc ? `<img class="ux-case-grid-card__img" src="${esc(thumbSrc)}" alt="" decoding="async" />` : thumbFallback;
+      return `<div class="ux-case-grid-card__mosaic" data-clip-count="1"><span class="ux-case-grid-card__tile">${media}</span></div>`;
     }
     const tiles = Array.from({ length: 4 }, (_, i) => {
       const clip = clips[i];
@@ -69,12 +127,16 @@ export function registerCaseQueue(ctx) {
     return `<div class="ux-case-grid-card__mosaic" data-clip-count="${clips.length}">${tiles.join('')}</div>`;
   };
 
-  const renderCaseGridCardHtml = ({ c, thumbSrc, stageInfo, actionBtnHtml, cardAttr = 'data-case-card', includeFilters = true }) => {
+  const renderCaseGridCardHtml = ({
+    c, thumbSrc, thumbFallback = '', stageInfo, editDisabled = false,
+    actionBtnHtml = renderCaseActions(c, { grid: true, editDisabled }),
+    hasScenario = true, cardAttr = 'data-case-card', includeFilters = true,
+  }) => {
     const kniaBadge = getConfirmedKniaBadge(c);
     return `
     <article class="ux-case-grid-card" tabindex="0" ${cardAttr} data-case-id="${esc(c.id)}" data-scenario-key="${esc(c.scenario || '')}" data-scenario-title="${esc(getCaseScenarioTitle(c))}"${includeFilters ? ` data-stage="${esc(c.stage)}" data-state="${esc(stageInfo.step)}" data-chart-code="${esc(c.selectedChart || 'pending')}" data-fault-bias="${esc(getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct))}"` : ''}${c.archived ? ' data-archived="true"' : ''}>
       <div class="ux-case-grid-card__media">
-        ${renderCaseGridMediaHtml(c, thumbSrc)}
+        ${renderCaseGridMediaHtml(c, thumbSrc, thumbFallback)}
         ${actionBtnHtml}
       </div>
       <div class="ux-case-grid-card__body">
@@ -90,7 +152,7 @@ export function registerCaseQueue(ctx) {
           ${kniaBadge ? `<ds-badge pill tone="${kniaBadge.tone}">${esc(kniaBadge.label)}</ds-badge>` : ''}
         </div>
         <div class="ux-case-grid-card__foot">
-          ${renderBaseRatioCellHtml(c)}
+          ${hasScenario ? renderBaseRatioCellHtml(c) : '—'}
         </div>
       </div>
     </article>
@@ -129,61 +191,39 @@ export function registerCaseQueue(ctx) {
 
   homePager.bind(homePaginationEl, homeScrollEl);
 
-  document.querySelectorAll('#accident-case-table th.ds-table__sortable').forEach((th) => {
-    if (th.tabIndex < 0) th.tabIndex = 0;
-    th.addEventListener('click', () => {
-      if (!tableBody) return;
-      const currentSort = th.dataset.sort;
-      const newSort = currentSort === 'desc' ? 'asc' : 'desc';
-      th.parentNode.querySelectorAll('th.ds-table__sortable').forEach((sibling) => {
-        if (sibling !== th) {
-          delete sibling.dataset.sort;
-          sibling.removeAttribute('aria-sort');
-        }
+  if (tableBody) bindCaseTableSort(tableBody.closest('table'), (newSort, colIndex) => {
+    const rows = Array.from(tableBody.querySelectorAll('tr:not(.ds-table__empty-row)'));
+    if (rows.length >= 2) {
+      rows.sort((a, b) => {
+        const cellA = (a.children[colIndex]?.textContent || '').trim();
+        const cellB = (b.children[colIndex]?.textContent || '').trim();
+        const timeA = Date.parse(cellA);
+        const timeB = Date.parse(cellB);
+        let cmp = 0;
+        if (!isNaN(timeA) && !isNaN(timeB)) cmp = timeA - timeB;
+        else if (!isNaN(timeA)) cmp = 1;
+        else if (!isNaN(timeB)) cmp = -1;
+        else cmp = cellA.localeCompare(cellB, undefined, { numeric: true, sensitivity: 'base' });
+        return newSort === 'asc' ? cmp : -cmp;
       });
-      th.dataset.sort = newSort;
-      th.setAttribute('aria-sort', newSort === 'asc' ? 'ascending' : 'descending');
+      rows.forEach((r) => tableBody.appendChild(r));
+    }
 
-      const colIndex = Array.from(th.parentNode.children).indexOf(th);
-      const rows = Array.from(tableBody.querySelectorAll('tr:not(.ds-table__empty-row)'));
-      if (rows.length >= 2) {
-        rows.sort((a, b) => {
-          const cellA = (a.children[colIndex]?.textContent || '').trim();
-          const cellB = (b.children[colIndex]?.textContent || '').trim();
-          const timeA = Date.parse(cellA);
-          const timeB = Date.parse(cellB);
-          let cmp = 0;
-          if (!isNaN(timeA) && !isNaN(timeB)) cmp = timeA - timeB;
-          else if (!isNaN(timeA)) cmp = 1;
-          else if (!isNaN(timeB)) cmp = -1;
-          else cmp = cellA.localeCompare(cellB, undefined, { numeric: true, sensitivity: 'base' });
-          return newSort === 'asc' ? cmp : -cmp;
-        });
-        rows.forEach((r) => tableBody.appendChild(r));
-      }
-
-      const emptyRow = tableBody.querySelector('[data-case-empty]');
-      if (emptyRow) tableBody.appendChild(emptyRow);
-      const sortedIds = Array.from(tableBody.querySelectorAll('tr[data-case-row]'))
-        .map((r) => r.dataset.caseId)
-        .filter(Boolean);
-      if (caseGridEl && sortedIds.length) {
-        const cardsById = new Map(
-          Array.from(caseGridEl.querySelectorAll('[data-case-card]')).map((card) => [card.dataset.caseId, card])
-        );
-        sortedIds.forEach((id) => {
-          const card = cardsById.get(id);
-          if (card) caseGridEl.appendChild(card);
-        });
-      }
-      syncHomePagination();
-    });
-    th.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        th.click();
-      }
-    });
+    const emptyRow = tableBody.querySelector('[data-case-empty]');
+    if (emptyRow) tableBody.appendChild(emptyRow);
+    const sortedIds = Array.from(tableBody.querySelectorAll('tr[data-case-row]'))
+      .map((r) => r.dataset.caseId)
+      .filter(Boolean);
+    if (caseGridEl && sortedIds.length) {
+      const cardsById = new Map(
+        Array.from(caseGridEl.querySelectorAll('[data-case-card]')).map((card) => [card.dataset.caseId, card])
+      );
+      sortedIds.forEach((id) => {
+        const card = cardsById.get(id);
+        if (card) caseGridEl.appendChild(card);
+      });
+    }
+    syncHomePagination();
   });
 
   const renderCaseQueueRows = () => {
@@ -201,27 +241,6 @@ export function registerCaseQueue(ctx) {
       const chartCode = c.selectedChart || 'pending';
       const faultBias = getFaultBiasKey(c.baseInsuredPct, c.baseOpponentPct);
       const kniaBadge = getConfirmedKniaBadge(c);
-      const rowActionsHtml = `
-        <div class="ux-case-row-actions">
-          <ds-button variant="ghost" size="sm" icon-only data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
-            ${ICON_EDIT_CASE}
-          </ds-button>
-          <ds-button variant="ghost" size="sm" icon-only data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
-            ${ICON_ARCHIVE_CASE}
-          </ds-button>
-        </div>
-      `;
-      const cardActionsHtml = `
-        <div class="ux-case-grid-card__actions">
-          <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-action="edit-case" aria-label="Edit ${esc(c.id)}" title="Edit">
-            ${ICON_EDIT_CASE}
-          </ds-button>
-          <ds-button variant="ghost" size="sm" icon-only class="ux-case-grid-card__action" data-action="archive-case" aria-label="Archive ${esc(c.id)}" title="Archive">
-            ${ICON_ARCHIVE_CASE}
-          </ds-button>
-        </div>
-      `;
-
       const tr = document.createElement('tr');
       tr.dataset.caseRow = '';
       tr.dataset.caseId = c.id;
@@ -233,25 +252,7 @@ export function registerCaseQueue(ctx) {
       tr.dataset.faultBias = faultBias;
       tr.tabIndex = 0;
       if (c.archived) tr.dataset.archived = 'true';
-      tr.innerHTML = `
-        <td>
-          <div class="ux-case-id-cell">
-            <span class="ux-case-row-thumb" aria-hidden="true">
-              <img class="ux-case-row-thumb__img" src="${esc(thumbSrc)}" alt="" decoding="async" />
-            </span>
-            <code>${esc(c.id)}</code>
-          </div>
-        </td>
-        <td>${esc(c.plate)}</td>
-        <td><ds-badge pill tone="${stageInfo.badge}">${esc(stageInfo.label)}</ds-badge></td>
-        <td>
-          ${renderCaseScenarioCellHtml(c, { title: scenarioTitle, kniaBadge })}
-        </td>
-        <td>
-          ${renderBaseRatioCellHtml(c)}
-        </td>
-        <td class="ds-table__col-actions">${rowActionsHtml}</td>
-      `;
+      tr.innerHTML = renderCaseRowCells(c, { thumbSrc, stageInfo, scenarioTitle, kniaBadge });
       tr.querySelector('.ux-ratio-bar')?.style.setProperty('--ratio-a', String(clampRatioUnit(c.baseInsuredPct)));
       if (emptyRow) tableBody.insertBefore(tr, emptyRow);
       else tableBody.appendChild(tr);
@@ -260,7 +261,6 @@ export function registerCaseQueue(ctx) {
         c,
         thumbSrc,
         stageInfo,
-        actionBtnHtml: cardActionsHtml,
       }));
     });
 

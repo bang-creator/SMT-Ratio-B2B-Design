@@ -1080,3 +1080,200 @@
     display: none;
   }
 }
+
+/* Confidence thresholds */
+[data-thresholds] [data-actions] {
+  left: 0;
+  flex: none;
+  padding: var(--space-4) var(--space-3) 0;
+  margin-bottom: var(--space-8);
+  z-index: var(--z-sticky);
+}
+
+[data-thresholds] .ux-float-bar {
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+}
+
+[data-thresholds] [data-fix] {
+  color: var(--color-semantic-text-danger);
+}
+
+.ux-threshold-field {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ux-threshold-field > span {
+  line-height: 32px;
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-threshold-field ds-tooltip {
+  display: flex;
+}
+
+.ux-threshold-field ds-tooltip[hidden] {
+  display: none;
+}
+
+.ux-threshold-scroll [data-edited] td {
+  background: var(--color-semantic-background-surface);
+}
+
+.ux-threshold-scroll [data-inactive] .ds-table__cell-inline {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ux-threshold-scroll .ds-table [data-inactive] td {
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-threshold-scroll td:last-child ds-progress {
+  --color-semantic-text-primary: var(--color-semantic-accent-control);
+}
+
+.ds-workspace-table.ux-threshold-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  scroll-padding-top: var(--space-10);
+}
+
+.ux-threshold-scroll:has([data-actions]:not([hidden])) {
+  scroll-padding-bottom: calc(var(--space-8) + 44px + var(--space-4));
+}
+
+.ux-threshold-scroll .ds-table {
+  flex: none;
+  table-layout: fixed;
+  min-width: 720px;
+}
+
+.ux-threshold-scroll thead th:first-child {
+  /* Leave room for the stepper and two inline comparisons. */
+  width: min(33%, calc(100% - 552px));
+}
+
+.ux-threshold-scroll thead th:nth-child(2) {
+  width: 212px;
+}
+
+.ux-threshold-scroll .ds-table td {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-semantic-text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ux-threshold-scroll .ds-table :is(th, td):first-child {
+  padding-left: var(--space-6);
+}
+
+.ux-threshold-scroll .ds-table th[scope="rowgroup"] {
+  height: auto;
+  min-height: 0;
+  padding-block: calc(2 * var(--space-6)) var(--space-1);
+  text-transform: uppercase;
+  border: 0;
+  background: transparent;
+  color: var(--color-semantic-text-secondary);
+  font-weight: var(--font-weight-normal);
+}
+
+.ux-threshold-scroll .ds-table tr:has(th[scope="rowgroup"]) + tr td {
+  border-top: 1px solid var(--color-semantic-table-divider);
+}
+
+.ux-threshold-scroll .ds-table tr:has(th[scope="rowgroup"]):hover {
+  background: transparent;
+}
+
+.ux-threshold-scroll ds-input {
+  flex: none;
+  width: 116px;
+}
+
+.ux-threshold-scroll td > ds-tooltip:has(.ux-threshold-metric) {
+  display: grid;
+}
+
+.ux-threshold-metric {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(24px, 132px) max-content minmax(60px, max-content);
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.ux-threshold-metric [data-delta] {
+  justify-self: start;
+}
+
+.ux-threshold-change {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.ux-threshold-change > :last-child {
+  white-space: nowrap;
+}
+
+.ux-threshold-change .ux-num {
+  font-size: var(--font-size-sm);
+  color: var(--color-semantic-text-secondary);
+}
+
+.ux-threshold-change .ux-num > span {
+  margin-left: var(--space-1);
+  color: var(--color-semantic-text-primary);
+}
+
+[data-changes] .ux-threshold-change .ux-num > span {
+  font-size: var(--font-size-md);
+}
+
+[data-thresholds] .ux-rule-timeline__body,
+[data-thresholds] .ux-threshold-change {
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+[data-thresholds] [data-entries] {
+  gap: var(--space-8);
+}
+
+[data-thresholds] .ux-rule-timeline__item:not(:last-child) {
+  padding-bottom: var(--space-4);
+}
+
+[data-thresholds] .ux-rule-timeline__body {
+  gap: var(--space-4);
+  line-height: 1.4;
+}
+
+[data-thresholds] .ux-rule-timeline__body .ux-field > .ux-rule-timeline__state {
+  text-transform: uppercase;
+}
+
+[data-thresholds] .ux-rule-timeline__reason {
+  color: var(--color-semantic-text-primary);
+  white-space: pre-wrap;
+}
+
+[data-thresholds] .ux-rule-timeline__reason span {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.ux-threshold-scroll th ds-tooltip {
+  color: inherit;
+}

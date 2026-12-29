@@ -1,21 +1,7 @@
 /* The video queue uses the workspace toolbar, table and pagination. */
-[data-vu-nav-icon] svg { width: 20px; height: 20px; }
 [data-vu-plus], [data-vu-version] { display: inline-flex; }
 [data-vu-version].ux-ver-chip { cursor: default; background: var(--ux-ch-chip-bg); }
-.ds-workspace-table .ds-table[data-vu-table] { min-width: 1000px; --case-id-width: 172px; }
-[data-vu-table] .ux-case-scenario-cell { flex-wrap: wrap; padding-block: var(--space-2); }
-[data-vu-table] .ux-case-scenario-title-tooltip { flex: 1 1 168px; }
-[data-vu-table] .ux-case-scenario-cell__title { white-space: normal; }
-[data-vu-table] th:nth-child(2) { width: 124px; }
-[data-vu-table] th:nth-child(3) { width: 15%; }
-[data-vu-table] th:nth-child(4) { width: 164px; }
-[data-vu-table] th:nth-child(6) { width: 13%; }
-[data-vu-table] th:last-child { width: 96px; }
-[data-vu-id] td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+[data-vu-card] .ux-case-grid-card__tile:has(svg),
 [data-vu-id] .ux-case-row-thumb { display: grid; place-items: center; }
 [data-vu-id]:focus-visible td { background: var(--color-semantic-table-row-hover-background); }
 [data-vu-id]:focus-visible { outline: 2px solid var(--color-semantic-ring-focus); outline-offset: -2px; }

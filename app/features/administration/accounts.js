@@ -1,4 +1,4 @@
-import { ICON_CLOSE_SM, ICON_PLUS, ICON_TOOL_DB_SM } from '../../data/icons.js';
+import { ICON_CLOSE_SM, ICON_PLUS } from '../../data/icons.js';
 import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
 import { createAssignmentsController } from './assignments.js';
 import { createActivityLogController } from './activity-log.js';
@@ -324,9 +324,6 @@ export function registerAdministration(ctx) {
   const root = document.querySelector('[data-view="administration"]');
   if (!root) return;
 
-  const iconTarget = document.querySelector('[data-administration-icon]');
-  if (iconTarget) iconTarget.innerHTML = ICON_TOOL_DB_SM;
-
   let confirmController = null;
   const assignmentsController = createAssignmentsController({
     getAccounts: () => state.accounts
@@ -497,6 +494,9 @@ export function registerAdministration(ctx) {
     root.dataset.adminBound = 'true';
   }
 
+  const currentAccount = state.accounts.find(({ id }) => id === 'thai-bang');
+  ctx.fn.getCurrentAccount = () => getAccountForView(state, currentAccount);
+  ctx.fn.setCurrentAccountName = (name) => { currentAccount.name = name; };
   ctx.store.demoRole = 'admin';
   syncAdministrationNav();
   ctx.fn.renderAdministrationView = renderAdministrationView;

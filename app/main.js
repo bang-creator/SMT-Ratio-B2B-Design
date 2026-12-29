@@ -155,6 +155,7 @@ if (cmdPalette) {
     { value: 'history', label: 'History' },
     { value: 'archived', label: 'Archived' },
     { value: 'rule-management', label: 'Ratio Config' },
+    { value: 'settings', label: 'Settings' },
   ];
   cmdPalette.addEventListener('ds-open', () => searchTrigger?.setAttribute('aria-expanded', 'true'));
   cmdPalette.addEventListener('ds-close', () => searchTrigger?.setAttribute('aria-expanded', 'false'));
