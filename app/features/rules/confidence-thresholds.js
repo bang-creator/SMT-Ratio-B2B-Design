@@ -1,7 +1,8 @@
-import { DEFAULT_CONFIDENCE_THRESHOLD } from '../../data/constants.js';
+import { distributionHtml, updateDistribution } from './question-distribution.js';
+import { DEFAULT_CONFIDENCE_THRESHOLD, DEFAULT_QUESTION_LIMIT } from '../../data/constants.js';
 import { factTypes, groups } from '../../data/fact-types.js';
-import { ICON_UNDO } from '../../data/icons.js';
-import { esc } from '../../shared/formatters.js';
+import { ICON_HELP, ICON_EDIT_CASE } from '../../data/icons.js';
+import { esc, renderRingMeterHtml } from '../../shared/formatters.js';
 import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
 
 // Illustrative sample-video estimates only. The first pair follows AMS.DO.231.
@@ -15,6 +16,71 @@ function estimate(index, threshold) {
 const categories = { facts: 'Facts', adjustments: 'Adjustments' };
 const formatPercent = value => `${Number(value.toFixed(2))}%`;
 const valid = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
+const indicators = [
+  { label: 'Auto-pass rate', help: 'Share of AI results used automatically without asking a reviewer.' },
+  { label: 'Estimated accuracy', help: 'Share of automatically accepted results that match the verified answers in sample cases.' },
+  { label: 'Questions / case', help: 'Average questions a reviewer would answer per case. Each filled dot represents one question.' },
+];
+const indicatorLabel = ({ label, help }) => `
+  <span class="ds-table__th-content">${label}
+    <ds-tooltip text="${help}">
+      <span class="ux-threshold-help" tabindex="0" role="img" aria-label="${help}">${ICON_HELP}</span>
+    </ds-tooltip>
+  </span>`;
+
+// Prototype fixture: two AI results per enabled item per case, one question per held result.
+function previewEstimates(items, current) {
+  let results = 0, accepted = 0, correct = 0;
+  for (const { key, index, disabled } of items) {
+    if (disabled) continue;
+    const threshold = current(key);
+    if (!valid(threshold)) return [];
+    const [pass, accuracy] = estimate(index, threshold);
+    results += 2;
+    accepted += 2 * pass / 100;
+    correct += 2 * pass / 100 * accuracy / 100;
+  }
+  if (!results) return [];
+  return [100 * accepted / results, accepted ? 100 * correct / accepted : NaN, results - accepted]
+    .map(value => Number(value.toFixed(2)));
+}
+
+function updateQuestionDots(grid, value) {
+  const side = Math.max(3, Math.ceil(Math.sqrt(value)));
+  if (grid.childElementCount !== side * side) {
+    grid.style.setProperty('--columns', side);
+    grid.innerHTML = '<span></span>'.repeat(side * side);
+  }
+  Array.from(grid.children).forEach((dot, index) => {
+    dot.style.setProperty('--filled', Math.min(1, Math.max(0, value - index)) * 100 + '%');
+  });
+}
+
+function updateEstimate(card, value, saved) {
+  const output = card.querySelector('[data-estimate]');
+  const ring = card.querySelector('.ux-ring-meter');
+  const graphic = ring ?? card.querySelector('.ux-threshold-dots');
+  const badge = card.querySelector('ds-badge');
+  const available = Number.isFinite(value);
+  const display = available ? (ring ? formatPercent(value) : String(value)) : '—';
+  if (output.textContent !== display) output.textContent = display;
+  const diff = Number((value - saved).toFixed(2));
+  badge.hidden = !diff;
+  if (diff) {
+    const delta = `${diff > 0 ? '+' : ''}${diff}${ring ? ' pp' : ''}`;
+    if (badge.textContent !== delta) badge.textContent = delta;
+    badge.setAttribute('aria-label', `${delta} compared with saved thresholds`);
+  }
+  graphic.hidden = !available;
+  if (!available) return;
+  if (ring) {
+    ring.dataset.empty = String(value === 0);
+    ring.querySelector('.ux-ring-meter__arc').setAttribute('stroke-dashoffset', 100 - value);
+  } else {
+    updateQuestionDots(graphic, value);
+  }
+}
+
 const metric = (label) => `<td>
   <ds-tooltip disabled>
     <span class="ux-threshold-metric">
@@ -26,13 +92,14 @@ const metric = (label) => `<td>
 </td>`;
 
 function changeRows(changes) {
-  return Object.entries(categories).map(([type, label]) => {
+  return Object.entries({ ...categories, limit: 'Clarify' }).map(([type, label]) => {
+    const unit = type === 'limit' ? '' : '%';
     const rows = changes.filter(change => change.type === type);
     return rows.length ? `<div class="ux-field">
       <span class="ux-rule-timeline__state">${label}</span>
       ${rows.map(({ name, before, after }) => `
         <div class="ux-threshold-change"><span>${esc(name)}</span>
-          <span class="ux-num">${before}% → <span>${after}%</span></span>
+          <span class="ux-num">${before}${unit} → <span>${after}${unit}</span></span>
         </div>`).join('')}
     </div>` : '';
   }).join('');
@@ -59,7 +126,7 @@ function timeline(history) {
               <time class="ux-rule-timeline__state" datetime="${at.toISOString()}">${time.format(at)}</time>
             </div>
             ${changeRows(changes)}
-            <p class="ux-rule-timeline__reason"><span class="ux-rule-timeline__state">Reason for change</span>${esc(note)}</p>
+            ${note ? `<p class="ux-rule-timeline__reason"><span class="ux-rule-timeline__state">Reason for change</span>${esc(note)}</p>` : ''}
           </div>
         </article>`).join('')}
     </section>`).join('');
@@ -68,10 +135,25 @@ function timeline(history) {
 export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
   const { openDialogSmooth, closeDialogSmooth, showUxToast } = ctx;
   const saved = ctx.store.confidenceThresholds ??= new Map();
-  const drafts = new Map();
+  let draft = null;
   const history = [];
   let items = [];
   root.innerHTML = `
+    <section class="ux-threshold-overview" aria-label="Estimated impact across facts and adjustments">
+      <div class="ux-qual-kpis" aria-live="polite" aria-atomic="true">
+        ${indicators.map((indicator, i) => `
+          <div class="ux-qual-kpi">
+            ${indicatorLabel(indicator)}
+            <div class="ux-qual-kpi__metric-row">
+              <span class="ux-qual-kpi__val ux-num" data-estimate></span>
+              <ds-badge class="ux-num" pill tone="default" hidden></ds-badge>
+            </div>
+            ${i === 2 ? '<span class="ux-threshold-dots" aria-hidden="true"></span>'
+              : renderRingMeterHtml(100, { tone: i === 0 ? 'neutral' : 'info' })}
+          </div>`).join('')}
+      </div>
+    </section>
+    ${distributionHtml}
     <div class="ds-filter-bar ds-workspace-toolbar ux-rule-toolbar">
       <div class="ds-filter-bar__group">
         <ds-segmented value="facts" aria-label="Threshold category"></ds-segmented>
@@ -84,28 +166,20 @@ export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
       <table class="ds-table" aria-label="Confidence thresholds">
         <thead><tr>
           <th scope="col" data-item-label></th><th scope="col">Threshold</th>
-          <th scope="col"><ds-tooltip text="Share of sample cases that pass without manual review."><span tabindex="0">Auto-pass rate</span></ds-tooltip></th>
-          <th scope="col"><ds-tooltip text="Share of auto-passed cases that match the verified answer."><span tabindex="0">Estimated accuracy</span></ds-tooltip></th>
+          <th scope="col">${indicatorLabel(indicators[0])}</th>
+          <th scope="col">${indicatorLabel(indicators[1])}</th>
+          <th scope="col" aria-label="Actions"></th>
         </tr></thead>
       </table>
-      <div class="ux-float-bar-dock" data-actions hidden>
-        <div class="ux-float-bar" role="region" aria-label="Threshold changes">
-          <span class="ux-float-bar__context" role="status" data-summary></span>
-          <ds-button variant="ghost" pill data-fix hidden></ds-button>
-          <ds-button variant="danger" pill data-discard>Discard</ds-button>
-          <ds-button variant="primary" pill data-save>Save changes</ds-button>
-        </div>
-      </div>
     </div>
-    <ds-dialog class="ux-dialog" size="md" label="Save confidence thresholds" hide-close closedby="any" data-confirm>
+    <ds-dialog class="ux-dialog" size="md" label="Save confidence threshold" hide-close closedby="any" data-confirm>
       <div class="ux-form">
         <div class="ux-form" data-changes></div>
-        <ds-textarea label="Reason for change *" rows="3" required placeholder="Explain why these thresholds are changing"></ds-textarea>
-        <p class="ux-rt-scope">Only new cases in your company will use these thresholds. Existing cases keep their original thresholds, even when reanalysed.</p>
+        <ds-textarea label="Reason for change *" rows="3" required placeholder="Explain why this threshold is changing"></ds-textarea>
       </div>
       <div class="ux-dialog__footer" slot="footer">
         <ds-button variant="secondary" data-ux-dialog-close>Cancel</ds-button>
-        <ds-button variant="primary" data-ux-confirm-submit disabled>Save changes</ds-button>
+        <ds-button variant="primary" data-ux-confirm-submit disabled>Save</ds-button>
       </div>
     </ds-dialog>
     <ds-dialog class="ux-dialog" size="sm" label="Discard changes?" hide-close closedby="any" data-reset>
@@ -121,59 +195,58 @@ export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
 
   const find = (selector) => root.querySelector(selector);
   const category = find('ds-segmented');
+  const estimates = root.querySelectorAll('.ux-threshold-overview .ux-qual-kpi');
   const table = find('table');
-  const save = find('[data-save]');
-  const fix = find('[data-fix]');
   const reason = find('ds-textarea');
   const confirm = find('[data-confirm] [data-ux-confirm-submit]');
   const createDialog = dialog => createConfirmDialogController({ dialog, openDialogSmooth, closeDialogSmooth });
   const controller = createDialog(find('[data-confirm]'));
   const discard = createDialog(find('[data-reset]'));
-  const baseline = key => saved.get(key) ?? DEFAULT_CONFIDENCE_THRESHOLD;
-  const current = key => drafts.get(key) ?? baseline(key);
-  const invalidItems = () => items.filter(item => !valid(current(item.key)));
+  const limitInput = find('#question-limit');
+  const limitSave = find('[data-limit-save]');
+  const limitCancel = find('[data-limit-cancel]');
+  const savedLimit = () => ctx.store.questionLimit ?? DEFAULT_QUESTION_LIMIT;
+  const baseline = key => key === 'limit' ? savedLimit() : saved.get(key) ?? DEFAULT_CONFIDENCE_THRESHOLD;
+  const validLimit = n => Number.isInteger(n) && n >= 0 && n <= 25;
+  const current = key => draft?.key === key ? draft.value : baseline(key);
+  const dirty = () => draft && draft.value !== baseline(draft.key);
 
   const disabledMetrics = `
-    <td>—</td>
+    <td>—</td><td>—</td>
     <td>
-      <div class="ds-table__cell-inline">
-        <span>—</span>
-        <ds-tooltip text="Enable this adjustment in Ratio Config to use its threshold.">
-          <span tabindex="0">${renderStatusHtml(false)}</span>
-        </ds-tooltip>
-      </div>
+      <ds-tooltip text="Enable this adjustment in Ratio Config to use its threshold.">
+        <span tabindex="0">${renderStatusHtml(false)}</span>
+      </ds-tooltip>
     </td>`;
-  const activeMetrics = metric('Auto-pass rate') + metric('Estimated accuracy');
+  const activeMetrics = metric(indicators[0].label) + metric(indicators[1].label);
 
-  function syncActions() {
-    const errors = invalidItems();
-    const count = drafts.size;
-    if (!count) reason.value = '';
-    find('[data-actions]').hidden = !count;
-    find('[data-summary]').textContent = `${count} unsaved change${count === 1 ? '' : 's'}`;
-    save.disabled = Boolean(errors.length) || !count;
-    fix.hidden = !errors.length;
-    fix.textContent = `Fix ${errors.length} error${errors.length === 1 ? '' : 's'}`;
-    category.options = Object.entries(categories).map(([value, title]) => {
-      const total = items.filter(item => item.type === value).length;
-      const errorsHere = errors.filter(item => item.type === value).length;
-      const label = `${title} (${total})` + (errorsHere ? ` · ${errorsHere} error${errorsHere === 1 ? '' : 's'}` : '');
-      return { value, label };
-    });
+  function syncOverview() {
+    const editingLimit = draft?.type === 'limit';
+    limitInput.disabled = Boolean(draft && !editingLimit);
+    if (!editingLimit) limitInput.value = String(savedLimit());
+    limitInput.error = editingLimit && !validLimit(draft.value) ? 'Enter 0–25' : '';
+    limitCancel.hidden = limitSave.hidden = !editingLimit;
+    limitSave.disabled = !editingLimit || !validLimit(draft.value) || !dirty();
+    const preview = previewEstimates(items, current);
+    const savedPreview = dirty() ? previewEstimates(items, baseline) : preview;
+    updateDistribution(find('.ux-question-chart__plot'), preview[2] ?? savedPreview[2],
+      validLimit(current('limit')) ? current('limit') : savedLimit());
+    estimates.forEach((card, i) => updateEstimate(card, preview[i], savedPreview[i]));
   }
 
   function updateRow(row) {
     if (row.hasAttribute('data-inactive')) return;
     const { key, index } = row.dataset;
     const value = current(key);
-    const changed = drafts.has(key);
-    row.toggleAttribute('data-edited', changed);
-    const undo = row.querySelector('[data-undo]').closest('ds-tooltip');
-    undo.hidden = !changed;
-    undo.text = `Restore ${baseline(key)}%`;
-    if (!changed) undo.open = false;
+    const editing = draft?.key === key;
+    const changed = editing && dirty();
     const isValid = valid(value);
-    row.querySelector('ds-input').error = isValid ? '' : 'Enter 0–100%.';
+    row.toggleAttribute('data-editing', editing);
+    row.querySelector('[data-value]').textContent = formatPercent(baseline(key));
+    row.querySelector('[data-save]').disabled = !changed || !isValid;
+    const input = row.querySelector('ds-input');
+    input.error = isValid ? '' : 'Enter 0–100%.';
+    if (!editing) input.value = String(baseline(key));
     const values = isValid ? estimate(Number(index), value) : [];
     const original = changed && isValid ? estimate(Number(index), baseline(key)) : null;
     row.querySelectorAll('ds-progress').forEach((bar, i) => {
@@ -206,27 +279,34 @@ export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
     for (const group of facts ? groups : ['Adjustments']) {
       const body = table.createTBody();
       const rows = items.filter(item => item.group === group);
-      body.innerHTML = (facts ? `<tr><th colspan="4" scope="rowgroup">${esc(group)}</th></tr>` : '')
+      body.innerHTML = (facts ? `<tr><th colspan="5" scope="rowgroup">${esc(group)}</th></tr>` : '')
         + rows.map(({ key, name, index, disabled }) => `
           <tr data-key="${esc(key)}" data-index="${index}" ${disabled ? 'data-inactive' : ''}>
             <td>${esc(name)}</td>
             <td>
-              <div class="ux-threshold-field">
-                <ds-input type="number" stepper step="1" ${disabled ? 'disabled' : 'required'}
+              <span data-value>${formatPercent(baseline(key))}</span>
+              ${disabled ? '' : `<div class="ux-threshold-field">
+                <ds-input type="number" stepper step="1" required
                   aria-label="${esc(name)} threshold (%)" value="${Number.isFinite(current(key)) ? current(key) : ''}"></ds-input>
                 <span aria-hidden="true">%</span>
-                ${disabled ? '' : `<ds-tooltip hidden>
-                  <ds-button icon-only variant="ghost" data-undo aria-label="Undo change to ${esc(name)}">${ICON_UNDO}</ds-button>
-                </ds-tooltip>`}
-              </div>
+              </div>`}
             </td>
-            ${disabled ? disabledMetrics : activeMetrics}
+            ${disabled ? disabledMetrics : `${activeMetrics}
+              <td>
+                <ds-tooltip text="Edit threshold" data-edit>
+                  <ds-button icon-only variant="ghost" aria-label="Edit ${esc(name)} threshold">${ICON_EDIT_CASE}</ds-button>
+                </ds-tooltip>
+                <div class="ds-table__cell-inline">
+                  <ds-button variant="ghost" data-cancel>Cancel</ds-button>
+                  <ds-button variant="primary" data-save>Save</ds-button>
+                </div>
+              </td>`}
           </tr>`).join('');
-      if (!rows.length) body.innerHTML = '<tr><td colspan="4">No adjustments available.</td></tr>';
+      if (!rows.length) body.innerHTML = '<tr><td colspan="5">No adjustments available.</td></tr>';
       body.querySelectorAll('[data-key]').forEach(updateRow);
     }
     find('.ux-threshold-scroll').scrollTop = 0;
-    syncActions();
+    syncOverview();
   }
 
   function refresh() {
@@ -236,86 +316,118 @@ export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
         key: 'adjustment-' + id, name, group: 'Adjustments', index, type: 'adjustments', disabled: !enabled,
       })),
     ];
-    for (const key of drafts.keys()) {
-      if (!items.some(item => item.key === key && !item.disabled)) drafts.delete(key);
-    }
+    if (draft && draft.type !== 'limit' && !items.some(item => item.key === draft.key && !item.disabled)) finishEditing();
+    category.options = Object.entries(categories).map(([value, title]) => ({
+      value, label: `${title} (${items.filter(item => item.type === value).length})`,
+    }));
     render();
   }
 
-  category.addEventListener('ds-change', render);
-  table.addEventListener('ds-input', event => {
-    const row = event.target.closest('[data-key]');
-    if (!row || row.hasAttribute('data-inactive')) return;
-    const key = row.dataset.key;
-    const wasEdited = drafts.has(key);
-    const raw = String(event.detail.value).trim();
-    const value = raw ? Number(raw) : NaN;
-    if (value === baseline(key)) drafts.delete(key);
-    else drafts.set(key, value);
-    updateRow(row);
-    syncActions();
-    if (!wasEdited && drafts.has(key)) {
-      event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  function finishEditing(focus = false) {
+    const row = table.querySelector('[data-editing]');
+    draft = null;
+    reason.value = '';
+    if (row) {
+      updateRow(row);
+      if (focus) row.querySelector('[data-edit] ds-button').focus();
     }
+    syncOverview();
+  }
+
+  function switchEditor(next) {
+    const proceed = () => {
+      if (draft) finishEditing();
+      next();
+    };
+    if (!dirty()) return proceed();
+    discard.open({
+      description: `Discard your unsaved change to ${draft.name}?`,
+      onConfirm: proceed,
+    });
+  }
+
+  function editLimit() {
+    if (limitInput.disabled) return;
+    const value = limitInput.value.trim() ? Number(limitInput.value) : NaN;
+    draft = value === savedLimit() ? null : { key: 'limit', name: 'Max questions / case', type: 'limit', value };
+    if (!draft) reason.value = '';
+    syncOverview();
+  }
+  limitInput.addEventListener('ds-input', editLimit);
+  limitInput.addEventListener('ds-change', editLimit);
+  limitCancel.addEventListener('click', () => finishEditing());
+  limitSave.addEventListener('click', confirmChange);
+
+  category.addEventListener('ds-change', event => {
+    if (draft?.type === 'limit') return render();
+    const target = event.detail.value;
+    if (draft) category.value = draft.type;
+    switchEditor(() => {
+      category.value = target;
+      render();
+    });
+  });
+
+  table.addEventListener('ds-input', event => {
+    const row = event.target.closest('[data-editing]');
+    if (!row || draft?.key !== row.dataset.key) return;
+    const raw = String(event.detail.value).trim();
+    draft.value = raw ? Number(raw) : NaN;
+    updateRow(row);
+    syncOverview();
   });
 
   table.addEventListener('click', event => {
-    const undo = event.target.closest('[data-undo]');
-    if (!undo) return;
-    const row = undo.closest('[data-key]');
-    drafts.delete(row.dataset.key);
-    const input = row.querySelector('ds-input');
-    input.value = String(baseline(row.dataset.key));
-    updateRow(row);
-    syncActions();
-    input.focus();
-  });
-
-  fix.addEventListener('click', async () => {
-    const errors = invalidItems();
-    const error = errors.find(item => item.type === category.value) ?? errors[0];
-    if (!error) return;
-    if (category.value !== error.type) {
-      category.value = error.type;
-      render();
-    }
-    const input = table.querySelector(`[data-key="${CSS.escape(error.key)}"] ds-input`);
-    await input.updateComplete;
-    if (!input.isConnected) return;
-    input.scrollIntoView({ block: 'center', inline: 'nearest' });
-    input.focus();
-  });
-
-  function finishEditing() {
-    drafts.clear();
-    table.querySelectorAll('[data-edited]').forEach(row => {
-      row.querySelector('ds-input').value = String(baseline(row.dataset.key));
+    const row = event.target.closest('[data-key]:not([data-inactive])');
+    if (!row) return;
+    if (event.target.closest('[data-cancel]')) return finishEditing(true);
+    if (event.target.closest('[data-save]')) return confirmChange();
+    if (!event.target.closest('[data-edit], [data-value]')) return;
+    switchEditor(() => {
+      const { key } = row.dataset;
+      const { name, type } = items.find(item => item.key === key);
+      draft = { key, name, type, value: baseline(key) };
+      syncOverview();
+      row.querySelector('[data-edit]').open = false;
       updateRow(row);
+      const input = row.querySelector('ds-input');
+      input.focus();
+      input.select();
     });
-    syncActions();
-  }
+  });
 
-  find('[data-discard]').addEventListener('click', () => discard.open({
-    description: 'All unsaved thresholds in Facts and Adjustments will return to their last saved values.',
-    onConfirm: finishEditing,
-  }));
+  table.addEventListener('keydown', event => {
+    if (!event.target.closest('[data-editing]')) return;
+    if (event.key === 'Escape') finishEditing(true);
+    if (event.key === 'Enter' && event.composedPath()[0].matches('input')) {
+      event.preventDefault();
+      confirmChange();
+    }
+  });
 
   reason.addEventListener('ds-input', () => { confirm.disabled = !reason.value.trim(); });
-  save.addEventListener('click', () => {
-    const changes = items.filter(item => drafts.has(item.key)).map(({ key, name, type }) => ({
-      key, name, type, before: baseline(key), after: drafts.get(key),
-    }));
+  function confirmChange() {
+    if (!dirty()) return;
+    const { key, name, type, value: after } = draft;
+    const isLimit = type === 'limit';
+    if (!(isLimit ? validLimit(after) : valid(after))) return;
+    const changes = [{ key, name, type, before: baseline(key), after }];
+    const save = note => {
+      if (isLimit) ctx.store.questionLimit = after;
+      else saved.set(key, after);
+      history.unshift({ changes, note, actor: ctx.fn.getCurrentAccount().name, at: new Date() });
+      finishEditing(true);
+      if (isLimit) limitInput.focus();
+      showUxToast(isLimit ? 'Question limit saved' : 'Threshold saved for new cases');
+    };
+    if (isLimit) return save();
     find('[data-changes]').innerHTML = changeRows(changes);
     confirm.disabled = !reason.value.trim();
-    controller.open({ onConfirm: () => {
+    controller.open({ label: 'Save confidence threshold', onConfirm: () => {
       const note = reason.value.trim();
-      if (!note) return;
-      changes.forEach(({ key, after }) => saved.set(key, after));
-      history.unshift({ changes, note, actor: ctx.fn.getCurrentAccount().name, at: new Date() });
-      finishEditing();
-      showUxToast('Thresholds saved for new cases');
+      if (note) save(note);
     } });
-  });
+  }
 
   find('[data-history]').addEventListener('click', () => {
     find('[data-entries]').innerHTML = timeline(history);

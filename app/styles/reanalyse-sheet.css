@@ -848,3 +848,21 @@ ds-segmented.ux-reanalyse-mode {
   --color-semantic-button-secondary-background: color-mix(in srgb, var(--color-semantic-text-primary) 7%, transparent);
   --color-semantic-button-secondary-background-hover: color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent);
 }
+
+.ux-clarify-more .ux-compare-collapse {
+  margin-top: 0;
+}
+
+.ux-clarify-more .ux-reanalyse-questions {
+  padding-top: var(--space-5);
+}
+
+.ux-clarify-more [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 901px) {
+  .ux-reanalyse-sheet:has(.ux-reanalyse-questions > .ux-reanalyse-question:nth-child(5), .ux-clarify-more) {
+    height: min(680px, calc(100% - var(--space-8)));
+  }
+}

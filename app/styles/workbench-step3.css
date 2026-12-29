@@ -641,3 +641,10 @@ ds-tab-panel.ux-tabpanel[active] {
 body:has([data-view="case-detail"]:not([hidden]) #ux-step-panel-3:not([hidden])) #smt-toast-region::part(region) {
   translate: 0 calc(-1 * var(--ux-version-dock-height, calc(2 * var(--space-10))));
 }
+
+.ux-mcard [data-speed-level] {
+  --ds-field-bg: color-mix(in srgb, var(--color-semantic-text-primary) 8%, transparent);
+  --ds-field-hover-bg: color-mix(in srgb, var(--color-semantic-text-primary) 12%, transparent);
+  width: 100%;
+  min-width: 0;
+}

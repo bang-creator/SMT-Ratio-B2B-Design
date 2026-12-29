@@ -990,12 +990,22 @@
       <button value="rear">Rear-end</button>
       <button value="other">Other</button>
     </ds-segmented>
+    <ds-segmented slot="header-actions" data-clarify-method value="questions" aria-label="Clarification method" hidden>
+      <button value="questions">Answer questions</button>
+      <button value="scenario">Select scenario</button>
+    </ds-segmented>
+    <div class="ux-lib-pane ux-reanalyse-questions ds-scrollbar" data-ux-lib-pane="questions" hidden></div>
     <div class="ux-section ux-lib-pane" data-ux-lib-pane="catalog">
       <ds-input id="ux-lib-search" type="search" clearable placeholder="Search accident case or reference..." aria-label="Search accident cases" autofocus></ds-input>
       <div class="ux-lib-list-host" data-ux-library-list></div>
     </div>
     <div class="ux-dialog__footer" slot="footer">
+      <div data-clarify-summary hidden>
+        <ds-progress label="Required questions"></ds-progress>
+        <span class="ux-subtitle ux-num" aria-live="polite"></span>
+      </div>
       <ds-button variant="secondary" data-ux-dialog-close data-ux-lib-dismiss>Close</ds-button>
+      <ds-button variant="primary" data-clarify-continue hidden disabled>Continue</ds-button>
     </div>
   </ds-dialog>
 

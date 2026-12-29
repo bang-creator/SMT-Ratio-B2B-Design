@@ -67,6 +67,13 @@ export function bindAdjustmentDetails(root, store) {
   return autoSizeNoteFields;
 }
 
+function speedControls(f, locked) {
+  const badge = f.catalogId ? renderModifierBadgesHtml(f)
+    : f.status === 'excluded' ? '' : '<ds-badge pill tone="warning">Needs review</ds-badge>';
+  if (locked) return badge;
+  return `${badge}<ds-select data-speed-level placeholder="Choose level" aria-label="Speeding level"></ds-select>`;
+}
+
 export function negotiationBoardHtml(ctx, c) {
   const { store } = ctx;
   const activeFactors = c.factors.filter((f) => !f.archivedUnder);
@@ -84,8 +91,8 @@ export function negotiationBoardHtml(ctx, c) {
       factor: f,
       sideKey,
       partyLabel: isOppAdd ? 'Counterparty' : 'Insured',
-      signedLabel,
-      badgesHtml: renderModifierBadgesHtml(f),
+      signedLabel: f.manualSpeed && !f.catalogId ? '' : signedLabel,
+      badgesHtml: f.manualSpeed ? speedControls(f, ctx.fn.isViewOnly(c) || adjustmentEditor(f.id)) : renderModifierBadgesHtml(f),
       detailText,
       noteOpen,
       isClosed: reference || ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
@@ -749,6 +756,25 @@ export function registerStep3Negotiate(ctx) {
 
     const autoSizeNoteFields = bindAdjustmentDetails(ctx.fn.step3BodyEl, store);
 
+    const level = board.querySelector('[data-speed-level]');
+    if (level) {
+      const factor = c.factors.find(f => f.manualSpeed);
+      const levels = ['mod-speed-10', 'mod-speed-20'].map(getCatalogModifierById);
+      level.options = levels.map((mod, i) => ({ value: mod.id, label: i ? '20+ km/h over limit' : '10–19 km/h over limit' }));
+      level.value = factor.catalogId || '';
+      level.addEventListener('ds-change', e => {
+        const mod = levels.find(item => item.id === e.detail.value);
+        if (!mod || mod.id === factor.catalogId) return;
+        Object.assign(factor, {
+          title: mod.reason, catalogId: mod.id, category: mod.category, orGroup: mod.orGroup,
+          signedPct: mod.points, delta: mod.points, status: 'negotiating',
+        });
+        c.finalOverrideInsuredPct = null;
+        renderStep3Body(c, false, ctx);
+        ctx.fn.renderFloatBar(c);
+      });
+    }
+
     ctx.fn.wireKanbanBoard(board, {
       statusLabels: ctx.fn.KB_STATUS_LABELS,
       disabled: ctx.fn.isViewOnly(c),
@@ -757,6 +783,11 @@ export function registerStep3Negotiate(ctx) {
         if (targetStatus !== 'agreed') return true;
         const f = c.factors.find((x) => x.id === factorId);
         if (!f) return true;
+        if (f.manualSpeed && !f.catalogId) {
+          ctx.showUxToast('Choose a speeding level before moving to Agreed.', 2600, 'info');
+          level?.focus();
+          return false;
+        }
         const groupItems = findAgreedGroupFactors(c.factors, f);
         if (!groupItems.length) return true;
         const strongest = Math.max(...groupItems.map((item) => Math.abs(Number(item.signedPct ?? item.delta) || 0)));

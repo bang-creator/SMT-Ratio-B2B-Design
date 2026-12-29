@@ -1,17 +1,103 @@
 import { warnIfBusy } from './analysis-presence.js';
 import { esc, formatSecMMSS } from '../../shared/formatters.js';
-import { ICON_CHECK, ICON_ARROW_RIGHT, ICON_CLOCK_SM, ICON_EDIT_SM, ICON_TRASH_SM } from '../../data/icons.js';
+import { DEFAULT_QUESTION_LIMIT } from '../../data/constants.js';
+import { ICON_CHEVRON_DOWN_SM, ICON_CHECK, ICON_ARROW_RIGHT, ICON_CLOCK_SM, ICON_EDIT_SM, ICON_TRASH_SM } from '../../data/icons.js';
 
 export const step1Questions = {
     approach: ['How did the vehicles approach?', ['Crossing', 'Same direction', 'Opposite directions']],
     movement: ['How were the vehicles moving?', ['Straight', 'Turning', 'Changing lanes']],
     entry: ['Which vehicle entered first?', ['Insured', 'Counterparty', 'Same time']],
-    speed: ['Estimated speed (km/h)', null],
+    speed: ['Vehicle speed (km/h)', null],
     signal: ['What was the traffic signal?', ['Red', 'Amber', 'Green', 'Unclear']],
     markings: ['Were lane arrows visible?', ['Yes', 'No', 'Unclear']],
     indicator: ['Was the other vehicle indicating?', ['Yes', 'No', 'Unclear']],
     braking: ['Was braking visible?', ['Yes', 'No', 'Unclear']],
   };
+
+function clarificationField(q, index, draft) {
+  const [title, options] = step1Questions[q.id] || ['Additional details', null];
+  return `<div class="ux-reanalyse-question">
+    <label class="ds-label" id="clarify-label-${esc(q.id)}" for="clarify-${esc(q.id)}">${index == null ? '' : (index + 1) + '. '}${title}</label>
+    ${options ? `<div class="ux-toolbar-group" role="group" data-clarify="${esc(q.id)}" aria-labelledby="clarify-label-${esc(q.id)}">
+      ${(q.required && !options.includes('Unclear') ? [...options, 'Unclear'] : options).map(option => {
+        const selected = draft.answers[q.id] === option;
+        return `<ds-button pill variant="${selected ? 'accent' : 'secondary'}" data-answer="${esc(option)}" aria-pressed="${selected}">${esc(option)}</ds-button>`;
+      }).join('')}
+    </div>` : `<ds-input id="clarify-${esc(q.id)}" data-clarify="${esc(q.id)}" type="number" min="0" placeholder="Enter value" value="${esc(draft.answers[q.id] || '')}" aria-labelledby="clarify-label-${esc(q.id)}"></ds-input>`}
+  </div>`;
+}
+
+export function clarificationQuestions(c, draft, defaultLimit = DEFAULT_QUESTION_LIMIT) {
+  const panelId = c.videoChart ? 'vu-clarify-extra' : 'clarify-extra';
+  const clarifications = c.step1Result?.clarifications || [];
+  const pending = clarifications.filter(q => q.answer == null);
+  const questions = pending.map((q, i) => clarificationField(q, i, draft));
+  const limit = c.videoChart ? pending.filter(q => q.required).length : defaultLimit;
+  const extra = questions.slice(limit);
+  const expanded = Boolean(draft.showMoreQuestions);
+  const moreLabel = `${extra.length} ${c.videoChart ? 'optional' : 'more'} question${extra.length === 1 ? '' : 's'}`;
+
+  const html = `
+        ${questions.slice(0, limit).join('')}
+        ${extra.length ? `<div class="ux-clarify-more">
+          <ds-button variant="secondary" data-more-questions aria-expanded="${expanded}" aria-controls="${panelId}">
+            <span>${expanded ? 'Show fewer' : moreLabel}</span> ${ICON_CHEVRON_DOWN_SM}
+          </ds-button>
+          <div id="${panelId}" class="ux-compare-collapse" data-open="${expanded}" ${expanded ? '' : 'inert'}>
+            <div class="ux-compare-collapse__inner"><div class="ux-reanalyse-questions">${extra.join('')}</div></div>
+          </div>
+        </div>` : ''}
+        ${questions.length ? '' : '<p class="ux-subtitle">All details clarified.</p>'}
+  `;
+  function bind(root, onChange) {
+    root.querySelector('[data-more-questions]')?.addEventListener('click', event => {
+      const panel = root.querySelector('.ux-compare-collapse');
+      const open = !draft.showMoreQuestions;
+      draft.showMoreQuestions = open;
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+      event.currentTarget.querySelector('span').textContent = open ? 'Show fewer' : moreLabel;
+      panel.inert = !open;
+      panel.dataset.open = String(open);
+      if (open) {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || panel.closest('[data-reduced-motion="true"]');
+        Promise.allSettled(panel.getAnimations().map(animation => animation.finished)).then(() => {
+          if (!panel.inert && panel.isConnected) {
+            panel.querySelector('.ux-reanalyse-question')?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
+          }
+        });
+      }
+    });
+    root.querySelectorAll('[data-clarify]').forEach(control => {
+      if (control.matches('[role="group"]')) {
+        control.addEventListener('click', event => {
+          const chip = event.target.closest('[data-answer]');
+          if (!chip) return;
+          const id = control.dataset.clarify;
+          const value = draft.answers[id] === chip.dataset.answer ? '' : chip.dataset.answer;
+          draft.answers[id] = value;
+          control.querySelectorAll('[data-answer]').forEach(button => {
+            const selected = value === button.dataset.answer;
+            button.variant = selected ? 'accent' : 'secondary';
+            button.setAttribute('aria-pressed', String(selected));
+          });
+          onChange();
+        });
+        return;
+      }
+      const sync = e => {
+        draft.answers[control.dataset.clarify] = String(e.detail?.value ?? control.value ?? '').trim();
+        onChange();
+      };
+      control.addEventListener('ds-change', sync);
+      control.addEventListener('ds-input', sync);
+      control.addEventListener("focusin", () => {
+        control.closest(".ux-reanalyse-question").scrollIntoView({ block: "nearest" });
+      });
+    });
+
+  }
+  return { html, bind };
+}
 
 export function registerStep1Reanalyse(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
@@ -272,6 +358,7 @@ export function registerStep1Reanalyse(ctx) {
       el.hidden = el.dataset.reanalysePage !== step;
     });
     const nav = reanalyseSheetEl.querySelector('[data-reanalyse-nav]');
+    if (!nav) return;
     const completed = {
       clarify: Object.values(draft.answers).some(value => value && value !== 'Unclear'),
       context: Boolean(draft.items.length || draft.text?.trim()),
@@ -291,6 +378,7 @@ export function registerStep1Reanalyse(ctx) {
 
     const items = draft.items || [];
 
+    const questions = c.videoChart ? null : clarificationQuestions(c, draft, store.questionLimit);
     reanalyseSheetEl.innerHTML = `
       <div class="ux-dialog__header">
         <div class="ux-dialog__title-wrap">
@@ -299,26 +387,13 @@ export function registerStep1Reanalyse(ctx) {
         </div>
       </div>
 
-      <ds-tabs class="ux-s4-tabs" data-reanalyse-nav value="${draft.page}" label="Re-analysis steps">
+      ${c.videoChart ? '' : `<ds-tabs class="ux-s4-tabs" data-reanalyse-nav value="${draft.page}" label="Re-analysis steps">
         <ds-tab slot="tab" value="clarify"><span class="ux-s4-tab-step ux-num" data-step-mark="clarify"><span>1</span><span hidden>${ICON_CHECK}</span></span>Clarify</ds-tab>
         <span slot="tab" class="ux-s4-tab-sep" aria-hidden="true">${ICON_ARROW_RIGHT}</span>
         <ds-tab slot="tab" value="context"><span class="ux-s4-tab-step ux-num" data-step-mark="context"><span>2</span><span hidden>${ICON_CHECK}</span></span>Add context</ds-tab>
-      </ds-tabs>
+      </ds-tabs>`}
       <div class="ux-dialog__body ux-reanalyse-sheet__body ds-scrollbar" data-ux-reanalyse-body>
-        <div data-reanalyse-page="clarify" class="ux-reanalyse-questions">
-          ${(c.step1Result?.clarifications || []).filter(q => q.answer == null).map((q, index) => {
-            const [title, options] = step1Questions[q.id] || ['Additional details', null];
-            return `<div class="ux-reanalyse-question">
-              <label class="ds-label" id="clarify-label-${esc(q.id)}" for="clarify-${esc(q.id)}">${index + 1}. ${title}</label>
-              ${options ? `<div class="ux-toolbar-group" role="group" data-clarify="${esc(q.id)}" aria-labelledby="clarify-label-${esc(q.id)}">
-                ${options.map(option => {
-                  const selected = draft.answers[q.id] === option;
-                  return `<ds-button pill variant="${selected ? 'accent' : 'secondary'}" data-answer="${esc(option)}" aria-pressed="${selected}">${esc(option)}</ds-button>`;
-                }).join('')}
-              </div>` : `<ds-input id="clarify-${esc(q.id)}" data-clarify="${esc(q.id)}" type="number" placeholder="Enter speed" value="${esc(draft.answers[q.id] || '')}" aria-labelledby="clarify-label-${esc(q.id)}"></ds-input>`}
-            </div>`;
-          }).join('') || '<p class="ux-subtitle">All details clarified.</p>'}
-        </div>
+        ${questions ? `<div data-reanalyse-page="clarify" class="ux-reanalyse-questions">${questions.html}</div>` : ''}
         <div data-reanalyse-page="context">
         <form class="ux-reanalyse-composer" data-ux-reanalyse-form>
           <label class="ds-label" for="ux-reanalyse-input">Context</label>
@@ -397,34 +472,8 @@ export function registerStep1Reanalyse(ctx) {
       if (page === 'context') requestAnimationFrame(() => modeSeg?.syncThumb?.());
       reanalyseSheetEl.querySelector('[data-ux-reanalyse-body]').scrollTop = 0;
     };
-    reanalyseSheetEl.querySelector('[data-reanalyse-nav]').addEventListener('ds-change', e => switchPage(e.detail.value));
-    reanalyseSheetEl.querySelectorAll('[data-clarify]').forEach(control => {
-      if (control.matches('[role="group"]')) {
-        control.addEventListener('click', event => {
-          const chip = event.target.closest('[data-answer]');
-          if (!chip) return;
-          const id = control.dataset.clarify;
-          const value = draft.answers[id] === chip.dataset.answer ? '' : chip.dataset.answer;
-          draft.answers[id] = value;
-          control.querySelectorAll('[data-answer]').forEach(button => {
-            const selected = value === button.dataset.answer;
-            button.variant = selected ? 'accent' : 'secondary';
-            button.setAttribute('aria-pressed', String(selected));
-          });
-          syncReanalyseSteps(draft);
-        });
-        return;
-      }
-      const sync = e => {
-        draft.answers[control.dataset.clarify] = String(e.detail?.value ?? control.value ?? '').trim();
-        syncReanalyseSteps(draft);
-      };
-      control.addEventListener('ds-change', sync);
-      control.addEventListener('ds-input', sync);
-      control.addEventListener("focusin", () => {
-        control.closest(".ux-reanalyse-question").scrollIntoView({ block: "nearest" });
-      });
-    });
+    reanalyseSheetEl.querySelector('[data-reanalyse-nav]')?.addEventListener('ds-change', e => switchPage(e.detail.value));
+    if (!c.videoChart) questions.bind(reanalyseSheetEl, () => syncReanalyseSteps(draft));
 
     const modeSeg = reanalyseSheetEl.querySelector('[data-ux-reanalyse-mode]');
     const textareaEl = reanalyseSheetEl.querySelector('[data-ux-reanalyse-input]');
@@ -605,6 +654,7 @@ export function registerStep1Reanalyse(ctx) {
     const curCam = Math.max(1, Math.min(4, Number(ph.activeCamId || ctx.fn.videoCanvasEl?.dataset.activeCam || 1)));
     const curMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : 15.0;
 
+    if (c.videoChart) page = 'context';
     if (!store.step1ReanalyseDraft || store.step1ReanalyseDraft.caseId !== c.id) {
       store.step1ReanalyseDraft = {
         caseId: c.id,

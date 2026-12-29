@@ -329,6 +329,7 @@ export function registerFloatBar(ctx) {
       const noEvidenceSelected = totalInputs > 0 && selectedInputs === 0;
       const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected || conflictBlocked;
       const showWarnDot = noEvidenceSelected || conflictBlocked;
+      const clarify = ctx.fn.needsClarification?.(c);
       const selectable = c.videoChart ? facts.filter(f => !f.empty).length : 0;
       const showSelection = selectable > 0 && !showWarnDot;
       const selectionPct = showSelection ? 100 * selectedInputs / selectable : 0;
@@ -350,7 +351,7 @@ export function registerFloatBar(ctx) {
         ctaDisabled: actionDisabled,
         ctaLeadIconKey: '',
         ctaLeadIconHtml: '',
-        ctaLabel: 'Negotiation',
+        ctaLabel: clarify ? 'Clarify' : 'Negotiation',
         ctaTrailIconKey: 'arrow',
         ctaTrailIconHtml: ICON_ARROW_RIGHT,
       };

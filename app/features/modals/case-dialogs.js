@@ -1,3 +1,4 @@
+import { clarificationQuestions } from '../workbench/step1-reanalyse.js';
 import { avatarSrc } from '../../shared/avatar.js';
 import { peerColor } from '../workbench/collaboration.js';
 import { mountAdjustmentTypes, renderSuggestedScenariosHtml } from '../../shared/ui-patterns.js';
@@ -459,10 +460,39 @@ export function registerCaseDialogs(ctx) {
     const search = dlg.querySelector('#ux-lib-search');
     let activeLibType = 'all';
 
-    dlg.dataset.uxLibMode = isKniaMode ? 'knia' : 'step1';
-    dlg.setAttribute('label', isKniaMode ? 'Choose KNIA scenario' : 'Accident case library');
-    if (titleEl) titleEl.textContent = isKniaMode ? 'Choose KNIA scenario' : 'Accident case library';
-    if (typeSeg) typeSeg.hidden = isKniaMode;
+    const clarify = options.mode === 'clarify';
+    const methods = dlg.querySelector('[data-clarify-method]');
+    const questionsPane = dlg.querySelector('[data-ux-lib-pane="questions"]');
+    const catalog = dlg.querySelector('[data-ux-lib-pane="catalog"]');
+    const summary = dlg.querySelector('[data-clarify-summary]');
+    const proceed = dlg.querySelector('[data-clarify-continue]');
+    const title = clarify ? 'Clarify' : isKniaMode ? 'Choose KNIA scenario' : 'Accident case library';
+    dlg.dataset.uxLibMode = options.mode || 'step1';
+    dlg.setAttribute('label', title);
+    titleEl.textContent = title;
+    typeSeg.hidden = isKniaMode || clarify;
+    methods.hidden = !clarify || c.step1Result?.scenarioOnly;
+    questionsPane.hidden = summary.hidden = proceed.hidden = !clarify;
+    catalog.hidden = clarify;
+    search.toggleAttribute('autofocus', !clarify);
+    dlg.querySelector('[data-ux-lib-dismiss]').textContent = clarify ? 'Cancel' : 'Close';
+    let selectedScenario;
+    const draft = { answers: {} };
+    const required = clarify ? c.step1Result.clarifications.filter(q => q.required && q.answer == null) : [];
+    const syncChoice = () => {
+      const byQuestions = methods.value === 'questions';
+      const answered = required.filter(q => draft.answers[q.id]).length;
+      questionsPane.hidden = !byQuestions;
+      catalog.hidden = byQuestions;
+      proceed.disabled = byQuestions ? answered < required.length : !selectedScenario;
+      const progress = summary.querySelector('ds-progress');
+      progress.hidden = !byQuestions;
+      progress.max = required.length;
+      progress.value = answered;
+      summary.querySelector('span').textContent = byQuestions
+        ? `${answered}/${required.length} answered`
+        : selectedScenario ? scenarioLabel(selectedScenario) : 'Select one scenario';
+    };
     if (search) {
       search.setAttribute('placeholder', isKniaMode ? 'Search KNIA scenario...' : 'Search accident case or reference...');
     }
@@ -474,6 +504,18 @@ export function registerCaseDialogs(ctx) {
       if (isKniaMode) {
         options.onSelect?.({ kniaChart: code });
         closeDialogSmooth(dlg);
+        return;
+      }
+      if (clarify) {
+        selectedScenario = KNIA_CHART_CATALOG.find(ch => ch.code === code);
+        for (const button of catalog.querySelectorAll('[data-ux-lib-pick]')) {
+          const selected = button.dataset.uxLibPick === code;
+          button.closest('.ux-lib-item').dataset.selected = String(selected);
+          button.setAttribute('aria-pressed', String(selected));
+          button.variant = selected ? 'primary' : 'secondary';
+          button.textContent = selected ? 'Selected' : 'Select';
+        }
+        syncChoice();
         return;
       }
       if (!Array.isArray(c.manualCharts)) c.manualCharts = [];
@@ -511,7 +553,8 @@ export function registerCaseDialogs(ctx) {
     };
 
     const renderLibCardHtml = (ch) => {
-      const isSelected = isKniaMode ? selectedKniaChart === ch.code : (c.selectedChart === ch.code);
+      const isSelected = (clarify ? selectedScenario?.code : isKniaMode ? selectedKniaChart : c.selectedChart) === ch.code;
+      const variant = clarify ? (isSelected ? 'primary' : 'secondary') : (isSelected ? 'ghost' : 'primary');
       return `
         <div class="ux-lib-item" data-selected="${isSelected}">
           <div class="ux-lib-thumb" aria-hidden="true">${ctx.fn.buildScenarioSimulationSvg(ch, { animated: false })}</div>
@@ -521,7 +564,7 @@ export function registerCaseDialogs(ctx) {
           </div>
           <div class="ux-lib-item__end">
             <span class="ux-ratio-chip">${renderMiniSplitSvg(parseRatioInsuredPct(ch.baseRatio, ch.insuredFault))}<span class="ux-metric-pair__val ux-num">${esc(ch.baseRatio)}</span></span>
-            <ds-button variant="${isSelected ? 'ghost' : 'primary'}" data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : 'Use scenario'}</ds-button>
+            <ds-button variant="${variant}" ${clarify ? `aria-pressed="${isSelected}"` : ''} data-ux-lib-pick="${esc(ch.code)}" ${c.isClosed ? 'disabled' : ''}>${isSelected ? 'Selected' : clarify ? 'Select' : 'Use scenario'}</ds-button>
           </div>
         </div>
       `;
@@ -664,11 +707,44 @@ export function registerCaseDialogs(ctx) {
     }
 
     resetTypeTabs('all');
-    renderLib('');
+    questionsPane.replaceChildren();
+    if (clarify) {
+      const questions = clarificationQuestions(c, draft);
+      questionsPane.innerHTML = questions.html;
+      questions.bind(questionsPane, syncChoice);
+      methods.value = c.step1Result.scenarioOnly ? 'scenario' : 'questions';
+      let loaded = false;
+      const changeMethod = () => {
+        syncChoice();
+        if (!catalog.hidden && !loaded) {
+          renderLib('');
+          loaded = true;
+        }
+      };
+      changeMethod();
+      methods.addEventListener('ds-change', changeMethod);
+      proceed.onclick = () => {
+        if (proceed.disabled) return;
+        closeDialogSmooth(dlg);
+        options.onContinue(methods.value === 'questions' ? { answers: draft.answers } : { scenario: selectedScenario });
+      };
+      dlg.addEventListener('ux-dialog-closed', () => {
+        methods.removeEventListener('ds-change', changeMethod);
+        proceed.onclick = null;
+        questionsPane.replaceChildren();
+      }, { once: true });
+    } else {
+      renderLib('');
+    }
     openDialogSmooth(dlg);
     requestAnimationFrame(() => {
-      if (!isKniaMode) syncSegmentedThumb(typeSeg);
-      search?.focus({ preventScroll: true });
+      if (clarify && !methods.hidden) {
+        syncSegmentedThumb(methods);
+        questionsPane.querySelector('[data-answer]')?.focus({ preventScroll: true });
+      } else {
+        if (!typeSeg.hidden) syncSegmentedThumb(typeSeg);
+        search?.focus({ preventScroll: true });
+      }
     });
   };
 

@@ -1,11 +1,10 @@
 import { groups, factTypes } from '../data/fact-types.js';
 import { bindCaseTableSort, renderCaseRowCells } from './cases/case-queue.js';
 import { createWorkflowStepper } from './workbench/stepper.js';
-import { bindClarification, renderClarificationHtml } from './workbench/step1-facts.js';
 import { analysisSummary, bindCompareHover } from './workbench/step1-scenarios.js';
 import { buildStep3OverlayPlan } from './analysing/video-overlay.js';
 import { ICON_FILE_VIDEO, ICON_PLUS } from '../data/icons.js';
-import { DEFAULT_CONFIDENCE_THRESHOLD, STAGE_META } from '../data/constants.js';
+import { DEFAULT_QUESTION_LIMIT, DEFAULT_CONFIDENCE_THRESHOLD, STAGE_META } from '../data/constants.js';
 import { createDemoStep1Result } from '../data/step1-results.js';
 import { esc, formatSecMMSS } from '../shared/formatters.js';
 import { getPartyRoleLabel, normalizeCaseVideosFromRows } from '../shared/party-statements.js';
@@ -81,7 +80,7 @@ function factsFor(c) {
   ];
 }
 
-const chart = {
+const defaultChart = {
   code: '차32-1', short: 'Scenario 차32-1', title: 'Oncoming vehicles on a narrow road',
   baseRatio: '50 : 50', criteria: ['Narrow road', 'Opposing directions'], kniaBasis: [], evidenceTemplate: [],
   simType: 'narrow_road', insuredFault: 50, counterpartyFault: 50,
@@ -110,12 +109,18 @@ function snapshotThresholds(store) {
   return { saved, adjustments };
 }
 
+const needsClarification = c => !readOnly(c) && !c.manualScenario &&
+  c.step1Result?.clarifications.some(q => q.answer == null && (q.required || c.step1Result.scenarioOnly));
+
 function prepareAdjustments(c, demo) {
   const examples = demo ? adjustmentExamples : adjustmentExamples.filter(item => item.id === 'midpoint');
-  c.kniaComparisons = examples.map(({ id, title, side, reference }) => ({
+  c.kniaComparisons = (c.manualScenario ? [] : examples).map(({ id, title, side, reference }) => ({
     id: `knia-${id}`, title, side, ...reference,
   }));
   c.factors = examples.map(({ id, title, side, signedPct, conf, note }) => {
+    if (id === 'bend' && !readOnly(c) && c.step !== 3) {
+      return { id, side, title: 'Speeding', status: 'negotiating', manualSpeed: true, conf };
+    }
     const threshold = c.thresholds.adjustments.get(title) ?? DEFAULT_CONFIDENCE_THRESHOLD;
     return {
       id: id === 'midpoint' ? `${c.id}-midpoint` : id,
@@ -125,7 +130,7 @@ function prepareAdjustments(c, demo) {
   });
 }
 
-const key = id => `${chart.code}:${id}`;
+const key = (c, id) => `${c.videoChart.code}:${id}`;
 const factUi = c => c.factUi ??= { expandedOverrideByFact: new Map(), pendingOverrideByFact: new Map() };
 const readOnly = c => c.archived || c.isClosed || c.viewer || c.status === 'confirmed';
 
@@ -195,7 +200,7 @@ function caseFacts(c, observations) {
     const scored = Number.isFinite(fact.conf);
     fact.needsReview = scored ? fact.conf < threshold : !fact.empty && !fact.methods.includes('Manual');
     if (scored || fact.needsReview) {
-      c.selectedFactMap[key(id)] ??= !fact.needsReview;
+      c.selectedFactMap[key(c, id)] ??= !fact.needsReview;
     }
     return fact;
   });
@@ -355,7 +360,7 @@ export function registerVideoUnderstanding(ctx) {
   const cases = [sampleCase('VU-0149')];
   const demo = cases[0];
   demo.thresholds = snapshotThresholds(store);
-  setFactResolution(demo, chart.code, '1-4', { optionId: 'video' });
+  setFactResolution(demo, defaultChart.code, '1-4', { optionId: 'video' });
   let active = null;
   let nextId = 151;
   let previousVideoState;
@@ -390,7 +395,7 @@ export function registerVideoUnderstanding(ctx) {
   });
 
   const queueThumbnail = c => `./assets/analysis/keyframes/front-${c.conflict ? '8.5' : '5.5'}.jpg`;
-  const queueChart = c => sample(c) && canExport(c) && !c.problem ? c.videoChart || chart : null;
+  const queueChart = c => sample(c) && canExport(c) && !c.problem ? c.videoChart || defaultChart : null;
 
   function renderList() {
     const query = (search.value || '').trim().toLowerCase();
@@ -567,11 +572,11 @@ export function registerVideoUnderstanding(ctx) {
     c.missing = sample(c) && !caseHasReadableFieldReport(c);
     for (const q of c.step1Result.clarifications) {
       const answer = c.pendingAnswers?.[q.id];
-      if (answer && answer !== 'Unclear') q.answer = answer;
+      if (answer) q.answer = answer;
     }
     delete c.pendingAnswers;
-    const awaitingChoice = c.conflict && !c.factResolutionMap?.[key('1-4')]
-      && c.selectedFactMap?.[key('1-4')] !== false;
+    const awaitingChoice = c.conflict && !c.factResolutionMap?.[key(c, '1-4')]
+      && c.selectedFactMap?.[key(c, '1-4')] !== false;
     c.status = c.missing || awaitingChoice ? 'needs' : 'ready';
     if (c.missing) {
       c.problem = 'Center line unverified';
@@ -594,7 +599,7 @@ export function registerVideoUnderstanding(ctx) {
       for (const stmt of sources.partyStatements) {
         stmt.factType ??= target.partyStatements?.find(x => x.id === stmt.id)?.factType;
       }
-      Object.assign(target, sources, { step1Result: null, step1Contexts: [], pendingAnswers: null, factUi: null, factResolutionMap: {}, selectedFactMap: {}, factors: null, stopped: false, exportState: null, unreadable: false, missing: false, problem: '' });
+      Object.assign(target, sources, { step1Result: null, manualScenario: false, videoChart: null, step1Contexts: [], pendingAnswers: null, factUi: null, factResolutionMap: {}, selectedFactMap: {}, factors: null, stopped: false, exportState: null, unreadable: false, missing: false, problem: '' });
       target.conflict = Boolean(sample(target)
         && target.partyStatements.some(s => s.id === 'statement-1' && s.statement === 'There was no snow beside the road.'));
       if (!c) {
@@ -633,6 +638,7 @@ export function registerVideoUnderstanding(ctx) {
     if (readOnly(c)) return;
     const existing = statement ? { id: statement.id, isStatementEdit: true, title: statement.title, supportText: statement.statement }
       : entry || fact?.rawVideoEv || null;
+    const chart = c.videoChart;
     fn.openEvidenceEditor(c, chart, existing, {
       factTypes: statement?.id === 'statement-1' && c.conflict ? null : factTypes,
       factType: fact?.id || '',
@@ -653,7 +659,7 @@ export function registerVideoUnderstanding(ctx) {
           const next = { ...payload, id, factType, hideFrames: true };
           if (entry) manual.splice(manual.indexOf(entry), 1, next);
           else manual.push(next);
-          c.selectedFactMap[key(factType)] = true;
+          c.selectedFactMap[key(c, factType)] = true;
         }
         c.step3AnalysedKey = null;
         c.updated = clock();
@@ -778,9 +784,44 @@ export function registerVideoUnderstanding(ctx) {
   const exportBlockReason = c => !readOnly(c) && c.factors?.some(f => !f.archivedUnder && f.status === 'negotiating')
     ? 'Move all pending adjustments to Agreed or Excluded before exporting.' : '';
 
+  function openClarify(c) {
+    fn.openKniaLibraryModal(c, {
+      mode: 'clarify',
+      onContinue({ scenario: next, answers }) {
+        if (active !== c || readOnly(c)) return;
+        if (!next) {
+          for (const q of c.step1Result.clarifications) {
+            if (answers[q.id]) q.answer = answers[q.id];
+          }
+          showStep(2);
+          return;
+        }
+        // The same observations stay selected when the reviewer changes scenario.
+        const prefix = c.videoChart.code + ':';
+        for (const map of [c.selectedFactMap, c.factResolutionMap]) {
+          for (const [id, value] of Object.entries(map || {})) {
+            if (!id.startsWith(prefix)) continue;
+            map[next.code + ':' + id.slice(prefix.length)] = value;
+            delete map[id];
+          }
+        }
+        c.manualScenario = true;
+        c.videoChart = next;
+        c.versions[0].chartCode = next.code;
+        c.kniaComparisons = [];
+        c.step3AnalysedKey = null;
+        c.finalOverrideInsuredPct = null;
+        showStep(2);
+      },
+    });
+  }
+
   function updateSteps(c) {
+    const chart = c.videoChart;
     const noFacts = c.step === 1 && c.videoFacts && !fn.getSelectedFacts(c, chart).length;
     const analysisBlock = noFacts ? 'Select at least one fact' : !canExport(c) ? 'Complete the analysis first' : '';
+    const clarifyButton = body.querySelector('[data-vu-clarify]');
+    if (clarifyButton) clarifyButton.disabled = Boolean(analysisBlock);
     const exportBlock = !c.step3AnalysedKey && !readOnly(c)
       ? 'Complete negotiation analysis first' : exportBlockReason(c);
     const locks = ['', analysisBlock, analysisBlock || exportBlock].map(reason => ({ locked: Boolean(reason), reason }));
@@ -788,6 +829,7 @@ export function registerVideoUnderstanding(ctx) {
   }
 
   function showNegotiation(c, mountAt, result) {
+    const chart = c.videoChart;
     clearTimeout(c.adjustmentTimer);
     c.adjustmentsStopped = false;
     const facts = fn.getSelectedFacts(c, chart);
@@ -828,7 +870,7 @@ export function registerVideoUnderstanding(ctx) {
     ...ctx, getCase: () => active, logActivity: () => {},
     store: Object.assign(Object.create(store), { activeStep: 4 }),
     fn: Object.assign(Object.create(fn), {
-      exportBlockReason,
+      exportBlockReason, needsClarification,
       KB_STATUS_LABELS: { ...fn.KB_STATUS_LABELS, agreed: 'Agreed' },
       stepPanels: { 4: body }, step2BodyEl: body, step3BodyEl: body, floatBarDockEl: actions,
       analysingEl: null, step2AnalysingEl: null, step3AnalysingEl: null, runningStepState: {},
@@ -892,6 +934,7 @@ export function registerVideoUnderstanding(ctx) {
     if (c.step === 2) updateSteps(c);
     if (c.step !== 1) return drawBar(c);
     if (c.problem || readOnly(c)) return;
+    const chart = c.videoChart;
     if (c.adjustmentSignature !== fn.getStep3Signature(chart, [], [], c)) c.adjustmentClock = null;
     const pending = factUi(c).pendingOverrideByFact.size || c.videoFacts.some(f => needsFactChoice(c, chart.code, f));
     c.status = pending ? 'needs' : 'ready';
@@ -910,6 +953,11 @@ export function registerVideoUnderstanding(ctx) {
   function showStep(step, factIndex) {
     const c = active;
     if (!c || (step > 1 && !canExport(c))) return;
+    if (step > 1 && c.step === 1 && needsClarification(c)) {
+      updateSteps(c);
+      return openClarify(c);
+    }
+    const chart = c.videoChart || defaultChart;
     if (step !== c.step || factIndex != null) c.compareOpen = false;
     if (step !== c.step) {
       fn.closeStep1ReanalyseSheet({ discardDraft: false });
@@ -932,7 +980,14 @@ export function registerVideoUnderstanding(ctx) {
     const exporting = step === 3;
     if (!c.step1Result) {
       c.step1Result = createDemoStep1Result(c);
-      c.step1Result.clarifications = ['markings', 'indicator', 'braking'].map(id => ({ id, answer: null }));
+      const limit = store.questionLimit ?? DEFAULT_QUESTION_LIMIT;
+      const ids = sample(c)
+        ? ['markings', 'indicator', 'braking', 'approach', 'movement', 'entry', 'signal']
+        : ['markings', 'indicator', 'braking'];
+      c.step1Result.scenarioOnly = limit === 0 && step === 1;
+      c.step1Result.clarifications = ids.map((id, index) => ({
+        id, required: index < limit, answer: step > 1 && index < limit ? 'Unclear' : null,
+      }));
     }
     c.step = step;
     c.isClosed ??= false;
@@ -944,7 +999,7 @@ export function registerVideoUnderstanding(ctx) {
     c.versioning ??= { activeNodeId: 'draft-1', activeDraftId: 'draft-1' };
     Object.assign(c, { videoChart: chart, selectedChart: chart.code, scenario: chart.title,
       baseInsuredPct: chart.insuredFault, baseOpponentPct: chart.counterpartyFault,
-      interpretation: 'Two vehicles approach from opposite directions on a narrow road.' });
+      interpretation: c.manualScenario ? chart.title : 'Two vehicles approach from opposite directions on a narrow road.' });
     if (!c.factors) prepareAdjustments(c, c === demo);
     bridge.setVideoPlaying(false);
     fn.detailWorkspacesEl.toggleAttribute('data-vu-export', exporting);
@@ -963,7 +1018,7 @@ export function registerVideoUnderstanding(ctx) {
     if (factIndex != null) {
       const ui = factUi(c);
       ui.filters = {};
-      ui.expandedOverrideByFact.set(key(factIndex), true);
+      ui.expandedOverrideByFact.set(key(c, factIndex), true);
     }
     body.classList.toggle('ux-step-panel--analysis', !exporting);
     body.setAttribute('aria-label', steps[step - 1]);
@@ -988,11 +1043,18 @@ export function registerVideoUnderstanding(ctx) {
           result.hidden = c.status === 'analysing';
           if (!result.hidden) {
             const cards = createEvidenceCards(shared, c, chart, factUi(c), items.map(f => f.rawVideoEv).filter(Boolean));
+            const remaining = c.step1Result.clarifications.filter(q => q.required && q.answer == null).length;
+            const prompt = remaining
+              ? `Answer ${remaining} question${remaining === 1 ? '' : 's'} or select an accident scenario`
+              : 'Select an accident scenario to continue';
             result.innerHTML = `<div class="ux-section">
-              ${renderClarificationHtml(c, readOnly(c))}
+              ${needsClarification(c) ? `<ds-callout class="ux-callout" tone="warning" title="${prompt}">
+                <ds-button slot="action" variant="secondary" data-vu-clarify>Clarify now</ds-button>
+              </ds-callout>` : ''}
               ${reviewHtml(cards, c, items)}
             </div>`;
-            bindClarification(ctx, c, result);
+            result.querySelector('[data-vu-clarify]')?.addEventListener('click', () => showStep(2));
+            updateSteps(c);
             bindReview(c, items, cards);
           }
         }
