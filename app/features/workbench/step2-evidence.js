@@ -265,7 +265,9 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
 
     // Header status badge: Matched (green), Unmatched (yellow — stays Unmatched regardless of chosen option), Unknown (default)
     let statusBadgeHtml = '';
-    if (fact.hasConflict || fact.status === 'unmatched') {
+    if (fact.needsReview) {
+      statusBadgeHtml = '<ds-badge pill tone="yellow">Need review</ds-badge>';
+    } else if (fact.hasConflict || fact.status === 'unmatched') {
       statusBadgeHtml = '<ds-badge pill tone="yellow">Unmatched</ds-badge>';
     } else if (fact.status === 'matched') {
       statusBadgeHtml = '<ds-badge pill tone="green">Matched</ds-badge>';

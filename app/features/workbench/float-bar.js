@@ -166,6 +166,8 @@ export function registerFloatBar(ctx) {
         const chart = KNIA_CHART_CATALOG.find((item) => item.code === c.selectedChart) || KNIA_CHART_CATALOG[0];
         ctx.fn.triggerStep2ToStep3(c, chart, { reanalysisConfirmed: needsConfirmation });
       } else if (next === 4) {
+        const reason = ctx.fn.exportBlockReason?.(c);
+        if (reason) return ctx.showUxToast(reason, 3200, 'info');
         if (!c.isClosed && c.stage !== 'agreed') {
           c.stage = 'agreed';
           const nextCalc = computeNegotiatedRatio(c);

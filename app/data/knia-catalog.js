@@ -1,3 +1,26 @@
+// Fixed reference factors for the narrow-road video sample (both parties).
+// https://accident.knia.or.kr/myaccident-content?chartNo=%EC%B0%A832-1&chartType=1
+export const KNIA_ADJUSTMENTS = [
+  ['uphill', 'Uphill vehicle failing to yield', 10, 'other', 'Uphill driver',
+    'The uphill driver failed to keep right and yield on a narrow slope.'],
+  ['midpoint', 'Crossing the road midpoint', 20, 'other', 'Driver crossing the midpoint',
+    'The vehicle crossed the actual or implied center line at impact, unless parked vehicles made crossing unavoidable.'],
+  ['substantial', 'Substantial negligence', 10, 'substantial', 'Applicable party',
+    'The driver’s conduct meets the KNIA criteria for substantial negligence.'],
+  ['severe', 'Gross negligence', 20, 'severe', 'Applicable party',
+    'The driver’s conduct meets the KNIA criteria for gross negligence.'],
+  ['one-way', 'Driving against one-way traffic', 30, 'other', 'Wrong-way driver',
+    'The driver traveled against the permitted direction on a one-way road.'],
+  ['stopped', 'Stopping in advance', -10, 'other', 'Stopped driver',
+    'The driver stopped before the vehicles began to pass, leaving space for the oncoming vehicle.'],
+  ['avoidance', 'Taking evasive action', -10, 'other', 'Driver taking evasive action',
+    'The driver tried to prevent the collision by steering right or sounding the horn.'],
+].map(([id, name, signedPct, adjustmentType, affectedParty, condition]) => ({
+  details: { affectedParty, condition },
+  id: `knia-32-1-${id}`, code: `차32-1 · ${name}`, type: 'adjustment',
+  name, signedPct, adjustmentType, chartCodes: ['차32-1'], scopeLabel: 'Scenario 차32-1',
+}));
+
 export const KNIA_CHART_CATALOG = [
   {
     code: 'KNIA-205',

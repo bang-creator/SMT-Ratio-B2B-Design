@@ -42,7 +42,7 @@ export function registerStep3Kanban(ctx) {
     fn();
   };
 
-  const wireKanbanBoard = (boardEl, { disabled = false, canMove, onMove, getLabel } = {}) => {
+  const wireKanbanBoard = (boardEl, { disabled = false, canMove, onMove, getLabel, statusLabels = KB_STATUS_LABELS } = {}) => {
     if (!boardEl || disabled) return;
 
     const liveEl = boardEl.querySelector('[data-ux-kb-live]');
@@ -246,7 +246,7 @@ export function registerStep3Kanban(ctx) {
     const commitKbdGrab = () => {
       if (!kbdState) return;
       const curCol = kbdState.cardEl.closest('.ux-kb-col');
-      const statusLabel = KB_STATUS_LABELS[curCol?.dataset.status || 'negotiating'];
+      const statusLabel = statusLabels[curCol?.dataset.status || 'negotiating'];
       const title = getLabel?.(kbdState.cardEl) || 'Adjustment';
       resetKbdUi(kbdState);
       announce(`Dropped ${title} in ${statusLabel}.`);
@@ -346,7 +346,7 @@ export function registerStep3Kanban(ctx) {
           const colCards = Array.from(targetCol.querySelectorAll('.ux-mcard'));
           const pos = colCards.indexOf(cardEl) + 1;
           const label = getLabel?.(cardEl) || 'Adjustment';
-          announce(`Moved ${label} to ${KB_STATUS_LABELS[targetCol.dataset.status]}, position ${pos} of ${colCards.length}.`);
+          announce(`Moved ${label} to ${statusLabels[targetCol.dataset.status]}, position ${pos} of ${colCards.length}.`);
         }
         animateFlip(snapshots, cardEl, releasedRect, false);
       } else {
@@ -586,7 +586,7 @@ export function registerStep3Kanban(ctx) {
         };
         cardEl.dataset.kbdGrabbed = 'true';
         boardEl.dataset.dragSide = cardEl.dataset.side || 'counterparty';
-        announce(`Grabbed ${title} in ${KB_STATUS_LABELS[originCol.dataset.status]}. Use Left and Right arrows to change column, Up and Down to reorder, Space to drop, Escape to cancel.`);
+        announce(`Grabbed ${title} in ${statusLabels[originCol.dataset.status]}. Use Left and Right arrows to change column, Up and Down to reorder, Space to drop, Escape to cancel.`);
         return;
       }
 
@@ -685,7 +685,7 @@ export function registerStep3Kanban(ctx) {
       animateFlip(snapshots, cardEl, fromRect, true);
       const colCards = Array.from(targetCol.querySelectorAll('.ux-mcard'));
       const pos = colCards.indexOf(cardEl) + 1;
-      announce(`Moved ${title} to ${KB_STATUS_LABELS[targetCol.dataset.status]}, position ${pos} of ${colCards.length}.`);
+      announce(`Moved ${title} to ${statusLabels[targetCol.dataset.status]}, position ${pos} of ${colCards.length}.`);
     });
   };
 

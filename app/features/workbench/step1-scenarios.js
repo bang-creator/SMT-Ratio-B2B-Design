@@ -21,8 +21,8 @@ import { caseHasReadableFieldReport, getFieldReportExcerpts, toFieldReportContex
 import { caseHasVideo } from '../../shared/case-facts.js';
 import { buildStep1OverlayPlan } from '../analysing/video-overlay.js';
 
-const compareButton = open => `<ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${open}">
-                  <span>Compare</span>${ICON_CHEVRON_DOWN_SM}
+export const compareButton = (open, label = 'Compare') => `<ds-button variant="ghost" class="ux-compare-toggle" data-ux-open-compare aria-expanded="${open}">
+                  <span>${esc(label)}</span>${ICON_CHEVRON_DOWN_SM}
                 </ds-button>`;
 
 export function bindCompareHover(root) {
@@ -38,14 +38,17 @@ export function bindCompareHover(root) {
   table.addEventListener('pointerleave', () => setHoverCol(-1));
 }
 
-function bindCompare(root, state, id, listSelector) {
+export function bindCompare(root, state, id, listSelector) {
   const compareBtn = root.querySelector('[data-ux-open-compare]');
   const compareWrapEl = root.querySelector('[data-ux-compare-wrap]');
+  if (compareWrapEl?.id) compareBtn?.setAttribute('aria-controls', compareWrapEl.id);
   const setCompareOpen = (open) => {
     state[id] = open;
-    root.querySelectorAll(listSelector).forEach(list => { list.hidden = open; });
-    const label = compareBtn?.querySelector('span');
-    if (label) label.textContent = open ? 'Back to list' : 'Compare';
+    if (listSelector) {
+      root.querySelectorAll(listSelector).forEach(list => { list.hidden = open; });
+      const label = compareBtn?.querySelector('span');
+      if (label) label.textContent = open ? 'Back to list' : 'Compare';
+    }
     compareBtn?.setAttribute('aria-expanded', String(open));
     if (compareWrapEl) {
       compareWrapEl.inert = !open;

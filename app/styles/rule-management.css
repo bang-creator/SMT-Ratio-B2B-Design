@@ -32,6 +32,12 @@
   overflow: hidden;
 }
 
+[data-adjustment-source] {
+  align-self: flex-start;
+  flex: none;
+  margin: var(--space-4) var(--space-6) 0;
+}
+
 .ux-rule-toolbar.ds-workspace-toolbar {
   padding: var(--space-4) var(--space-6);
   flex-wrap: wrap;
@@ -1066,6 +1072,9 @@
 }
 
 @media (max-width: 820px) {
+  [data-adjustment-source] {
+    margin-inline: var(--space-4);
+  }
   .ux-rule-tabs-bar,
   .ux-rule-toolbar.ds-workspace-toolbar {
     padding-left: var(--space-4);

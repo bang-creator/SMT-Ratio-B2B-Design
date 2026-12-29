@@ -1,15 +1,14 @@
+import { DEFAULT_CONFIDENCE_THRESHOLD } from '../../data/constants.js';
 import { factTypes, groups } from '../../data/fact-types.js';
 import { ICON_UNDO } from '../../data/icons.js';
 import { esc } from '../../shared/formatters.js';
 import { createConfirmDialogController } from '../../shared/confirm-dialog.js';
 
-const defaultThreshold = 40;
-
 // Illustrative sample-video estimates only. The first pair follows AMS.DO.231.
 const samples = [[90, 78], [86, 81], [83, 84], [92, 76], [79, 85], [94, 82], [88, 80]];
 function estimate(index, threshold) {
   const [pass, accuracy] = samples[index % samples.length];
-  const delta = threshold - defaultThreshold;
+  const delta = threshold - DEFAULT_CONFIDENCE_THRESHOLD;
   return [Math.min(100, pass - delta), Math.min(100, accuracy + Math.round(delta * 17 / 30))];
 }
 
@@ -68,7 +67,7 @@ function timeline(history) {
 
 export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
   const { openDialogSmooth, closeDialogSmooth, showUxToast } = ctx;
-  const saved = new Map();
+  const saved = ctx.store.confidenceThresholds ??= new Map();
   const drafts = new Map();
   const history = [];
   let items = [];
@@ -130,7 +129,7 @@ export function mountThresholds(root, ctx, getAdjustments, renderStatusHtml) {
   const createDialog = dialog => createConfirmDialogController({ dialog, openDialogSmooth, closeDialogSmooth });
   const controller = createDialog(find('[data-confirm]'));
   const discard = createDialog(find('[data-reset]'));
-  const baseline = key => saved.get(key) ?? defaultThreshold;
+  const baseline = key => saved.get(key) ?? DEFAULT_CONFIDENCE_THRESHOLD;
   const current = key => drafts.get(key) ?? baseline(key);
   const invalidItems = () => items.filter(item => !valid(current(item.key)));
 

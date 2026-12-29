@@ -1,3 +1,4 @@
+import { bindCompare, compareButton } from './step1-scenarios.js';
 import { scenarioHeadingHtml, bindScenarioHeading } from './step2-evidence.js';
 import { isAnalysing, analysisPresence, warnIfBusy } from './analysis-presence.js';
 import { markPeerEdit, peerEditor } from './collaboration.js';
@@ -72,7 +73,7 @@ export function negotiationBoardHtml(ctx, c) {
   const archivedFactors = c.factors.filter((f) => Boolean(f.archivedUnder));
 
   const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
-  const renderMatrixCardHtml = (f) => {
+  const renderMatrixCardHtml = (f, reference = false) => {
     const noteOpen = store.openNoteFactorIds.has(f.id);
     const isOppAdd = isCounterpartyMod(f);
     const sideKey = isOppAdd ? 'counterparty' : 'insured';
@@ -87,7 +88,7 @@ export function negotiationBoardHtml(ctx, c) {
       badgesHtml: renderModifierBadgesHtml(f),
       detailText,
       noteOpen,
-      isClosed: ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
+      isClosed: reference || ctx.fn.isViewOnly(c) || Boolean(adjustmentEditor(f.id)),
       detailsIcon: ICON_DETAILS,
     });
   };
@@ -109,23 +110,37 @@ export function negotiationBoardHtml(ctx, c) {
       </div>
     `;
   };
+  const refOpen = Boolean(c.kniaReferenceOpen);
+  const references = (c.kniaComparisons || []).flatMap(item => {
+    const rule = store.kniaAdjustments.find(rule => rule.id === item.ruleId);
+    return rule?.enabled ? [{ ...item, signedPct: rule.signedPct, category: rule.adjustmentType }] : [];
+  });
   return `
-    <section class="ux-info-canvas" aria-label="Adjustments negotiation board">
-      <div class="ux-kanban" data-ux-kanban aria-label="Negotiation adjustments board">
-        <div class="ux-kb-topbar">
-          <div class="ux-canvas-head__title-group">
-            <h3 class="ux-title">Adjustments</h3>
-            ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
-          </div>
-          <ds-button variant="secondary" data-ux-open-add-modifier ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
+    <section class="ux-info-canvas ux-s4-stack" aria-label="Adjustments negotiation board">
+      <div class="ux-kb-topbar">
+        <div class="ux-canvas-head__title-group">
+          <h3 class="ux-title">Adjustments</h3>
+          ${archivedFactors.length > 0 ? `<ds-badge pill tone="neutral" class="ux-num">${archivedFactors.length} archived</ds-badge>` : ''}
         </div>
-
+        <div class="ux-toolbar-group">
+          ${c.videoChart ? compareButton(refOpen, 'KNIA reference') : ''}
+          <ds-button variant="${c.videoChart ? 'primary' : 'secondary'}" data-ux-open-add-modifier ${ctx.fn.isViewOnly(c) ? 'disabled' : ''}>${ICON_PLUS}<span>Add adjustment</span></ds-button>
+        </div>
+      </div>
+      ${c.videoChart ? `
+        <div class="ux-compare-collapse" id="vu-knia-reference" data-ux-compare-wrap data-open="${refOpen}" aria-hidden="${!refOpen}" ${refOpen ? '' : 'inert'}>
+          <div class="ux-compare-collapse__inner">
+            ${references.length ? `<div class="ux-ev-list" role="list" aria-label="KNIA reference">
+              ${references.map(f => renderMatrixCardHtml(f, true)).join('')}
+            </div>` : '<p class="ux-subtitle">No enabled KNIA references for this scenario.</p>'}
+          </div>
+        </div>` : ''}
+      <div class="ux-kanban" data-ux-kanban aria-label="Negotiation adjustments board">
         <div class="ux-kb-lane" data-nature="all" data-ux-tier="all">
           <div class="ux-kb-grid">
             ${ctx.fn.KB_STATUSES.map((st) => renderKanbanColHtml(activeFactors, st)).join('')}
           </div>
         </div>
-
         <div class="ux-sr-only" role="status" aria-live="polite" aria-atomic="true" data-ux-kb-live></div>
       </div>
     </section>
@@ -579,8 +594,8 @@ export function registerStep3Negotiate(ctx) {
     const titleEl = dlg.querySelector('[data-ux-as-ref-title]');
     const descEl = dlg.querySelector('[data-ux-as-ref-desc]');
     const bodyEl = dlg.querySelector('[data-ux-as-ref-body]');
-    if (titleEl) titleEl.textContent = c.videoChart ? `KNIA reference · ${scenarioLabel(chart)}` : scenarioLabel(chart);
-    if (descEl) descEl.textContent = c.videoChart ? `${chart.title} · KNIA base ${chart.baseRatio} · Sample` : chart.title || '';
+    if (titleEl) titleEl.textContent = scenarioLabel(chart);
+    if (descEl) descEl.textContent = chart.title || '';
     if (bodyEl) {
       bodyEl.innerHTML = ctx.fn.renderScenarioDetailHtml(chart, true, c?.isClosed, true);
       bodyEl.querySelector('.ux-as-split-track')?.style.setProperty('--ratio-a', String(clampRatioUnit(chart.insuredFault)));
@@ -621,7 +636,7 @@ export function registerStep3Negotiate(ctx) {
     const chart = c.videoChart || getSelectedChart(c) || KNIA_CHART_CATALOG[0];
     const calc = computeNegotiatedRatio(c);
     const adjustmentEditor = id => !ctx.fn.isViewOnly(c) && peerEditor(c, `adjustment:${id}`);
-    const referenceAction = `<ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>${c.videoChart ? 'KNIA reference' : 'Scenario reference'}</span></ds-button>`;
+    const referenceAction = `<ds-button variant="secondary" size="sm" data-ux-open-as-ref aria-haspopup="dialog"><span>Scenario reference</span></ds-button>`;
     const initialNetShift = calc.finalOur - calc.baseOur;
     const initialDeltaDir = initialNetShift < 0 ? 'decrease' : (initialNetShift > 0 ? 'increase' : 'none');
 
@@ -650,7 +665,7 @@ export function registerStep3Negotiate(ctx) {
     `;
     ctx.fn.step3BodyEl.innerHTML = `
       <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
-        ${c.videoChart ? scenarioHeadingHtml(ctx, chart, referenceAction, gaugeHtml) : `<section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
+        ${c.videoChart ? scenarioHeadingHtml(ctx, chart, '', gaugeHtml) : `<section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
           <div class="ux-heading-block__head">
             <span class="ux-heading-block__kicker ux-num"><span class="ux-heading-block__scenario">${esc(scenarioLabel(chart))}</span> · ${esc(chart.title)}</span>
             ${referenceAction}
@@ -662,7 +677,9 @@ export function registerStep3Negotiate(ctx) {
       </div>
     `;
 
-    ctx.fn.step3BodyEl.querySelectorAll('.ux-mcard').forEach((el) => {
+    if (c.videoChart) bindCompare(ctx.fn.step3BodyEl, c, 'kniaReferenceOpen');
+    const board = ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]');
+    board.querySelectorAll('.ux-mcard').forEach((el) => {
       const editor = adjustmentEditor(el.dataset.uxFactor);
       if (editor) {
         markPeerEdit(el, editor);
@@ -732,7 +749,8 @@ export function registerStep3Negotiate(ctx) {
 
     const autoSizeNoteFields = bindAdjustmentDetails(ctx.fn.step3BodyEl, store);
 
-    ctx.fn.wireKanbanBoard(ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]'), {
+    ctx.fn.wireKanbanBoard(board, {
+      statusLabels: ctx.fn.KB_STATUS_LABELS,
       disabled: ctx.fn.isViewOnly(c),
       getLabel: (cardEl) => c.factors.find((x) => x.id === cardEl.dataset.uxFactor)?.title || 'Adjustment',
       canMove: ({ factorId, targetStatus }) => {
@@ -775,7 +793,7 @@ export function registerStep3Negotiate(ctx) {
         f.status = targetStatus;
         cardEl.dataset.status = targetStatus;
 
-        const orderedIds = Array.from(ctx.fn.step3BodyEl.querySelectorAll('.ux-mcard')).map((el) => el.dataset.uxFactor);
+        const orderedIds = Array.from(board.querySelectorAll('.ux-mcard')).map((el) => el.dataset.uxFactor);
         const byId = new Map(c.factors.map((x) => [x.id, x]));
         const archived = c.factors.filter((x) => Boolean(x.archivedUnder));
         const seen = new Set();
@@ -802,7 +820,7 @@ export function registerStep3Negotiate(ctx) {
       },
     });
 
-    ctx.fn.step3BodyEl.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
+    board.querySelectorAll('[data-ux-factor-note]').forEach((inp) => {
       const syncNote = () => {
         if (ctx.fn.forkDraftIfConfirmed?.(c, 'Manual edit · Step 3', { invalidateFromStep: 3 }) === false) return;
         const f = c.factors.find((x) => x.id === inp.dataset.uxFactorNote);
@@ -819,7 +837,7 @@ export function registerStep3Negotiate(ctx) {
       ctx.fn.openAddModifierModal(c);
     });
     ctx.fn.step3BodyEl.querySelector('[data-ux-open-as-ref]')?.addEventListener('click', () => {
-      openScenarioReferenceModal(c, c.kniaReference || chart);
+      openScenarioReferenceModal(c, chart);
     });
   };
 

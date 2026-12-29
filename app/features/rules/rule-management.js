@@ -1,5 +1,5 @@
 import { mountThresholds } from './confidence-thresholds.js';
-import { KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
+import { KNIA_ADJUSTMENTS, KNIA_CHART_CATALOG, scenarioLabel } from '../../data/knia-catalog.js';
 import { ICON_ALERT_CIRCLE, ICON_ARROW_RIGHT, ICON_CHEVRON_DOWN_SM, ICON_CLOSE_SM, ICON_INFO_CIRCLE } from '../../data/icons.js';
 import {
   RULE_STATUS_OPTIONS,
@@ -85,6 +85,9 @@ export function registerRuleManagement(ctx) {
     store,
   } = ctx;
 
+  // Keep fixed reference records out of the editable company rules and groups.
+  store.kniaAdjustments = KNIA_ADJUSTMENTS.map(rule => ({ ...rule, enabled: true }));
+  let adjustmentSource = 'internal';
   let searchQ = '';
   let typeFilter = 'all';
   let groupFilter = 'all';
@@ -123,6 +126,9 @@ export function registerRuleManagement(ctx) {
   let thresholds;
 
   const rulesForScope = () => (Array.isArray(store.rules) ? store.rules : []);
+
+  const showingKnia = () => getActiveRuleTab() === 'adjustment' && adjustmentSource === 'knia';
+  const displayedRules = () => showingKnia() ? store.kniaAdjustments : rulesForScope();
 
   const getAdjustments = (rules = rulesForScope()) => rules.filter((rule) => rule.type === 'adjustment');
 
@@ -284,26 +290,35 @@ export function registerRuleManagement(ctx) {
         thresholds.refresh();
         return;
       }
-      const tableLabel = activeTab === 'adjustment' ? 'Adjustments table' : 'Accident scenarios table';
+      const isAdjustment = activeTab === 'adjustment';
+      const knia = showingKnia();
+      const source = sec.querySelector('[data-adjustment-source]');
+      source.hidden = !isAdjustment;
+      source.value = adjustmentSource;
+      const tableLabel = knia ? 'KNIA standard adjustments' : isAdjustment ? 'Internal adjustments' : 'Accident scenarios table';
       const searchEl = sec.querySelector('[data-ux-rule-search]');
       if (searchEl) {
-        const isAdjustment = activeTab === 'adjustment';
         searchEl.placeholder = isAdjustment ? 'Search adjustments...' : 'Search accident scenarios...';
         searchEl.setAttribute('aria-label', isAdjustment ? 'Search adjustments' : 'Search accident scenarios');
       }
-      sec.querySelector('[data-ux-rule-table]')?.classList.toggle('ux-rule-table--adjustments', activeTab === 'adjustment');
-      sec.querySelectorAll('[data-ux-adjustment-filter], [data-ux-rule-adjustment-action]').forEach((el) => {
-        el.hidden = activeTab !== 'adjustment';
-      });
-      sec.querySelector('[data-ux-rule-table]')?.setAttribute('aria-label', tableLabel);
+      const table = sec.querySelector('[data-ux-rule-table]');
+      table.classList.toggle('ux-rule-table--adjustments', isAdjustment);
+      sec.querySelector('[data-ux-rule-type]').hidden = !isAdjustment;
+      sec.querySelector('[data-ux-rule-group]').hidden = !isAdjustment || knia;
+      sec.querySelector('[data-ux-rule-adjustment-action]').hidden = !isAdjustment || knia;
+      table.setAttribute('aria-label', tableLabel);
       sec.querySelector('.ux-rule-table-wrap')?.setAttribute('aria-label', tableLabel);
       const headEl = sec.querySelector('[data-ux-rule-table] thead tr');
       if (headEl) {
-        headEl.innerHTML = activeTab === 'adjustment'
+        headEl.innerHTML = isAdjustment
           ? '<th>Adjustment</th><th>Percent</th><th>Type</th><th>Exclusive group</th><th>Status</th><th class="ds-table__col-actions"></th>'
           : '<th>Accident scenario</th><th>Base ratio</th><th>Status</th><th>Updated</th><th class="ds-table__col-actions"></th>';
       }
     };
+
+    const adjustmentPercentLabel = rule => showingKnia()
+      ? `${rule.signedPct > 0 ? '+' : ''}${rule.signedPct}%`
+      : `${getAdjustmentPercent(rule)}%`;
 
     const renderRowEffectHtml = (rule) => {
       const d = rule.details || {};
@@ -358,11 +373,10 @@ export function registerRuleManagement(ctx) {
       }
 
       if (rule.type === 'adjustment') {
-        const adjustmentPct = getAdjustmentPercent(rule);
         return `
           <div class="ux-rule-hero" data-vis-type="adjustment">
             <div class="ux-rule-delta-top">
-              <span class="ux-rule-delta-top__val ux-num">${esc(adjustmentPct)}%</span>
+              <span class="ux-rule-delta-top__val ux-num">${esc(adjustmentPercentLabel(rule))}</span>
               <span class="ux-rule-delta-top__target">→ ${esc(d.affectedParty || '')}</span>
             </div>
           </div>
@@ -445,7 +459,7 @@ export function registerRuleManagement(ctx) {
       `;
     };
 
-    const resetAllFilters = () => {
+    const clearFilters = () => {
       searchQ = '';
       typeFilter = 'all';
       groupFilter = 'all';
@@ -459,28 +473,20 @@ export function registerRuleManagement(ctx) {
       if (typeEl) typeEl.value = '';
       if (groupEl) groupEl.value = '';
       if (statusEl) statusEl.value = '';
+    };
+
+    const resetAllFilters = () => {
+      clearFilters();
       queueMicrotask(renderRuleRows);
     };
 
-    const resetForTabSwitch = (nextTab) => {
-      if (nextTab === getActiveRuleTab()) return;
+    const resetForTabSwitch = (nextTab, source = adjustmentSource) => {
+      if (nextTab === getActiveRuleTab() && source === adjustmentSource) return;
       store.ruleModuleTab = nextTab;
-      searchQ = '';
-      typeFilter = 'all';
-      groupFilter = 'all';
-      statusFilter = 'all';
-      rulePager.resetPage();
-      store.selectedRuleId = null;
+      adjustmentSource = source;
+      clearFilters();
       store.selectedQualityCaseId = null;
       pausedRuleId = null;
-      const searchEl = sec.querySelector('[data-ux-rule-search]');
-      const typeEl = sec.querySelector('[data-ux-rule-type]');
-      const groupEl = sec.querySelector('[data-ux-rule-group]');
-      const statusEl = sec.querySelector('[data-ux-rule-status]');
-      if (searchEl) searchEl.value = '';
-      if (typeEl) typeEl.value = '';
-      if (groupEl) groupEl.value = '';
-      if (statusEl) statusEl.value = '';
       closeRuleDetail({ immediate: true });
     };
 
@@ -1020,7 +1026,8 @@ export function registerRuleManagement(ctx) {
         ctx.fn.stopScenarioSimulation?.(svgEl);
       });
 
-      if (editorState.open && getActiveRuleTab() === 'adjustment') {
+      const editableAdjustment = getActiveRuleTab() === 'adjustment' && !showingKnia();
+      if (editorState.open && editableAdjustment) {
         const draftRule = rules.find((item) => item.id === editorState.ruleId) || null;
         detailEl.hidden = false;
         detailEl.dataset.open = 'true';
@@ -1029,7 +1036,7 @@ export function registerRuleManagement(ctx) {
         return;
       }
 
-      const rule = rules.find((r) => r.id === store.selectedRuleId && r.type === getActiveRuleTab()) || null;
+      const rule = displayedRules().find((r) => r.id === store.selectedRuleId && r.type === getActiveRuleTab()) || null;
       if (!rule && store.selectedRuleId) store.selectedRuleId = null;
       if (!rule) {
         detailAnimState.panelAnim?.cancel();
@@ -1120,9 +1127,9 @@ export function registerRuleManagement(ctx) {
         </div>
 
         <footer class="ux-rule-detail__footer" data-rule-type="${esc(rule.type)}">
-          ${isAdjustment ? '<ds-button variant="danger" data-ux-rule-delete>Delete</ds-button>' : ''}
+          ${editableAdjustment ? '<ds-button variant="danger" data-ux-rule-delete>Delete</ds-button>' : ''}
           <div class="ux-rule-detail__footer-actions">
-            ${isAdjustment ? '<ds-button variant="secondary" data-ux-rule-edit>Edit</ds-button>' : ''}
+            ${editableAdjustment ? '<ds-button variant="secondary" data-ux-rule-edit>Edit</ds-button>' : ''}
             <ds-button variant="${isAdjustment ? 'primary' : 'secondary'}" data-ux-rule-toggle-trigger="${esc(rule.id)}"${toggleLocked ? ' disabled' : ''} title="${isLastEnabledScenario(rule) ? 'Keep at least one accident scenario enabled' : ''}">${formatRuleFooterAction(rule, rule.enabled ? 'Disable' : 'Enable')}</ds-button>
           </div>
         </footer>
@@ -1237,8 +1244,8 @@ export function registerRuleManagement(ctx) {
       const tbodyEl = sec.querySelector('[data-ux-rule-tbody]');
       if (!tbodyEl) return;
 
+      const columnCount = getActiveRuleTab() === 'adjustment' ? 6 : 5;
       if ((store.ruleLoadState || 'ready') === 'loading') {
-        const columnCount = getActiveRuleTab() === 'adjustment' ? 6 : 5;
         tbodyEl.innerHTML = Array.from({ length: 6 }, () => `
           <tr class="ux-rule-skel-row" aria-hidden="true">
             <td><div class="ds-skeleton ux-rule-skel ux-rule-skel--name"></div></td>
@@ -1251,8 +1258,8 @@ export function registerRuleManagement(ctx) {
         return;
       }
 
-      const filtered = rules.filter((r) => {
-        const matchesTab = r.type === getActiveRuleTab();
+      const tabRules = displayedRules().filter(r => r.type === getActiveRuleTab());
+      const filtered = tabRules.filter((r) => {
         const matchesType = typeFilter === 'all' || getAdjustmentType(r) === typeFilter;
         const matchesGroup = groupFilter === 'all'
           || (groupFilter === GROUP_FILTER_INDEPENDENT ? !getGroupForRuleId(r.id) : getGroupForRuleId(r.id)?.id === groupFilter);
@@ -1266,7 +1273,7 @@ export function registerRuleManagement(ctx) {
           ? `${r.scopeLabel} ${formatScenarioScope(r.scopeLabel)} ${scenarioLabels} ${scenarioTitles} ${scenarioCodes.join(' ')}`.toLowerCase()
           : `${r.code} ${r.name} ${r.scopeLabel} ${formatScenarioScope(r.scopeLabel)} ${scenarioLabels} ${scenarioTitles} ${r.purposeLabel} ${RULE_TYPE_META[r.type]?.fullLabel || ''} ${getAdjustmentType(r)} ${getGroupLabel(r)} ${scenarioCodes.join(' ')}`.toLowerCase();
         const matchesSearch = !searchQ || haystack.includes(searchQ);
-        return matchesTab && matchesType && matchesGroup && matchesStatus && matchesSearch;
+        return matchesType && matchesGroup && matchesStatus && matchesSearch;
       });
 
       if (store.selectedRuleId && !filtered.some((r) => r.id === store.selectedRuleId)) {
@@ -1281,10 +1288,10 @@ export function registerRuleManagement(ctx) {
       if (filtered.length === 0) {
         tbodyEl.innerHTML = `
           <tr class="ds-table__empty-row" data-ux-rule-empty>
-            <td colspan="${getActiveRuleTab() === 'adjustment' ? 6 : 5}" class="ds-table__empty-cell">
+            <td colspan="${columnCount}" class="ds-table__empty-cell">
               <div class="ux-rule-empty">
-              <p class="ux-rule-empty__title">${rules.filter((r) => r.type === getActiveRuleTab()).length === 0 ? 'No ratio rules available' : 'No rules match the current filters'}</p>
-                ${rules.filter((r) => r.type === getActiveRuleTab()).length > 0 ? '<ds-button variant="secondary" data-ux-rule-empty-reset>Clear filters</ds-button>' : ''}
+              <p class="ux-rule-empty__title">${tabRules.length === 0 ? 'No ratio rules available' : 'No rules match the current filters'}</p>
+                ${tabRules.length > 0 ? '<ds-button variant="secondary" data-ux-rule-empty-reset>Clear filters</ds-button>' : ''}
               </div>
             </td>
           </tr>
@@ -1296,11 +1303,10 @@ export function registerRuleManagement(ctx) {
       tbodyEl.innerHTML = pageItems.map((r) => {
         const isSelected = store.selectedRuleId === r.id;
         if (r.type === 'adjustment') {
-          const adjustmentPct = getAdjustmentPercent(r);
           return `
           <tr data-rule-row data-rule-id="${esc(r.id)}" data-selected="${isSelected}" tabindex="0" aria-selected="${isSelected}">
             <td><div class="ux-rule-primary-cell"><span class="ux-rule-name-text">${esc(r.name)}</span></div></td>
-            <td><span class="ux-rule-signed-pct ux-num">${esc(adjustmentPct)}%</span></td>
+            <td><span class="ux-rule-signed-pct ux-num">${esc(adjustmentPercentLabel(r))}</span></td>
             <td>${renderAdjustmentTypeBadgeHtml(r)}</td>
             <td><span class="ux-rule-group-label" data-independent="${!getGroupForRuleId(r.id)}">${esc(getGroupLabel(r))}</span></td>
             <td>${renderStatusHtml(r.enabled)}</td>
@@ -1448,7 +1454,7 @@ export function registerRuleManagement(ctx) {
       formEl?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (isSavingToggle) return;
-        const rule = rules.find((r) => r.id === pendingToggleRuleId && r.type === getActiveRuleTab());
+        const rule = displayedRules().find((r) => r.id === pendingToggleRuleId && r.type === getActiveRuleTab());
         if (!rule) return;
 
         const isDisabling = Boolean(rule.enabled);
@@ -1511,7 +1517,7 @@ export function registerRuleManagement(ctx) {
     const openRuleToggleModal = (ruleId) => {
       if ((store.ruleLoadState || 'ready') !== 'ready' || isSavingToggle) return;
       const dlg = dialogs.ruleToggle;
-      const rule = rules.find((r) => r.id === ruleId);
+      const rule = displayedRules().find((r) => r.id === ruleId);
       if (!dlg || !rule) return;
       if (isLastEnabledScenario(rule)) {
         showUxToast?.('Keep at least one accident scenario enabled.', 3600, 'info');
@@ -1530,7 +1536,7 @@ export function registerRuleManagement(ctx) {
       const confirmBtn = dlg.querySelector('[data-ux-rt-confirm]');
 
       const subject = formatRuleSubject(rule);
-      if (titleEl) titleEl.textContent = `${isDisabling ? 'Disable' : 'Enable'} ${subject}?`;
+      if (titleEl) titleEl.textContent = `${isDisabling ? 'Disable' : 'Enable'} ${showingKnia() ? rule.name : subject}?`;
       if (labelEl) labelEl.textContent = isDisabling ? 'Reason for disabling *' : 'Reason (optional)';
       if (reasonEl) {
         reasonEl.disabled = false;
@@ -1579,13 +1585,17 @@ export function registerRuleManagement(ctx) {
 
             <div class="ux-rule-pane" data-thresholds hidden></div>
             <div class="ux-rule-pane" data-ux-rule-pane="rules">
+              <ds-segmented data-adjustment-source aria-label="Adjustment source" value="internal" hidden>
+                <button value="internal">Internal</button>
+                <button value="knia">KNIA standard</button>
+              </ds-segmented>
               <div class="ds-filter-bar ds-workspace-toolbar ux-rule-toolbar" role="toolbar" aria-label="Ratio Config controls" data-ux-rule-shell>
                 <div class="ds-filter-bar__group">
                   <ds-input type="search" pill clearable value="${esc(searchQ)}" placeholder="Search accident scenarios..." data-ux-rule-search aria-label="Search accident scenarios"></ds-input>
 
-                  <ds-select variant="filter" clearable data-ux-rule-type data-ux-adjustment-filter placeholder="Type" aria-label="Filter by adjustment type"></ds-select>
+                  <ds-select variant="filter" clearable data-ux-rule-type placeholder="Type" aria-label="Filter by adjustment type"></ds-select>
 
-                  <ds-select variant="filter" clearable searchable search-placeholder="Search exclusive groups..." data-ux-rule-group data-ux-adjustment-filter placeholder="Exclusive group" aria-label="Filter by exclusive group"></ds-select>
+                  <ds-select variant="filter" clearable searchable search-placeholder="Search exclusive groups..." data-ux-rule-group placeholder="Exclusive group" aria-label="Filter by exclusive group"></ds-select>
 
                   <ds-select variant="filter" clearable data-ux-rule-status placeholder="Status" aria-label="Filter by status"></ds-select>
 
@@ -1635,14 +1645,15 @@ export function registerRuleManagement(ctx) {
       `;
 
       const tabsEl = sec.querySelector('[data-ux-rule-module-tabs]');
-      tabsEl?.addEventListener('ds-change', (e) => {
-        const nextTab = e.detail.value;
-        resetForTabSwitch(nextTab);
+      const switchTab = (nextTab, source) => {
+        resetForTabSwitch(nextTab, source);
         renderRuleRowsFn = renderRuleRows;
         syncModulePane();
         renderRuleRows();
         renderRuleDetail();
-      });
+      };
+      tabsEl.addEventListener('ds-change', e => switchTab(e.detail.value));
+      sec.querySelector('[data-adjustment-source]').addEventListener('ds-change', e => switchTab('adjustment', e.detail.value));
 
       const reloadBtn = sec.querySelector('[data-ux-rule-reload]');
       reloadBtn?.addEventListener('click', triggerRuleReload);

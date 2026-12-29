@@ -460,7 +460,58 @@
   white-space: nowrap;
 }
 
+/* Keep reference rows separate from the three Kanban lanes. */
+#vu-knia-reference .ux-ev-list {
+  gap: var(--space-2);
+  margin-bottom: calc(var(--ux-step-group-gap) - var(--ux-step-item-gap));
+}
+
+#vu-knia-reference .ux-mcard {
+  display: grid;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+#vu-knia-reference .ux-mcard__note-wrap {
+  grid-column: 1 / -1;
+}
+
+@container workbench (width > 600px) {
+  #vu-knia-reference .ux-ev-list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content max-content;
+    column-gap: var(--space-5);
+  }
+
+  #vu-knia-reference .ux-mcard {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: inherit;
+  }
+
+  #vu-knia-reference .ux-mcard__top {
+    display: contents;
+  }
+
+  #vu-knia-reference .ux-mcard__weight {
+    grid-area: 1 / 4;
+    text-align: right;
+  }
+
+  #vu-knia-reference :is(.ux-mcard__title, .ux-mcard__badges, .ux-mcard__foot) {
+    margin-top: 0;
+  }
+}
+
 @container workbench (max-width: 600px) {
+  #vu-knia-reference .ux-mcard {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #vu-knia-reference :is(.ux-mcard__top, .ux-mcard__title) {
+    grid-column: 1 / -1;
+  }
+
   .ux-kb-grid {
     grid-template-columns: 1fr;
   }

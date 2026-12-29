@@ -63,3 +63,5 @@ export const PARTY_STATEMENT_STATUS_META = {
   unmatched: { label: 'Unmatched', tone: 'yellow' },
   unknown: { label: 'Unknown', tone: 'default' },
 };
+
+export const DEFAULT_CONFIDENCE_THRESHOLD = 40;

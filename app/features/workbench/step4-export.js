@@ -1119,7 +1119,7 @@ export function registerStep4Export(ctx) {
       titleEl.textContent = 'Adjustment factors';
       const factors = (c.factors || []).filter((f) => !f.archivedUnder);
       const statusBadgeMap = {
-        agreed: { label: 'Applied', tone: 'green' },
+        agreed: { label: c.videoChart ? 'Agreed' : 'Applied', tone: 'green' },
         negotiating: { label: 'Pending', tone: 'yellow' },
         excluded: { label: 'Excluded', tone: 'default' },
       };
@@ -1981,8 +1981,7 @@ export function registerStep4Export(ctx) {
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Accident scenario</span><ds-button variant="secondary" data-ux-s4-view-section="scenario">View details</ds-button></div>
-                  ${scenarioRow(liveChart, snap.chartTitle, c.kniaReference ? 'Internal base' : 'Base ratio', snap.baseRatio)}
-                  ${c.kniaReference ? scenarioRow(c.kniaReference, c.kniaReference.title, 'KNIA reference', c.kniaReference.baseRatio) : ''}
+                  ${scenarioRow(liveChart, snap.chartTitle, c.videoChart ? 'Internal base' : 'Base ratio', snap.baseRatio)}
                   ${c.videoChart ? '' : renderKniaReconciliationHtml(c, canEdit)}
                 </div>
               </div>
