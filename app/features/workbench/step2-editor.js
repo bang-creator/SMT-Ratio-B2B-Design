@@ -7,6 +7,7 @@ import { getPartyRoleLabel, syncCaseStatementContexts } from '../../shared/party
 
 export function registerStep2Editor(ctx) {
   const { bridge, dialogs, getCase, logActivity, openDialogSmooth, showUxToast, store } = ctx;
+  const { timing } = bridge;
 
   const triggerStep2ToStep3 = (c, chart, { reanalysisConfirmed = false } = {}) => {
     const hasReport = c.versions.length > 0;
@@ -62,19 +63,19 @@ export function registerStep2Editor(ctx) {
     ctx.fn.renderStep2(c, true);
   };
 
-  const parseDraftSec = (val, fallback = 12.4) => {
+  const parseDraftSec = (val, fallback = timing.impactSec - timing.frontStartSec) => {
     const match = String(val || '').trim().match(/^(?:(\d{1,2}):)?(\d{1,2}(?:\.\d+)?)$/);
     if (!match) return fallback;
-    return Math.max(0, Math.min(24, (parseInt(match[1] || '0', 10) * 60) + (parseFloat(match[2]) || 0)));
+    return Math.max(0, Math.min(timing.frontDurationSec, (parseInt(match[1] || '0', 10) * 60) + (parseFloat(match[2]) || 0)));
   };
 
-  const normalizeEvidenceMomentItem = (source, fallbackCam = 1, fallbackMaster = 15.0, idx = 0) => {
+  const normalizeEvidenceMomentItem = (source, fallbackCam = 1, fallbackMaster = timing.impactSec, idx = 0) => {
     const cam = Math.max(1, Math.min(4, Number(source?.cam || fallbackCam) || 1));
-    const parsedCam1 = source?.time != null ? parseDraftSec(source.time, Math.max(0, fallbackMaster - 2.6)) : null;
+    const parsedCam1 = source?.time != null ? parseDraftSec(source.time, Math.max(0, fallbackMaster - timing.frontStartSec)) : null;
     const rawMaster = Number.isFinite(source?.masterSec)
       ? Number(source.masterSec)
-      : (parsedCam1 != null ? parsedCam1 + 2.6 : Number(fallbackMaster));
-    const masterSec = Math.max(0, Math.min(30, Number.isFinite(rawMaster) ? rawMaster : 15.0));
+      : (parsedCam1 != null ? parsedCam1 + timing.frontStartSec : Number(fallbackMaster));
+    const masterSec = Math.max(0, Math.min(timing.durationSec, Number.isFinite(rawMaster) ? rawMaster : timing.impactSec));
     return {
       id: String(source?.id || `evm-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`),
       label: source?.label ? String(source.label) : '',
@@ -86,7 +87,7 @@ export function registerStep2Editor(ctx) {
   const getActiveDraftMomentItem = (draft) => {
     if (!draft) return null;
     if (!Array.isArray(draft.momentItems) || draft.momentItems.length === 0) {
-      draft.momentItems = [normalizeEvidenceMomentItem({ cam: draft.cam, masterSec: draft.masterSec }, draft.cam || 1, draft.masterSec || 15.0, 0)];
+      draft.momentItems = [normalizeEvidenceMomentItem({ cam: draft.cam, masterSec: draft.masterSec }, draft.cam || 1, draft.masterSec ?? timing.impactSec, 0)];
     }
     let active = draft.momentItems.find((x) => x.id === draft.activeMomentId);
     if (!active) {
@@ -100,9 +101,9 @@ export function registerStep2Editor(ctx) {
     id: draft?.editId || 'ev-draft',
     mode: draft?.type === 'range' ? 'range' : 'moment',
     cam: Math.max(1, Math.min(4, Number(draft?.cam) || 1)),
-    masterSec: Math.max(0, Math.min(30, Number(draft?.masterSec) || 15.0)),
-    startMasterSec: Math.max(0, Math.min(29.5, Number(draft?.startMasterSec) || 13.5)),
-    endMasterSec: Math.max(0.5, Math.min(30, Number(draft?.endMasterSec) || 16.5)),
+    masterSec: Math.max(0, Math.min(timing.durationSec, Number(draft?.masterSec ?? timing.impactSec))),
+    startMasterSec: Math.max(0, Math.min(timing.durationSec - 0.5, Number(draft?.startMasterSec ?? timing.impactSec - 1.5))),
+    endMasterSec: Math.max(0.5, Math.min(timing.durationSec, Number(draft?.endMasterSec ?? timing.impactSec + 1.5))),
   });
 
   const renderStep2DraftCuesHtml = (draft) => {
@@ -145,16 +146,16 @@ export function registerStep2Editor(ctx) {
 
     if (draft.type === 'range') {
       bridge.setTimelineContextMarkers?.([]);
-      const sMaster = Math.max(0, Math.min(29.4, Number(draft.startMasterSec) || 13.5));
-      const eMaster = Math.max(sMaster + 0.5, Math.min(30, Number(draft.endMasterSec) || sMaster + 3.0));
+      const sMaster = Math.max(0, Math.min(timing.durationSec - 0.6, Number(draft.startMasterSec ?? timing.impactSec - 1.5)));
+      const eMaster = Math.max(sMaster + 0.5, Math.min(timing.durationSec, Number(draft.endMasterSec) || sMaster + 3.0));
       draft.startMasterSec = sMaster;
       draft.endMasterSec = eMaster;
       bridge.setTimelineFocusRange?.({
         key: 'step2-draft:range',
-        startTime: formatSecMMSS(Math.max(0, sMaster - 2.6)),
-        endTime: formatSecMMSS(Math.max(0.4, eMaster - 2.6)),
-        startSec: sMaster - 2.6,
-        endSec: eMaster - 2.6,
+        startTime: formatSecMMSS(Math.max(0, sMaster - timing.frontStartSec)),
+        endTime: formatSecMMSS(Math.max(0.4, eMaster - timing.frontStartSec)),
+        startSec: sMaster - timing.frontStartSec,
+        endSec: eMaster - timing.frontStartSec,
         startMasterSec: sMaster,
         endMasterSec: eMaster,
         cam: draft.cam,
@@ -221,10 +222,10 @@ export function registerStep2Editor(ctx) {
     liveWrapEl.querySelector('[data-ux-s2-moment-add]')?.addEventListener('click', () => {
       if (!Array.isArray(draft.momentItems)) draft.momentItems = [];
       const ph = bridge.getVideoPlayheadState?.() || {};
-      let nextMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : (draft.masterSec || 15.0);
+      let nextMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : (draft.masterSec ?? timing.impactSec);
       const nextCam = Math.max(1, Math.min(4, Number(ph.activeCamId || draft.cam || 1)));
       if (draft.momentItems.some((m) => Math.abs(m.masterSec - nextMaster) < 0.25)) {
-        nextMaster = nextMaster + 1.5 <= 30 ? nextMaster + 1.5 : Math.max(0, nextMaster - 1.5);
+        nextMaster = nextMaster + 1.5 <= timing.durationSec ? nextMaster + 1.5 : Math.max(0, nextMaster - 1.5);
       }
       const created = normalizeEvidenceMomentItem({ cam: nextCam, masterSec: nextMaster }, nextCam, nextMaster, draft.momentItems.length);
       draft.momentItems.push(created);
@@ -394,8 +395,8 @@ export function registerStep2Editor(ctx) {
           }
         } else {
           const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-          draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
-          draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+          draft.startMasterSec = Math.max(0, Math.min(timing.durationSec - 3.0, center - 1.5));
+          draft.endMasterSec = Math.min(timing.durationSec, draft.startMasterSec + 3.0);
           draft.cam = Number(ph.activeCamId || draft.cam || 1);
         }
         syncStep2EvidenceBadgeDom(draft);
@@ -432,8 +433,8 @@ export function registerStep2Editor(ctx) {
           keyframes: null,
         };
       } else if (isRangeSave) {
-        const sCam1 = Math.max(0, Math.min(23.5, (Number(draft.startMasterSec) || 13.5) - 2.6));
-        const eCam1 = Math.max(sCam1 + 0.5, Math.min(24, (Number(draft.endMasterSec) || 16.5) - 2.6));
+        const sCam1 = Math.max(0, Math.min(timing.frontDurationSec - 0.5, (Number(draft.startMasterSec ?? timing.impactSec - 1.5)) - timing.frontStartSec));
+        const eCam1 = Math.max(sCam1 + 0.5, Math.min(timing.frontDurationSec, (Number(draft.endMasterSec ?? timing.impactSec + 1.5)) - timing.frontStartSec));
         const startTime = formatSecMMSS(sCam1);
         const endTime = formatSecMMSS(eCam1);
         payload = {
@@ -454,12 +455,12 @@ export function registerStep2Editor(ctx) {
       } else {
         const rawMoments = Array.isArray(draft.momentItems) && draft.momentItems.length
           ? draft.momentItems
-          : [normalizeEvidenceMomentItem({ cam, masterSec: draft.masterSec }, cam, draft.masterSec || 15.0, 0)];
+          : [normalizeEvidenceMomentItem({ cam, masterSec: draft.masterSec }, cam, draft.masterSec ?? timing.impactSec, 0)];
         const sortedMoments = [...rawMoments].sort((a, b) => a.masterSec - b.masterSec);
         const savedMoments = sortedMoments.map((m, idx) => {
           const mCam = Math.max(1, Math.min(4, Number(m.cam) || 1));
-          const mMaster = Math.max(0, Math.min(30, Number(m.masterSec) || 15.0));
-          const mCam1Sec = Math.max(0, Math.min(24, mMaster - 2.6));
+          const mMaster = Math.max(0, Math.min(timing.durationSec, Number(m.masterSec ?? timing.impactSec)));
+          const mCam1Sec = Math.max(0, Math.min(timing.frontDurationSec, mMaster - timing.frontStartSec));
           const mTime = formatSecMMSS(mCam1Sec);
           return {
             id: m.id || `${evId}-m${idx}`,
@@ -566,7 +567,7 @@ export function registerStep2Editor(ctx) {
     bridge.setAgentPanelOpen?.(false);
 
     const ph = bridge.getVideoPlayheadState?.() || {};
-    const liveMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : 15.0;
+    const liveMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : timing.impactSec;
     const liveCam = Math.max(1, Math.min(4, Number(ph.activeCamId || ctx.fn.videoCanvasEl?.dataset.activeCam || 1)));
 
     const isStatementEdit = Boolean(existingEv?.isStatementEdit);
@@ -579,23 +580,23 @@ export function registerStep2Editor(ctx) {
           : (existingEv?.type === 'text' ? 'text' : (!existingEv && !isTemplateEdit ? 'keyframe' : 'keyframe')));
 
     let masterSec = liveMaster;
-    let startMasterSec = Math.max(0, Math.min(27.0, liveMaster - 1.5));
-    let endMasterSec = Math.min(30, startMasterSec + 3.0);
+    let startMasterSec = Math.max(0, Math.min(timing.durationSec - 3.0, liveMaster - 1.5));
+    let endMasterSec = Math.min(timing.durationSec, startMasterSec + 3.0);
     let cam = liveCam;
 
     if (existingEv) {
       cam = Math.max(1, Math.min(4, Number(existingEv.cam) || liveCam));
       if (draftType === 'range') {
-        const sCam1 = parseDraftSec(existingEv.startTime, Math.max(0, liveMaster - 2.6 - 1.5));
-        const eCam1 = Math.max(sCam1 + 0.4, parseDraftSec(existingEv.endTime, Math.min(24, sCam1 + 3.0)));
-        startMasterSec = Math.max(0, Math.min(29.4, sCam1 + 2.6));
-        endMasterSec = Math.max(startMasterSec + 0.5, Math.min(30, eCam1 + 2.6));
+        const sCam1 = parseDraftSec(existingEv.startTime, Math.max(0, liveMaster - timing.frontStartSec - 1.5));
+        const eCam1 = Math.max(sCam1 + 0.4, parseDraftSec(existingEv.endTime, Math.min(timing.frontDurationSec, sCam1 + 3.0)));
+        startMasterSec = Math.max(0, Math.min(timing.durationSec - 0.6, sCam1 + timing.frontStartSec));
+        endMasterSec = Math.max(startMasterSec + 0.5, Math.min(timing.durationSec, eCam1 + timing.frontStartSec));
         masterSec = startMasterSec;
       } else {
-        const tCam1 = parseDraftSec(existingEv.time, Math.max(0, liveMaster - 2.6));
-        masterSec = Math.max(0, Math.min(30, tCam1 + 2.6));
-        startMasterSec = Math.max(0, Math.min(27.0, masterSec - 1.5));
-        endMasterSec = Math.min(30, startMasterSec + 3.0);
+        const tCam1 = parseDraftSec(existingEv.time, Math.max(0, liveMaster - timing.frontStartSec));
+        masterSec = Math.max(0, Math.min(timing.durationSec, tCam1 + timing.frontStartSec));
+        startMasterSec = Math.max(0, Math.min(timing.durationSec - 3.0, masterSec - 1.5));
+        endMasterSec = Math.min(timing.durationSec, startMasterSec + 3.0);
       }
     }
 
@@ -682,7 +683,7 @@ export function registerStep2Editor(ctx) {
         const activeM = getActiveDraftMomentItem(evDraft);
         if (activeM) {
           if (camId) activeM.cam = Math.max(1, Math.min(4, Number(camId)));
-          if (Number.isFinite(masterSec)) activeM.masterSec = Math.max(0, Math.min(30, masterSec));
+          if (Number.isFinite(masterSec)) activeM.masterSec = Math.max(0, Math.min(timing.durationSec, masterSec));
           evDraft.cam = activeM.cam;
           evDraft.masterSec = activeM.masterSec;
         }

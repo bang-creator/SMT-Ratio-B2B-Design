@@ -61,7 +61,7 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
 
   const uidBase = controllerOpts.uidBase || 'case-analysing';
   let runId = 0;
-  let activeRecord = null;
+  let activeGroupShimmer = null;
   let activeOverlayToken = null;
   let activeSkipHandler = null;
   let releasePresence;
@@ -76,6 +76,8 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
   const rowMap = new Map();
 
   const clearTimers = () => {
+    activeGroupShimmer?.destroy();
+    activeGroupShimmer = null;
     activeOrb?.destroy();
     activeOrb = null;
     timeouts.forEach((id) => clearTimeout(id));
@@ -129,7 +131,6 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
       overlayPlan = null,
     } = options || {};
     release('leave');
-    activeRecord = rec;
     const myRun = ++runId;
     activeSkipHandler = null;
     activeAbortHandler = null;
@@ -249,8 +250,11 @@ export const createCaseAnalysingController = (root, controllerOpts = {}) => {
     target.appendChild(slotEl);
     target.appendChild(liveRegion);
 
-    activeOrb = mountSolvingOrb(orbCanvas, { size: 26, running: !instantCollapsed, isReducedMotion });
-    groupShimmer._shimmer.start();
+    activeOrb = mountSolvingOrb(orbCanvas, {
+      size: 26, running: !instantCollapsed, animateIdle: !target.closest('[data-vu-body]'), isReducedMotion,
+    });
+    activeGroupShimmer = groupShimmer._shimmer;
+    activeGroupShimmer.start();
 
     const setGroupOpen = (nextOpen, { animate = true, duration = 300, onComplete: onDone } = {}) => {
       groupOpen = nextOpen;
@@ -828,7 +832,7 @@ export function initAnalysingControllers({ detailCaseIdEl, getCaseRows, videoTim
   };
   const stopCaseAnalysis = (opts) => {
     caseAnalysingController.stop(opts);
-    clearCameraPreviews(videoStage);
+    if (!opts?.keepPreview) clearCameraPreviews(videoStage);
   };
   const skipCaseAnalysis = () => caseAnalysingController.completeNow();
 

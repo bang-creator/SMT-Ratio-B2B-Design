@@ -11,14 +11,15 @@ export function renderGridTimelineView(ctx) {
     setMasterTime,
     setActiveCamera,
     emitTimelineDraftChange,
-    setTimelineFocusRange,
     requestSingleModeForCamera,
   } = ctx;
 
   if (!gridTimelineEl) return;
-  const majorTicks = [5, 10, 15, 20, 25];
-  const tickNodes = Array.from({ length: 31 }, (_, s) => (
-    `<span class="ux-nle-tick ${s % 5 === 0 ? 'ux-nle-tick--major' : ''}" aria-hidden="true"></span>`
+  const interval = MASTER_TOTAL_SEC <= 15 ? 2 : 5;
+  const majorTicks = [];
+  for (let tick = interval; tick < MASTER_TOTAL_SEC; tick += interval) majorTicks.push(tick);
+  const tickNodes = Array.from({ length: Math.floor(MASTER_TOTAL_SEC) + 1 }, (_, s) => (
+    `<span class="ux-nle-tick ${s % interval === 0 ? 'ux-nle-tick--major' : ''}" aria-hidden="true"></span>`
   )).join('');
 
   const lanesMarkup = Object.entries(CAM_SOURCES).map(([camId, cam]) => {
@@ -42,7 +43,7 @@ export function renderGridTimelineView(ctx) {
     <div class="ux-nle-layout">
       <div class="ux-nle-stage" data-nle-stage>
         <div class="ux-nle-ruler">
-          <div class="ux-nle-ruler__track" data-nle-scrub-slider role="slider" tabindex="0" aria-label="Synchronized 4-camera master timeline" aria-valuemin="0" aria-valuemax="${MASTER_TOTAL_SEC}" aria-valuenow="${state.currentMasterSec.toFixed(2)}" aria-valuetext="${formatMasterTime(state.currentMasterSec)} of ${formatMasterTime(MASTER_TOTAL_SEC)}"></div>
+          <div class="ux-nle-ruler__track" data-nle-scrub-slider role="slider" tabindex="0" aria-label="Video timeline" aria-valuemin="0" aria-valuemax="${MASTER_TOTAL_SEC}" aria-valuenow="${state.currentMasterSec.toFixed(2)}" aria-valuetext="${formatMasterTime(state.currentMasterSec)} of ${formatMasterTime(MASTER_TOTAL_SEC)}"></div>
           <div class="ux-nle-ruler__labels" aria-hidden="true">
             ${majorTicks.map((s) => `<span class="ux-nle-ruler__label" data-nle-tick="${s}">${s}s</span>`).join('')}
           </div>
@@ -174,8 +175,8 @@ export function renderGridTimelineView(ctx) {
       rangeMode = handleEl?.dataset.nleRangeHandle || 'move';
       rangeStartX = event.clientX;
       lastRangeX = event.clientX;
-      origStartSec = Number(state.activeFocusRange.startMasterSec) || 12;
-      origEndSec = Number(state.activeFocusRange.endMasterSec) || 15;
+      origStartSec = Number(state.activeFocusRange.startMasterSec ?? MASTER_IMPACT_SEC - 3);
+      origEndSec = Number(state.activeFocusRange.endMasterSec ?? MASTER_IMPACT_SEC);
       setVideoPlaying(false);
       if (state.nleStageEl) {
         state.nleStageEl.dataset.dragging = 'true';

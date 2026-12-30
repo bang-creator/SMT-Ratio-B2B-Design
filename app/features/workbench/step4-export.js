@@ -117,8 +117,20 @@ export function registerStep4Export(ctx) {
       finalRatio: calc.text,
       finalOur: calc.finalOur,
       finalOpp: calc.finalOpp,
+      videoReview: c.videoChart ? {
+        facts: selectedFacts.map(f => ({
+          title: f.title,
+          value: f.chosenOption?.label || f.observation?.summary || f.chosenOption?.sources[0]?.text || '',
+        })),
+        adjustments: mods.map(m => {
+          const pct = getModifierDisplayPct(m);
+          return { title: m.title, value: `${m.side === 'insured' ? 'Insured' : 'Counterparty'} ${pct > 0 ? '+' : ''}${pct}%` };
+        }),
+        events: (c.events || []).map(event => event.name),
+        cameras: c.videos.filter(v => v.present).map(v => v.label),
+      } : null,
       evidenceCount: selectedFacts.length,
-      evidenceTotal: Math.max(selectedFacts.length, allFacts.length),
+      evidenceTotal: c.videoChart ? allFacts.filter(f => !f.empty).length : Math.max(selectedFacts.length, allFacts.length),
       evidenceCams: evCams,
       evidenceSummary: selectedFacts.map((f) => f.title).slice(0, 3),
       modifiersCount: mods.length,
@@ -243,6 +255,10 @@ export function registerStep4Export(ctx) {
     return st?.reportStatus === 'confirmed';
   };
 
+  const reportTimestamp = c => c.videoChart
+    ? new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+    : nowStamp();
+
   const ensureExportState = (c) => {
     if (!c) return null;
     if (c.exportState) return c.exportState;
@@ -253,29 +269,38 @@ export function registerStep4Export(ctx) {
     const vInfo = ctx.fn.getActiveVersionNode?.(c);
     const initialConfirmed = Boolean(c.isClosed || vInfo?.isConfirmed);
     const activeNodeId = vInfo?.isConfirmed ? vInfo.node?.ver : vInfo?.node?.id;
-    const stamp = nowStamp();
+    const stamp = reportTimestamp(c);
     const basisSourceText = snap.hasVideo
       ? `verified camera feeds (${profile.signalState.toLowerCase()})`
       : 'submitted party statements (statement-based assessment)';
     const defaultExplanation = c.interpretation
       || `${scenarioLabel(chart)} (${chart.title}) matches ${basisSourceText}. Final fault split ${snap.finalRatio} reflects confirmed base ratio ${snap.baseRatio} and reviewed adjustments.`;
-    const defaultNextAction = buildDefaultNextAction(c, chart);
-    const defaultNotes = snap.hasVideo
+    const defaultNextAction = c.videoChart
+      ? 'Review the final ratio and the agreed adjustments with both parties.'
+      : buildDefaultNextAction(c, chart);
+    const defaultNotes = c.videoChart
+      ? `Sources reviewed · ${[...snap.videoReview.cameras.map(label => label + ' video'), snap.fieldReportName,
+          ...new Set(snap.partyStatements.map(s => getPartyRoleLabel(s.party) + ' statement'))].filter(Boolean).join(', ')}.`
+      : snap.hasVideo
       ? `Internal review completed for ${c.id}. Raw camera clips and statement records retained in internal dossier; excluded from external notice.`
       : `Internal review completed for ${c.id} without video footage. Statement records retained in internal dossier; excluded from external notice.`;
-    const defaultUncertainty = snap.hasVideo
+    const defaultUncertainty = c.videoChart
+      ? (c.videoFacts?.find(f => f.id === '3-2' && f.videoReading === 'Unreadable')?.unknownNote || 'The recording alone does not establish the exact vehicle speeds.')
+      : snap.hasVideo
       ? (c.haltReason || 'Exterior cameras omit driver gaze and CAN brake pressure telemetry.')
       : 'No dashcam or CCTV video attached; assessment relies on submitted party statements.';
     const presentVideos = (Array.isArray(c.videos) ? c.videos : []).filter((v) => v.present);
     const missingVideos = (Array.isArray(c.videos) ? c.videos : []).filter((v) => !v.present).map((v) => v.label || v.slot);
-    const defaultCameraCoverage = presentVideos.length === 0
+    const defaultCameraCoverage = c.videoChart
+      ? presentVideos.map(v => `${v.label} · ${v.name} (${Number(v.durationSec).toFixed(1)} s)`).join(', ')
+      : presentVideos.length === 0
       ? 'No video attached · Statement-based assessment.'
       : (missingVideos.length
           ? `Missing camera channels: ${missingVideos.join(', ')}`
           : 'All 4 synced camera channels present.');
 
     const versions = [];
-    if (!initialConfirmed && c.versions && c.versions.length > 0) {
+    if (!c.videoChart && !initialConfirmed && c.versions && c.versions.length > 0) {
       versions.push({
         ver: 'v0',
         status: 'superseded',
@@ -292,6 +317,13 @@ export function registerStep4Export(ctx) {
       });
     }
 
+    const reportFields = {
+      explanation: defaultExplanation,
+      nextAction: defaultNextAction,
+      internalNotes: defaultNotes,
+      uncertainty: defaultUncertainty,
+      cameraCoverage: defaultCameraCoverage,
+    };
     const curVer = (vInfo?.isConfirmed && vInfo.node?.ver) ? vInfo.node.ver : `v${versions.length + 1}`;
     versions.unshift({
       ver: curVer,
@@ -300,11 +332,7 @@ export function registerStep4Export(ctx) {
       confirmedAt: initialConfirmed ? stamp : null,
       sourceFingerprint: snap.fingerprint,
       snapshot: { ...snap },
-      fields: {
-        explanation: defaultExplanation,
-        nextAction: defaultNextAction,
-        internalNotes: defaultNotes,
-      },
+      fields: { ...reportFields },
       exportedPdf: Boolean(c.isClosed),
     });
 
@@ -317,13 +345,7 @@ export function registerStep4Export(ctx) {
       _syncedNodeId: activeNodeId || null,
       currentVer: curVer,
       updatedAt: stamp,
-      fields: {
-        explanation: defaultExplanation,
-        nextAction: defaultNextAction,
-        internalNotes: defaultNotes,
-        uncertainty: defaultUncertainty,
-        cameraCoverage: defaultCameraCoverage,
-      },
+      fields: reportFields,
       reportVersions: versions,
       selectedVer: curVer,
       sourceChanges: [],
@@ -591,8 +613,57 @@ export function registerStep4Export(ctx) {
     return esc(template.replace(/\{([a-zA-Z0-9_-]+)\}/g, (_match, id) => basisMap.get(id)?.highlight || ''));
   };
 
+  // Preview, confirmation and print all read the same review snapshot.
+  const renderVideoPaper = (c, snap, version, fields) => {
+    const { facts, adjustments, events } = snap.videoReview;
+    const status = { confirmed: 'Confirmed', stale: 'Needs review', draft: 'Draft' }[version.status] || 'Draft';
+    const details = items => `<dl>${items.map(({ title, value }) =>
+      `<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+    const timeline = fields.mainEvents || events;
+    return `
+      <article class="ux-s4-report-paper" data-vu-report>
+        <header class="ux-s4-report-paper__head">
+          <div>
+            <span class="ux-s4-report-paper__sub">SMT Ratio · Video Understanding</span>
+            <strong>Internal assessment report</strong>
+          </div>
+          <div>
+            <strong>${esc(c.id)}</strong>
+            <span class="ux-s4-report-paper__sub">${esc(status)} · ${esc(version.ver)}</span>
+          </div>
+        </header>
+        <div class="ux-s4-report-paper__metrics ux-num">
+          <div><span>Insured</span><strong>${snap.finalOur}%</strong></div>
+          <div><span>Counterparty</span><strong>${snap.finalOpp}%</strong></div>
+          <div><span>Internal base</span><strong>${esc(snap.baseRatio)}</strong></div>
+          <div><span>Selected facts</span><strong>${snap.evidenceCount} / ${snap.evidenceTotal}</strong></div>
+        </div>
+        <section class="ux-s4-report-paper__sec">
+          <strong>${esc(snap.chartLabel)} · ${esc(snap.chartTitle)}</strong>
+          <p>${esc(fields.explanation)}</p>
+        </section>
+        ${timeline.length ? `<section class="ux-s4-report-paper__sec">
+          <strong>Main events</strong>
+          <ol>${timeline.map(event => `<li>${esc(event)}</li>`).join('')}</ol>
+        </section>` : ''}
+        <section class="ux-s4-report-paper__sec">
+          <strong>Agreed adjustments</strong>
+          ${adjustments.length ? details(adjustments) : '<p>No adjustments applied.</p>'}
+        </section>
+        ${facts.length ? `<section class="ux-s4-report-paper__sec" data-vu-report-facts>
+          <strong>Selected facts</strong>${details(facts)}
+        </section>` : ''}
+        ${[['Uncertainty', fields.uncertainty], ['Next action', fields.nextAction], ['Internal notes', fields.internalNotes]]
+          .filter(([, value]) => value).map(([label, value]) =>
+            `<section class="ux-s4-report-paper__sec"><strong>${label}</strong><p>${esc(value)}</p></section>`).join('')}
+        <footer class="ux-s4-report-paper__foot">${esc([c.id, c.plate, fields.cameraCoverage,
+          version.confirmedAt && `Confirmed ${version.confirmedAt}`].filter(Boolean).join(' · '))}</footer>
+      </article>`;
+  };
+
   const renderReportPaperHtml = (c, st, snapObj, fields) => {
     const snap = snapObj?.snapshot || computeSourceSnapshot(c);
+    if (snap.videoReview) return renderVideoPaper(c, snap, snapObj || { ver: st.currentVer }, fields);
     const verLabel = snapObj?.ver || st.currentVer;
     const isConfirmedVer = snapObj?.status === 'confirmed';
     const isDraftVer = !snapObj || snapObj.status === 'draft';
@@ -881,7 +952,11 @@ export function registerStep4Export(ctx) {
 
     if (sectionKey === 'accidentInfo') {
       titleEl.textContent = 'Accident information';
-      const infoItems = [
+      const infoItems = c.videoChart ? [
+        ['Case ID', c.id],
+        ...(c.plate ? [['Vehicle plate', c.plate]] : []),
+        ['Accident scenario', c.scenario, true],
+      ] : [
         ['Case ID', c.id || '—'],
         ['Insured customer', c.customerName || 'Insured party'],
         ['Policy number', c.policyNo || 'POL-2026'],
@@ -1252,18 +1327,63 @@ export function registerStep4Export(ctx) {
     openDialogSmooth(dlg);
   };
 
+  let printJob;
+  const printVideoPaper = (paper, filename) => {
+    if (printJob?.loading) return;
+    printJob?.dispose();
+    const frame = document.createElement('iframe');
+    frame.dataset.vuPrint = '';
+    frame.className = 'ux-sr-only';
+    frame.title = filename;
+    frame.tabIndex = -1;
+    const dispose = () => {
+      clearTimeout(timer);
+      frame.remove();
+      if (printJob === job) printJob = null;
+    };
+    const job = { loading: true, dispose };
+    printJob = job;
+    // Some browsers don't fire afterprint when the user cancels or printing is blocked.
+    const timer = setTimeout(dispose, 60000);
+    frame.addEventListener('load', async () => {
+      try {
+        await frame.contentDocument.fonts.ready;
+        if (!frame.isConnected) return;
+        const win = frame.contentWindow;
+        let started = false;
+        win.addEventListener('beforeprint', () => { started = true; }, { once: true });
+        win.addEventListener('afterprint', dispose, { once: true });
+        win.print();
+        job.loading = false;
+        if (!started) setTimeout(dispose, 1000);
+      } catch {
+        dispose();
+        showUxToast('Print preview is unavailable. Open the report in a desktop browser.');
+      }
+    }, { once: true });
+    frame.srcdoc = `<!doctype html><html lang="en" data-theme="light"><head>
+      <meta charset="utf-8"><title>${esc(filename)}</title>
+      <link rel="stylesheet" href="./dist/ds-shell.css">
+      <link rel="stylesheet" href="./app/styles/workbench-step4.css">
+      <link rel="stylesheet" href="./app/styles/video-understanding.css">
+      </head><body data-vu-print>${paper}</body></html>`;
+    document.body.appendChild(frame);
+  };
+
   const mountPdfViewerIntoBody = (c, st, snapObj, fields, { dlg, titleEl = null, bodyEl, showCloseBtn = true }) => {
     const ver = snapObj?.ver || st.currentVer || 'v2';
     const pdfFilename = `${c.id}_Internal-Report_${ver}.pdf`;
     const pdfAssetUrl = 'assets/reports/CASE-2026-0145_Internal-Report_v2.pdf';
-    const pageUrls = [
+    const paper = renderReportPaperHtml(c, st, snapObj, fields);
+    const video = Boolean(c.videoChart);
+    const pageUrls = video ? [] : [
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p1.png',
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p2.png',
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p3.png',
     ];
     if (titleEl) titleEl.textContent = pdfFilename;
     bodyEl.innerHTML = `
-      <div class="ux-pdfv" data-ux-pdfv-root>
+      <div class="ux-pdfv" data-ux-pdfv-root ${video ? 'data-vu-viewer' : ''}>
         <header class="ux-pdfv__bar">
           <div class="ux-pdfv__left">
             ${showCloseBtn ? `<ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-close aria-label="Close preview">${ICON_CLOSE_SM}</ds-button>` : ''}
@@ -1272,16 +1392,16 @@ export function registerStep4Export(ctx) {
           <div class="ux-pdfv__center">
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="zoom-out" aria-label="Zoom out" title="Zoom out">${ICON_ZOOM_OUT}</ds-button>
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="zoom-in" aria-label="Zoom in" title="Zoom in">${ICON_ZOOM_IN}</ds-button>
-            <span class="ux-pdfv__sep" aria-hidden="true"></span>
-            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="rotate" aria-label="Rotate clockwise" title="Rotate clockwise">${ICON_ROTATE_CW}</ds-button>
+            ${video ? '' : `<span class="ux-pdfv__sep" aria-hidden="true"></span>
+            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="rotate" aria-label="Rotate clockwise" title="Rotate clockwise">${ICON_ROTATE_CW}</ds-button>`}
           </div>
           <div class="ux-pdfv__right">
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="print" aria-label="Print PDF" title="Print">${ICON_PRINT}</ds-button>
-            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="download" aria-label="Download PDF" title="Download">${ICON_DOWNLOAD}</ds-button>
+            ${video ? '' : `<ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="download" aria-label="Download PDF" title="Download">${ICON_DOWNLOAD}</ds-button>`}
           </div>
         </header>
         <div class="ux-pdfv__workspace">
-          <aside class="ux-pdfv__rail" role="navigation" aria-label="Document pages">
+          ${video ? '' : `<aside class="ux-pdfv__rail" role="navigation" aria-label="Document pages">
             ${pageUrls.map((src, i) => `
               <button type="button" class="ux-pdfv__thumb" data-ux-pdfv-page="${i + 1}" data-active="${i === 0 ? 'true' : 'false'}" aria-label="Page ${i + 1}">
                 <span class="ux-pdfv__thumb-frame">
@@ -1290,9 +1410,10 @@ export function registerStep4Export(ctx) {
                 <span class="ux-pdfv__thumb-num ux-num">${i + 1}</span>
               </button>
             `).join('')}
-          </aside>
-          <div class="ux-pdfv__stage" data-ux-pdfv-stage>
+          </aside>`}
+          <div class="ux-pdfv__stage" data-ux-pdfv-stage tabindex="0" aria-label="Report preview">
             <div class="ux-pdfv__pages" data-ux-pdfv-pages>
+              ${video ? paper : ''}
               ${pageUrls.map((src, i) => `
                 <div class="ux-pdfv__page" data-ux-pdfv-sheet="${i + 1}">
                   <div class="ux-pdfv__sheet-inner">
@@ -1303,10 +1424,16 @@ export function registerStep4Export(ctx) {
             </div>
           </div>
         </div>
-        <div class="ux-sr-only">${renderReportPaperHtml(c, st, snapObj, fields)}</div>
+        ${video ? '' : `<div class="ux-sr-only">${paper}</div>`}
       </div>
     `;
 
+    if (video) {
+      dlg.addEventListener('ux-dialog-closed', () => {
+        bodyEl.replaceChildren();
+        if (pendingConfirmation?.caseObj === c) pendingConfirmation = null;
+      }, { once: true });
+    }
     const stageEl = bodyEl.querySelector('[data-ux-pdfv-stage]');
     const pagesEl = bodyEl.querySelector('[data-ux-pdfv-pages]');
     const thumbEls = Array.from(bodyEl.querySelectorAll('[data-ux-pdfv-page]'));
@@ -1353,6 +1480,7 @@ export function registerStep4Export(ctx) {
           link.remove();
           showUxToast(`Downloading ${pdfFilename}`);
         } else if (act === 'print') {
+          if (video) return printVideoPaper(paper, pdfFilename);
           const win = window.open(pdfAssetUrl, '_blank', 'noopener');
           if (win) {
             try {
@@ -1377,6 +1505,7 @@ export function registerStep4Export(ctx) {
       });
     });
 
+    if (!sheetEls.length) return;
     stageEl?.addEventListener('scroll', () => {
       const stageTop = stageEl.getBoundingClientRect().top + 120;
       let bestPage = 1;
@@ -1719,7 +1848,7 @@ export function registerStep4Export(ctx) {
     const st = syncExportStaleness(c);
     if (c.isClosed || st.reportStatus !== 'draft') return;
     const liveSnap = computeSourceSnapshot(c);
-    const stamp = nowStamp();
+    const stamp = reportTimestamp(c);
     st.reportStatus = 'confirmed';
     st.selectedVer = st.currentVer;
     st.inlineEditField = null;
@@ -1827,6 +1956,10 @@ export function registerStep4Export(ctx) {
     if (!c) return;
     const st = syncExportStaleness(c);
     const cur = st.reportVersions.find((v) => v.ver === st.currentVer);
+    if (c.videoChart) {
+      const paper = renderReportPaperHtml(c, st, cur, cur?.fields || st.fields);
+      return printVideoPaper(paper, `${c.id}_Internal-Report_${st.currentVer}.pdf`);
+    }
     if (cur) cur.exportedPdf = true;
     ctx.fn.recordPdfExportOnActiveNode?.(c);
     const label = archiveMode ? `Archived previous snapshot ${st.currentVer} (internal only)` : `Exported PDF for ${st.currentVer}`;
@@ -1849,7 +1982,7 @@ export function registerStep4Export(ctx) {
     const isStale = !isConfirmed && st.reportStatus === 'stale';
     const isDraft = !isConfirmed && !isStale;
     const canEdit = isDraft && !c.isClosed && !ctx.fn.inactiveDraft(c);
-    const netDeltaText = formatDeltaText(snap.netModDelta);
+    const netDeltaText = formatDeltaText(snap.netModDelta).replace('%', c.videoChart ? ' pp' : '%');
     const liveChart = getChartForCase(c);
     const heroSimSvg = ctx.fn.buildScenarioSimulationSvg ? ctx.fn.buildScenarioSimulationSvg(liveChart, { animated: true, loop: true }) : '';
     const scenarioRow = (chart, title, label, ratio) => {
@@ -1945,10 +2078,10 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-ratio-stat ux-s4-ratio-stat--modifiers" data-dir="${deltaDir}">
                 <span class="ux-s4-ratio-stat__label">
                   <span class="ux-s4-ratio-stat__dot" aria-hidden="true"></span>
-                  <span>Adjustment</span>
+                  <span>Adjustments</span>
                 </span>
                 <span class="ux-s4-ratio-stat__vals">
-                  <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} selected</span>
+                  <span class="ux-s4-ratio-stat__val">${snap.modifiersCount} ${c.videoChart ? 'agreed' : 'selected'}</span>
                   <span class="ux-s4-ratio-stat__delta">${esc(netDeltaText)}</span>
                 </span>
               </div>
@@ -1992,7 +2125,7 @@ export function registerStep4Export(ctx) {
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Selected evidence</span><ds-button variant="secondary" data-ux-s4-view-section="evidence">View details</ds-button></div>
-                  <p class="ux-s4-row__desc">${snap.evidenceCount} ${snap.evidenceCount === 1 ? 'evidence' : 'evidences'}</p>
+                  <p class="ux-s4-row__desc">${snap.evidenceCount} ${c.videoChart ? (snap.evidenceCount === 1 ? 'selected fact' : 'selected facts') : (snap.evidenceCount === 1 ? 'item' : 'items')}</p>
                 </div>
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Adjustment factors &amp; ratio</span><ds-button variant="secondary" data-ux-s4-view-section="modifiers">View details</ds-button></div>
@@ -2004,19 +2137,20 @@ export function registerStep4Export(ctx) {
               </div>
             </section>
 
+            ${c.videoChart && !similarCases.length && !legalRulings.length ? '' : `
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Matching cases and legal rulings">
-              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_LEGAL}</span><h4 class="ux-s4-card__title">Matching cases &amp; legal rulings</h4></span></div>
+              <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_LEGAL}</span><h4 class="ux-s4-card__title">${c.videoChart && !legalRulings.length ? 'Matching cases' : 'Matching cases &amp; legal rulings'}</h4></span></div>
               <div class="ux-s4-rows">
                 <div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Matching cases</span><ds-button variant="secondary" data-ux-s4-view-section="matchingCases">View details</ds-button></div>
                   <p class="ux-s4-row__desc">${similarCases.length} ${similarCases.length === 1 ? 'matching case' : 'matching cases'}</p>
                 </div>
-                <div class="ux-s4-row">
+                ${c.videoChart && !legalRulings.length ? '' : `<div class="ux-s4-row">
                   <div class="ux-s4-row__head"><span class="ux-s4-row__title">Legal rulings</span><ds-button variant="secondary" data-ux-s4-view-section="legalRulings">View details</ds-button></div>
                   <p class="ux-s4-row__desc">${legalRulings.length} ${legalRulings.length === 1 ? 'ruling &amp; precedent' : 'rulings &amp; precedents'}</p>
-                </div>
+                </div>`}
               </div>
-            </section>
+            </section>`}
 
             <section class="ux-s4-card ux-s4-card--primary" aria-label="Employee assessment">
               <div class="ux-s4-card__head"><span class="ux-s4-card__title-group"><span class="ux-s4-card__icon" aria-hidden="true">${ICON_S4_ASSESSMENT}</span><h4 class="ux-s4-card__title">Employee assessment</h4></span><span class="ux-s4-tag-muted">${canEdit ? 'Draft' : 'Read-only'}</span></div>

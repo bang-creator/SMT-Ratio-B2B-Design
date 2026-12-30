@@ -491,9 +491,9 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
   };
 
   let releaseFrame = null;
-  const finishScan = () => {
+  const finishScan = (resumePlayback = true) => {
     shaders?.stop();
-    releaseFrame?.();
+    releaseFrame?.(resumePlayback);
     releaseFrame = null;
     if (hudEl) {
       delete hudEl.dataset.scan;
@@ -501,8 +501,8 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
     }
   };
 
-  const clearTimersAndAnims = () => {
-    finishScan();
+  const clearTimersAndAnims = (resumePlayback = true) => {
+    finishScan(resumePlayback);
     seqRunId += 1;
     currentStepFlush = null;
     const resolvers = pendingWaitResolvers;
@@ -1443,7 +1443,7 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
     if (runToken != null && activeRunToken !== null && runToken !== activeRunToken) return;
     activeRunToken = null;
     currentStageKey = null;
-    clearTimersAndAnims();
+    clearTimersAndAnims(false);
     destroyInstances();
     delete videoCanvasEl.dataset.aiOverlayActive;
     if (overlayEl) {
@@ -1458,7 +1458,7 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
   };
 
   const startRun = ({ runToken, workflowStep = 1, overlayPlan = null }) => {
-    clearTimersAndAnims();
+    clearTimersAndAnims(false);
     destroyInstances();
     ensureOverlayDom();
     activeRunToken = runToken;
@@ -1564,9 +1564,11 @@ export function createVideoAiOverlayController(videoCanvasEl, videoTimeline) {
         const hold = clip && videoTimeline && videoCanvasEl.dataset.viewMode === 'single';
         const resume = hold && !clip.paused;
         const completed = new Promise((resolve) => {
-          releaseFrame = () => {
+          releaseFrame = resumePlayback => {
             frame.remove();
-            if (resume && clip.isConnected && clip.paused) videoTimeline.setVideoPlaying(true);
+            if (resumePlayback && resume && !document.hidden && runToken === activeRunToken && clip.isConnected && clip.paused) {
+              videoTimeline.setVideoPlaying(true);
+            }
             resolve(performance.now());
           };
         });

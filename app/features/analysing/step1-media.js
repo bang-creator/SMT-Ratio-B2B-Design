@@ -23,6 +23,7 @@ function dispose(media) {
     media.removeAttribute('src');
     media.load();
   }
+  media.parentElement?.removeAttribute('data-still');
   media.remove();
 }
 
@@ -30,24 +31,26 @@ export function clearCameraPreviews(stage) {
   stage?.querySelectorAll('.ux-ai-camera-preview').forEach(dispose);
 }
 
-export function syncCameraPreviews(stage, cameras, analysing) {
+export function syncCameraPreviews(stage, cameras, showSampleAngles = false) {
   for (const tile of stage.querySelectorAll('[data-cam-tile]')) {
     const slot = tile.dataset.camTile;
     const camera = cameras?.find((cam) => String(cam.slot) === slot);
     const file = camera?.localFile;
+    const still = showSampleAngles && !camera?.present && slot !== '1';
+    const source = still ? `./assets/analysis/sample-angle-${slot}.jpg` : file;
     const old = tile.querySelector('.ux-ai-camera-preview');
     if (old) {
-      if (camera?.present && sources.get(old) === file) continue;
+      if ((camera?.present || still) && sources.get(old) === source) continue;
       dispose(old);
     }
-    if (!camera?.present || tile.querySelector('video, img, canvas')) continue;
+    if ((!camera?.present && !still) || tile.querySelector('video, img, canvas')) continue;
     const demo = !file && slot === '1';
     const media = document.createElement(file || demo ? 'video' : 'img');
     media.className = 'ux-ai-camera-preview';
     media.draggable = false;
     media.setAttribute('aria-hidden', 'true');
     if (file || demo) {
-      media.poster = `./assets/video-thumbs/cam-0${slot}.jpg`;
+      if (demo) media.poster = './assets/analysis/keyframes/front-8.5.jpg';
       media.muted = true;
       media.playsInline = true;
       media.disablePictureInPicture = true;
@@ -61,7 +64,11 @@ export function syncCameraPreviews(stage, cameras, analysing) {
       }
     } else {
       media.alt = '';
-      media.src = `./assets/video-thumbs/cam-0${slot}.jpg`;
+      if (still) {
+        tile.setAttribute('data-still', '');
+        sources.set(media, source);
+      }
+      media.src = source || `./assets/video-thumbs/cam-0${slot}.jpg`;
     }
     tile.prepend(media);
   }

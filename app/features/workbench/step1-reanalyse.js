@@ -107,6 +107,7 @@ export function clarificationQuestions(c, draft, defaultLimit = DEFAULT_QUESTION
 
 export function registerStep1Reanalyse(ctx) {
   const { bridge, getCase, logActivity, store } = ctx;
+  const { timing } = bridge;
 
   const reanalyseLayerEl = document.querySelector('[data-ux-reanalyse-layer]');
 
@@ -121,7 +122,7 @@ export function registerStep1Reanalyse(ctx) {
   ctx.state.silentReanalyseVideoSync = false;
 
   const formatMasterShort = (sec) => {
-    const clamped = Math.max(0, Math.min(30, Number(sec) || 0));
+    const clamped = Math.max(0, Math.min(timing.durationSec, Number(sec) || 0));
     const mins = Math.floor(clamped / 60);
     const secs = (clamped % 60).toFixed(1).padStart(4, '0');
     return `${mins}:${secs}`;
@@ -143,9 +144,9 @@ export function registerStep1Reanalyse(ctx) {
       return '<ds-badge pill tone="default">General</ds-badge>';
     }
     if (cue.mode === 'range') {
-      const sSec = Math.max(0, Math.min(29.5, Number(cue.startMasterSec) || 0));
-      const eSec = Math.max(sSec + 0.5, Math.min(30, Number(cue.endMasterSec) || sSec + 1));
-      const mapX = (sec) => Math.max(4, Math.min(156, Math.round((Math.max(0, Math.min(30, sec)) / 30) * 152) + 4));
+      const sSec = Math.max(0, Math.min(timing.durationSec - 0.5, Number(cue.startMasterSec) || 0));
+      const eSec = Math.max(sSec + 0.5, Math.min(timing.durationSec, Number(cue.endMasterSec) || sSec + 1));
+      const mapX = (sec) => Math.max(4, Math.min(156, Math.round((Math.max(0, Math.min(timing.durationSec, sec)) / timing.durationSec) * 152) + 4));
       const x1 = Math.min(138, mapX(sSec));
       const segW = Math.max(18, Math.min(156 - x1, mapX(eSec) - x1));
       const sLabel = formatMasterShort(sSec);
@@ -215,7 +216,7 @@ export function registerStep1Reanalyse(ctx) {
     try {
       bridge.setVideoPlaying(false);
       if (camId) bridge.setActiveCamera(String(camId));
-      if (Number.isFinite(masterSec)) bridge.setScrubberValue(masterSec - 2.6);
+      if (Number.isFinite(masterSec)) bridge.setScrubberValue(masterSec - timing.frontStartSec);
     } finally {
       ctx.state.silentReanalyseVideoSync = false;
     }
@@ -244,16 +245,16 @@ export function registerStep1Reanalyse(ctx) {
     bridge.setTimelineContextMarkers?.(markers);
 
     if (draft.mode === 'range') {
-      const sMaster = Math.max(0, Math.min(29.4, Number(draft.startMasterSec) || 13.5));
-      const eMaster = Math.max(sMaster + 0.5, Math.min(30, Number(draft.endMasterSec) || sMaster + 3.0));
+      const sMaster = Math.max(0, Math.min(timing.durationSec - 0.6, Number(draft.startMasterSec ?? timing.impactSec - 1.5)));
+      const eMaster = Math.max(sMaster + 0.5, Math.min(timing.durationSec, Number(draft.endMasterSec) || sMaster + 3.0));
       draft.startMasterSec = sMaster;
       draft.endMasterSec = eMaster;
       bridge.setTimelineFocusRange?.({
         key: 'step1-draft:range',
-        startTime: formatSecMMSS(Math.max(0, sMaster - 2.6)),
-        endTime: formatSecMMSS(Math.max(0.4, eMaster - 2.6)),
-        startSec: sMaster - 2.6,
-        endSec: eMaster - 2.6,
+        startTime: formatSecMMSS(Math.max(0, sMaster - timing.frontStartSec)),
+        endTime: formatSecMMSS(Math.max(0.4, eMaster - timing.frontStartSec)),
+        startSec: sMaster - timing.frontStartSec,
+        endSec: eMaster - timing.frontStartSec,
         startMasterSec: sMaster,
         endMasterSec: eMaster,
         cam: draft.cam,
@@ -314,9 +315,9 @@ export function registerStep1Reanalyse(ctx) {
   const normalizeContextItem = (source, fallbackId) => {
     const mode = source?.mode === 'range' || source?.mode === 'none' ? source.mode : 'moment';
     const cam = Math.max(1, Math.min(4, Number(source?.cam) || 1));
-    const masterSec = Math.max(0, Math.min(30, Number(source?.masterSec ?? 15.0)));
-    const startMasterSec = Math.max(0, Math.min(29.4, Number(source?.startMasterSec ?? Math.max(0, masterSec - 1.5))));
-    const endMasterSec = Math.max(startMasterSec + 0.5, Math.min(30, Number(source?.endMasterSec ?? Math.min(30, startMasterSec + 3.0))));
+    const masterSec = Math.max(0, Math.min(timing.durationSec, Number(source?.masterSec ?? timing.impactSec)));
+    const startMasterSec = Math.max(0, Math.min(timing.durationSec - 0.6, Number(source?.startMasterSec ?? Math.max(0, masterSec - 1.5))));
+    const endMasterSec = Math.max(startMasterSec + 0.5, Math.min(timing.durationSec, Number(source?.endMasterSec ?? Math.min(timing.durationSec, startMasterSec + 3.0))));
     const item = {
       id: source?.id || fallbackId || `ctx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       text: String(source?.text || '').trim(),
@@ -353,8 +354,8 @@ export function registerStep1Reanalyse(ctx) {
     draft.text = '';
     const ph = bridge.getVideoPlayheadState?.() || {};
     draft.masterSec = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-    draft.startMasterSec = Math.max(0, Math.min(27.0, draft.masterSec - 1.5));
-    draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+    draft.startMasterSec = Math.max(0, Math.min(timing.durationSec - 3.0, draft.masterSec - 1.5));
+    draft.endMasterSec = Math.min(timing.durationSec, draft.startMasterSec + 3.0);
     return true;
   };
 
@@ -499,8 +500,8 @@ export function registerStep1Reanalyse(ctx) {
           draft.cam = Number(ph.activeCamId || draft.cam || 1);
         } else if (nextMode === 'range') {
           const center = Number.isFinite(ph.masterSec) ? ph.masterSec : draft.masterSec;
-          draft.startMasterSec = Math.max(0, Math.min(27.0, center - 1.5));
-          draft.endMasterSec = Math.min(30, draft.startMasterSec + 3.0);
+          draft.startMasterSec = Math.max(0, Math.min(timing.durationSec - 3.0, center - 1.5));
+          draft.endMasterSec = Math.min(timing.durationSec, draft.startMasterSec + 3.0);
           draft.cam = Number(ph.activeCamId || draft.cam || 1);
         }
         syncReanalyseCueBadgeDom(draft);
@@ -658,7 +659,7 @@ export function registerStep1Reanalyse(ctx) {
 
     const ph = bridge.getVideoPlayheadState?.() || {};
     const curCam = Math.max(1, Math.min(4, Number(ph.activeCamId || ctx.fn.videoCanvasEl?.dataset.activeCam || 1)));
-    const curMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : 15.0;
+    const curMaster = Number.isFinite(ph.masterSec) ? ph.masterSec : timing.impactSec;
 
     if (c.videoChart) page = 'context';
     if (!store.step1ReanalyseDraft || store.step1ReanalyseDraft.caseId !== c.id) {
@@ -674,8 +675,8 @@ export function registerStep1Reanalyse(ctx) {
         mode: 'moment',
         cam: curCam,
         masterSec: curMaster,
-        startMasterSec: Math.max(0, Math.min(27.0, curMaster - 1.5)),
-        endMasterSec: Math.min(30, Math.max(0, Math.min(27.0, curMaster - 1.5)) + 3.0),
+        startMasterSec: Math.max(0, Math.min(timing.durationSec - 3.0, curMaster - 1.5)),
+        endMasterSec: Math.min(timing.durationSec, Math.max(0, Math.min(timing.durationSec - 3.0, curMaster - 1.5)) + 3.0),
       };
     } else {
       store.step1ReanalyseDraft.open = true;

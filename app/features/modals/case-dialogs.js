@@ -677,11 +677,12 @@ export function registerCaseDialogs(ctx) {
       });
     };
 
-    dlg._uxStopLibSims = stopAllLibSims;
-    if (!dlg.dataset.uxLibCloseBound) {
-      dlg.dataset.uxLibCloseBound = 'true';
-      dlg.addEventListener('ux-dialog-closed', () => dlg._uxStopLibSims?.());
-    }
+    dlg.addEventListener('ux-dialog-closed', () => {
+      stopAllLibSims();
+      catalog.querySelector('[data-ux-library-list]')?.replaceChildren();
+      if (search) search.oninput = null;
+      typeSeg._onTypeChange = null;
+    }, { once: true });
 
     const resetTypeTabs = (nextType = 'all') => {
       activeLibType = nextType;
@@ -716,6 +717,7 @@ export function registerCaseDialogs(ctx) {
       let loaded = false;
       const changeMethod = () => {
         syncChoice();
+        if (catalog.hidden && loaded) stopAllLibSims();
         if (!catalog.hidden && !loaded) {
           renderLib('');
           loaded = true;
@@ -725,6 +727,7 @@ export function registerCaseDialogs(ctx) {
       methods.addEventListener('ds-change', changeMethod);
       proceed.onclick = () => {
         if (proceed.disabled) return;
+        proceed.disabled = true;
         closeDialogSmooth(dlg);
         options.onContinue(methods.value === 'questions' ? { answers: draft.answers } : { scenario: selectedScenario });
       };

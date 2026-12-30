@@ -1,4 +1,4 @@
-export const mountSolvingOrb = (canvas, { size = 26, running = true, isReducedMotion = () => false } = {}) => {
+export const mountSolvingOrb = (canvas, { size = 26, running = true, animateIdle = true, isReducedMotion = () => false } = {}) => {
   if (!canvas) return { setRunning: () => {}, destroy: () => {} };
   const ctx = canvas.getContext('2d');
   if (!ctx) return { setRunning: () => {}, destroy: () => {} };
@@ -185,7 +185,7 @@ export const mountSolvingOrb = (canvas, { size = 26, running = true, isReducedMo
   };
 
   const startLoop = () => {
-    if (active || document.visibilityState === 'hidden' || !visible) return;
+    if (active || (!isRunningState && !animateIdle) || document.visibilityState === 'hidden' || !visible) return;
     active = true;
     lastTs = 0;
     raf = requestAnimationFrame(loop);
@@ -222,7 +222,11 @@ export const mountSolvingOrb = (canvas, { size = 26, running = true, isReducedMo
   if (!io) startLoop();
 
   return {
-    setRunning: (next) => { isRunningState = Boolean(next); },
+    setRunning: (next) => {
+      isRunningState = Boolean(next);
+      if (isRunningState || animateIdle) startLoop();
+      else stopLoop();
+    },
     destroy: () => {
       stopLoop();
       io?.disconnect();

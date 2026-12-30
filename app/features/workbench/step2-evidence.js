@@ -118,7 +118,7 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
       ` : (Array.isArray(ev.moments) && ev.moments.length > 0 ? `
         <div class="ux-ev-item__tags">
           ${ev.moments.map((m, mIdx) => {
-            const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : (ctx.fn.parseTimeSec(m.time || ev.time) + 2.6);
+            const mMaster = Number.isFinite(m.masterSec) ? m.masterSec : (ctx.fn.parseTimeSec(m.time || ev.time) + ctx.bridge.timing.frontStartSec);
             const mCam = ctx.fn.getCamShortName(m.cam || ev.cam || 1);
             const mLabel = `${mCam} · ${ctx.fn.formatMasterShort(mMaster)}`;
             const pillKey = `${evKey}:m${mIdx}`;
@@ -346,7 +346,7 @@ export function createEvidenceCards(ctx, c, chart, uiState, videoEvList) {
     // Source tag badge on single-source facts (Field report only; Video is redundant with the title context)
     const methodTones = { CV: 'blue', VLM: 'purple', Manual: 'orange' };
     const methodBadges = fact.methods?.map(method =>
-      `<ds-badge pill tone="${methodTones[method]}">${esc(method)}</ds-badge>`).join('');
+      `<ds-badge tone="${methodTones[method]}">${esc(method)}</ds-badge>`).join('');
     const singleSourceBadge = !fact.hasConflict && fact.sourceTag && fact.sourceTag !== 'Both' && fact.sourceTag !== 'Manual' && fact.sourceTag !== 'Video'
       ? `<ds-badge pill tone="default">${esc(fact.sourceTag)}</ds-badge>`
       : '';

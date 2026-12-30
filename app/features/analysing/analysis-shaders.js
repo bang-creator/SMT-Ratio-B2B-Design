@@ -113,7 +113,10 @@ export function createAnalysisShaders(overlay) {
   const mode = gl.getUniformLocation(program, 'mode');
   canvas.className = 'ux-ai-stage__shader';
   overlay.prepend(canvas);
+  const tiles = [...stage.querySelectorAll('[data-cam-tile]')];
   let id, start, last, duration, frameInterval, onScan;
+  let frozenClip = null;
+  let frozenTime = -1;
   function smooth(a, b, t) {
     const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return x * x * (3 - 2 * x);
@@ -121,10 +124,11 @@ export function createAnalysisShaders(overlay) {
   function stop() {
     cancelAnimationFrame(id);
     canvas.hidden = true;
+    frozenClip = null;
     onScan = null;
   }
   function tick(now) {
-    if (now - start >= duration) {
+    if (now - start >= duration || gl.isContextLost()) {
       onScan?.(1, 1, true);
       stop();
       return;
@@ -136,19 +140,28 @@ export function createAnalysisShaders(overlay) {
     if (!w) return;
     const h = Math.max(1, Math.round(w * stage.clientHeight / stage.clientWidth));
     if (canvas.width !== w || canvas.height !== h) {
+      frozenClip = null;
       canvas.width = buffer.width = w;
       canvas.height = buffer.height = h;
       gl.viewport(0, 0, w, h);
       gl.uniform2f(size, w, h);
     }
-    drawCameras(ctx, stage, w, h);
-    try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
-    } catch (error) {
-      if (error.name !== 'SecurityError') throw error;
-      onScan?.(1, 1, true);
-      stop();
-      return;
+    // The shader moves over a held frame. Reuse its texture until the feed changes.
+    const clip = onScan && stage.dataset.viewMode === 'single'
+      ? stage.querySelector('[data-cam-tile][data-active="true"] video.ux-ai-camera-preview') : null;
+    const still = clip?.paused && !clip.seeking && clip.readyState >= 2;
+    if (!still || clip !== frozenClip || clip.currentTime !== frozenTime) {
+      const { ready } = drawCameras(ctx, stage, w, h, tiles);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+      } catch (error) {
+        if (error.name !== 'SecurityError') throw error;
+        onScan?.(1, 1, true);
+        stop();
+        return;
+      }
+      frozenClip = still && ready ? clip : null;
+      frozenTime = frozenClip?.currentTime;
     }
     const t = Math.max(0, (now - start) / 1000);
     if (onScan) {
@@ -174,6 +187,7 @@ export function createAnalysisShaders(overlay) {
   return {
     stop,
     show(effect, update) {
+      frozenClip = null;
       onScan = update;
       cancelAnimationFrame(id);
       canvas.dataset.effect = effect;
@@ -186,7 +200,7 @@ export function createAnalysisShaders(overlay) {
       id = requestAnimationFrame(tick);
     },
     destroy() {
-      cancelAnimationFrame(id);
+      stop();
       canvas.remove();
       gl.deleteTexture(texture);
       gl.deleteBuffer(vertices);

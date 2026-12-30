@@ -13,6 +13,7 @@ import {
 
 export function registerEvidenceTimeline(ctx) {
   const { bridge, getCase, store } = ctx;
+  const { timing } = bridge;
 
   const videoJumpImpactBtn = document.querySelector('[data-action="video-jump-impact"]');
 
@@ -30,7 +31,7 @@ export function registerEvidenceTimeline(ctx) {
 
   const parseTimeSec = (mmss) => {
     const parts = String(mmss).split(':');
-    if (parts.length !== 2) return 12.4;
+    if (parts.length !== 2) return timing.impactSec - timing.frontStartSec;
     return (parseInt(parts[0], 10) || 0) * 60 + (parseFloat(parts[1]) || 0);
   };
 
@@ -102,7 +103,7 @@ export function registerEvidenceTimeline(ctx) {
     const moments = Array.isArray(ev.moments) ? ev.moments : [];
     const targetM = momentIdx >= 0 && moments[momentIdx] ? moments[momentIdx] : null;
     const sec = targetM
-      ? (Number.isFinite(targetM.cam1Sec) ? targetM.cam1Sec : (Number.isFinite(targetM.masterSec) ? Math.max(0, Math.min(24, targetM.masterSec - 2.6)) : parseTimeSec(targetM.time || ev.time)))
+      ? (Number.isFinite(targetM.cam1Sec) ? targetM.cam1Sec : (Number.isFinite(targetM.masterSec) ? Math.max(0, Math.min(timing.frontDurationSec, targetM.masterSec - timing.frontStartSec)) : parseTimeSec(targetM.time || ev.time)))
       : parseTimeSec(ev.time);
     const cam = Number(targetM?.cam || ev.cam || 1);
     const evKey = getEvidenceTagKey(chart, ev);
@@ -156,7 +157,7 @@ export function registerEvidenceTimeline(ctx) {
       return {
         ...kf,
         cam1Sec,
-        masterSec: 15.0 + (cam1Sec - 12.4),
+        masterSec: timing.frontStartSec + cam1Sec,
       };
     });
     const evKey = getEvidenceTagKey(chart, ev);
@@ -166,8 +167,8 @@ export function registerEvidenceTimeline(ctx) {
       endTime: ev.endTime,
       startSec,
       endSec,
-      startMasterSec: 15.0 + (startSec - 12.4),
-      endMasterSec: 15.0 + (endSec - 12.4),
+      startMasterSec: timing.frontStartSec + startSec,
+      endMasterSec: timing.frontStartSec + endSec,
       cam: ev.cam,
       hud: ev.hud || ev.title,
       reticle: ev.reticle || 'lane',
@@ -208,7 +209,7 @@ export function registerEvidenceTimeline(ctx) {
     const endSec = Math.max(startSec + 0.5, parseTimeSec(ev.endTime || '00:12.4'));
     const camName = getCamShortName(ev.cam);
     const cueLabel = `${camName} · ${ctx.fn.formatEvidenceCue(ev)}`;
-    const mapX = (sec) => Math.max(4, Math.min(156, Math.round((Math.max(0, Math.min(30, sec)) / 30) * 152) + 4));
+    const mapX = (sec) => Math.max(4, Math.min(156, Math.round((Math.max(0, Math.min(timing.durationSec, sec)) / timing.durationSec) * 152) + 4));
     const x1 = Math.min(138, mapX(startSec));
     const segW = Math.max(18, Math.min(156 - x1, mapX(endSec) - x1));
     return `
@@ -289,7 +290,7 @@ export function registerEvidenceTimeline(ctx) {
     let momentDefs;
     if (ev?.type === 'range') {
       const sSec = parseTimeSec(ev.startTime || '00:09.6');
-      const eSec = Math.max(sSec + 0.6, parseTimeSec(ev.endTime || formatSecMMSS(Math.min(24, sSec + 1.6))));
+      const eSec = Math.max(sSec + 0.6, parseTimeSec(ev.endTime || formatSecMMSS(Math.min(timing.frontDurationSec, sSec + 1.6))));
       const existingKfs = Array.isArray(ev?.keyframes) ? ev.keyframes : [];
       if (existingKfs.length >= 3) {
         momentDefs = existingKfs.map((kf, i) => ({
@@ -310,7 +311,7 @@ export function registerEvidenceTimeline(ctx) {
           return {
             id: seed?.id || `${ev.id || 'kf'}-k${i}`,
             label: seed?.label || `Keyframe ${i + 1}`,
-            cam1Sec: Math.max(0, Math.min(24, sec)),
+            cam1Sec: Math.max(0, Math.min(timing.frontDurationSec, sec)),
             hud: seed?.hud || seed?.label || `Keyframe ${i + 1}`,
             isPrimary: i === 0,
             reticle: seed?.reticle || ev.reticle || 'lane',
@@ -323,7 +324,7 @@ export function registerEvidenceTimeline(ctx) {
       momentDefs = [
         { id: `${ev?.id || 'kf'}-m0`, label: 'Pre-event', cam1Sec: Math.max(0.4, baseSec - 0.4), hud: `Pre · ${ev?.hud || ev?.title || ''}`, isPrimary: false, reticle: 'lane' },
         { id: `${ev?.id || 'kf'}-m1`, label: ev?.hud || ev?.title || 'Peak', cam1Sec: baseSec, hud: ev?.hud || ev?.title || '', isPrimary: true, reticle: ev?.reticle || 'impact' },
-        { id: `${ev?.id || 'kf'}-m2`, label: 'Follow-through', cam1Sec: Math.min(23.6, baseSec + 0.4), hud: `Post · ${ev?.hud || ev?.title || ''}`, isPrimary: false, reticle: ev?.reticle || 'impact' },
+        { id: `${ev?.id || 'kf'}-m2`, label: 'Follow-through', cam1Sec: Math.min(timing.frontDurationSec - 0.4, baseSec + 0.4), hud: `Post · ${ev?.hud || ev?.title || ''}`, isPrimary: false, reticle: ev?.reticle || 'impact' },
       ];
     }
 
@@ -331,8 +332,8 @@ export function registerEvidenceTimeline(ctx) {
       const mCam = m?.cam ? Math.max(1, Math.min(4, Number(m.cam) || primaryCam)) : null;
       const cam1Sec = typeof m.cam1Sec === 'number'
         ? m.cam1Sec
-        : (typeof m.masterSec === 'number' ? Math.max(0, Math.min(24, m.masterSec - 2.6)) : parseTimeSec(m.time || ev.time));
-      const masterSec = typeof m.masterSec === 'number' ? m.masterSec : 15.0 + (cam1Sec - 12.4);
+        : (typeof m.masterSec === 'number' ? Math.max(0, Math.min(timing.frontDurationSec, m.masterSec - timing.frontStartSec)) : parseTimeSec(m.time || ev.time));
+      const masterSec = typeof m.masterSec === 'number' ? m.masterSec : timing.frontStartSec + cam1Sec;
       const frameCam = mCam || primaryCam;
       const frames = camSpecs.map((cam) => {
         const localSec = Math.max(0, Math.min(cam.durationSec, masterSec - cam.masterStartSec));
@@ -496,7 +497,7 @@ export function registerEvidenceTimeline(ctx) {
     }
   };
 
-  ctx.state.lastCam1RefSec = 12.4;
+  ctx.state.lastCam1RefSec = timing.impactSec - timing.frontStartSec;
 
   const syncCaseClosedControls = (c) => {
     const isClosed = ctx.fn.isViewOnly(c);
@@ -507,30 +508,34 @@ export function registerEvidenceTimeline(ctx) {
 
   const syncMissingCameraStates = (c) => {
     (c?.videos || []).forEach((v) => {
-      const missing = String(!v.present);
-      const headEl = document.querySelector(`[data-nle-cam="${v.slot}"]`);
-      if (headEl) headEl.dataset.missing = missing;
+      const cellEl = videoCanvasEl?.querySelector(`[data-video-grid-cell="${v.slot}"]`);
+      const still = cellEl?.hasAttribute('data-still');
+      const missing = !v.present && !still;
+      if (cellEl) cellEl.dataset.missing = String(missing);
       const laneEl = document.querySelector(`[data-nle-lane="${v.slot}"]`);
       if (laneEl) {
-        laneEl.dataset.missing = missing;
-        laneEl.hidden = !v.present;
+        laneEl.dataset.missing = String(missing);
+        laneEl.hidden = missing;
       }
-      const cellEl = videoCanvasEl?.querySelector(`[data-video-grid-cell="${v.slot}"]`);
-      if (cellEl) cellEl.dataset.missing = missing;
       const durEl = document.querySelector(`[data-video-card-dur="${v.slot}"]`);
       if (durEl) {
-        durEl.textContent = v.present ? `${Number(v.durationSec || 24).toFixed(1)}s` : 'No clip';
+        const duration = still ? timing.durationSec : Number(v.durationSec || 24);
+        durEl.textContent = missing ? 'No clip' : `${duration.toFixed(1)}s`;
       }
       const clipEl = document.querySelector(`[data-nle-clip="${v.slot}"]`);
       if (clipEl) {
-        if (v.present) {
-          const durSec = Math.max(0.5, Math.min(30, Number(v.durationSec || 24)));
-          const startSec = Number.isFinite(v.masterStartSec)
-            ? Math.max(0, Math.min(30 - durSec, v.masterStartSec))
-            : Math.max(0, 15.0 - durSec / 2);
+        if (still) {
           clipEl.hidden = false;
-          clipEl.style.setProperty('--clip-start', `${((startSec / 30) * 100).toFixed(3)}%`);
-          clipEl.style.setProperty('--clip-span', `${((durSec / 30) * 100).toFixed(3)}%`);
+          clipEl.style.setProperty('--clip-start', '0%');
+          clipEl.style.setProperty('--clip-span', '100%');
+        } else if (v.present) {
+          const durSec = Math.max(0.5, Math.min(timing.durationSec, Number(v.durationSec || 24)));
+          const startSec = Number.isFinite(v.masterStartSec)
+            ? Math.max(0, Math.min(timing.durationSec - durSec, v.masterStartSec))
+            : Math.max(0, (timing.durationSec - durSec) / 2);
+          clipEl.hidden = false;
+          clipEl.style.setProperty('--clip-start', `${((startSec / timing.durationSec) * 100).toFixed(3)}%`);
+          clipEl.style.setProperty('--clip-span', `${((durSec / timing.durationSec) * 100).toFixed(3)}%`);
         } else {
           clipEl.hidden = true;
         }
@@ -611,9 +616,9 @@ export function registerEvidenceTimeline(ctx) {
       : Boolean(c?.analysisDone && !ctx.fn.runningStepState[1] && c.stage !== 'undetermined');
 
     if (videoDetail) {
-      syncCameraPreviews(videoCanvasEl, c.videos, false);
+      syncCameraPreviews(videoCanvasEl, c.videos, c.showSampleAngles);
     } else if (videoCanvasEl && [1, 2, 3].includes(store.activeStep) && store.activeNav === 'case-detail') {
-      syncCameraPreviews(videoCanvasEl, c?.videos, ctx.fn.runningStepState[store.activeStep]);
+      syncCameraPreviews(videoCanvasEl, c?.videos);
     } else {
       clearCameraPreviews(videoCanvasEl);
     }
@@ -650,7 +655,7 @@ export function registerEvidenceTimeline(ctx) {
   });
 
   document.addEventListener('ux-scrubber-change', (e) => {
-    ctx.state.lastCam1RefSec = e.detail?.seconds ?? 12.4;
+    ctx.state.lastCam1RefSec = e.detail?.seconds ?? timing.impactSec - timing.frontStartSec;
     if (store.activeNav === 'case-detail') {
       syncScrubberVisuals(getCase(), ctx.state.lastCam1RefSec);
     }

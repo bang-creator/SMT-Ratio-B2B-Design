@@ -130,13 +130,23 @@ export function createWorkflowContext(bridge) {
     }
   }, true);
 
+  // ds-dialog emits ds-close on native dismissals only. These content-heavy
+  // dialogs also need cleanup after Cancel, Continue and backdrop clicks.
+  const transientDialogs = [dialogs.createCase, dialogs.kniaLibrary, dialogs.pdfPreview, dialogs.exportConfirm];
+  const onDismiss = (dlg) => {
+    if (dlg === dialogs.frameLightbox) ctx.state.activeLightboxState = null;
+    dlg.dispatchEvent(new CustomEvent('ux-dialog-closed'));
+  };
+  const dialogState = new MutationObserver(changes => {
+    for (const { target } of changes) if (!target.open) onDismiss(target);
+  });
   Object.values(dialogs).forEach((dlg) => {
     if (!dlg) return;
-    dlg.addEventListener('ds-close', (e) => {
-      if (e.target !== dlg) return;
-      if (dlg === dialogs.frameLightbox) ctx.state.activeLightboxState = null;
-      dlg.dispatchEvent(new CustomEvent('ux-dialog-closed'));
-    });
+    if (transientDialogs.includes(dlg)) {
+      dialogState.observe(dlg, { attributes: true, attributeFilter: ['open'] });
+    } else {
+      dlg.addEventListener('ds-close', e => { if (e.target === dlg) onDismiss(dlg); });
+    }
     dlg.querySelectorAll('[data-ux-dialog-close]').forEach((btn) => {
       btn.addEventListener('click', () => closeDialogSmooth(dlg));
     });

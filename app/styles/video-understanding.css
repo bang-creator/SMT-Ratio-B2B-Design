@@ -19,7 +19,7 @@
 [data-vu-body] :is(button, summary, ds-button, ds-input, ds-select, ds-radio) {
   scroll-margin-block: 132px 96px;
 }
-[data-vu-body] .ux-ev-item { scroll-margin-block: 132px 96px; }
+[data-vu-body] :is(.ux-ev-item, .ux-ev-item__head, .ux-mcard) { scroll-margin-block: 132px 96px; }
 
 @container workbench (max-width: 460px) {
   [data-vu-body] .ux-ev-item__head { flex-wrap: wrap; }
@@ -31,8 +31,8 @@
 [data-vu-body] .ux-info-canvas:has(> [data-vu-controls]) { gap: var(--space-3); }
 [data-vu-body] .ux-s2-ev-toolbar { margin-bottom: 0; }
 [data-vu-body] .ux-s2-facts-head .ux-title { font-size: var(--font-size-heading-md); }
-[data-vu-controls] { flex-wrap: nowrap; align-items: flex-start; margin-bottom: var(--space-3); }
-[data-vu-controls] .ds-filter-bar__actions { flex-wrap: nowrap; }
+[data-vu-controls] { margin-bottom: var(--space-3); }
+[data-vu-controls] .ds-filter-bar__group { min-width: 0; flex-wrap: wrap; }
 [data-vu-group] { gap: var(--space-2); }
 [data-vu-group]:not([hidden]) ~ [data-vu-group] { margin-top: var(--space-5); }
 [data-vu-body] .ux-fact-card[data-empty="true"][data-expanded="false"] .ux-ev-item__title {
@@ -57,9 +57,11 @@
 [data-vu-body] .ux-compare .ds-table th:last-child { width: 116px; }
 [data-vu-check] { flex-wrap: nowrap; }
 [data-vu-check] ds-checkbox { flex: none; }
-[data-vu-body] .ux-compare tbody tr { cursor: pointer; }
-[data-vu-body] .ux-compare tbody tr:is(:hover, :focus-visible) [data-vu-check] span { text-decoration: underline; }
-[data-vu-body] .ux-compare tbody tr:focus-visible { outline: 2px solid var(--color-semantic-ring-focus); outline-offset: -2px; }
+[data-vu-body] .ux-compare tr[data-vu-review] { cursor: pointer; }
+[data-vu-body] .ux-compare tr:focus-visible { outline: 2px solid var(--color-semantic-ring-focus); outline-offset: -2px; }
+[data-vu-body] .ux-compare .ds-table-wrap .ds-table tbody tr:is(:hover, :focus-within) td {
+  background: color-mix(in srgb, var(--color-semantic-text-primary) 6%, var(--color-semantic-background-surface));
+}
 [data-vu-body] .ux-tug-card .ux-heading-block__hero {
   grid-template-columns: minmax(0, 1fr) 176px;
 }
@@ -67,13 +69,91 @@
   order: 1;
   justify-self: center;
 }
+@media (max-height: 820px) {
+  [data-vu-workbench] .ux-stepper { padding-block: var(--space-4); }
+  [data-vu-body] .ux-tug-card { min-height: 0; }
+  [data-vu-body] .ux-tug-card .ux-heading-block__hero {
+    grid-template-columns: minmax(0, 1fr) 120px;
+    gap: var(--space-4);
+  }
+}
 @container workbench (max-width: 600px) {
   [data-vu-body] .ux-tug-card .ux-heading-block__hero { grid-template-columns: 1fr; gap: var(--space-3); }
+  [data-vu-body] .ux-tug-card .ux-heading-block__thumb { max-height: 144px; }
 }
-@container workbench (max-width: 560px) {
-  [data-vu-controls] { flex-wrap: wrap; }
+@container workbench (max-width: 460px) {
+  [data-vu-body] .ux-s2-ev-toolbar .ux-toolbar-group { flex-wrap: wrap; }
 }
 [data-vu-body] .ux-tug-card .ux-split-bar {
   overflow: clip;
   overflow-clip-margin: var(--space-2);
+}
+
+/* The video report is a live document inside the existing preview and confirmation viewer. */
+[data-vu-viewer] .ux-pdfv__workspace { grid-template-columns: minmax(0, 1fr); }
+[data-vu-viewer] .ux-pdfv__stage {
+  justify-content: flex-start;
+  overscroll-behavior: contain;
+  background: var(--color-semantic-background-surface-secondary);
+}
+[data-vu-viewer] .ux-pdfv__pages {
+  flex: none;
+  width: min(796px, 100%);
+  margin-inline: auto;
+  zoom: var(--pdfv-zoom, 1);
+}
+[data-vu-report] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-10);
+  gap: var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-semantic-background-surface);
+  color: var(--color-semantic-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--font-line-height-normal);
+  overflow-wrap: anywhere;
+}
+[data-vu-report] .ux-s4-report-paper__head { align-items: end; padding-bottom: var(--space-4); }
+[data-vu-report] .ux-s4-report-paper__head > :last-child { flex: none; text-align: right; }
+[data-vu-report] .ux-s4-report-paper__head > :first-child strong {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-heading-lg);
+  line-height: var(--font-line-height-tight);
+  font-weight: var(--font-weight-semibold);
+}
+[data-vu-report] .ux-s4-report-paper__metrics > div {
+  background: var(--color-semantic-background-surface-secondary);
+  padding: var(--space-3) var(--space-4);
+}
+[data-vu-report] .ux-s4-report-paper__metrics strong { font-size: var(--font-size-heading-md); }
+[data-vu-report] .ux-s4-report-paper__sec strong {
+  margin-bottom: var(--space-1);
+  font-size: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+[data-vu-report] .ux-s4-report-paper__sec p { font-size: inherit; white-space: pre-line; }
+[data-vu-report] :is(dl, ol) { margin: 0; color: var(--color-semantic-text-secondary); }
+[data-vu-report] ol { padding-inline-start: var(--space-5); }
+[data-vu-report] dl { display: grid; gap: var(--space-1) var(--space-6); }
+[data-vu-report] dl > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+[data-vu-report] dd { margin: 0; text-align: end; color: var(--color-semantic-text-primary); }
+[data-vu-report-facts] dl { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: var(--font-size-xs); }
+
+@media screen and (max-width: 760px) {
+  [data-vu-viewer] .ux-pdfv__stage { padding: var(--space-3); }
+  [data-vu-report] { padding: var(--space-5); }
+  [data-vu-report-facts] dl { grid-template-columns: 1fr; }
+  [data-vu-report] .ux-s4-report-paper__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  html:has(body[data-vu-print]), body[data-vu-print] { height: auto; overflow: visible; margin: 0; }
+  body[data-vu-print] [data-vu-report] { display: block; padding: 0; }
+  body[data-vu-print] [data-vu-report] > * { break-inside: avoid; margin-bottom: var(--space-4); }
+  body[data-vu-print] [data-vu-report-facts] dl { row-gap: var(--space-2); }
+  body[data-vu-print] [data-vu-report] :is(.ux-s4-report-paper__sub, .ux-s4-report-paper__foot) {
+    color: var(--color-semantic-text-secondary);
+  }
+  body[data-vu-print] .ux-s4-report-paper__metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

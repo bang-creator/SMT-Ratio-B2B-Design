@@ -262,6 +262,7 @@ export function registerStep3Kanban(ctx) {
       document.removeEventListener('pointermove', onPendingMove);
       document.removeEventListener('pointerup', onPendingUp);
       document.removeEventListener('pointercancel', onPendingUp);
+      window.removeEventListener('blur', endPending);
       pending = null;
     };
 
@@ -280,6 +281,7 @@ export function registerStep3Kanban(ctx) {
       document.removeEventListener('pointerup', onActiveUp);
       document.removeEventListener('pointercancel', onActiveCancel);
       document.removeEventListener('keydown', onActiveKeyDown, true);
+      window.removeEventListener('blur', cancelDrag);
       state.captureEl.removeEventListener('lostpointercapture', onLostCapture);
 
       try {
@@ -395,6 +397,10 @@ export function registerStep3Kanban(ctx) {
       finishDrag(true);
     }
 
+    function cancelDrag() {
+      finishDrag(false);
+    }
+
     function onActiveCancel(ev) {
       if (!activeDrag || ev.pointerId !== activeDrag.pointerId) return;
       finishDrag(false);
@@ -482,11 +488,13 @@ export function registerStep3Kanban(ctx) {
       document.addEventListener('pointerup', onActiveUp);
       document.addEventListener('pointercancel', onActiveCancel);
       document.addEventListener('keydown', onActiveKeyDown, true);
+      window.addEventListener('blur', cancelDrag);
       captureEl.addEventListener('lostpointercapture', onLostCapture);
 
       const tickScroll = (now) => {
         const st = activeDrag;
-        if (!st || st.settled || !boardEl.isConnected) return;
+        if (!st || st.settled) return;
+        if (!boardEl.isConnected) return cancelDrag();
         const dt = Math.min(48, Math.max(0, now - st.lastFrameTs)) / 1000;
         st.lastFrameTs = now;
         if (st.scrollEl && dt > 0) {
@@ -545,6 +553,7 @@ export function registerStep3Kanban(ctx) {
       document.addEventListener('pointermove', onPendingMove);
       document.addEventListener('pointerup', onPendingUp);
       document.addEventListener('pointercancel', onPendingUp);
+      window.addEventListener('blur', endPending);
     });
 
     boardEl.addEventListener('focusin', (ev) => {

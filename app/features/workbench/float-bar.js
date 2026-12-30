@@ -381,19 +381,20 @@ export function registerFloatBar(ctx) {
         };
       }
       const calc = computeNegotiatedRatio(c);
+      const blocked = ctx.fn.exportBlockReason?.(c);
       return {
         phase: 'idle',
         leadKey: 'split',
         leadTone: '',
         leadOur: calc.finalOur,
         leadHtml: renderMiniSplitSvg(calc.finalOur),
-        ctxText: `Final ${calc.text}`,
-        contextTitle: '',
+        ctxText: `${blocked ? 'Current' : 'Final'} ${calc.text}`,
+        contextTitle: blocked || '',
         pips: null,
         ctxSuffix: '',
         ctaVisible: true,
         ctaAction: 'next4',
-        ctaDisabled: false,
+        ctaDisabled: Boolean(blocked),
         ctaLeadIconKey: '',
         ctaLeadIconHtml: '',
         ctaLabel: 'Export',

@@ -185,15 +185,14 @@ export function registerStep3Negotiate(ctx) {
     [pending.current, ...pending.others].forEach((item) => { item.status = keepCandidate ? 'excluded' : (item === pending.current ? 'agreed' : 'excluded'); });
     pending.candidate.status = keepCandidate ? 'agreed' : 'excluded';
     pending.caseRef.finalOverrideInsuredPct = null;
-    renderStep3Body(pending.caseRef, false);
-    ctx.fn.renderFloatBar(pending.caseRef);
-    ctx.fn.syncActiveDraftFromCase?.(pending.caseRef);
-    ctx.fn.renderCaseHistoryDock?.(pending.caseRef);
+    renderStep3Body(pending.caseRef, false, pending.context);
+    pending.context.fn.syncActiveDraftFromCase?.(pending.caseRef);
+    pending.context.fn.renderCaseHistoryDock?.(pending.caseRef);
   };
 
-  const openAdjustmentChoiceDialog = ({ caseRef, candidate, current, others = [] } = {}) => {
+  const openAdjustmentChoiceDialog = ({ caseRef, candidate, current, others = [], context = ctx } = {}) => {
     if (!adjustmentChoiceDlg || !caseRef || !candidate || !current) return false;
-    pendingAdjustmentChoice = { caseRef, candidate, current, others };
+    pendingAdjustmentChoice = { caseRef, candidate, current, others, context };
     const titleEl = adjustmentChoiceDlg.querySelector('[data-ux-adjustment-choice-title]');
     const descEl = adjustmentChoiceDlg.querySelector('[data-ux-adjustment-choice-desc]');
     const keepCurrentEl = adjustmentChoiceDlg.querySelector('[data-ux-adjustment-keep-current]');
@@ -688,7 +687,10 @@ export function registerStep3Negotiate(ctx) {
             <span class="ux-split-side__label"><span>Counterparty</span><span class="ux-as-dot ux-as-dot--counterparty" aria-hidden="true"></span></span>
           </div>
     `;
-    ctx.fn.step3BodyEl.innerHTML = `
+    // A local card edit should leave the ratio and the running scenario animation in place.
+    const currentBoard = c.videoChart && !animateReveal && ctx.fn.step3BodyEl.querySelector('[data-ux-kanban]')?.closest('.ux-info-canvas');
+    if (currentBoard) currentBoard.outerHTML = negotiationBoardHtml(ctx, c);
+    else ctx.fn.step3BodyEl.innerHTML = `
       <div class="ux-section${animateReveal ? ' ux-reveal' : ''}">
         ${c.videoChart ? scenarioHeadingHtml(ctx, chart, '', gaugeHtml) : `<section class="ux-heading-block ux-tug-card" aria-label="Negotiated fault split">
           <div class="ux-heading-block__head">
@@ -718,7 +720,7 @@ export function registerStep3Negotiate(ctx) {
 
     ctx.fn.syncHeaderVersionChip(c);
     const scenario = ctx.fn.step3BodyEl.querySelector('.ux-heading-block--s2');
-    if (scenario) bindScenarioHeading(ctx, ctx.fn.step3BodyEl, chart);
+    if (scenario && !currentBoard) bindScenarioHeading(ctx, ctx.fn.step3BodyEl, chart);
     const syncGaugeLive = () => {
       const next = computeNegotiatedRatio(c);
       const barEl = ctx.fn.step3BodyEl.querySelector('[data-ux-tug-bar]');
@@ -777,19 +779,25 @@ export function registerStep3Negotiate(ctx) {
     const level = board.querySelector('[data-speed-level]');
     if (level) {
       const factor = c.factors.find(f => f.manualSpeed);
-      const levels = ['mod-speed-10', 'mod-speed-20'].map(getCatalogModifierById);
-      level.options = levels.map((mod, i) => ({ value: mod.id, label: i ? '20+ km/h over limit' : '10–19 km/h over limit' }));
+      const levels = [
+        { value: 'mod-speed-10', label: '10–19 km/h over limit' },
+        { value: 'mod-speed-20', label: '20+ km/h over limit' },
+      ];
+      level.options = levels;
       level.value = factor.catalogId || '';
       level.addEventListener('ds-change', e => {
-        const mod = levels.find(item => item.id === e.detail.value);
-        if (!mod || mod.id === factor.catalogId) return;
+        const selected = levels.find(item => item.value === e.detail.value);
+        if (!selected || selected.value === factor.catalogId) return;
+        const mod = getCatalogModifierById(selected.value);
         Object.assign(factor, {
-          title: mod.reason, catalogId: mod.id, category: mod.category, orGroup: mod.orGroup,
+          title: `Speeding (${selected.label})`, catalogId: mod.id, category: mod.category, orGroup: mod.orGroup,
           signedPct: mod.points, delta: mod.points, status: 'negotiating',
         });
         c.finalOverrideInsuredPct = null;
         renderStep3Body(c, false, ctx);
-        ctx.fn.renderFloatBar(c);
+        const nextLevel = ctx.fn.step3BodyEl.querySelector('[data-speed-level]');
+        nextLevel?.focus({ preventScroll: true });
+        nextLevel?.scrollIntoView({ block: 'nearest' });
       });
     }
 
@@ -831,7 +839,7 @@ export function registerStep3Negotiate(ctx) {
         }
         const current = groupItems.find((item) => Math.abs(Number(item.signedPct ?? item.delta) || 0) === strongest) || groupItems[0];
         const others = groupItems.filter((item) => item !== current);
-        openAdjustmentChoiceDialog({ caseRef: c, candidate: f, current, others });
+        openAdjustmentChoiceDialog({ caseRef: c, candidate: f, current, others, context: ctx });
         return false;
       },
       onMove: ({ factorId, targetStatus, cardEl, statusChanged }) => {

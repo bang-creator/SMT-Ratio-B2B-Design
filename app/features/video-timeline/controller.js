@@ -3,13 +3,21 @@ import { renderGridTimelineView } from './timeline-renderer.js';
 import { init3dGizmo } from './gizmo-3d.js';
 
 export function initVideoTimeline({ detailView } = {}) {
-  const MASTER_TOTAL_SEC = 30.0;
-  const MASTER_IMPACT_SEC = 15.0;
   const CAM_SOURCES = {
     '1': { short: 'Front', label: 'Front', thumb: './assets/video-thumbs/cam-01.jpg', durationSec: 24.0, impactLocalSec: 12.4, masterStartSec: 2.6, masterEndSec: 26.6 },
     '2': { short: 'Rear', label: 'Rear', thumb: './assets/video-thumbs/cam-02.jpg', durationSec: 18.0, impactLocalSec: 8.4, masterStartSec: 6.6, masterEndSec: 24.6 },
     '3': { short: 'Other', label: 'Other', thumb: './assets/video-thumbs/cam-03.jpg', durationSec: 13.5, impactLocalSec: 4.5, masterStartSec: 10.5, masterEndSec: 24.0 },
     '4': { short: 'CCTV', label: 'CCTV', thumb: './assets/video-thumbs/cam-04.jpg', durationSec: 30.0, impactLocalSec: 15.0, masterStartSec: 0.0, masterEndSec: 30.0 }
+  };
+
+  const syncedFront = CAM_SOURCES['1'];
+  const angleTabs = document.querySelector('[data-vu-angles]');
+  let frontProfile = null;
+  const timing = {
+    durationSec: CAM_SOURCES['4'].durationSec,
+    impactSec: CAM_SOURCES['4'].impactLocalSec,
+    get frontStartSec() { return CAM_SOURCES['1'].masterStartSec; },
+    get frontDurationSec() { return CAM_SOURCES['1'].durationSec; },
   };
 
   const videoViewTabs = document.querySelector('[data-video-view-tabs]');
@@ -48,7 +56,7 @@ export function initVideoTimeline({ detailView } = {}) {
     viewMode: 'single',
     isGridMode: false,
     isTimelineDraftMode: false,
-    currentMasterSec: MASTER_IMPACT_SEC,
+    currentMasterSec: timing.impactSec,
     reconTimeSec: 0.0,
     activeFocusRange: null,
     nlePlayheadEl: null,
@@ -112,7 +120,7 @@ export function initVideoTimeline({ detailView } = {}) {
       : RECON_DEFAULT_DURATION_SEC
   );
 
-  const formatClockTime = (sec, maxSec = MASTER_TOTAL_SEC) => {
+  const formatClockTime = (sec, maxSec = timing.durationSec) => {
     const clamped = Math.max(0, Math.min(maxSec, Number(sec) || 0));
     const totalCenti = Math.round(clamped * 100);
     const mins = Math.floor(totalCenti / 6000);
@@ -121,7 +129,7 @@ export function initVideoTimeline({ detailView } = {}) {
     return `${mins}:${String(secs).padStart(2, '0')}.${String(centi).padStart(2, '0')}`;
   };
 
-  const formatMasterTime = (sec) => formatClockTime(sec, MASTER_TOTAL_SEC);
+  const formatMasterTime = (sec) => formatClockTime(sec, timing.durationSec);
 
   const syncReconTimelineDisplay = () => {
     const dur = getReconDuration();
@@ -320,7 +328,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const syncPlayheadNodeHighlight = () => {
     const hasImpact = gridTimelineEl?.dataset.hasImpact === 'true';
-    const atImpact = Boolean(hasImpact && Math.abs(state.currentMasterSec - MASTER_IMPACT_SEC) <= 0.12);
+    const atImpact = Boolean(hasImpact && Math.abs(state.currentMasterSec - timing.impactSec) <= 0.12);
     const atCtx = Boolean(
       !atImpact
       && activeContextMarkers.some((m) => m.mode !== 'range' && Math.abs(state.currentMasterSec - (Number(m.masterSec) || 0)) <= 0.18)
@@ -347,7 +355,7 @@ export function initVideoTimeline({ detailView } = {}) {
       sync3dMedia();
       return;
     }
-    const pct = Math.max(0, Math.min(100, (state.currentMasterSec / MASTER_TOTAL_SEC) * 100));
+    const pct = Math.max(0, Math.min(100, (state.currentMasterSec / timing.durationSec) * 100));
     if (gridTimelineEl) {
       gridTimelineEl.style.setProperty('--playhead-pct', `${pct.toFixed(3)}%`);
     }
@@ -357,8 +365,9 @@ export function initVideoTimeline({ detailView } = {}) {
     syncPlayheadNodeHighlight();
 
     Object.entries(CAM_SOURCES).forEach(([camId, cam]) => {
-      const inRangeStr = String(state.currentMasterSec >= cam.masterStartSec - 0.02 && state.currentMasterSec <= cam.masterEndSec + 0.02);
       const cellEl = videoGridCells.find((cell) => cell.dataset.videoGridCell === camId);
+      const inRangeStr = String(cellEl?.hasAttribute('data-still') ||
+        (state.currentMasterSec >= cam.masterStartSec - 0.02 && state.currentMasterSec <= cam.masterEndSec + 0.02));
       if (cellEl && cellEl.dataset.inRange !== inRangeStr) cellEl.dataset.inRange = inRangeStr;
       const clip = cellEl?.querySelector('video.ux-ai-camera-preview');
       if (clip && clip.readyState >= 1) {
@@ -381,7 +390,7 @@ export function initVideoTimeline({ detailView } = {}) {
     });
 
     const formattedMaster = formatMasterTime(state.currentMasterSec);
-    const formattedTotal = formatMasterTime(MASTER_TOTAL_SEC);
+    const formattedTotal = formatMasterTime(timing.durationSec);
     if (state.nleScrubSliderEl) {
       state.nleScrubSliderEl.setAttribute('aria-valuenow', state.currentMasterSec.toFixed(2));
       state.nleScrubSliderEl.setAttribute('aria-valuetext', `${formattedMaster} of ${formattedTotal}`);
@@ -413,8 +422,8 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const renderGridTimeline = () => renderGridTimelineView({
     gridTimelineEl,
-    MASTER_TOTAL_SEC,
-    MASTER_IMPACT_SEC,
+    MASTER_TOTAL_SEC: timing.durationSec,
+    MASTER_IMPACT_SEC: timing.impactSec,
     CAM_SOURCES,
     state,
     formatMasterTime,
@@ -423,19 +432,18 @@ export function initVideoTimeline({ detailView } = {}) {
     setMasterTime,
     setActiveCamera,
     emitTimelineDraftChange,
-    setTimelineFocusRange,
     requestSingleModeForCamera,
   });
 
   const emitTimelineDraftChange = (kind = 'point') => {
     if (!state.isTimelineDraftMode) return;
-    const cam1Sec = Math.max(0, Math.min(24, state.currentMasterSec - CAM_SOURCES['1'].masterStartSec));
+    const cam1Sec = Math.max(0, Math.min(timing.frontDurationSec, state.currentMasterSec - CAM_SOURCES['1'].masterStartSec));
     const startCam1Sec = state.activeFocusRange
-      ? Math.max(0, Math.min(24, state.activeFocusRange.startMasterSec - CAM_SOURCES['1'].masterStartSec))
+      ? Math.max(0, Math.min(timing.frontDurationSec, state.activeFocusRange.startMasterSec - CAM_SOURCES['1'].masterStartSec))
       : cam1Sec;
     const endCam1Sec = state.activeFocusRange
-      ? Math.max(startCam1Sec + 0.4, Math.min(24, state.activeFocusRange.endMasterSec - CAM_SOURCES['1'].masterStartSec))
-      : Math.min(24, cam1Sec + 1.2);
+      ? Math.max(startCam1Sec + 0.4, Math.min(timing.frontDurationSec, state.activeFocusRange.endMasterSec - CAM_SOURCES['1'].masterStartSec))
+      : Math.min(timing.frontDurationSec, cam1Sec + 1.2);
     document.dispatchEvent(new CustomEvent('ux-timeline-draft-change', {
       detail: {
         kind,
@@ -465,12 +473,12 @@ export function initVideoTimeline({ detailView } = {}) {
       const activeAttr = m.active ? ' data-active="true"' : '';
       const titleAttr = m.title ? ` title="${escAttr(m.title)}"` : '';
       if (m.mode === 'range') {
-        const startPct = Math.max(0, Math.min(100, ((Number(m.startMasterSec) || 0) / MASTER_TOTAL_SEC) * 100));
-        const spanPct = Math.max(1.2, Math.min(100 - startPct, (((Number(m.endMasterSec) || 0) - (Number(m.startMasterSec) || 0)) / MASTER_TOTAL_SEC) * 100));
+        const startPct = Math.max(0, Math.min(100, ((Number(m.startMasterSec) || 0) / timing.durationSec) * 100));
+        const spanPct = Math.max(1.2, Math.min(100 - startPct, (((Number(m.endMasterSec) || 0) - (Number(m.startMasterSec) || 0)) / timing.durationSec) * 100));
         markerPositions.set(String(m.id), { startPct, spanPct });
         return `<button type="button" class="ux-nle-ctx-span" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context range')}"></button>`;
       }
-      const xPct = Math.max(0, Math.min(100, ((Number(m.masterSec) || 0) / MASTER_TOTAL_SEC) * 100));
+      const xPct = Math.max(0, Math.min(100, ((Number(m.masterSec) || 0) / timing.durationSec) * 100));
       markerPositions.set(String(m.id), { xPct });
       return `<button type="button" class="ux-nle-ctx-pin" data-nle-ctx-id="${escAttr(m.id)}"${activeAttr}${titleAttr} aria-label="${escAttr(m.title || 'Context moment')}"><span class="ux-nle-ctx-pin__dot" aria-hidden="true"></span></button>`;
     }).join('');
@@ -499,21 +507,21 @@ export function initVideoTimeline({ detailView } = {}) {
   };
 
   const getVideoPlayheadState = () => ({
-      activeCamId: state.activeCamId,
+    activeCamId: state.activeCamId,
     isPlaying: isVideoPlaying,
     masterSec: state.currentMasterSec,
-    cam1Sec: Math.max(0, Math.min(24, state.currentMasterSec - CAM_SOURCES['1'].masterStartSec)),
-    activeFocusRange: state.activeFocusRange ? { ...activeFocusRange } : null,
+    cam1Sec: Math.max(0, Math.min(timing.frontDurationSec, state.currentMasterSec - CAM_SOURCES['1'].masterStartSec)),
+    activeFocusRange: state.activeFocusRange ? { ...state.activeFocusRange } : null,
   });
 
   const setMasterTime = (seconds, { emitDraft = false } = {}) => {
-    state.currentMasterSec = Math.max(0, Math.min(MASTER_TOTAL_SEC, Number(seconds) || 0));
+    state.currentMasterSec = Math.max(0, Math.min(timing.durationSec, Number(seconds) || 0));
     syncAllVideoDisplays();
     if (emitDraft && state.isTimelineDraftMode) emitTimelineDraftChange('point');
   };
 
   const setScrubberValue = (cam1RefSec, opts) => {
-    const masterSec = MASTER_IMPACT_SEC + ((Number(cam1RefSec) || 0) - 12.4);
+    const masterSec = timing.frontStartSec + (Number(cam1RefSec) || 0);
     setMasterTime(masterSec, opts);
   };
 
@@ -528,8 +536,8 @@ export function initVideoTimeline({ detailView } = {}) {
   const setTimelineFocusRange = (rangeSpec) => {
     state.activeFocusRange = rangeSpec ? { ...rangeSpec } : null;
     if (state.activeFocusRange && state.nleRangeEl && gridTimelineEl) {
-      const startPct = Math.max(0, Math.min(100, (state.activeFocusRange.startMasterSec / MASTER_TOTAL_SEC) * 100));
-      const spanPct = Math.max(1, Math.min(100 - startPct, ((state.activeFocusRange.endMasterSec - state.activeFocusRange.startMasterSec) / MASTER_TOTAL_SEC) * 100));
+      const startPct = Math.max(0, Math.min(100, (state.activeFocusRange.startMasterSec / timing.durationSec) * 100));
+      const spanPct = Math.max(1, Math.min(100 - startPct, ((state.activeFocusRange.endMasterSec - state.activeFocusRange.startMasterSec) / timing.durationSec) * 100));
       state.nleRangeEl.hidden = false;
       state.nleRangeEl.style.setProperty('--range-start', `${startPct.toFixed(2)}%`);
       state.nleRangeEl.style.setProperty('--range-span', `${spanPct.toFixed(2)}%`);
@@ -541,7 +549,9 @@ export function initVideoTimeline({ detailView } = {}) {
     syncAllVideoDisplays();
   };
 
+  const isStill = id => videoGridCells.some(tile => tile.dataset.camTile === id && tile.hasAttribute('data-still'));
   const setVideoPlaying = (playing) => {
+    if (playing && !state.isGridMode && isStill(state.activeCamId)) setActiveCamera('1');
     isVideoPlaying = Boolean(playing);
     if (!isVideoPlaying) videoCanvasEl?.querySelectorAll('video.ux-ai-camera-preview').forEach((clip) => clip.pause());
     if (videoPlayBtn) {
@@ -609,7 +619,7 @@ export function initVideoTimeline({ detailView } = {}) {
         lastPlayFrameMs = now;
         const cam = CAM_SOURCES[state.activeCamId] || CAM_SOURCES['1'];
         let minBound = state.isGridMode ? 0 : cam.masterStartSec;
-        let maxBound = state.isGridMode ? MASTER_TOTAL_SEC : cam.masterEndSec;
+        let maxBound = state.isGridMode ? timing.durationSec : cam.masterEndSec;
         const activeClip = videoGridCells.find((tile) => tile.dataset.camTile === state.activeCamId)
           ?.querySelector('video.ux-ai-camera-preview');
         if (!state.isGridMode && Number.isFinite(activeClip?.duration) && activeClip.duration > 0) {
@@ -624,11 +634,18 @@ export function initVideoTimeline({ detailView } = {}) {
           }
         }
         let next = state.currentMasterSec + dtSec;
+        // During the analysis overlay, hold the close approach before the lens is obscured.
+        if (frontProfile && videoCanvasEl?.dataset.aiOverlayActive === 'true'
+            && state.currentMasterSec < frontProfile.holdSec && next >= frontProfile.holdSec) {
+          setVideoPlaying(false);
+          setMasterTime(frontProfile.holdSec);
+          return;
+        }
         if (next >= maxBound) {
           const span = Math.max(0.05, maxBound - minBound);
           next = minBound + ((next - minBound) % span);
         }
-        state.currentMasterSec = Math.max(0, Math.min(MASTER_TOTAL_SEC, next));
+        state.currentMasterSec = Math.max(0, Math.min(timing.durationSec, next));
         const shouldEmit = (now - lastScrubberEmitMs) >= 80;
         if (shouldEmit) lastScrubberEmitMs = now;
         syncAllVideoDisplays({ emitEvent: shouldEmit });
@@ -639,7 +656,7 @@ export function initVideoTimeline({ detailView } = {}) {
   };
 
   videoCanvasEl?.addEventListener('ux-step1-video-play', () => {
-    if (isVideoPlaying) return;
+    if (isVideoPlaying || document.hidden) return;
     const clip = videoGridCells.find((tile) => tile.dataset.camTile === state.activeCamId)
       ?.querySelector('video.ux-ai-camera-preview');
     if (clip && clip.readyState >= 1) {
@@ -660,6 +677,7 @@ export function initVideoTimeline({ detailView } = {}) {
   const setActiveCamera = (camId, { animateSingle = false } = {}) => {
     const meta = CAM_SOURCES[camId];
     if (!meta) return;
+    if (!state.isGridMode && isStill(camId)) setVideoPlaying(false);
     const changed = state.activeCamId !== camId;
     state.activeCamId = camId;
     if (videoCanvasEl) videoCanvasEl.dataset.activeCam = camId;
@@ -883,6 +901,8 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const setVideoViewMode = (mode) => {
     const nextMode = mode === '3d' ? '3d' : mode === 'grid' ? 'grid' : 'single';
+    if (nextMode === 'single' && isStill(state.activeCamId)) setVideoPlaying(false);
+    if (angleTabs) angleTabs.value = nextMode;
     if (nextMode === state.viewMode) return;
 
     if (state.viewMode !== '3d' && nextMode !== '3d') {
@@ -929,6 +949,7 @@ export function initVideoTimeline({ detailView } = {}) {
 
   const syncVideoTabsThumb = () => {
     videoViewTabs?.syncThumb?.();
+    if (!angleTabs?.hidden) angleTabs?.syncThumb?.();
   };
 
   videoViewTabs?.addEventListener('pointerenter', () => {
@@ -947,6 +968,7 @@ export function initVideoTimeline({ detailView } = {}) {
     });
   });
 
+  angleTabs?.addEventListener('ds-change', e => setVideoViewMode(e.detail.value));
   videoViewTabs?.addEventListener('ds-change', (event) => {
     const mode = event.detail?.value;
     setVideoViewMode(mode);
@@ -956,6 +978,10 @@ export function initVideoTimeline({ detailView } = {}) {
     if (event.target.closest('[data-action="video-exit-full"], [data-3d-gizmo]')) return;
     if (state.isGridMode) {
       const clickedTile = event.target.closest('[data-cam-tile]');
+      if (clickedTile?.hasAttribute('data-still')) {
+        setActiveCamera(clickedTile.dataset.camTile);
+        return;
+      }
       const clickedCam = clickedTile?.dataset.camTile;
       if (clickedCam && clickedCam !== state.activeCamId) {
         setActiveCamera(clickedCam);
@@ -1052,12 +1078,13 @@ export function initVideoTimeline({ detailView } = {}) {
       return;
     }
     if (state.isTimelineDraftMode) {
-      setMasterTime(MASTER_IMPACT_SEC, { emitDraft: true });
+      setMasterTime(timing.impactSec, { emitDraft: true });
       return;
     }
+    if (isStill(state.activeCamId)) setActiveCamera('1');
     setTimelineFocusRange(null);
     document.dispatchEvent(new CustomEvent('ux-range-clear'));
-    setMasterTime(MASTER_IMPACT_SEC);
+    setMasterTime(timing.impactSec);
   });
 
   videoSpeedBtn?.addEventListener('click', () => {
@@ -1074,7 +1101,28 @@ export function initVideoTimeline({ detailView } = {}) {
   syncAllVideoDisplays();
   document.addEventListener('ux-timeline-meta-sync', syncAllVideoDisplays);
 
+  // Single-feed reviews use clip time. Restore the synchronized clock on exit.
+  const setFrontTimeline = profile => {
+    if (profile === frontProfile) return;
+    frontProfile = profile;
+    setVideoPlaying(false);
+    CAM_SOURCES['1'] = profile ? {
+      ...syncedFront, masterStartSec: 0, masterEndSec: profile.durationSec,
+      durationSec: profile.durationSec, impactLocalSec: profile.impactSec,
+    } : syncedFront;
+    timing.durationSec = profile?.durationSec ?? CAM_SOURCES['4'].durationSec;
+    timing.impactSec = profile?.impactSec ?? CAM_SOURCES['4'].impactLocalSec;
+    state.currentMasterSec = timing.impactSec;
+    state.activeFocusRange = null;
+    videoJumpImpactBtn?.setAttribute('aria-label', `Jump to impact at ${formatMasterTime(timing.impactSec)}`);
+    renderGridTimeline();
+    syncAllVideoDisplays({ emitEvent: false });
+  };
+
   return {
+    timing,
+    setFrontTimeline,
+    setVideoViewMode,
     syncVideoTabsThumb,
     setVideoPlaying,
     setActiveCamera,

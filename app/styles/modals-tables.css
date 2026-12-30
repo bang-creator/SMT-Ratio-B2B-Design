@@ -793,7 +793,12 @@ ds-dialog.ux-dialog.ux-dialog--compact::part(body) {
 }
 
 [data-clarify-summary] ds-progress {
+  --color-semantic-text-primary: var(--color-semantic-accent-control);
   width: clamp(64px, 10vw, 120px);
+}
+
+[data-clarify-summary] ds-progress:not([hidden]) + span {
+  color: var(--color-semantic-text-primary);
 }
 
 @media (min-width: 800px) {
