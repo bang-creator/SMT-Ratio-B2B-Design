@@ -117,18 +117,6 @@ export function registerStep4Export(ctx) {
       finalRatio: calc.text,
       finalOur: calc.finalOur,
       finalOpp: calc.finalOpp,
-      videoReview: c.videoChart ? {
-        facts: selectedFacts.map(f => ({
-          title: f.title,
-          value: f.chosenOption?.label || f.observation?.summary || f.chosenOption?.sources[0]?.text || '',
-        })),
-        adjustments: mods.map(m => {
-          const pct = getModifierDisplayPct(m);
-          return { title: m.title, value: `${m.side === 'insured' ? 'Insured' : 'Counterparty'} ${pct > 0 ? '+' : ''}${pct}%` };
-        }),
-        events: (c.events || []).map(event => event.name),
-        cameras: c.videos.filter(v => v.present).map(v => v.label),
-      } : null,
       evidenceCount: selectedFacts.length,
       evidenceTotal: c.videoChart ? allFacts.filter(f => !f.empty).length : Math.max(selectedFacts.length, allFacts.length),
       evidenceCams: evCams,
@@ -279,7 +267,7 @@ export function registerStep4Export(ctx) {
       ? 'Review the final ratio and the agreed adjustments with both parties.'
       : buildDefaultNextAction(c, chart);
     const defaultNotes = c.videoChart
-      ? `Sources reviewed · ${[...snap.videoReview.cameras.map(label => label + ' video'), snap.fieldReportName,
+      ? `Sources reviewed · ${[...c.videos.filter(v => v.present).map(v => v.label + ' video'), snap.fieldReportName,
           ...new Set(snap.partyStatements.map(s => getPartyRoleLabel(s.party) + ' statement'))].filter(Boolean).join(', ')}.`
       : snap.hasVideo
       ? `Internal review completed for ${c.id}. Raw camera clips and statement records retained in internal dossier; excluded from external notice.`
@@ -613,57 +601,8 @@ export function registerStep4Export(ctx) {
     return esc(template.replace(/\{([a-zA-Z0-9_-]+)\}/g, (_match, id) => basisMap.get(id)?.highlight || ''));
   };
 
-  // Preview, confirmation and print all read the same review snapshot.
-  const renderVideoPaper = (c, snap, version, fields) => {
-    const { facts, adjustments, events } = snap.videoReview;
-    const status = { confirmed: 'Confirmed', stale: 'Needs review', draft: 'Draft' }[version.status] || 'Draft';
-    const details = items => `<dl>${items.map(({ title, value }) =>
-      `<div><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
-    const timeline = fields.mainEvents || events;
-    return `
-      <article class="ux-s4-report-paper" data-vu-report>
-        <header class="ux-s4-report-paper__head">
-          <div>
-            <span class="ux-s4-report-paper__sub">SMT Ratio · Video Understanding</span>
-            <strong>Internal assessment report</strong>
-          </div>
-          <div>
-            <strong>${esc(c.id)}</strong>
-            <span class="ux-s4-report-paper__sub">${esc(status)} · ${esc(version.ver)}</span>
-          </div>
-        </header>
-        <div class="ux-s4-report-paper__metrics ux-num">
-          <div><span>Insured</span><strong>${snap.finalOur}%</strong></div>
-          <div><span>Counterparty</span><strong>${snap.finalOpp}%</strong></div>
-          <div><span>Internal base</span><strong>${esc(snap.baseRatio)}</strong></div>
-          <div><span>Selected facts</span><strong>${snap.evidenceCount} / ${snap.evidenceTotal}</strong></div>
-        </div>
-        <section class="ux-s4-report-paper__sec">
-          <strong>${esc(snap.chartLabel)} · ${esc(snap.chartTitle)}</strong>
-          <p>${esc(fields.explanation)}</p>
-        </section>
-        ${timeline.length ? `<section class="ux-s4-report-paper__sec">
-          <strong>Main events</strong>
-          <ol>${timeline.map(event => `<li>${esc(event)}</li>`).join('')}</ol>
-        </section>` : ''}
-        <section class="ux-s4-report-paper__sec">
-          <strong>Agreed adjustments</strong>
-          ${adjustments.length ? details(adjustments) : '<p>No adjustments applied.</p>'}
-        </section>
-        ${facts.length ? `<section class="ux-s4-report-paper__sec" data-vu-report-facts>
-          <strong>Selected facts</strong>${details(facts)}
-        </section>` : ''}
-        ${[['Uncertainty', fields.uncertainty], ['Next action', fields.nextAction], ['Internal notes', fields.internalNotes]]
-          .filter(([, value]) => value).map(([label, value]) =>
-            `<section class="ux-s4-report-paper__sec"><strong>${label}</strong><p>${esc(value)}</p></section>`).join('')}
-        <footer class="ux-s4-report-paper__foot">${esc([c.id, c.plate, fields.cameraCoverage,
-          version.confirmedAt && `Confirmed ${version.confirmedAt}`].filter(Boolean).join(' · '))}</footer>
-      </article>`;
-  };
-
   const renderReportPaperHtml = (c, st, snapObj, fields) => {
     const snap = snapObj?.snapshot || computeSourceSnapshot(c);
-    if (snap.videoReview) return renderVideoPaper(c, snap, snapObj || { ver: st.currentVer }, fields);
     const verLabel = snapObj?.ver || st.currentVer;
     const isConfirmedVer = snapObj?.status === 'confirmed';
     const isDraftVer = !snapObj || snapObj.status === 'draft';
@@ -1327,63 +1266,29 @@ export function registerStep4Export(ctx) {
     openDialogSmooth(dlg);
   };
 
-  let printJob;
-  const printVideoPaper = (paper, filename) => {
-    if (printJob?.loading) return;
-    printJob?.dispose();
-    const frame = document.createElement('iframe');
-    frame.dataset.vuPrint = '';
-    frame.className = 'ux-sr-only';
-    frame.title = filename;
-    frame.tabIndex = -1;
-    const dispose = () => {
-      clearTimeout(timer);
-      frame.remove();
-      if (printJob === job) printJob = null;
-    };
-    const job = { loading: true, dispose };
-    printJob = job;
-    // Some browsers don't fire afterprint when the user cancels or printing is blocked.
-    const timer = setTimeout(dispose, 60000);
-    frame.addEventListener('load', async () => {
-      try {
-        await frame.contentDocument.fonts.ready;
-        if (!frame.isConnected) return;
-        const win = frame.contentWindow;
-        let started = false;
-        win.addEventListener('beforeprint', () => { started = true; }, { once: true });
-        win.addEventListener('afterprint', dispose, { once: true });
-        win.print();
-        job.loading = false;
-        if (!started) setTimeout(dispose, 1000);
-      } catch {
-        dispose();
-        showUxToast('Print preview is unavailable. Open the report in a desktop browser.');
-      }
-    }, { once: true });
-    frame.srcdoc = `<!doctype html><html lang="en" data-theme="light"><head>
-      <meta charset="utf-8"><title>${esc(filename)}</title>
-      <link rel="stylesheet" href="./dist/ds-shell.css">
-      <link rel="stylesheet" href="./app/styles/workbench-step4.css">
-      <link rel="stylesheet" href="./app/styles/video-understanding.css">
-      </head><body data-vu-print>${paper}</body></html>`;
-    document.body.appendChild(frame);
+  const pdfAssetUrl = 'assets/reports/CASE-2026-0145_Internal-Report_v2.pdf';
+  const downloadReport = filename => {
+    const link = document.createElement('a');
+    link.href = pdfAssetUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showUxToast(`Downloading ${filename}`);
   };
 
   const mountPdfViewerIntoBody = (c, st, snapObj, fields, { dlg, titleEl = null, bodyEl, showCloseBtn = true }) => {
     const ver = snapObj?.ver || st.currentVer || 'v2';
     const pdfFilename = `${c.id}_Internal-Report_${ver}.pdf`;
-    const pdfAssetUrl = 'assets/reports/CASE-2026-0145_Internal-Report_v2.pdf';
     const paper = renderReportPaperHtml(c, st, snapObj, fields);
-    const video = Boolean(c.videoChart);
-    const pageUrls = video ? [] : [
+    const pageUrls = [
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p1.png',
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p2.png',
       'assets/reports/CASE-2026-0145_Internal-Report_v2_p3.png',
     ];
     if (titleEl) titleEl.textContent = pdfFilename;
     bodyEl.innerHTML = `
-      <div class="ux-pdfv" data-ux-pdfv-root ${video ? 'data-vu-viewer' : ''}>
+      <div class="ux-pdfv" data-ux-pdfv-root>
         <header class="ux-pdfv__bar">
           <div class="ux-pdfv__left">
             ${showCloseBtn ? `<ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-close aria-label="Close preview">${ICON_CLOSE_SM}</ds-button>` : ''}
@@ -1392,16 +1297,16 @@ export function registerStep4Export(ctx) {
           <div class="ux-pdfv__center">
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="zoom-out" aria-label="Zoom out" title="Zoom out">${ICON_ZOOM_OUT}</ds-button>
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="zoom-in" aria-label="Zoom in" title="Zoom in">${ICON_ZOOM_IN}</ds-button>
-            ${video ? '' : `<span class="ux-pdfv__sep" aria-hidden="true"></span>
-            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="rotate" aria-label="Rotate clockwise" title="Rotate clockwise">${ICON_ROTATE_CW}</ds-button>`}
+            <span class="ux-pdfv__sep" aria-hidden="true"></span>
+            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="rotate" aria-label="Rotate clockwise" title="Rotate clockwise">${ICON_ROTATE_CW}</ds-button>
           </div>
           <div class="ux-pdfv__right">
             <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="print" aria-label="Print PDF" title="Print">${ICON_PRINT}</ds-button>
-            ${video ? '' : `<ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="download" aria-label="Download PDF" title="Download">${ICON_DOWNLOAD}</ds-button>`}
+            <ds-button variant="ghost" icon-only class="ux-pdfv__tool" data-ux-pdfv-act="download" aria-label="Download PDF" title="Download">${ICON_DOWNLOAD}</ds-button>
           </div>
         </header>
         <div class="ux-pdfv__workspace">
-          ${video ? '' : `<aside class="ux-pdfv__rail" role="navigation" aria-label="Document pages">
+          <aside class="ux-pdfv__rail" role="navigation" aria-label="Document pages">
             ${pageUrls.map((src, i) => `
               <button type="button" class="ux-pdfv__thumb" data-ux-pdfv-page="${i + 1}" data-active="${i === 0 ? 'true' : 'false'}" aria-label="Page ${i + 1}">
                 <span class="ux-pdfv__thumb-frame">
@@ -1410,10 +1315,9 @@ export function registerStep4Export(ctx) {
                 <span class="ux-pdfv__thumb-num ux-num">${i + 1}</span>
               </button>
             `).join('')}
-          </aside>`}
+          </aside>
           <div class="ux-pdfv__stage" data-ux-pdfv-stage tabindex="0" aria-label="Report preview">
             <div class="ux-pdfv__pages" data-ux-pdfv-pages>
-              ${video ? paper : ''}
               ${pageUrls.map((src, i) => `
                 <div class="ux-pdfv__page" data-ux-pdfv-sheet="${i + 1}">
                   <div class="ux-pdfv__sheet-inner">
@@ -1424,11 +1328,11 @@ export function registerStep4Export(ctx) {
             </div>
           </div>
         </div>
-        ${video ? '' : `<div class="ux-sr-only">${paper}</div>`}
+        <div class="ux-sr-only">${paper}</div>
       </div>
     `;
 
-    if (video) {
+    if (c.videoChart) {
       dlg.addEventListener('ux-dialog-closed', () => {
         bodyEl.replaceChildren();
         if (pendingConfirmation?.caseObj === c) pendingConfirmation = null;
@@ -1472,15 +1376,8 @@ export function registerStep4Export(ctx) {
           rot = (rot + 90) % 360;
           applyTransform();
         } else if (act === 'download') {
-          const link = document.createElement('a');
-          link.href = pdfAssetUrl;
-          link.download = pdfFilename;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          showUxToast(`Downloading ${pdfFilename}`);
+          downloadReport(pdfFilename);
         } else if (act === 'print') {
-          if (video) return printVideoPaper(paper, pdfFilename);
           const win = window.open(pdfAssetUrl, '_blank', 'noopener');
           if (win) {
             try {
@@ -1957,8 +1854,7 @@ export function registerStep4Export(ctx) {
     const st = syncExportStaleness(c);
     const cur = st.reportVersions.find((v) => v.ver === st.currentVer);
     if (c.videoChart) {
-      const paper = renderReportPaperHtml(c, st, cur, cur?.fields || st.fields);
-      return printVideoPaper(paper, `${c.id}_Internal-Report_${st.currentVer}.pdf`);
+      return downloadReport(`${c.id}_Internal-Report_${st.currentVer}.pdf`);
     }
     if (cur) cur.exportedPdf = true;
     ctx.fn.recordPdfExportOnActiveNode?.(c);

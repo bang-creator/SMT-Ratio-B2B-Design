@@ -920,12 +920,30 @@ export function registerVideoUnderstanding(ctx) {
     });
   }
 
+  function pendingFact(c) {
+    const overrides = factUi(c).pendingOverrideByFact;
+    return c.videoFacts?.find(f => overrides.has(key(c, f.id)) || needsFactChoice(c, c.videoChart.code, f));
+  }
+
+  function reviewFact(c) {
+    const fact = pendingFact(c);
+    if (fact) showStep(1, fact.id);
+  }
+
   function updateSteps(c) {
     const chart = c.videoChart;
     const noFacts = c.step === 1 && c.videoFacts && !fn.getSelectedFacts(c, chart).length;
-    const analysisBlock = noFacts ? 'Select at least one fact' : !canExport(c) ? 'Complete the analysis first' : '';
+    const pending = c.step === 1 && !readOnly(c) && pendingFact(c);
+    const analysisBlock = pending ? `Review conflicting sources for ${pending.title}` : noFacts ? 'Select at least one fact' : !canExport(c) ? 'Complete the analysis first' : '';
     const clarifyButton = body.querySelector('[data-vu-clarify]');
-    if (clarifyButton) clarifyButton.disabled = Boolean(analysisBlock);
+    if (clarifyButton) {
+      const alert = clarifyButton.closest('ds-callout');
+      const instruction = pending && factUi(c).pendingOverrideByFact.has(key(c, pending.id))
+        ? 'Confirm your choice for' : 'Choose a source for';
+      alert.setAttribute('title', pending ? `${instruction} ${pending.title}` : alert.dataset.prompt);
+      clarifyButton.textContent = pending ? 'Review fact' : 'Clarify now';
+      clarifyButton.disabled = !pending && Boolean(analysisBlock);
+    }
     const exportBlock = !c.step3AnalysedKey && !readOnly(c)
       ? 'Complete negotiation analysis first' : exportBlockReason(c);
     const locks = ['', analysisBlock, analysisBlock || exportBlock].map(reason => ({ locked: Boolean(reason), reason }));
@@ -977,7 +995,7 @@ export function registerVideoUnderstanding(ctx) {
     ...ctx, getCase: () => active, logActivity: () => {},
     store: Object.assign(Object.create(store), { activeStep: 4 }),
     fn: Object.assign(Object.create(fn), {
-      exportBlockReason, needsClarification,
+      exportBlockReason, needsClarification, reviewFact,
       KB_STATUS_LABELS: { ...fn.KB_STATUS_LABELS, agreed: 'Agreed' },
       stepPanels: { 4: body }, step2BodyEl: body, step3BodyEl: body, floatBarDockEl: actions,
       analysingEl: null, step2AnalysingEl: null, step3AnalysingEl: null, runningStepState: {},
@@ -1044,7 +1062,7 @@ export function registerVideoUnderstanding(ctx) {
     if (c.problem || readOnly(c)) return;
     const chart = c.videoChart;
     if (c.adjustmentSignature !== fn.getStep3Signature(chart, [], [], c)) c.adjustmentClock = null;
-    const pending = factUi(c).pendingOverrideByFact.size || c.videoFacts.some(f => needsFactChoice(c, chart.code, f));
+    const pending = pendingFact(c);
     c.status = pending ? 'needs' : 'ready';
     updateSteps(c);
     configureAction(c);
@@ -1148,7 +1166,7 @@ export function registerVideoUnderstanding(ctx) {
     const items = c.videoFacts = caseFacts(c, observations);
     if (exporting && !c.step3AnalysedKey) c.step3AnalysedKey = fn.getStep3Signature(chart, [], [], c);
     if (step === 1 && !c.problem && c.status !== 'analysing' && !readOnly(c)) {
-      const pending = factUi(c).pendingOverrideByFact.size || items.some(f => needsFactChoice(c, chart.code, f));
+      const pending = pendingFact(c);
       c.status = pending ? 'needs' : 'ready';
     }
     if (step === 1 && c.step3AnalysedKey && c.step3AnalysedKey !== fn.getStep3Signature(chart, [], [], c)) c.step3AnalysedKey = null;
@@ -1187,12 +1205,12 @@ export function registerVideoUnderstanding(ctx) {
               ? `Answer ${remaining} question${remaining === 1 ? '' : 's'} or select an accident scenario`
               : 'Select an accident scenario to continue';
             result.innerHTML = `<div class="ux-section${refreshingReview ? '' : ' ux-reveal'}">
-              ${needsClarification(c) ? `<ds-callout class="ux-callout" tone="warning" title="${prompt}">
+              ${needsClarification(c) ? `<ds-callout class="ux-callout" tone="warning" data-prompt="${prompt}" title="${prompt}">
                 <ds-button slot="action" variant="secondary" data-vu-clarify>Clarify now</ds-button>
               </ds-callout>` : ''}
               ${reviewHtml(cards, c, items)}
             </div>`;
-            result.querySelector('[data-vu-clarify]')?.addEventListener('click', () => showStep(2));
+            result.querySelector('[data-vu-clarify]')?.addEventListener('click', () => pendingFact(c) ? reviewFact(c) : showStep(2));
             updateSteps(c);
             bindReview(c, items, cards);
           }

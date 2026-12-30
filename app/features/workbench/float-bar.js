@@ -102,6 +102,7 @@ export function registerFloatBar(ctx) {
       if (floatBarCtrl.barEl?.dataset.phase === 'working') return;
       const curCase = getCase();
       if (!curCase) return;
+      if (action === 'review-fact') return ctx.fn.reviewFact(curCase);
       if (action === 'rerun-stopped') {
         if (!curCase.videoChart && warnIfBusy(ctx, curCase)) return;
         const s = store.activeStep || 1;
@@ -327,6 +328,7 @@ export function registerFloatBar(ctx) {
       const latest = hasReport ? c.versions[c.versions.length - 1] : null;
       const needConfirm = !hasReport || Boolean(latest && latest.chartCode !== activeChart.code);
       const noEvidenceSelected = totalInputs > 0 && selectedInputs === 0;
+      const review = conflictBlocked && Boolean(c.videoChart && ctx.fn.reviewFact);
       const actionDisabled = (c.isClosed && needConfirm) || noEvidenceSelected || conflictBlocked;
       const showWarnDot = noEvidenceSelected || conflictBlocked;
       const clarify = ctx.fn.needsClarification?.(c);
@@ -342,16 +344,16 @@ export function registerFloatBar(ctx) {
         leadTone: showWarnDot ? 'warning' : '',
         leadOur: selectionPct,
         leadHtml: showWarnDot ? '<span class="ux-float-bar__dot" data-tone="warning"></span>' : showSelection ? renderMiniSplitSvg(selectionPct) : '',
-        ctxText,
+        ctxText: review ? (hasPendingOverride ? 'Confirm your choice' : 'Video and statement disagree') : ctxText,
         contextTitle: showSelection ? `${selectedInputs} of ${selectable} available facts selected` : '',
         pips: !c.videoChart && !showWarnDot && totalInputs > 0 && totalInputs <= 20 ? { total: totalInputs, active: selectedInputs } : null,
         ctxSuffix: c.videoChart ? '' : `${selectedInputs}/${totalInputs}`,
         ctaVisible: true,
-        ctaAction: 'next3',
-        ctaDisabled: actionDisabled,
+        ctaAction: review ? 'review-fact' : 'next3',
+        ctaDisabled: !review && actionDisabled,
         ctaLeadIconKey: '',
         ctaLeadIconHtml: '',
-        ctaLabel: clarify ? 'Clarify' : 'Negotiation',
+        ctaLabel: review ? 'Review fact' : clarify ? 'Clarify' : 'Negotiation',
         ctaTrailIconKey: 'arrow',
         ctaTrailIconHtml: ICON_ARROW_RIGHT,
       };

@@ -11,6 +11,13 @@ import {
   getFieldReportExcerpts,
 } from '../../shared/field-report.js';
 
+// Illustrative coverage windows on the 14s demo timeline, all spanning impact.
+const sampleCoverage = {
+  2: { masterStartSec: 0.8, durationSec: 12.4 },
+  3: { masterStartSec: 4.2, durationSec: 7.6 },
+  4: { masterStartSec: 1.5, durationSec: 10.8 },
+};
+
 export function registerEvidenceTimeline(ctx) {
   const { bridge, getCase, store } = ctx;
   const { timing } = bridge;
@@ -518,20 +525,17 @@ export function registerEvidenceTimeline(ctx) {
         laneEl.hidden = missing;
       }
       const durEl = document.querySelector(`[data-video-card-dur="${v.slot}"]`);
+      const source = still ? sampleCoverage[v.slot] : v;
+      const duration = Number(source.durationSec || 24);
       if (durEl) {
-        const duration = still ? timing.durationSec : Number(v.durationSec || 24);
         durEl.textContent = missing ? 'No clip' : `${duration.toFixed(1)}s`;
       }
       const clipEl = document.querySelector(`[data-nle-clip="${v.slot}"]`);
       if (clipEl) {
-        if (still) {
-          clipEl.hidden = false;
-          clipEl.style.setProperty('--clip-start', '0%');
-          clipEl.style.setProperty('--clip-span', '100%');
-        } else if (v.present) {
-          const durSec = Math.max(0.5, Math.min(timing.durationSec, Number(v.durationSec || 24)));
-          const startSec = Number.isFinite(v.masterStartSec)
-            ? Math.max(0, Math.min(timing.durationSec - durSec, v.masterStartSec))
+        if (!missing) {
+          const durSec = Math.max(0.5, Math.min(timing.durationSec, duration));
+          const startSec = Number.isFinite(source.masterStartSec)
+            ? Math.max(0, Math.min(timing.durationSec - durSec, source.masterStartSec))
             : Math.max(0, (timing.durationSec - durSec) / 2);
           clipEl.hidden = false;
           clipEl.style.setProperty('--clip-start', `${((startSec / timing.durationSec) * 100).toFixed(3)}%`);
