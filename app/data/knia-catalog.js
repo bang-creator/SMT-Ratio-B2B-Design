@@ -21,6 +21,13 @@ export const KNIA_ADJUSTMENTS = [
   name, signedPct, adjustmentType, chartCodes: ['차32-1'], scopeLabel: 'Scenario 차32-1',
 }));
 
+export const NARROW_ROAD_CHART = {
+  code: '차32-1', short: 'Scenario 차32-1', title: 'Oncoming vehicles on a narrow road',
+  baseRatio: '50 : 50', criteria: ['Narrow road', 'Opposing directions'], kniaBasis: [], evidenceTemplate: [],
+  category: 'Narrow road', fitByScenario: {}, simType: 'narrow_road', insuredFault: 50, counterpartyFault: 50,
+  partyARole: 'Insured', partyBRole: 'Counterparty',
+};
+
 export const KNIA_CHART_CATALOG = [
   {
     code: 'KNIA-205',
@@ -986,6 +993,7 @@ export const KNIA_CHART_CATALOG = [
       },
     ],
   },
+  NARROW_ROAD_CHART,
 ];
 
 export const getChartDefaultEvSig = (chartCode) => {

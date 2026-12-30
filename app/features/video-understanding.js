@@ -2,7 +2,7 @@ import { groups, factTypes } from '../data/fact-types.js';
 import { bindCaseTableSort, renderCaseRowCells } from './cases/case-queue.js';
 import { createWorkflowStepper } from './workbench/stepper.js';
 import { analysisSummary } from './workbench/step1-scenarios.js';
-import { scenarioLabel } from '../data/knia-catalog.js';
+import { NARROW_ROAD_CHART as defaultChart, scenarioLabel } from '../data/knia-catalog.js';
 import { ICON_FILE_VIDEO, ICON_PLUS } from '../data/icons.js';
 import { DEFAULT_QUESTION_LIMIT, DEFAULT_CONFIDENCE_THRESHOLD, STAGE_META } from '../data/constants.js';
 import { createDemoStep1Result, FRONT_DEMO } from '../data/step1-results.js';
@@ -122,12 +122,6 @@ function factsFor(c) {
   return facts;
 }
 
-const defaultChart = {
-  code: '차32-1', short: 'Scenario 차32-1', title: 'Oncoming vehicles on a narrow road',
-  baseRatio: '50 : 50', criteria: ['Narrow road', 'Opposing directions'], kniaBasis: [], evidenceTemplate: [],
-  simType: 'narrow_road', insuredFault: 50, counterpartyFault: 50,
-  partyARole: 'Insured', partyBRole: 'Counterparty',
-};
 // Sample detections and the corresponding comparison entries for KNIA 차32-1.
 // Reference amounts from https://accident.knia.or.kr/myaccident-content?chartNo=%EC%B0%A832-1&chartType=1
 // The sample illustrates two possible substantial-negligence items and a midpoint crossing.

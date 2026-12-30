@@ -1,4 +1,4 @@
-import { KNIA_CHART_CATALOG } from './knia-catalog.js';
+import { KNIA_ADJUSTMENTS, KNIA_CHART_CATALOG, NARROW_ROAD_CHART } from './knia-catalog.js';
 
 export const RULE_TYPE_META = {
   chart_selection: {
@@ -578,6 +578,23 @@ const configuredRules = () => [
 
 export const buildInitialRules = () => {
   const rules = configuredRules();
+  // Independent company defaults for the video sample. Editing them must leave KNIA intact.
+  const sampleIds = new Map([
+    ['knia-32-1-uphill', 'R-019'],
+    ['knia-32-1-substantial', 'R-020'],
+    ['knia-32-1-severe', 'R-021'],
+  ]);
+  for (const ref of KNIA_ADJUSTMENTS) {
+    const id = sampleIds.get(ref.id);
+    if (!id) continue;
+    rules.push({
+      id, code: id, type: 'adjustment', name: ref.name, adjustmentType: ref.adjustmentType,
+      purpose: 'ratio_adjustment', purposeLabel: RULE_PURPOSE_LABELS.ratio_adjustment,
+      scopeLabel: NARROW_ROAD_CHART.short, chartCodes: [NARROW_ROAD_CHART.code],
+      enabled: true, updatedAt: '—', relatedCaseIds: [], history: [],
+      details: { ...ref.details, category: ref.adjustmentType, signedPct: ref.signedPct, deltaPct: ref.signedPct },
+    });
+  }
   const configured = new Set(rules.map((rule) => rule.details?.chartCode));
   for (const chart of KNIA_CHART_CATALOG) {
     if (configured.has(chart.code)) continue;
